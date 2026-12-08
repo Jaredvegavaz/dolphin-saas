@@ -1,0 +1,174 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createId, EmployeePosRole, prisma } from "@dolphin/db";
+import { hashEmployeePin, setOperatorCookie } from "@/lib/operator-pin";
+import { getServerSession } from "@/lib/session";
+import {
+  onboardingSchema,
+  slugifyRestaurant,
+  type OnboardingInput,
+} from "@/schemas/onboarding";
+
+export type OnboardingActionResult =
+  | { ok: true; redirectTo: string }
+  | { ok: false; error: string };
+
+export async function completeOnboardingAction(
+  rawInput: OnboardingInput,
+): Promise<OnboardingActionResult> {
+  const parsed = onboardingSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Revisa los datos ingresados",
+    };
+  }
+
+  const session = await getServerSession();
+  if (!session) {
+    return {
+      ok: false,
+      error: "Tu sesión expiró. Inicia sesión de nuevo.",
+    };
+  }
+
+  const {
+    restaurantName,
+    slug,
+    locationName,
+    postalCode,
+    taxZone,
+    address,
+    managerPin,
+  } = parsed.data;
+
+  const existingOrg = await prisma.organization.findUnique({
+    where: { slug },
+    select: { id: true },
+  });
+  if (existingOrg) {
+    return {
+      ok: false,
+      error:
+        "Ese identificador ya está en uso. Elige otro enlace para tu restaurante.",
+    };
+  }
+
+  const timezone =
+    taxZone === "BORDER_8" ? "America/Tijuana" : "America/Mexico_City";
+  const locationSlug = slugifyRestaurant(locationName) || "matriz";
+  const pinHash = await hashEmployeePin(managerPin);
+
+  try {
+    const created = await prisma.$transaction(async (tx) => {
+      const organization = await tx.organization.create({
+        data: {
+          id: createId(),
+          name: restaurantName,
+          slug,
+          currencyCode: "MXN",
+          timezone,
+          onboardingCompleted: true,
+        },
+        select: { id: true },
+      });
+
+      await tx.$executeRaw`SELECT set_config('app.current_organization_id', ${organization.id}, true)`;
+      await tx.$executeRaw`SET LOCAL ROLE dolphin_app`;
+
+      await tx.member.create({
+        data: {
+          id: createId(),
+          organizationId: organization.id,
+          userId: session.user.id,
+          role: "owner",
+        },
+      });
+
+      const location = await tx.location.create({
+        data: {
+          id: createId(),
+          organizationId: organization.id,
+          name: locationName,
+          slug: locationSlug,
+          postalCode,
+          taxZone,
+          address: address && address.length > 0 ? address : null,
+          timezone,
+          isPrimary: true,
+          isOpen: true,
+        },
+        select: { id: true },
+      });
+
+      await tx.$executeRaw`SELECT set_config('app.current_location_id', ${location.id}, true)`;
+
+      const employee = await tx.employee.create({
+        data: {
+          id: createId(),
+          organizationId: organization.id,
+          locationId: location.id,
+          userId: session.user.id,
+          fullName: session.user.name,
+          email: session.user.email,
+          pinHash,
+          badgeCode: "MGR-01",
+          posRole: EmployeePosRole.MANAGER,
+          isActive: true,
+        },
+        select: { id: true },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          id: createId(),
+          organizationId: organization.id,
+          locationId: location.id,
+          actorUserId: session.user.id,
+          actorEmployeeId: employee.id,
+          action: "onboarding.completed",
+          entityType: "Organization",
+          entityId: organization.id,
+          metadata: {
+            slug,
+            taxZone,
+            postalCode,
+          },
+        },
+      });
+
+      await tx.session.update({
+        where: { id: session.session.id },
+        data: {
+          activeOrganizationId: organization.id,
+          activeLocationId: location.id,
+        },
+      });
+
+      return {
+        organizationId: organization.id,
+        locationId: location.id,
+        employeeId: employee.id,
+      };
+    });
+
+    await setOperatorCookie({
+      employeeId: created.employeeId,
+      organizationId: created.organizationId,
+      locationId: created.locationId,
+      posRole: EmployeePosRole.MANAGER,
+    });
+
+    revalidatePath("/app");
+    return {
+      ok: true,
+      redirectTo: "/app",
+    };
+  } catch {
+    return {
+      ok: false,
+      error: "No pudimos completar la configuración. Intenta nuevamente.",
+    };
+  }
+}

@@ -7,9 +7,213 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum TaxZone {
+  GENERAL_16
+  BORDER_8
+}
+
+enum EmployeePosRole {
+  MANAGER
+  CASHIER
+  RESTRICTIVE
+  SUPERVISED
+  KITCHEN
+}
+
 model HealthCheck {
-  id        String   @id @default(cuid())
+  id        String   @id @default(cuid(2))
   status    String   @default("ok")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model User {
+  id            String       @id @default(cuid(2))
+  name          String
+  email         String       @unique
+  emailVerified Boolean      @default(false)
+  image         String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+  members       Member[]
+  invitations   Invitation[]
+  employees     Employee[]
+  auditLogs     AuditLog[]
+}
+
+model Session {
+  id                   String   @id @default(cuid(2))
+  expiresAt            DateTime
+  token                String   @unique
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  ipAddress            String?
+  userAgent            String?
+  userId               String
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activeOrganizationId String?
+  activeLocationId     String?
+
+  @@index([userId])
+  @@index([activeOrganizationId])
+}
+
+model Account {
+  id                    String    @id @default(cuid(2))
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(cuid(2))
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+model Organization {
+  id                  String       @id @default(cuid(2))
+  name                String
+  slug                String       @unique
+  logo                String?
+  metadata            String?
+  currencyCode        String       @default("MXN")
+  timezone            String       @default("America/Mexico_City")
+  onboardingCompleted Boolean      @default(false)
+  rfc                 String?
+  legalName           String?
+  regimenFiscal       String?
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+  members             Member[]
+  invitations         Invitation[]
+  locations           Location[]
+  employees           Employee[]
+  auditLogs           AuditLog[]
+}
+
+model Member {
+  id             String       @id @default(cuid(2))
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role           String       @default("cashier")
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([organizationId, userId])
+  @@index([organizationId])
+  @@index([userId])
+}
+
+model Invitation {
+  id             String       @id @default(cuid(2))
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  email          String
+  role           String?
+  status         String       @default("pending")
+  expiresAt      DateTime
+  inviterId      String
+  user           User         @relation(fields: [inviterId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([organizationId])
+  @@index([email])
+  @@index([inviterId])
+}
+
+model Location {
+  id             String       @id @default(cuid(2))
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  slug           String
+  phone          String?
+  address        String?
+  postalCode     String?
+  timezone       String       @default("America/Mexico_City")
+  taxZone        TaxZone      @default(GENERAL_16)
+  isOpen         Boolean      @default(true)
+  isPrimary      Boolean      @default(false)
+  printerWidth   Int          @default(80)
+  ticketHeader   String?
+  ticketFooter   String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  employees      Employee[]
+  auditLogs      AuditLog[]
+
+  @@unique([organizationId, slug])
+  @@index([organizationId])
+}
+
+model Employee {
+  id              String          @id @default(cuid(2))
+  organizationId  String
+  organization    Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId      String
+  location        Location        @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  userId          String?
+  user            User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  fullName        String
+  email           String?
+  phone           String?
+  pinHash         String?
+  badgeCode       String?
+  posRole         EmployeePosRole @default(SUPERVISED)
+  hourlyRateCents Int             @default(0)
+  isActive        Boolean         @default(true)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  auditLogs       AuditLog[]
+
+  @@unique([organizationId, badgeCode])
+  @@index([organizationId])
+  @@index([organizationId, locationId])
+  @@index([locationId])
+  @@index([userId])
+}
+
+model AuditLog {
+  id              String       @id @default(cuid(2))
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId      String?
+  location        Location?    @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  actorUserId     String?
+  actorUser       User?        @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  actorEmployeeId String?
+  actorEmployee   Employee?    @relation(fields: [actorEmployeeId], references: [id], onDelete: SetNull)
+  action          String
+  entityType      String
+  entityId        String
+  metadata        Json?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@index([organizationId, createdAt])
+  @@index([organizationId, entityType, entityId])
+  @@index([organizationId, locationId])
 }

@@ -1,0 +1,302 @@
+"use client";
+
+import { useCallback, useId, useState, type KeyboardEvent } from "react";
+import { Check, Delete, Loader2, RotateCcw } from "lucide-react";
+import { motion } from "motion/react";
+import { cn } from "../lib/cn";
+import { useSpatialReducedMotion } from "../lib/motion";
+import { GlassPanel } from "./spatial/GlassPanel";
+
+export interface PinPadProps {
+  value?: string;
+  defaultValue?: string;
+  onValueChange?: (pin: string) => void;
+  onComplete?: (pin: string) => void;
+  minLength?: number;
+  maxLength?: number;
+  disabled?: boolean;
+  loading?: boolean;
+  error?: string;
+  title?: string;
+  subtitle?: string;
+  submitLabel?: string;
+  clearLabel?: string;
+  backspaceLabel?: string;
+  className?: string;
+}
+
+const DIGIT_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
+
+function sanitizePin(raw: string, maxLength: number): string {
+  return raw.replace(/\D/g, "").slice(0, maxLength);
+}
+
+/** Tactile >=56px glass numeric keypad for employee PIN login and terminal unlock. */
+export function PinPad({
+  value,
+  defaultValue = "",
+  onValueChange,
+  onComplete,
+  minLength = 4,
+  maxLength = 6,
+  disabled = false,
+  loading = false,
+  error,
+  title,
+  subtitle,
+  submitLabel = "Confirmar",
+  clearLabel = "Limpiar",
+  backspaceLabel = "Borrar",
+  className,
+}: PinPadProps) {
+  const safeMaxLength = Math.max(1, maxLength);
+  const safeMinLength = Math.min(Math.max(1, minLength), safeMaxLength);
+  const [internalPin, setInternalPin] = useState(() =>
+    sanitizePin(defaultValue, safeMaxLength),
+  );
+  const reducedMotion = useSpatialReducedMotion();
+  const titleId = useId();
+  const errorId = useId();
+
+  const isControlled = value !== undefined;
+  const currentPin = sanitizePin(isControlled ? value : internalPin, safeMaxLength);
+  const isBlocked = disabled || loading;
+  const canSubmit = currentPin.length >= safeMinLength && !isBlocked;
+
+  const updatePin = useCallback(
+    (nextRaw: string) => {
+      const next = sanitizePin(nextRaw, safeMaxLength);
+      if (!isControlled) {
+        setInternalPin(next);
+      }
+      onValueChange?.(next);
+    },
+    [isControlled, onValueChange, safeMaxLength],
+  );
+
+  const handleDigit = useCallback(
+    (digit: string) => {
+      if (isBlocked || currentPin.length >= safeMaxLength) {
+        return;
+      }
+      updatePin(`${currentPin}${digit}`);
+    },
+    [currentPin, isBlocked, safeMaxLength, updatePin],
+  );
+
+  const handleBackspace = useCallback(() => {
+    if (isBlocked || currentPin.length === 0) {
+      return;
+    }
+    updatePin(currentPin.slice(0, -1));
+  }, [currentPin, isBlocked, updatePin]);
+
+  const handleClear = useCallback(() => {
+    if (isBlocked || currentPin.length === 0) {
+      return;
+    }
+    updatePin("");
+  }, [currentPin.length, isBlocked, updatePin]);
+
+  const handleSubmit = useCallback(() => {
+    if (!canSubmit) {
+      return;
+    }
+    onComplete?.(currentPin);
+  }, [canSubmit, currentPin, onComplete]);
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (isBlocked || event.metaKey || event.ctrlKey || event.altKey) {
+      return;
+    }
+
+    if (/^[0-9]$/.test(event.key)) {
+      event.preventDefault();
+      handleDigit(event.key);
+      return;
+    }
+
+    if (event.key === "Backspace") {
+      event.preventDefault();
+      handleBackspace();
+      return;
+    }
+
+    if (event.key === "Escape" || event.key === "Delete") {
+      event.preventDefault();
+      handleClear();
+      return;
+    }
+
+    if (event.key === "Enter" && !(event.target instanceof HTMLButtonElement)) {
+      event.preventDefault();
+      handleSubmit();
+    }
+  };
+
+  const keyButtonClass = cn(
+    "spatial-focus-ring inline-flex min-h-14 min-w-14 items-center justify-center rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--glass-plane-2)] text-xl font-semibold text-[var(--ink-primary)] shadow-[var(--elevation-1)] select-none tabular-nums",
+    "transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)]",
+    !isBlocked && "spatial-hover-glass cursor-pointer",
+    !isBlocked && !reducedMotion && "active:scale-[0.96]",
+    isBlocked && "cursor-not-allowed opacity-50",
+  );
+
+  const utilityButtonClass = cn(
+    "spatial-focus-ring inline-flex min-h-14 min-w-14 items-center justify-center rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-sm font-medium text-[var(--ink-secondary)] select-none",
+    "transition-[transform,background-color,color] duration-150 ease-[var(--ease-out)]",
+    !isBlocked && "spatial-hover-surface cursor-pointer",
+    !isBlocked && !reducedMotion && "active:scale-[0.96]",
+    isBlocked && "cursor-not-allowed opacity-50",
+  );
+
+  return (
+    <GlassPanel
+      plane={2}
+      radius="sheet"
+      tabIndex={0}
+      role="region"
+      aria-labelledby={title ? titleId : undefined}
+      aria-describedby={error ? errorId : undefined}
+      onKeyDown={handleKeyDown}
+      className={cn(
+        "spatial-focus-ring flex w-full max-w-xs flex-col items-center gap-5 p-6",
+        className,
+      )}
+    >
+      {title || subtitle ? (
+        <div className="flex flex-col items-center gap-1 text-center">
+          {title ? (
+            <h2
+              id={titleId}
+              className="font-sans text-lg font-semibold tracking-[-0.015em] text-[var(--ink-primary)]"
+            >
+              {title}
+            </h2>
+          ) : null}
+          {subtitle ? (
+            <p className="text-sm text-[var(--ink-secondary)]">{subtitle}</p>
+          ) : null}
+        </div>
+      ) : null}
+
+      <motion.div
+        role="group"
+        aria-label={`PIN ingresado: ${currentPin.length} de ${safeMaxLength} dígitos`}
+        initial={false}
+        animate={
+          error && !reducedMotion
+            ? { x: [0, -6, 6, -4, 4, 0] }
+            : { x: 0 }
+        }
+        transition={
+          reducedMotion
+            ? { duration: 0 }
+            : { duration: 0.28, ease: [0.23, 1, 0.32, 1] }
+        }
+        className={cn(
+          "flex items-center justify-center gap-3 rounded-[var(--radius-pill)] border px-5 py-3",
+          error
+            ? "border-[var(--status-danger)] bg-[var(--status-danger-soft)]"
+            : "border-[var(--border-subtle)] bg-[var(--surface-input)]",
+        )}
+      >
+        {Array.from({ length: safeMaxLength }, (_, index) => {
+          const isFilled = index < currentPin.length;
+          return (
+            <span
+              key={index}
+              aria-hidden="true"
+              className={cn(
+                "h-3.5 w-3.5 rounded-[var(--radius-pill)] transition-[transform,background-color] duration-150 ease-[var(--ease-out)]",
+                isFilled
+                  ? error
+                    ? "scale-110 bg-[var(--status-danger)]"
+                    : "scale-110 bg-[var(--accent-secondary)]"
+                  : "border border-[var(--border-subtle)] bg-[var(--surface-subtle)]",
+              )}
+            />
+          );
+        })}
+      </motion.div>
+
+      {error ? (
+        <p
+          id={errorId}
+          role="alert"
+          className="text-center text-sm font-medium text-[var(--status-danger)]"
+        >
+          {error}
+        </p>
+      ) : null}
+
+      <div className="grid w-full grid-cols-3 gap-3">
+        {DIGIT_KEYS.map((digit) => (
+          <button
+            key={digit}
+            type="button"
+            disabled={isBlocked || currentPin.length >= safeMaxLength}
+            onClick={() => handleDigit(digit)}
+            className={keyButtonClass}
+          >
+            {digit}
+          </button>
+        ))}
+
+        <button
+          type="button"
+          disabled={isBlocked || currentPin.length === 0}
+          onClick={handleClear}
+          aria-label={clearLabel}
+          title={clearLabel}
+          className={utilityButtonClass}
+        >
+          <RotateCcw aria-hidden="true" className="h-5 w-5" />
+        </button>
+
+        <button
+          type="button"
+          disabled={isBlocked || currentPin.length >= safeMaxLength}
+          onClick={() => handleDigit("0")}
+          className={keyButtonClass}
+        >
+          0
+        </button>
+
+        <button
+          type="button"
+          disabled={isBlocked || currentPin.length === 0}
+          onClick={handleBackspace}
+          aria-label={backspaceLabel}
+          title={backspaceLabel}
+          className={utilityButtonClass}
+        >
+          <Delete aria-hidden="true" className="h-5 w-5" />
+        </button>
+      </div>
+
+      <button
+        type="button"
+        disabled={!canSubmit}
+        onClick={handleSubmit}
+        className={cn(
+          "spatial-focus-ring inline-flex min-h-14 min-w-14 w-full items-center justify-center gap-2 rounded-[var(--radius-pill)] bg-[var(--accent-primary)] px-6 text-base font-semibold text-[var(--accent-primary-foreground)] shadow-[var(--elevation-1)] select-none",
+          "transition-[transform,opacity,background-color] duration-150 ease-[var(--ease-out)]",
+          canSubmit && "spatial-hover-cta cursor-pointer",
+          canSubmit && !reducedMotion && "active:scale-[0.97]",
+          !canSubmit && "cursor-not-allowed opacity-45",
+        )}
+      >
+        {loading ? (
+          <Loader2
+            aria-hidden="true"
+            className={cn("h-5 w-5", !reducedMotion && "animate-spin")}
+          />
+        ) : (
+          <Check aria-hidden="true" className="h-5 w-5" />
+        )}
+        <span>{submitLabel}</span>
+      </button>
+    </GlassPanel>
+  );
+}

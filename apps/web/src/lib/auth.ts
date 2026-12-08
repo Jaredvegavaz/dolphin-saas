@@ -1,0 +1,101 @@
+import { betterAuth } from "better-auth";
+import { prismaAdapter } from "better-auth/adapters/prisma";
+import { nextCookies } from "better-auth/next-js";
+import { organization } from "better-auth/plugins";
+import {
+  adminAc,
+  memberAc,
+  ownerAc,
+} from "better-auth/plugins/organization/access";
+import { createId, prisma } from "@dolphin/db";
+
+const DEV_BUILD_FALLBACK_SECRET =
+  "dolphin-local-dev-secret-replace-in-production-0000000000000000";
+
+function resolveAuthSecret(): string {
+  const configured = process.env.BETTER_AUTH_SECRET?.trim();
+  if (configured && configured.length >= 16) {
+    return configured;
+  }
+  const isBuildPhase = process.env.NEXT_PHASE === "phase-production-build";
+  if (process.env.NODE_ENV === "production" && !isBuildPhase) {
+    throw new Error(
+      "BETTER_AUTH_SECRET must be configured in production runtime.",
+    );
+  }
+  return DEV_BUILD_FALLBACK_SECRET;
+}
+
+function resolveBaseUrl(): string {
+  return (
+    process.env.BETTER_AUTH_URL ??
+    process.env.NEXT_PUBLIC_APP_URL ??
+    "http://localhost:3000"
+  );
+}
+
+export const auth = betterAuth({
+  appName: "Dolphin",
+  baseURL: resolveBaseUrl(),
+  secret: resolveAuthSecret(),
+  database: prismaAdapter(prisma, {
+    provider: "postgresql",
+  }),
+  emailAndPassword: {
+    enabled: true,
+    minPasswordLength: 8,
+    maxPasswordLength: 128,
+    autoSignIn: true,
+  },
+  session: {
+    expiresIn: 60 * 60 * 24 * 7,
+    updateAge: 60 * 60 * 24,
+    additionalFields: {
+      activeLocationId: {
+        type: "string",
+        required: false,
+        input: false,
+      },
+    },
+  },
+  advanced: {
+    database: {
+      generateId: () => createId(),
+    },
+  },
+  plugins: [
+    organization({
+      allowUserToCreateOrganization: true,
+      creatorRole: "owner",
+      roles: {
+        owner: ownerAc,
+        admin: adminAc,
+        manager: memberAc,
+        cashier: memberAc,
+        waiter: memberAc,
+        kitchen: memberAc,
+      },
+      schema: {
+        organization: {
+          additionalFields: {
+            currencyCode: {
+              type: "string",
+              required: false,
+            },
+            timezone: {
+              type: "string",
+              required: false,
+            },
+            onboardingCompleted: {
+              type: "boolean",
+              required: false,
+            },
+          },
+        },
+      },
+    }),
+    nextCookies(),
+  ],
+});
+
+export type ServerAuth = typeof auth;

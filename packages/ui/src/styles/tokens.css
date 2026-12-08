@@ -1,0 +1,265 @@
+:root {
+  color-scheme: light;
+
+  /* Base Canvas & Ambient Warm Glow (Light — Spatial Reef + Aero) */
+  --canvas-base: #F6F3EC;
+  --canvas-warm-glow:
+    radial-gradient(circle at 18% 12%, rgba(255, 176, 32, 0.06), transparent 45%),
+    radial-gradient(circle at 84% 18%, rgba(14, 124, 134, 0.05), transparent 48%);
+
+  /* Spatial Glass Planes */
+  --glass-plane-1: rgba(255, 252, 247, 0.68);
+  --glass-blur-1: blur(24px) saturate(140%);
+  --glass-plane-2: rgba(255, 254, 251, 0.82);
+  --glass-blur-2: blur(28px) saturate(160%);
+  --glass-plane-3: rgba(255, 255, 255, 0.92);
+  --glass-blur-3: blur(36px) saturate(180%);
+  --glass-rim-specular: inset 0 1px 0 0 rgba(255, 255, 255, 0.85), 0 0 0 1px rgba(24, 24, 27, 0.06);
+  --glass-specular-edge: rgba(255, 255, 255, 0.85);
+  --glass-scrim: rgba(24, 24, 27, 0.28);
+
+  /* Physical Z-Elevation Shadows */
+  --elevation-1: 0 4px 16px -4px rgba(24, 24, 27, 0.06), 0 1px 3px 0 rgba(24, 24, 27, 0.04);
+  --elevation-2: 0 14px 34px -8px rgba(24, 24, 27, 0.10), 0 4px 10px -2px rgba(24, 24, 27, 0.05);
+  --elevation-3: 0 28px 60px -12px rgba(24, 24, 27, 0.16), 0 8px 20px -4px rgba(24, 24, 27, 0.07);
+
+  /* Brand & Semantic Accents */
+  --accent-primary: #FF5E3A;
+  --accent-primary-hover: #F24E29;
+  --accent-primary-active: #DF411D;
+  --accent-primary-soft: rgba(255, 94, 58, 0.12);
+  --accent-primary-foreground: #FFFFFF;
+
+  --accent-secondary: #0E7C86;
+  --accent-secondary-soft: rgba(14, 124, 134, 0.12);
+  --accent-secondary-foreground: #FFFFFF;
+
+  /* Status Semantics */
+  --status-available: #25B86B;
+  --status-available-soft: rgba(37, 184, 107, 0.14);
+  --status-warning: #FFB020;
+  --status-warning-soft: rgba(255, 176, 32, 0.16);
+  --status-danger: #E53935;
+  --status-danger-soft: rgba(229, 57, 53, 0.14);
+  --status-neutral-soft: rgba(24, 24, 27, 0.07);
+
+  /* Typography & Ink */
+  --ink-primary: #18181B;
+  --ink-secondary: #52525B;
+  --ink-muted: #71717A;
+
+  /* Borders & Interactive Surfaces */
+  --border-subtle: rgba(24, 24, 27, 0.08);
+  --surface-input: rgba(255, 255, 255, 0.72);
+  --surface-subtle: rgba(24, 24, 27, 0.05);
+  --surface-subtle-hover: rgba(24, 24, 27, 0.09);
+
+  /* Concentric Radii */
+  --radius-window: 28px;
+  --radius-sheet: 24px;
+  --radius-card: 18px;
+  --radius-control: 12px;
+  --radius-pill: 9999px;
+
+  /* Motion Curves */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Font Stacks */
+  --font-sans: "Plus Jakarta Sans", "Geist", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Spatial Dark Variant (KDS Cocina & Low-Light Mode) */
+[data-theme="spatial-dark"],
+.dark {
+  color-scheme: dark;
+
+  --canvas-base: #101316;
+  --canvas-warm-glow:
+    radial-gradient(circle at 18% 12%, rgba(255, 94, 58, 0.07), transparent 45%),
+    radial-gradient(circle at 84% 18%, rgba(20, 150, 161, 0.09), transparent 48%);
+
+  --glass-plane-1: rgba(24, 28, 33, 0.72);
+  --glass-plane-2: rgba(24, 28, 33, 0.78);
+  --glass-plane-3: rgba(30, 35, 42, 0.92);
+  --glass-rim-specular: inset 0 1px 0 0 rgba(255, 255, 255, 0.12), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --glass-specular-edge: rgba(255, 255, 255, 0.16);
+  --glass-scrim: rgba(0, 0, 0, 0.56);
+
+  --elevation-1: 0 4px 16px -4px rgba(0, 0, 0, 0.36), 0 1px 3px 0 rgba(0, 0, 0, 0.24);
+  --elevation-2: 0 14px 34px -8px rgba(0, 0, 0, 0.48), 0 4px 10px -2px rgba(0, 0, 0, 0.28);
+  --elevation-3: 0 28px 60px -12px rgba(0, 0, 0, 0.64), 0 8px 20px -4px rgba(0, 0, 0, 0.36);
+
+  --accent-primary-soft: rgba(255, 94, 58, 0.20);
+  --accent-secondary: #1496A1;
+  --accent-secondary-soft: rgba(20, 150, 161, 0.18);
+
+  --status-available-soft: rgba(37, 184, 107, 0.18);
+  --status-warning-soft: rgba(255, 176, 32, 0.20);
+  --status-danger-soft: rgba(229, 57, 53, 0.20);
+  --status-neutral-soft: rgba(255, 255, 255, 0.10);
+
+  --ink-primary: #F4F4F5;
+  --ink-secondary: #D4D4D8;
+  --ink-muted: #A1A1AA;
+
+  --border-subtle: rgba(255, 255, 255, 0.10);
+  --surface-input: rgba(24, 28, 33, 0.85);
+  --surface-subtle: rgba(255, 255, 255, 0.07);
+  --surface-subtle-hover: rgba(255, 255, 255, 0.12);
+}
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Geist", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius-window: 28px;
+  --radius-sheet: 24px;
+  --radius-card: 18px;
+  --radius-control: 12px;
+  --radius-pill: 9999px;
+}
+
+@theme inline {
+  --color-canvas-base: var(--canvas-base);
+  --color-accent-primary: var(--accent-primary);
+  --color-accent-primary-hover: var(--accent-primary-hover);
+  --color-accent-primary-active: var(--accent-primary-active);
+  --color-accent-primary-foreground: var(--accent-primary-foreground);
+  --color-accent-secondary: var(--accent-secondary);
+  --color-accent-secondary-soft: var(--accent-secondary-soft);
+  --color-accent-secondary-foreground: var(--accent-secondary-foreground);
+  --color-status-available: var(--status-available);
+  --color-status-available-soft: var(--status-available-soft);
+  --color-status-warning: var(--status-warning);
+  --color-status-warning-soft: var(--status-warning-soft);
+  --color-status-danger: var(--status-danger);
+  --color-status-danger-soft: var(--status-danger-soft);
+  --color-ink-primary: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-border-subtle: var(--border-subtle);
+  --color-surface-input: var(--surface-input);
+
+  --shadow-elevation-1: var(--elevation-1);
+  --shadow-elevation-2: var(--elevation-2);
+  --shadow-elevation-3: var(--elevation-3);
+}
+
+/* Spatial Glass Planes */
+.spatial-plane-1 {
+  background-color: var(--glass-plane-1);
+  backdrop-filter: var(--glass-blur-1);
+  -webkit-backdrop-filter: var(--glass-blur-1);
+  box-shadow: var(--glass-rim-specular), var(--elevation-1);
+}
+
+.spatial-plane-2 {
+  background-color: var(--glass-plane-2);
+  backdrop-filter: var(--glass-blur-2);
+  -webkit-backdrop-filter: var(--glass-blur-2);
+  box-shadow: var(--glass-rim-specular), var(--elevation-2);
+}
+
+.spatial-plane-3 {
+  background-color: var(--glass-plane-3);
+  backdrop-filter: var(--glass-blur-3);
+  -webkit-backdrop-filter: var(--glass-blur-3);
+  box-shadow: var(--glass-rim-specular), var(--elevation-3);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.spatial-focus-ring:focus-visible {
+  outline: 2px solid var(--accent-secondary);
+  outline-offset: 2px;
+}
+
+@keyframes spatial-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.62;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.spatial-skeleton {
+  animation: spatial-skeleton-pulse 1.5s var(--ease-in-out) infinite;
+}
+
+/* Touch-safe hover interactions */
+@media (hover: hover) and (pointer: fine) {
+  .spatial-hover-surface:hover {
+    background-color: var(--surface-subtle-hover);
+  }
+
+  .spatial-hover-glass:hover {
+    background-color: var(--glass-plane-3);
+  }
+
+  .spatial-hover-cta:hover {
+    background-color: var(--accent-primary-hover);
+  }
+}
+
+/* Accessibility: Reduced Transparency */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-plane-1: #F8F5EE;
+    --glass-plane-2: #FCFAF5;
+    --glass-plane-3: #FFFFFF;
+    --glass-blur-1: none;
+    --glass-blur-2: none;
+    --glass-blur-3: none;
+    --surface-input: #FFFFFF;
+  }
+
+  [data-theme="spatial-dark"],
+  .dark {
+    --glass-plane-1: #161A1E;
+    --glass-plane-2: #1B2026;
+    --glass-plane-3: #222830;
+    --glass-blur-1: none;
+    --glass-blur-2: none;
+    --glass-blur-3: none;
+    --surface-input: #1E232A;
+  }
+}
+
+/* Accessibility: Increased Contrast */
+@media (prefers-contrast: more) {
+  :root {
+    --glass-plane-1: #FAF8F3;
+    --glass-plane-2: #FFFFFF;
+    --glass-plane-3: #FFFFFF;
+    --border-subtle: rgba(24, 24, 27, 0.28);
+    --ink-secondary: #27272A;
+    --ink-muted: #3F3F46;
+    --glass-rim-specular: inset 0 1px 0 0 rgba(255, 255, 255, 0.95), 0 0 0 1.5px rgba(24, 24, 27, 0.32);
+  }
+
+  [data-theme="spatial-dark"],
+  .dark {
+    --glass-plane-1: #14181D;
+    --glass-plane-2: #191E24;
+    --glass-plane-3: #1E242B;
+    --border-subtle: rgba(255, 255, 255, 0.32);
+    --ink-secondary: #E4E4E7;
+    --ink-muted: #D4D4D8;
+    --glass-rim-specular: inset 0 1px 0 0 rgba(255, 255, 255, 0.28), 0 0 0 1.5px rgba(255, 255, 255, 0.30);
+  }
+}
+
+/* Accessibility: Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .spatial-skeleton {
+    animation: none;
+    opacity: 0.8;
+  }
+}
