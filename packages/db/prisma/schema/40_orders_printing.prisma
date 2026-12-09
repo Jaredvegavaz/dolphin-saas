@@ -1,0 +1,327 @@
+enum PosOrderState {
+  DRAFT
+  PAID
+  POSTED
+  CANCELLED
+}
+
+enum PosServiceType {
+  DINE_IN
+  TAKEOUT
+  DELIVERY
+}
+
+enum PosOrderSource {
+  POS
+  WAITER
+  MOBILE_QR
+  STOREFRONT
+  DELIVERY_APP
+}
+
+enum KdsStatus {
+  PENDING
+  IN_PREP
+  READY
+  DELIVERED
+}
+
+enum KdsItemStatus {
+  PENDING
+  IN_PREP
+  READY
+  DELIVERED
+  CANCELLED
+}
+
+enum OrderPaymentStatus {
+  PENDING
+  DONE
+  FAILED
+  CANCELLED
+}
+
+enum PrinterUseType {
+  PREPARATION
+  RECEIPT
+}
+
+enum PrinterDriverType {
+  BROWSER
+  WEB_USB
+  RAWBT
+}
+
+enum PrinterPaperSize {
+  MM_80
+  MM_58
+}
+
+enum PrintJobType {
+  KITCHEN_DELTA
+  PRE_BILL
+  CUSTOMER_RECEIPT
+  SHIFT_CLOSE
+}
+
+enum PrintJobStatus {
+  PENDING
+  CLAIMED
+  PRINTED
+  FAILED
+}
+
+model PosOrder {
+  id                     String             @id @default(cuid(2))
+  organizationId         String
+  organization           Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId             String
+  location               Location           @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  uuid                   String             @unique
+  sessionId              String?
+  session                PosSession?        @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  terminalConfigId       String?
+  terminalConfig         PosTerminalConfig? @relation(fields: [terminalConfigId], references: [id], onDelete: SetNull)
+  orderNumber            String
+  dailyFolio             Int
+  ticketCode             String
+  state                  PosOrderState      @default(DRAFT)
+  serviceType            PosServiceType     @default(DINE_IN)
+  source                 PosOrderSource     @default(POS)
+  tableId                String?
+  table                  RestaurantTable?   @relation(fields: [tableId], references: [id], onDelete: SetNull)
+  guestCount             Int                @default(1)
+  billRequested          Boolean            @default(false)
+  operatorEmployeeId     String?
+  operatorEmployee       Employee?          @relation("OrderOperator", fields: [operatorEmployeeId], references: [id], onDelete: SetNull)
+  createdByUserId        String?
+  createdByUser          User?              @relation(fields: [createdByUserId], references: [id], onDelete: SetNull)
+  customerName           String?
+  customerPhone          String?
+  pricelistId            String?
+  pricelist              Pricelist?         @relation(fields: [pricelistId], references: [id], onDelete: SetNull)
+  fiscalPositionId       String?
+  fiscalPosition         FiscalPosition?    @relation(fields: [fiscalPositionId], references: [id], onDelete: SetNull)
+  isRefund               Boolean            @default(false)
+  refundedOrderId        String?
+  refundedOrder          PosOrder?          @relation("OrderRefund", fields: [refundedOrderId], references: [id], onDelete: SetNull)
+  refundOrders           PosOrder[]         @relation("OrderRefund")
+  splitParentOrderId     String?
+  splitParentOrder       PosOrder?          @relation("OrderSplit", fields: [splitParentOrderId], references: [id], onDelete: SetNull)
+  splitChildOrders       PosOrder[]         @relation("OrderSplit")
+  subtotalExclCents      Int                @default(0)
+  taxCents               Int                @default(0)
+  discountCents          Int                @default(0)
+  tipCents               Int                @default(0)
+  roundingDiffCents      Int                @default(0)
+  totalCents             Int                @default(0)
+  paidCents              Int                @default(0)
+  changeCents            Int                @default(0)
+  customerNote           String?
+  kitchenNote            String?
+  hasAllergy             Boolean            @default(false)
+  allergyAckAt           DateTime?
+  allergyAckByEmployeeId String?
+  allergyAckByEmployee   Employee?          @relation("OrderAllergyAck", fields: [allergyAckByEmployeeId], references: [id], onDelete: SetNull)
+  kdsStatus              KdsStatus          @default(PENDING)
+  paidAt                 DateTime?
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+  courses                OrderCourse[]
+  lines                  PosOrderLine[]
+  prepOrders             PrepOrder[]
+  payments               OrderPayment[]
+  printJobs              PrintJob[]
+
+  @@unique([organizationId, orderNumber])
+  @@index([organizationId])
+  @@index([organizationId, locationId])
+  @@index([sessionId])
+  @@index([tableId, state])
+  @@index([locationId, kdsStatus])
+}
+
+model OrderCourse {
+  id             String         @id @default(cuid(2))
+  organizationId String
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  orderId        String
+  order          PosOrder       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  uuid           String         @unique
+  name           String
+  index          Int
+  fired          Boolean        @default(false)
+  firedAt        DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  lines          PosOrderLine[]
+
+  @@index([organizationId])
+  @@index([orderId])
+}
+
+model PosOrderLine {
+  id                    String           @id @default(cuid(2))
+  organizationId        String
+  organization          Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  orderId               String
+  order                 PosOrder         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  uuid                  String           @unique
+  menuItemId            String
+  menuItem              MenuItem         @relation(fields: [menuItemId], references: [id], onDelete: Restrict)
+  variantId             String?
+  variant               MenuItemVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  orderCourseId         String?
+  orderCourse           OrderCourse?     @relation(fields: [orderCourseId], references: [id], onDelete: SetNull)
+  comboParentLineId     String?
+  comboParentLine       PosOrderLine?    @relation("OrderLineCombo", fields: [comboParentLineId], references: [id], onDelete: Cascade)
+  comboChildLines       PosOrderLine[]   @relation("OrderLineCombo")
+  refundedOrderLineId   String?
+  refundedOrderLine     PosOrderLine?    @relation("OrderLineRefund", fields: [refundedOrderLineId], references: [id], onDelete: SetNull)
+  refundChildLines      PosOrderLine[]   @relation("OrderLineRefund")
+  productNameSnapshot   String
+  qty                   Decimal          @db.Decimal(14, 4)
+  completedQty          Decimal          @default(0) @db.Decimal(14, 4)
+  unitPriceCents        Int
+  modifierExtraCents    Int              @default(0)
+  discountBps           Int              @default(0)
+  subtotalExclCents     Int
+  taxCents              Int
+  subtotalInclCents     Int
+  taxSnapshotJson       Json
+  modifiersSnapshotJson Json?
+  customerNote          String?
+  kitchenNote           String?
+  kdsItemStatus         KdsItemStatus    @default(PENDING)
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+  prepLines             PrepLine[]
+
+  @@index([organizationId])
+  @@index([orderId])
+  @@index([menuItemId])
+  @@index([orderCourseId])
+  @@index([comboParentLineId])
+}
+
+model PrepOrder {
+  id               String       @id @default(cuid(2))
+  organizationId   String
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId       String
+  location         Location     @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  orderId          String
+  order            PosOrder     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  uuid             String       @unique
+  stationName      String?
+  sentByEmployeeId String?
+  sentByEmployee   Employee?    @relation(fields: [sentByEmployeeId], references: [id], onDelete: SetNull)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  lines            PrepLine[]
+
+  @@index([organizationId])
+  @@index([organizationId, locationId])
+  @@index([orderId])
+}
+
+model PrepLine {
+  id                  String        @id @default(cuid(2))
+  organizationId      String
+  organization        Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  prepOrderId         String
+  prepOrder           PrepOrder     @relation(fields: [prepOrderId], references: [id], onDelete: Cascade)
+  orderLineId         String?
+  orderLine           PosOrderLine? @relation(fields: [orderLineId], references: [id], onDelete: SetNull)
+  uuid                String        @unique
+  productNameSnapshot String
+  deltaQty            Decimal       @db.Decimal(14, 4)
+  modifiersText       String?
+  note                String?
+  isCancellation      Boolean       @default(false)
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  @@index([organizationId])
+  @@index([prepOrderId])
+  @@index([orderLineId])
+}
+
+model OrderPayment {
+  id                  String              @id @default(cuid(2))
+  organizationId      String
+  organization        Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId          String
+  location            Location            @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  orderId             String
+  order               PosOrder            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  sessionId           String?
+  session             PosSession?         @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  paymentMethodId     String
+  paymentMethod       PaymentMethodConfig @relation(fields: [paymentMethodId], references: [id], onDelete: Restrict)
+  uuid                String              @unique
+  amountCents         Int
+  tipCents            Int                 @default(0)
+  isChange            Boolean             @default(false)
+  status              OrderPaymentStatus  @default(DONE)
+  reference           String?
+  createdByEmployeeId String?
+  createdByEmployee   Employee?           @relation(fields: [createdByEmployeeId], references: [id], onDelete: SetNull)
+  paidAt              DateTime            @default(now())
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+
+  @@index([organizationId])
+  @@index([organizationId, locationId])
+  @@index([orderId])
+  @@index([sessionId])
+}
+
+model KitchenPrinter {
+  id                String            @id @default(cuid(2))
+  organizationId    String
+  organization      Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId        String
+  location          Location          @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  name              String
+  useType           PrinterUseType
+  driverType        PrinterDriverType
+  paperSize         PrinterPaperSize  @default(MM_80)
+  openCashDrawer    Boolean           @default(false)
+  routedCategoryIds String[]
+  isActive          Boolean           @default(true)
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  printJobs         PrintJob[]
+
+  @@index([organizationId])
+  @@index([organizationId, locationId])
+  @@index([locationId])
+}
+
+model PrintJob {
+  id              String          @id @default(cuid(2))
+  organizationId  String
+  organization    Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId      String
+  location        Location        @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  printerId       String?
+  printer         KitchenPrinter? @relation(fields: [printerId], references: [id], onDelete: SetNull)
+  orderId         String?
+  order           PosOrder?       @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  jobType         PrintJobType
+  status          PrintJobStatus  @default(PENDING)
+  payloadText     String
+  escposBase64    String?
+  claimedByDevice String?
+  claimedAt       DateTime?
+  printedAt       DateTime?
+  errorMessage    String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@index([organizationId])
+  @@index([organizationId, locationId])
+  @@index([locationId, status])
+  @@index([orderId])
+}

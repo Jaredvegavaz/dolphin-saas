@@ -166,3 +166,12 @@ export {
 } from "./components/Skeleton";
 export { EmptyState, type EmptyStateProps } from "./components/EmptyState";
 export { PinPad, type PinPadProps } from "./components/PinPad";
+export {
+  NumericKeypad,
+  type NumericKeypadProps,
+} from "./components/pos/NumericKeypad";
+export {
+  QuantityStepper,
+  type QuantityStepperProps,
+} from "./components/pos/QuantityStepper";
+export { DishCard, type DishCardProps } from "./components/pos/DishCard";

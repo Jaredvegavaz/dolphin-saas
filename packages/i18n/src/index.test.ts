@@ -120,6 +120,26 @@ describe("@dolphin/i18n", () => {
       expect(en.t("roles.waiter")).toBe("Waiter");
       expect(es.t("pinPad.submit")).toBe("Desbloquear");
       expect(en.t("theme.dark")).toBe("Dark");
+
+      expect(es.t("navigation.cash")).toBe("Caja y turnos");
+      expect(en.t("navigation.cash")).toBe("Cash & Shifts");
+      expect(es.t("navigation.printers")).toBe("Impresoras");
+      expect(en.t("navigation.printers")).toBe("Printers");
+
+      expect(es.t("catalog.snooze.title")).toBe("Agotado temporalmente");
+      expect(es.t("catalog.snooze.forHours", { hours: 3 })).toBe("Por 3 h");
+      expect(en.t("catalog.snooze.forHours", { hours: 3 })).toBe("For 3 h");
+      expect(es.t("floorPlan.statuses.checkRequested")).toBe("Cuenta solicitada");
+      expect(en.t("floorPlan.statuses.merged")).toBe("Merged");
+      expect(es.t("pos.courses.fireCourse")).toBe("Marchar tiempo");
+      expect(es.t("pos.splitBill.equalParts")).toBe("Partes iguales");
+      expect(es.t("pos.allergy.allergensList", { allergens: "Nueces" })).toBe(
+        "Alérgenos: Nueces"
+      );
+      expect(es.t("cash.session.blindCount")).toBe("Corte de caja ciego");
+      expect(en.t("cash.variance.title")).toBe("Overage / Shortage");
+      expect(es.t("printers.config.paperWidthOption")).toBe("80mm / 58mm");
+      expect(es.t("printers.queue.statusPrinting")).toBe("En impresión");
     });
 
     it("interpolates named parameters including zero and preserves missing placeholders", () => {

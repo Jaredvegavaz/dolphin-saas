@@ -1,0 +1,122 @@
+enum TaxCategory {
+  IVA
+  IEPS
+  ISH
+  OTHER
+}
+
+enum PricelistScope {
+  ALL
+  CATEGORY
+  ITEM
+  VARIANT
+}
+
+enum PricelistComputeType {
+  FIXED
+  PERCENT_DISCOUNT
+}
+
+model Tax {
+  id                String                 @id @default(cuid(2))
+  organizationId    String
+  organization      Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  code              String
+  name              String
+  receiptLabel      String
+  taxCategory       TaxCategory
+  rateBps           Int
+  priceInclude      Boolean                @default(true)
+  includeBaseAmount Boolean                @default(false)
+  isBaseAffected    Boolean                @default(true)
+  sequence          Int                    @default(10)
+  satTaxCode        String                 @default("002")
+  satFactorType     String                 @default("TASA")
+  isActive          Boolean                @default(true)
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+  menuItemTaxes     MenuItemTax[]
+  fiscalSourceMaps  FiscalPositionTaxMap[] @relation("SourceTax")
+  fiscalDestMaps    FiscalPositionTaxMap[] @relation("DestTax")
+
+  @@unique([organizationId, code])
+  @@index([organizationId])
+}
+
+model FiscalPosition {
+  id              String                 @id @default(cuid(2))
+  organizationId  String
+  organization    Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name            String
+  isActive        Boolean                @default(true)
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+  taxMaps         FiscalPositionTaxMap[]
+  terminalConfigs PosTerminalConfig[]
+  orders          PosOrder[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+}
+
+model FiscalPositionTaxMap {
+  id               String         @id @default(cuid(2))
+  organizationId   String
+  organization     Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  fiscalPositionId String
+  fiscalPosition   FiscalPosition @relation(fields: [fiscalPositionId], references: [id], onDelete: Cascade)
+  sourceTaxId      String
+  sourceTax        Tax            @relation("SourceTax", fields: [sourceTaxId], references: [id], onDelete: Cascade)
+  destTaxId        String?
+  destTax          Tax?           @relation("DestTax", fields: [destTaxId], references: [id], onDelete: SetNull)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@unique([fiscalPositionId, sourceTaxId])
+  @@index([organizationId])
+  @@index([fiscalPositionId])
+  @@index([sourceTaxId])
+  @@index([destTaxId])
+}
+
+model Pricelist {
+  id              String              @id @default(cuid(2))
+  organizationId  String
+  organization    Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId      String?
+  location        Location?           @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  name            String
+  isActive        Boolean             @default(true)
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  rules           PricelistRule[]
+  terminalConfigs PosTerminalConfig[]
+  orders          PosOrder[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+  @@index([organizationId, locationId])
+}
+
+model PricelistRule {
+  id              String               @id @default(cuid(2))
+  organizationId  String
+  organization    Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  pricelistId     String
+  pricelist       Pricelist            @relation(fields: [pricelistId], references: [id], onDelete: Cascade)
+  scope           PricelistScope
+  targetId        String?
+  minQty          Decimal              @default(1) @db.Decimal(14, 4)
+  startsAt        DateTime?
+  endsAt          DateTime?
+  computeType     PricelistComputeType
+  fixedPriceCents Int?
+  discountBps     Int?
+  isActive        Boolean              @default(true)
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  @@index([organizationId])
+  @@index([pricelistId])
+  @@index([organizationId, scope, targetId])
+}

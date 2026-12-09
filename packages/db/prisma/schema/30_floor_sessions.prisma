@@ -1,0 +1,206 @@
+enum PosTerminalMode {
+  RESTAURANT
+  BAR
+  COUNTER
+  KIOSK
+}
+
+enum PaymentMethodBucket {
+  CASH
+  CARD
+  TRANSFER
+  WALLET_MP
+  DELIVERY_PLATFORM_PREPAID
+  DELIVERY_PLATFORM_CASH
+}
+
+enum PosSessionState {
+  OPENING_CONTROL
+  OPENED
+  CLOSING_CONTROL
+  CLOSED
+}
+
+enum CashMovementType {
+  CASH_IN
+  CASH_OUT
+  OPENING_DIFF
+  CLOSING_DIFF
+}
+
+model RestaurantFloor {
+  id             String            @id @default(cuid(2))
+  organizationId String
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId     String
+  location       Location          @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  name           String
+  sequence       Int               @default(10)
+  layoutConfig   Json?
+  isActive       Boolean           @default(true)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  tables         RestaurantTable[]
+
+  @@index([organizationId])
+  @@index([organizationId, locationId])
+  @@index([locationId])
+}
+
+model RestaurantTable {
+  id             String            @id @default(cuid(2))
+  organizationId String
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId     String
+  location       Location          @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  floorId        String
+  floor          RestaurantFloor   @relation(fields: [floorId], references: [id], onDelete: Cascade)
+  name           String
+  tableNumber    Int
+  seats          Int               @default(4)
+  parentTableId  String?
+  parentTable    RestaurantTable?  @relation("TableMerge", fields: [parentTableId], references: [id], onDelete: SetNull)
+  mergedTables   RestaurantTable[] @relation("TableMerge")
+  parentSide     String?
+  qrIdentifier   String            @unique
+  posX           Int               @default(0)
+  posY           Int               @default(0)
+  width          Int               @default(110)
+  height         Int               @default(110)
+  shape          String            @default("rect")
+  isActive       Boolean           @default(true)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  orders         PosOrder[]
+
+  @@unique([floorId, tableNumber])
+  @@index([organizationId])
+  @@index([organizationId, locationId])
+  @@index([floorId])
+  @@index([parentTableId])
+}
+
+model CourseTemplate {
+  id             String         @id @default(cuid(2))
+  organizationId String
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId     String?
+  location       Location?      @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  name           String
+  sequence       Int            @default(10)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  categories     MenuCategory[]
+
+  @@index([organizationId])
+  @@index([organizationId, locationId])
+}
+
+model PosTerminalConfig {
+  id                      String          @id @default(cuid(2))
+  organizationId          String
+  organization            Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId              String
+  location                Location        @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  name                    String
+  mode                    PosTerminalMode @default(RESTAURANT)
+  cashControlEnabled      Boolean         @default(true)
+  maxClosingDiffCents     Int             @default(10000)
+  roundingIncrementCents  Int             @default(0)
+  onlyRoundCashMethod     Boolean         @default(true)
+  tipPresetBps            Int[]
+  defaultFiscalPositionId String?
+  defaultFiscalPosition   FiscalPosition? @relation(fields: [defaultFiscalPositionId], references: [id], onDelete: SetNull)
+  defaultPricelistId      String?
+  defaultPricelist        Pricelist?      @relation(fields: [defaultPricelistId], references: [id], onDelete: SetNull)
+  isActive                Boolean         @default(true)
+  createdAt               DateTime        @default(now())
+  updatedAt               DateTime        @updatedAt
+  sessions                PosSession[]
+  orders                  PosOrder[]
+
+  @@index([organizationId])
+  @@index([organizationId, locationId])
+  @@index([locationId])
+}
+
+model PaymentMethodConfig {
+  id               String              @id @default(cuid(2))
+  organizationId   String
+  organization     Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId       String
+  location         Location            @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  name             String
+  bucket           PaymentMethodBucket
+  satFormaPagoCode String              @default("01")
+  opensCashDrawer  Boolean             @default(false)
+  sequence         Int                 @default(10)
+  isActive         Boolean             @default(true)
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  orderPayments    OrderPayment[]
+
+  @@index([organizationId])
+  @@index([organizationId, locationId])
+  @@index([locationId])
+}
+
+model PosSession {
+  id                        String            @id @default(cuid(2))
+  organizationId            String
+  organization              Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId                String
+  location                  Location          @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  terminalConfigId          String
+  terminalConfig            PosTerminalConfig @relation(fields: [terminalConfigId], references: [id], onDelete: Restrict)
+  code                      String
+  openedByUserId            String
+  openedByUser              User              @relation("SessionOpenedBy", fields: [openedByUserId], references: [id], onDelete: Restrict)
+  closedByUserId            String?
+  closedByUser              User?             @relation("SessionClosedBy", fields: [closedByUserId], references: [id], onDelete: SetNull)
+  currentOperatorEmployeeId String?
+  currentOperatorEmployee   Employee?         @relation(fields: [currentOperatorEmployeeId], references: [id], onDelete: SetNull)
+  state                     PosSessionState   @default(OPENING_CONTROL)
+  openedAt                  DateTime          @default(now())
+  closedAt                  DateTime?
+  openingCashCents          Int               @default(0)
+  expectedCashCents         Int               @default(0)
+  closingCashCents          Int?
+  closingDiffCents          Int?
+  openingNotes              String?
+  closingNotes              String?
+  closingSummaryJson        Json?
+  createdAt                 DateTime          @default(now())
+  updatedAt                 DateTime          @updatedAt
+  cashMovements             CashMovement[]
+  orders                    PosOrder[]
+  payments                  OrderPayment[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId])
+  @@index([organizationId, locationId])
+  @@index([terminalConfigId, state])
+}
+
+model CashMovement {
+  id              String           @id @default(cuid(2))
+  organizationId  String
+  organization    Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId      String
+  location        Location         @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  sessionId       String
+  session         PosSession       @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  employeeId      String?
+  employee        Employee?        @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+  createdByUserId String?
+  createdByUser   User?            @relation(fields: [createdByUserId], references: [id], onDelete: SetNull)
+  type            CashMovementType
+  amountCents     Int
+  reason          String
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([organizationId])
+  @@index([organizationId, locationId])
+  @@index([sessionId])
+}

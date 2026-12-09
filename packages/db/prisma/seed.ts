@@ -1,12 +1,27 @@
-import { prisma } from "../src/client";
-import { seedDemoData } from "../src/seed";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 
-seedDemoData(prisma)
+if (!process.env.DATABASE_URL) {
+  const candidates = [resolve(".env"), resolve("../..", ".env")];
+  for (const envPath of candidates) {
+    if (existsSync(envPath)) {
+      process.loadEnvFile(envPath);
+      break;
+    }
+  }
+}
+
+const { createPrismaClient } = await import("../src/client");
+const { seedDemoData } = await import("../src/seed");
+
+const client = createPrismaClient();
+
+seedDemoData(client)
   .then((result) => {
     console.info(
-      `Seeded Casa Marea Demo (${result.organizationId}) with ${Object.keys(result.locationIds).length} locations and ${Object.keys(result.employeeIds).length} employees.`,
+      `Seeded Casa Marea Demo (${result.organizationId}) with ${Object.keys(result.locationIds).length} locations, ${Object.keys(result.menuItemIds).length} menu items, ${Object.keys(result.tableIds).length} tables, ${Object.keys(result.orderIds).length} orders.`,
     );
   })
   .finally(async () => {
-    await prisma.$disconnect();
+    await client.$disconnect();
   });

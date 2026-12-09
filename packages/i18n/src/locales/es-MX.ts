@@ -1,3 +1,9 @@
+import { cashEsMx } from "./es-MX/cash";
+import { catalogEsMx } from "./es-MX/catalog";
+import { floorPlanEsMx } from "./es-MX/floorPlan";
+import { posEsMx } from "./es-MX/pos";
+import { printersEsMx } from "./es-MX/printers";
+
 export const esMxMessages = {
   auth: {
     login: "Iniciar sesión",
@@ -61,6 +67,8 @@ export const esMxMessages = {
     waiters: "Meseros",
     kitchen: "Cocina",
     menu: "Menú",
+    cash: "Caja y turnos",
+    printers: "Impresoras",
     inventory: "Inventario",
     customers: "Clientes",
     finance: "Finanzas",
@@ -198,4 +206,9 @@ export const esMxMessages = {
     system: "Sistema",
     toggle: "Cambiar tema",
   },
+  catalog: catalogEsMx,
+  floorPlan: floorPlanEsMx,
+  pos: posEsMx,
+  cash: cashEsMx,
+  printers: printersEsMx,
 } as const;

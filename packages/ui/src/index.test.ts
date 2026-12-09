@@ -98,6 +98,9 @@ describe("@dolphin/ui exports and utilities", () => {
       "Skeleton",
       "EmptyState",
       "PinPad",
+      "NumericKeypad",
+      "QuantityStepper",
+      "DishCard",
     ] as const;
 
     for (const symbol of requiredExports) {

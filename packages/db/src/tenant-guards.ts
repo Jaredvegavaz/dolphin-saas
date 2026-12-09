@@ -1,6 +1,15 @@
-import { Prisma, type PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import { type MemberRole } from "./rbac";
+import {
+  COMPOUND_UNIQUE_KEYS,
+  SUMMARY_FINDERS,
+  TENANT_SCOPED_MODELS,
+  type QueryClientLike,
+  type RecordSummary,
+  type TenantScopedModel,
+} from "./tenant-models";
+
+export type { QueryClientLike, TenantScopedModel } from "./tenant-models";
 
 export const TenantContextSchema = z.object({
   organizationId: z.string().min(1, "organizationId is required"),
@@ -24,32 +33,6 @@ export class TenantIsolationError extends Error {
     this.name = "TenantIsolationError";
   }
 }
-
-export type TenantScopedModel =
-  | "Location"
-  | "Employee"
-  | "Member"
-  | "Invitation"
-  | "AuditLog";
-
-export type QueryClientLike = Pick<
-  PrismaClient,
-  "location" | "employee" | "member" | "invitation" | "auditLog"
->;
-
-const TENANT_SCOPED_MODELS = new Set<string>([
-  "Location",
-  "Employee",
-  "Member",
-  "Invitation",
-  "AuditLog",
-]);
-
-const COMPOUND_UNIQUE_KEYS = new Set<string>([
-  "organizationId_slug",
-  "organizationId_badgeCode",
-  "organizationId_userId",
-]);
 
 export function isTenantScopedModel(
   model: string | undefined,
@@ -222,37 +205,11 @@ export async function findRecordSummary(
   client: QueryClientLike,
   model: TenantScopedModel,
   where: Record<string, unknown>,
-): Promise<{ id: string; organizationId: string } | null> {
-  switch (model) {
-    case "Location":
-      return client.location.findFirst({
-        where: where as Prisma.LocationWhereInput,
-        select: { id: true, organizationId: true },
-      });
-    case "Employee":
-      return client.employee.findFirst({
-        where: where as Prisma.EmployeeWhereInput,
-        select: { id: true, organizationId: true },
-      });
-    case "Member":
-      return client.member.findFirst({
-        where: where as Prisma.MemberWhereInput,
-        select: { id: true, organizationId: true },
-      });
-    case "Invitation":
-      return client.invitation.findFirst({
-        where: where as Prisma.InvitationWhereInput,
-        select: { id: true, organizationId: true },
-      });
-    case "AuditLog":
-      return client.auditLog.findFirst({
-        where: where as Prisma.AuditLogWhereInput,
-        select: { id: true, organizationId: true },
-      });
-  }
+): Promise<RecordSummary> {
+  return SUMMARY_FINDERS[model](client, where);
 }
 
-export async function assertEmployeeLocationOwnership(
+export async function assertLocationOwnership(
   client: QueryClientLike,
   locationIds: string[],
   organizationId: string,
@@ -270,3 +227,5 @@ export async function assertEmployeeLocationOwnership(
     }
   }
 }
+
+export const assertEmployeeLocationOwnership = assertLocationOwnership;

@@ -1,0 +1,228 @@
+enum MenuItemType {
+  CONSUMABLE
+  SERVICE
+  COMBO
+}
+
+enum ModifierSelectionType {
+  SINGLE
+  MULTI
+}
+
+model MenuCategory {
+  id                      String          @id @default(cuid(2))
+  organizationId          String
+  organization            Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId              String?
+  location                Location?       @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  name                    String
+  description             String?
+  parentId                String?
+  parent                  MenuCategory?   @relation("MenuCategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children                MenuCategory[]  @relation("MenuCategoryHierarchy")
+  sequence                Int             @default(10)
+  colorToken              String?
+  imageUrl                String?
+  availableFromHour       Float           @default(0)
+  availableUntilHour      Float           @default(24)
+  defaultCourseTemplateId String?
+  defaultCourseTemplate   CourseTemplate? @relation(fields: [defaultCourseTemplateId], references: [id], onDelete: SetNull)
+  isActive                Boolean         @default(true)
+  createdAt               DateTime        @default(now())
+  updatedAt               DateTime        @updatedAt
+  items                   MenuItem[]
+
+  @@index([organizationId])
+  @@index([organizationId, locationId])
+  @@index([parentId])
+  @@index([defaultCourseTemplateId])
+}
+
+model MenuItem {
+  id                       String                  @id @default(cuid(2))
+  organizationId           String
+  organization             Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId               String?
+  location                 Location?               @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  categoryId               String?
+  category                 MenuCategory?           @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  name                     String
+  description              String?
+  sku                      String?
+  barcode                  String?
+  imageUrl                 String?
+  itemType                 MenuItemType            @default(CONSUMABLE)
+  basePriceCents           Int
+  costCents                Int                     @default(0)
+  prepTimeMinutes          Int                     @default(8)
+  hasMedicalAllergyWarning Boolean                 @default(false)
+  allergenTags             String[]
+  availableInPos           Boolean                 @default(true)
+  availableInSelfOrder     Boolean                 @default(true)
+  isFavorite               Boolean                 @default(false)
+  sequence                 Int                     @default(10)
+  satClaveProdServ         String                  @default("90101501")
+  satClaveUnidad           String                  @default("E48")
+  isActive                 Boolean                 @default(true)
+  createdAt                DateTime                @default(now())
+  updatedAt                DateTime                @updatedAt
+  taxes                    MenuItemTax[]
+  variants                 MenuItemVariant[]
+  modifierGroups           MenuItemModifierGroup[]
+  comboGroups              ComboGroup[]
+  comboItems               ComboItem[]
+  snoozes                  ItemSnooze[]
+  orderLines               PosOrderLine[]
+
+  @@unique([organizationId, sku])
+  @@index([organizationId])
+  @@index([organizationId, locationId])
+  @@index([categoryId])
+}
+
+model MenuItemTax {
+  id             String       @id @default(cuid(2))
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  menuItemId     String
+  menuItem       MenuItem     @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  taxId          String
+  tax            Tax          @relation(fields: [taxId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([menuItemId, taxId])
+  @@index([organizationId])
+  @@index([taxId])
+}
+
+model MenuItemVariant {
+  id             String         @id @default(cuid(2))
+  organizationId String
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  menuItemId     String
+  menuItem       MenuItem       @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  name           String
+  sku            String?
+  barcode        String?
+  priceCents     Int
+  isActive       Boolean        @default(true)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  orderLines     PosOrderLine[]
+
+  @@unique([organizationId, sku])
+  @@index([organizationId])
+  @@index([menuItemId])
+}
+
+model ModifierGroup {
+  id             String                  @id @default(cuid(2))
+  organizationId String
+  organization   Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  selectionType  ModifierSelectionType   @default(SINGLE)
+  minSelect      Int                     @default(0)
+  maxSelect      Int                     @default(1)
+  isRequired     Boolean                 @default(false)
+  sequence       Int                     @default(10)
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+  options        ModifierOption[]
+  menuItems      MenuItemModifierGroup[]
+
+  @@index([organizationId])
+}
+
+model ModifierOption {
+  id                String        @id @default(cuid(2))
+  organizationId    String
+  organization      Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  modifierGroupId   String
+  modifierGroup     ModifierGroup @relation(fields: [modifierGroupId], references: [id], onDelete: Cascade)
+  name              String
+  priceExtraCents   Int           @default(0)
+  excludedOptionIds String[]
+  sequence          Int           @default(10)
+  isActive          Boolean       @default(true)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@index([organizationId])
+  @@index([modifierGroupId])
+}
+
+model MenuItemModifierGroup {
+  id              String        @id @default(cuid(2))
+  organizationId  String
+  organization    Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  menuItemId      String
+  menuItem        MenuItem      @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  modifierGroupId String
+  modifierGroup   ModifierGroup @relation(fields: [modifierGroupId], references: [id], onDelete: Cascade)
+  sequence        Int           @default(10)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@unique([menuItemId, modifierGroupId])
+  @@index([organizationId])
+  @@index([modifierGroupId])
+}
+
+model ComboGroup {
+  id             String       @id @default(cuid(2))
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  menuItemId     String
+  menuItem       MenuItem     @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  name           String
+  basePriceCents Int
+  qtyFree        Int          @default(1)
+  qtyMax         Int          @default(1)
+  isUpsell       Boolean      @default(false)
+  sequence       Int          @default(10)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  items          ComboItem[]
+
+  @@index([organizationId])
+  @@index([menuItemId])
+}
+
+model ComboItem {
+  id              String       @id @default(cuid(2))
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  comboGroupId    String
+  comboGroup      ComboGroup   @relation(fields: [comboGroupId], references: [id], onDelete: Cascade)
+  itemId          String
+  item            MenuItem     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  extraPriceCents Int          @default(0)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@unique([comboGroupId, itemId])
+  @@index([organizationId])
+  @@index([itemId])
+}
+
+model ItemSnooze {
+  id              String       @id @default(cuid(2))
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId      String
+  location        Location     @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  menuItemId      String
+  menuItem        MenuItem     @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  reason          String?
+  startsAt        DateTime     @default(now())
+  endsAt          DateTime?
+  createdByUserId String?
+  createdByUser   User?        @relation(fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@index([organizationId])
+  @@index([organizationId, locationId])
+  @@index([locationId, menuItemId])
+}

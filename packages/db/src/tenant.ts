@@ -3,7 +3,7 @@ import { type PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "./client";
 import {
-  assertEmployeeLocationOwnership,
+  assertLocationOwnership,
   assertUpdateDataSafe,
   assertWhereOrgMatches,
   extractExplicitOrgIdFromWhere,
@@ -132,10 +132,10 @@ function createExtendedClient(
               mutableArgs.data,
               organizationId,
             );
-            if (model === "Employee") {
+            if (model !== "Location") {
               const locId = extractLocationIdFromData(sanitized);
               if (locId !== undefined) {
-                await assertEmployeeLocationOwnership(
+                await assertLocationOwnership(
                   getActiveClient(),
                   [locId],
                   organizationId,
@@ -157,15 +157,17 @@ function createExtendedClient(
                 )
               : [sanitizeCreateItem(rawData, organizationId)];
 
-            if (model === "Employee") {
+            if (model !== "Location") {
               const locIds = items
                 .map(extractLocationIdFromData)
                 .filter((id): id is string => id !== undefined);
-              await assertEmployeeLocationOwnership(
-                getActiveClient(),
-                locIds,
-                organizationId,
-              );
+              if (locIds.length > 0) {
+                await assertLocationOwnership(
+                  getActiveClient(),
+                  locIds,
+                  organizationId,
+                );
+              }
             }
 
             mutableArgs.data = Array.isArray(rawData) ? items : items[0];
@@ -179,10 +181,10 @@ function createExtendedClient(
           ) {
             if (operation !== "deleteMany") {
               assertUpdateDataSafe(mutableArgs.data, organizationId);
-              if (model === "Employee" && isPlainObject(mutableArgs.data)) {
+              if (model !== "Location" && isPlainObject(mutableArgs.data)) {
                 const locId = extractLocationIdFromData(mutableArgs.data);
                 if (locId !== undefined) {
-                  await assertEmployeeLocationOwnership(
+                  await assertLocationOwnership(
                     getActiveClient(),
                     [locId],
                     organizationId,
@@ -198,10 +200,10 @@ function createExtendedClient(
             assertWhereOrgMatches(mutableArgs.where, organizationId);
             if (operation === "update") {
               assertUpdateDataSafe(mutableArgs.data, organizationId);
-              if (model === "Employee" && isPlainObject(mutableArgs.data)) {
+              if (model !== "Location" && isPlainObject(mutableArgs.data)) {
                 const locId = extractLocationIdFromData(mutableArgs.data);
                 if (locId !== undefined) {
-                  await assertEmployeeLocationOwnership(
+                  await assertLocationOwnership(
                     getActiveClient(),
                     [locId],
                     organizationId,
@@ -233,7 +235,7 @@ function createExtendedClient(
             );
             assertUpdateDataSafe(mutableArgs.update, organizationId);
 
-            if (model === "Employee") {
+            if (model !== "Location") {
               const locIds: string[] = [];
               const createLoc = extractLocationIdFromData(sanitizedCreate);
               if (createLoc !== undefined) locIds.push(createLoc);
@@ -241,11 +243,13 @@ function createExtendedClient(
                 const updateLoc = extractLocationIdFromData(mutableArgs.update);
                 if (updateLoc !== undefined) locIds.push(updateLoc);
               }
-              await assertEmployeeLocationOwnership(
-                getActiveClient(),
-                locIds,
-                organizationId,
-              );
+              if (locIds.length > 0) {
+                await assertLocationOwnership(
+                  getActiveClient(),
+                  locIds,
+                  organizationId,
+                );
+              }
             }
 
             const existingUnscoped = await findRecordSummary(

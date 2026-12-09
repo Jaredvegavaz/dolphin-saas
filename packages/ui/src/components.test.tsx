@@ -12,6 +12,7 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
+  DishCard,
   DolphinLogo,
   DropdownMenu,
   DropdownMenuTrigger,
@@ -20,8 +21,10 @@ import {
   FormField,
   GlassPanel,
   Input,
+  NumericKeypad,
   PillBar,
   PinPad,
+  QuantityStepper,
   Select,
   SelectTrigger,
   SelectValue,
@@ -204,5 +207,75 @@ describe("@dolphin/ui components SSR & accessibility invariants", () => {
     expect(pinMarkup).toContain("min-h-14");
     expect(pinMarkup).toContain("min-w-14");
     expect(pinMarkup).toContain('aria-label="PIN ingresado: 2 de 4 dígitos"');
+  });
+
+  it("renders NumericKeypad with >=52px tactile keys, quick MXN pills, and optional decimal", () => {
+    const keypadMarkup = renderToStaticMarkup(
+      <NumericKeypad value="150" allowDecimal />,
+    );
+    expect(keypadMarkup).toContain("min-h-[52px]");
+    expect(keypadMarkup).toContain("min-w-[52px]");
+    expect(keypadMarkup).toContain("tabular-nums");
+    expect(keypadMarkup).toContain("spatial-focus-ring");
+    expect(keypadMarkup).toContain("$50");
+    expect(keypadMarkup).toContain("$100");
+    expect(keypadMarkup).toContain("$200");
+    expect(keypadMarkup).toContain("$500");
+    expect(keypadMarkup).toContain(">00<");
+    expect(keypadMarkup).toContain(">.<");
+    expect(keypadMarkup).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+
+    const integerKeypad = renderToStaticMarkup(
+      <NumericKeypad value="5" allowDecimal={false} showQuickAmounts={false} />,
+    );
+    expect(integerKeypad).not.toContain('aria-label="Punto decimal"');
+    expect(integerKeypad).not.toContain("$500");
+  });
+
+  it("renders QuantityStepper with >=44px hit targets, tabular-nums, and min/max bounds", () => {
+    const stepperMarkup = renderToStaticMarkup(
+      <QuantityStepper value={2} min={1} max={2} />,
+    );
+    expect(stepperMarkup).toContain("min-h-11");
+    expect(stepperMarkup).toContain("min-w-11");
+    expect(stepperMarkup).toContain("tabular-nums");
+    expect(stepperMarkup).toContain(">2<");
+    expect(stepperMarkup).toContain('aria-label="Disminuir cantidad"');
+    expect(stepperMarkup).toContain('aria-label="Aumentar cantidad"');
+    expect(stepperMarkup).toContain("disabled");
+    expect(stepperMarkup).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+  });
+
+  it("renders DishCard with monogram fallback, photo slot, allergen icon, and snoozed overlay", () => {
+    const fallbackMarkup = renderToStaticMarkup(
+      <DishCard
+        title="Tacos al Pastor"
+        price="$145.00"
+        allergens={["Gluten", "Lácteos"]}
+        onAdd={() => {}}
+      />,
+    );
+    expect(fallbackMarkup).toContain("aspect-[4/3]");
+    expect(fallbackMarkup).toContain(">TA<");
+    expect(fallbackMarkup).toContain("$145.00");
+    expect(fallbackMarkup).toContain("tabular-nums");
+    expect(fallbackMarkup).toContain("var(--accent-primary)");
+    expect(fallbackMarkup).toContain('aria-label="Alérgenos: Gluten, Lácteos"');
+    expect(fallbackMarkup).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+
+    const snoozedPhotoMarkup = renderToStaticMarkup(
+      <DishCard
+        title="Aguachile Verde"
+        price="$220.00"
+        imageUrl="https://example.com/aguachile.jpg"
+        snoozed
+        onAdd={() => {}}
+        onSelect={() => {}}
+      />,
+    );
+    expect(snoozedPhotoMarkup).toContain('src="https://example.com/aguachile.jpg"');
+    expect(snoozedPhotoMarkup).toContain('data-snoozed="true"');
+    expect(snoozedPhotoMarkup).toContain("Agotado");
+    expect(snoozedPhotoMarkup).toContain("disabled");
   });
 });

@@ -1,4 +1,9 @@
 import type { Messages } from "../types";
+import { cashEn } from "./en/cash";
+import { catalogEn } from "./en/catalog";
+import { floorPlanEn } from "./en/floorPlan";
+import { posEn } from "./en/pos";
+import { printersEn } from "./en/printers";
 
 export const enMessages: Messages = {
   auth: {
@@ -63,6 +68,8 @@ export const enMessages: Messages = {
     waiters: "Waiters",
     kitchen: "Kitchen",
     menu: "Menu",
+    cash: "Cash & Shifts",
+    printers: "Printers",
     inventory: "Inventory",
     customers: "Customers",
     finance: "Finance",
@@ -200,6 +207,11 @@ export const enMessages: Messages = {
     system: "System",
     toggle: "Toggle theme",
   },
+  catalog: catalogEn,
+  floorPlan: floorPlanEn,
+  pos: posEn,
+  cash: cashEn,
+  printers: printersEn,
 };
 
 export const enUsMessages: Messages = enMessages;
