@@ -124,6 +124,12 @@ model PosOrder {
   allergyAckByEmployeeId String?
   allergyAckByEmployee   Employee?          @relation("OrderAllergyAck", fields: [allergyAckByEmployeeId], references: [id], onDelete: SetNull)
   kdsStatus              KdsStatus          @default(PENDING)
+  claimedByEmployeeId    String?
+  claimedByEmployee      Employee?          @relation("OrderClaimedBy", fields: [claimedByEmployeeId], references: [id], onDelete: SetNull)
+  claimedAt              DateTime?
+  prepStartedAt          DateTime?
+  readyAt                DateTime?
+  deliveredAt            DateTime?
   paidAt                 DateTime?
   createdAt              DateTime           @default(now())
   updatedAt              DateTime           @updatedAt
@@ -132,6 +138,8 @@ model PosOrder {
   prepOrders             PrepOrder[]
   payments               OrderPayment[]
   printJobs              PrintJob[]
+  kdsEvents              OrderKdsEvent[]
+  kitchenMessages        KitchenMessage[]
 
   @@unique([organizationId, orderNumber])
   @@index([organizationId])
@@ -196,6 +204,7 @@ model PosOrderLine {
   createdAt             DateTime         @default(now())
   updatedAt             DateTime         @updatedAt
   prepLines             PrepLine[]
+  kdsEvents             OrderKdsEvent[]
 
   @@index([organizationId])
   @@index([orderId])

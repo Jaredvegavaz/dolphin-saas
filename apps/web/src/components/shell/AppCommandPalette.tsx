@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   Building2,
   ChefHat,
+  ConciergeBell,
   CreditCard,
   KeyRound,
   LayoutDashboard,
@@ -41,6 +42,8 @@ export interface AppCommandPaletteProps {
 const NAV_ICON_MAP: Record<AppNavIconKey, React.ReactNode> = {
   dashboard: <LayoutDashboard className="h-4 w-4" aria-hidden="true" />,
   pos: <MonitorSmartphone className="h-4 w-4" aria-hidden="true" />,
+  kds: <ChefHat className="h-4 w-4" aria-hidden="true" />,
+  waiter: <ConciergeBell className="h-4 w-4" aria-hidden="true" />,
   tables: <UtensilsCrossed className="h-4 w-4" aria-hidden="true" />,
   orders: <ChefHat className="h-4 w-4" aria-hidden="true" />,
   menu: <UtensilsCrossed className="h-4 w-4" aria-hidden="true" />,

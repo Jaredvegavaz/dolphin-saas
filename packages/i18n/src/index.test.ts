@@ -125,6 +125,10 @@ describe("@dolphin/i18n", () => {
       expect(en.t("navigation.cash")).toBe("Cash & Shifts");
       expect(es.t("navigation.printers")).toBe("Impresoras");
       expect(en.t("navigation.printers")).toBe("Printers");
+      expect(es.t("navigation.kds")).toBe("Cocina KDS");
+      expect(en.t("navigation.kds")).toBe("Kitchen KDS");
+      expect(es.t("navigation.waiter")).toBe("Meseros");
+      expect(en.t("navigation.waiter")).toBe("Waiter");
 
       expect(es.t("catalog.snooze.title")).toBe("Agotado temporalmente");
       expect(es.t("catalog.snooze.forHours", { hours: 3 })).toBe("Por 3 h");
@@ -140,6 +144,42 @@ describe("@dolphin/i18n", () => {
       expect(en.t("cash.variance.title")).toBe("Overage / Shortage");
       expect(es.t("printers.config.paperWidthOption")).toBe("80mm / 58mm");
       expect(es.t("printers.queue.statusPrinting")).toBe("En impresión");
+
+      expect(es.t("kds.title")).toBe("Cocina KDS");
+      expect(en.t("kds.title")).toBe("Kitchen KDS");
+      expect(es.t("kds.stations.all")).toBe("Todas las estaciones");
+      expect(es.t("kds.columns.readyForPickup")).toBe("Listos sin recoger");
+      expect(es.t("kds.actions.confirmAllergy")).toBe("Confirmar alergia");
+      expect(es.t("kds.allergy.banner")).toBe(
+        "Alerta médica de alergia — requiere confirmación"
+      );
+      expect(es.t("kds.shiftSummary.title")).toBe("Resumen de turno");
+      expect(es.t("kds.shiftSummary.minutesValue", { minutes: 12 })).toBe("12 min");
+      expect(es.t("kds.audio.ttsEnabled")).toBe("Lectura por voz (TTS) activa");
+      expect(es.t("kds.wakeLock.active")).toBe("Pantalla activa");
+      expect(es.t("kds.history.completedAt", { time: "14:20" })).toBe(
+        "Completado a las 14:20"
+      );
+
+      expect(es.t("waiter.title")).toBe("Dolphin Meseros");
+      expect(en.t("waiter.title")).toBe("Dolphin Waiter");
+      expect(es.t("waiter.tabs.readyToServe")).toBe("Listos para entregar");
+      expect(es.t("waiter.actions.pickupDishes")).toBe("Recoger platillos");
+      expect(es.t("waiter.messages.toKitchen")).toBe("Mensaje a cocina");
+      expect(es.t("waiter.roleRestriction.title")).toBe(
+        "Acceso exclusivo para meseros"
+      );
+
+      expect(es.t("offline.states.online")).toBe("En línea");
+      expect(es.t("offline.states.syncConflict")).toBe(
+        "Conflicto de sincronización"
+      );
+      expect(es.t("offline.states.sessionExpired")).toBe("Sesión expirada");
+      expect(es.t("offline.actions.retryNow")).toBe("Reintentar ahora");
+      expect(es.t("offline.actions.dismiss")).toBe("Descartar");
+      expect(es.t("offline.details.pendingCount", { count: 3 })).toBe(
+        "3 operaciones pendientes"
+      );
     });
 
     it("interpolates named parameters including zero and preserves missing placeholders", () => {

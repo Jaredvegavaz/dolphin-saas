@@ -35,7 +35,10 @@ export type TenantScopedModel =
   | "PrepLine"
   | "OrderPayment"
   | "KitchenPrinter"
-  | "PrintJob";
+  | "PrintJob"
+  | "OrderKdsEvent"
+  | "KitchenMessage"
+  | "RealtimeEvent";
 
 export type QueryClientLike = Pick<
   PrismaClient,
@@ -74,6 +77,9 @@ export type QueryClientLike = Pick<
   | "orderPayment"
   | "kitchenPrinter"
   | "printJob"
+  | "orderKdsEvent"
+  | "kitchenMessage"
+  | "realtimeEvent"
 >;
 
 export const TENANT_SCOPED_MODELS = new Set<string>([
@@ -112,6 +118,9 @@ export const TENANT_SCOPED_MODELS = new Set<string>([
   "OrderPayment",
   "KitchenPrinter",
   "PrintJob",
+  "OrderKdsEvent",
+  "KitchenMessage",
+  "RealtimeEvent",
 ]);
 
 export const COMPOUND_UNIQUE_KEYS = new Set<string>([
@@ -173,4 +182,7 @@ export const SUMMARY_FINDERS: Record<TenantScopedModel, SummaryFinder> = {
   OrderPayment: (c, w) => c.orderPayment.findFirst({ where: w as Prisma.OrderPaymentWhereInput, select: SUMMARY_SELECT }),
   KitchenPrinter: (c, w) => c.kitchenPrinter.findFirst({ where: w as Prisma.KitchenPrinterWhereInput, select: SUMMARY_SELECT }),
   PrintJob: (c, w) => c.printJob.findFirst({ where: w as Prisma.PrintJobWhereInput, select: SUMMARY_SELECT }),
+  OrderKdsEvent: (c, w) => c.orderKdsEvent.findFirst({ where: w as Prisma.OrderKdsEventWhereInput, select: SUMMARY_SELECT }),
+  KitchenMessage: (c, w) => c.kitchenMessage.findFirst({ where: w as Prisma.KitchenMessageWhereInput, select: SUMMARY_SELECT }),
+  RealtimeEvent: (c, w) => c.realtimeEvent.findFirst({ where: w as Prisma.RealtimeEventWhereInput, select: SUMMARY_SELECT }),
 };

@@ -2,6 +2,7 @@ import type { Messages } from "../types";
 import { cashEn } from "./en/cash";
 import { catalogEn } from "./en/catalog";
 import { floorPlanEn } from "./en/floorPlan";
+import { kdsEn, offlineEn, waiterEn } from "./en/kds-waiter";
 import { posEn } from "./en/pos";
 import { printersEn } from "./en/printers";
 
@@ -66,7 +67,9 @@ export const enMessages: Messages = {
     pos: "Point of Sale",
     tables: "Tables",
     waiters: "Waiters",
+    waiter: "Waiter",
     kitchen: "Kitchen",
+    kds: "Kitchen KDS",
     menu: "Menu",
     cash: "Cash & Shifts",
     printers: "Printers",
@@ -212,6 +215,9 @@ export const enMessages: Messages = {
   pos: posEn,
   cash: cashEn,
   printers: printersEn,
+  kds: kdsEn,
+  waiter: waiterEn,
+  offline: offlineEn,
 };
 
 export const enUsMessages: Messages = enMessages;

@@ -1,0 +1,78 @@
+enum KdsEventType {
+  STARTED_PREP
+  ITEM_PROGRESS
+  ALLERGY_ACK
+  BUMPED_READY
+  RECALLED
+  PING_WAITER
+  WAITER_CLAIMED
+  DELIVERED
+}
+
+enum KitchenMessageStatus {
+  ACTIVE
+  DISMISSED
+}
+
+model OrderKdsEvent {
+  id              String        @id @default(cuid(2))
+  organizationId  String
+  organization    Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId      String
+  location        Location      @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  orderId         String
+  order           PosOrder      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderLineId     String?
+  orderLine       PosOrderLine? @relation(fields: [orderLineId], references: [id], onDelete: SetNull)
+  eventType       KdsEventType
+  actorEmployeeId String?
+  actorEmployee   Employee?     @relation(fields: [actorEmployeeId], references: [id], onDelete: SetNull)
+  actorUserId     String?
+  actorUser       User?         @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  stationName     String?
+  payloadJson     Json?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([organizationId, locationId, createdAt])
+  @@index([orderId, createdAt])
+}
+
+model KitchenMessage {
+  id                    String               @id @default(cuid(2))
+  organizationId        String
+  organization          Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId            String
+  location              Location             @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  orderId               String?
+  order                 PosOrder?            @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  tableName             String?
+  message               String
+  status                KitchenMessageStatus @default(ACTIVE)
+  sentByEmployeeId      String?
+  sentByEmployee        Employee?            @relation("KitchenMessageSentBy", fields: [sentByEmployeeId], references: [id], onDelete: SetNull)
+  sentByName            String
+  dismissedByEmployeeId String?
+  dismissedByEmployee   Employee?            @relation("KitchenMessageDismissedBy", fields: [dismissedByEmployeeId], references: [id], onDelete: SetNull)
+  dismissedAt           DateTime?
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+
+  @@index([organizationId, locationId, status, createdAt])
+}
+
+model RealtimeEvent {
+  id             String       @id @default(cuid(2))
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId     String
+  location       Location     @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  channel        String
+  eventType      String
+  entityId       String?
+  payloadJson    Json
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([organizationId, locationId, channel, createdAt])
+}

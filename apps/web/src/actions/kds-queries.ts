@@ -1,0 +1,239 @@
+import { getTenantDb, PermissionDeniedError } from "@dolphin/db";
+import {
+  getEffectivePrepTimeMinutes,
+  getTodayDateString,
+  getZonedDateRange,
+} from "@dolphin/domain";
+import type {
+  KdsBoardBootstrap,
+  KdsHistoryEventDto,
+  KdsKitchenMessageDto,
+  KdsStationDto,
+} from "@/components/cocina/types";
+import type { TenantSessionContext } from "@/lib/session";
+import {
+  computeKdsShiftStats,
+  type KdsShiftSummarySample,
+} from "@/schemas/kds";
+import {
+  kdsOrderSelect,
+  serializeKdsTicket,
+  summarizeEventPayload,
+} from "./kds-serializer";
+
+export function canAccessKds(ctx: TenantSessionContext): boolean {
+  if (ctx.operator) {
+    return (
+      ctx.operator.posRole === "KITCHEN" || ctx.operator.posRole === "MANAGER"
+    );
+  }
+  return (
+    ctx.memberRole === "kitchen" ||
+    ctx.memberRole === "manager" ||
+    ctx.memberRole === "owner" ||
+    ctx.memberRole === "admin"
+  );
+}
+
+export function assertCanOperateKds(ctx: TenantSessionContext): void {
+  if (!canAccessKds(ctx)) {
+    throw new PermissionDeniedError(
+      ctx.operator?.posRole ?? ctx.memberRole,
+      "canAccessKitchenOnly",
+    );
+  }
+}
+
+export async function getKdsBoardBootstrap(
+  ctx: TenantSessionContext,
+): Promise<KdsBoardBootstrap> {
+  const db = getTenantDb(ctx.tenantCtx);
+  const todayStr = getTodayDateString(ctx.location.timezone);
+  const { start: todayStart } = getZonedDateRange(
+    todayStr,
+    ctx.location.timezone,
+  );
+
+  const [printers, activeOrders, completedTodayOrders, rawMessages] =
+    await Promise.all([
+      db.kitchenPrinter.findMany({
+        where: {
+          locationId: ctx.location.id,
+          useType: "PREPARATION",
+          isActive: true,
+        },
+        orderBy: [{ createdAt: "asc" }],
+        select: { id: true, name: true, routedCategoryIds: true },
+      }),
+      db.posOrder.findMany({
+        where: {
+          locationId: ctx.location.id,
+          state: { not: "CANCELLED" },
+          isRefund: false,
+          kdsStatus: { in: ["PENDING", "IN_PREP", "READY"] },
+          lines: { some: { qty: { gt: 0 } } },
+          OR: [
+            { kdsStatus: { in: ["IN_PREP", "READY"] } },
+            { prepOrders: { some: {} } },
+            { courses: { some: { fired: true } } },
+            { state: { in: ["PAID", "POSTED"] } },
+            { source: { in: ["MOBILE_QR", "STOREFRONT", "DELIVERY_APP"] } },
+          ],
+        },
+        orderBy: [{ createdAt: "asc" }],
+        take: 120,
+        select: kdsOrderSelect,
+      }),
+      db.posOrder.findMany({
+        where: {
+          locationId: ctx.location.id,
+          state: { not: "CANCELLED" },
+          isRefund: false,
+          kdsStatus: { in: ["READY", "DELIVERED"] },
+          updatedAt: { gte: todayStart },
+        },
+        select: {
+          kdsStatus: true,
+          createdAt: true,
+          prepStartedAt: true,
+          readyAt: true,
+          lines: {
+            select: {
+              productNameSnapshot: true,
+              menuItem: {
+                select: {
+                  prepTimeMinutes: true,
+                  category: { select: { name: true } },
+                },
+              },
+            },
+          },
+        },
+      }),
+      db.kitchenMessage.findMany({
+        where: { locationId: ctx.location.id, status: "ACTIVE" },
+        orderBy: [{ createdAt: "desc" }],
+        take: 12,
+        select: {
+          id: true,
+          orderId: true,
+          tableName: true,
+          message: true,
+          sentByName: true,
+          createdAt: true,
+        },
+      }),
+    ]);
+
+  const stations: KdsStationDto[] = printers.map((p) => ({
+    id: p.id,
+    name: p.name,
+    routedCategoryIds: p.routedCategoryIds,
+  }));
+
+  const tickets = activeOrders.map(serializeKdsTicket);
+
+  const shiftSamples: KdsShiftSummarySample[] = completedTodayOrders.map(
+    (order) => {
+      const targetMinutes =
+        order.lines.length > 0
+          ? Math.max(
+              1,
+              ...order.lines.map((line) =>
+                getEffectivePrepTimeMinutes(
+                  line.productNameSnapshot,
+                  line.menuItem.category?.name ?? null,
+                  line.menuItem.prepTimeMinutes,
+                ),
+              ),
+            )
+          : 8;
+
+      return {
+        kdsStatus: order.kdsStatus,
+        createdAtIso: order.createdAt.toISOString(),
+        prepStartedAtIso: order.prepStartedAt?.toISOString() ?? null,
+        readyAtIso: order.readyAt?.toISOString() ?? null,
+        targetMinutes,
+      };
+    },
+  );
+
+  const messages: KdsKitchenMessageDto[] = rawMessages.map((msg) => ({
+    id: msg.id,
+    orderId: msg.orderId,
+    tableName: msg.tableName,
+    message: msg.message,
+    sentByName: msg.sentByName,
+    createdAtIso: msg.createdAt.toISOString(),
+  }));
+
+  return {
+    organizationId: ctx.organization.id,
+    locationId: ctx.location.id,
+    locationName: ctx.location.name,
+    timezone: ctx.location.timezone,
+    memberRole: ctx.memberRole,
+    operator: ctx.operator,
+    canOperate: canAccessKds(ctx),
+    stations,
+    tickets,
+    messages,
+    shiftSummary: computeKdsShiftStats(shiftSamples),
+    serverNowIso: new Date().toISOString(),
+  };
+}
+
+export async function getKdsHistoryEvents(
+  ctx: TenantSessionContext,
+  hoursBack = 24,
+  limit = 100,
+): Promise<KdsHistoryEventDto[]> {
+  const db = getTenantDb(ctx.tenantCtx);
+  const since = new Date(Date.now() - hoursBack * 60 * 60 * 1000);
+
+  const events = await db.orderKdsEvent.findMany({
+    where: {
+      locationId: ctx.location.id,
+      createdAt: { gte: since },
+    },
+    orderBy: { createdAt: "desc" },
+    take: limit,
+    select: {
+      id: true,
+      orderId: true,
+      eventType: true,
+      stationName: true,
+      payloadJson: true,
+      createdAt: true,
+      actorEmployee: { select: { fullName: true } },
+      actorUser: { select: { name: true } },
+      order: {
+        select: {
+          orderNumber: true,
+          dailyFolio: true,
+          ticketCode: true,
+          customerName: true,
+          kdsStatus: true,
+          table: { select: { name: true } },
+        },
+      },
+    },
+  });
+
+  return events.map((ev) => ({
+    id: ev.id,
+    orderId: ev.orderId,
+    orderNumber: ev.order.orderNumber,
+    dailyFolio: ev.order.dailyFolio,
+    ticketCode: ev.order.ticketCode,
+    tableName: ev.order.table?.name ?? null,
+    customerName: ev.order.customerName,
+    kdsStatus: ev.order.kdsStatus,
+    eventType: ev.eventType,
+    actorName: ev.actorEmployee?.fullName ?? ev.actorUser?.name ?? null,
+    stationName: ev.stationName,
+    payloadSummary: summarizeEventPayload(ev.payloadJson),
+    createdAtIso: ev.createdAt.toISOString(),
+  }));
+}

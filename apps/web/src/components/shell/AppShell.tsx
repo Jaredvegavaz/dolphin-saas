@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   ChefHat,
+  ConciergeBell,
   CreditCard,
   KeyRound,
   LayoutDashboard,
@@ -79,6 +80,10 @@ function renderNavIcon(key: AppNavIconKey) {
       return <LayoutDashboard className="h-5 w-5" aria-hidden="true" />;
     case "pos":
       return <MonitorSmartphone className="h-5 w-5" aria-hidden="true" />;
+    case "kds":
+      return <ChefHat className="h-5 w-5" aria-hidden="true" />;
+    case "waiter":
+      return <ConciergeBell className="h-5 w-5" aria-hidden="true" />;
     case "tables":
       return <UtensilsCrossed className="h-5 w-5" aria-hidden="true" />;
     case "orders":

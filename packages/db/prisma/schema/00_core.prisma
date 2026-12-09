@@ -46,6 +46,7 @@ model User {
   closedPosSessions PosSession[] @relation("SessionClosedBy")
   cashMovements     CashMovement[]
   createdPosOrders  PosOrder[]
+  kdsEvents         OrderKdsEvent[]
 }
 
 model Session {
@@ -144,6 +145,9 @@ model Organization {
   orderPayments           OrderPayment[]
   kitchenPrinters         KitchenPrinter[]
   printJobs               PrintJob[]
+  orderKdsEvents          OrderKdsEvent[]
+  kitchenMessages         KitchenMessage[]
+  realtimeEvents          RealtimeEvent[]
 }
 
 model Member {
@@ -215,36 +219,43 @@ model Location {
   orderPayments        OrderPayment[]
   kitchenPrinters      KitchenPrinter[]
   printJobs            PrintJob[]
+  orderKdsEvents       OrderKdsEvent[]
+  kitchenMessages      KitchenMessage[]
+  realtimeEvents       RealtimeEvent[]
 
   @@unique([organizationId, slug])
   @@index([organizationId])
 }
 
 model Employee {
-  id                   String          @id @default(cuid(2))
-  organizationId       String
-  organization         Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  locationId           String
-  location             Location        @relation(fields: [locationId], references: [id], onDelete: Cascade)
-  userId               String?
-  user                 User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
-  fullName             String
-  email                String?
-  phone                String?
-  pinHash              String?
-  badgeCode            String?
-  posRole              EmployeePosRole @default(SUPERVISED)
-  hourlyRateCents      Int             @default(0)
-  isActive             Boolean         @default(true)
-  createdAt            DateTime        @default(now())
-  updatedAt            DateTime        @updatedAt
-  auditLogs            AuditLog[]
-  operatingPosSessions PosSession[]
-  cashMovements        CashMovement[]
-  operatedOrders       PosOrder[]      @relation("OrderOperator")
-  allergyAckOrders     PosOrder[]      @relation("OrderAllergyAck")
-  sentPrepOrders       PrepOrder[]
-  createdPayments      OrderPayment[]
+  id                       String           @id @default(cuid(2))
+  organizationId           String
+  organization             Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId               String
+  location                 Location         @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  userId                   String?
+  user                     User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+  fullName                 String
+  email                    String?
+  phone                    String?
+  pinHash                  String?
+  badgeCode                String?
+  posRole                  EmployeePosRole  @default(SUPERVISED)
+  hourlyRateCents          Int              @default(0)
+  isActive                 Boolean          @default(true)
+  createdAt                DateTime         @default(now())
+  updatedAt                DateTime         @updatedAt
+  auditLogs                AuditLog[]
+  operatingPosSessions     PosSession[]
+  cashMovements            CashMovement[]
+  operatedOrders           PosOrder[]       @relation("OrderOperator")
+  allergyAckOrders         PosOrder[]       @relation("OrderAllergyAck")
+  claimedOrders            PosOrder[]       @relation("OrderClaimedBy")
+  sentPrepOrders           PrepOrder[]
+  createdPayments          OrderPayment[]
+  kdsEvents                OrderKdsEvent[]
+  sentKitchenMessages      KitchenMessage[] @relation("KitchenMessageSentBy")
+  dismissedKitchenMessages KitchenMessage[] @relation("KitchenMessageDismissedBy")
 
   @@unique([organizationId, badgeCode])
   @@index([organizationId])

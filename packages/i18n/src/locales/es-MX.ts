@@ -1,6 +1,7 @@
 import { cashEsMx } from "./es-MX/cash";
 import { catalogEsMx } from "./es-MX/catalog";
 import { floorPlanEsMx } from "./es-MX/floorPlan";
+import { kdsEsMx, offlineEsMx, waiterEsMx } from "./es-MX/kds-waiter";
 import { posEsMx } from "./es-MX/pos";
 import { printersEsMx } from "./es-MX/printers";
 
@@ -65,7 +66,9 @@ export const esMxMessages = {
     pos: "Punto de venta",
     tables: "Mesas",
     waiters: "Meseros",
+    waiter: "Meseros",
     kitchen: "Cocina",
+    kds: "Cocina KDS",
     menu: "Menú",
     cash: "Caja y turnos",
     printers: "Impresoras",
@@ -211,4 +214,7 @@ export const esMxMessages = {
   pos: posEsMx,
   cash: cashEsMx,
   printers: printersEsMx,
+  kds: kdsEsMx,
+  waiter: waiterEsMx,
+  offline: offlineEsMx,
 } as const;

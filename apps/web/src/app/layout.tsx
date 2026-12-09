@@ -29,6 +29,7 @@ export const metadata: Metadata = {
   },
   description:
     "Plataforma operativa multi-sucursal para restaurantes en México: punto de venta, cocina, inventario y equipo.",
+  manifest: "/manifest.json",
 };
 
 export default async function RootLayout({

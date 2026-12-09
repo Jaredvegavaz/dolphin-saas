@@ -1,0 +1,33 @@
+{
+  "name": "Dolphin Restaurant OS",
+  "short_name": "Dolphin",
+  "description": "Sistema operativo multi-sucursal para restaurantes: punto de venta, cocina (KDS) y meseros.",
+  "lang": "es-MX",
+  "start_url": "/pos",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0E7C86",
+  "background_color": "#F6F3EC",
+  "categories": ["business", "food", "productivity"],
+  "shortcuts": [
+    {
+      "name": "Punto de Venta (POS)",
+      "short_name": "POS",
+      "description": "Abrir terminal de cobro y órdenes",
+      "url": "/pos"
+    },
+    {
+      "name": "Cocina (KDS)",
+      "short_name": "Cocina",
+      "description": "Monitor de preparación en cocina",
+      "url": "/cocina"
+    },
+    {
+      "name": "Meseros y Mesas",
+      "short_name": "Meseros",
+      "description": "Mapa de mesas y toma de comandas",
+      "url": "/meseros"
+    }
+  ]
+}

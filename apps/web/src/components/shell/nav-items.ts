@@ -1,5 +1,6 @@
 import {
   ChefHat,
+  ConciergeBell,
   CreditCard,
   LayoutDashboard,
   MonitorSmartphone,
@@ -17,6 +18,8 @@ import { esMxMessages } from "@/lib/i18n";
 export type AppNavIconKey =
   | "dashboard"
   | "pos"
+  | "kds"
+  | "waiter"
   | "tables"
   | "orders"
   | "menu"
@@ -50,6 +53,20 @@ export const APP_NAV_ITEMS: readonly AppNavItemConfig[] = [
     href: "/pos",
     icon: MonitorSmartphone,
     keywords: ["pos", "punto de venta", "cobrar", "orden", "caja"],
+  },
+  {
+    id: "kds",
+    label: esMxMessages.navigation.kds,
+    href: "/cocina",
+    icon: ChefHat,
+    keywords: ["cocina", "kds", "comandas", "estaciones", "pantalla"],
+  },
+  {
+    id: "waiter",
+    label: esMxMessages.navigation.waiter,
+    href: "/meseros",
+    icon: ConciergeBell,
+    keywords: ["meseros", "salon", "comandera", "movil", "pwa"],
   },
   {
     id: "tables",
