@@ -28,25 +28,31 @@ model HealthCheck {
 }
 
 model User {
-  id                String       @id @default(cuid(2))
-  name              String
-  email             String       @unique
-  emailVerified     Boolean      @default(false)
-  image             String?
-  createdAt         DateTime     @default(now())
-  updatedAt         DateTime     @updatedAt
-  sessions          Session[]
-  accounts          Account[]
-  members           Member[]
-  invitations       Invitation[]
-  employees         Employee[]
-  auditLogs         AuditLog[]
-  itemSnoozes       ItemSnooze[]
-  openedPosSessions PosSession[] @relation("SessionOpenedBy")
-  closedPosSessions PosSession[] @relation("SessionClosedBy")
-  cashMovements     CashMovement[]
-  createdPosOrders  PosOrder[]
-  kdsEvents         OrderKdsEvent[]
+  id                  String              @id @default(cuid(2))
+  name                String
+  email               String              @unique
+  emailVerified       Boolean             @default(false)
+  image               String?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  sessions            Session[]
+  accounts            Account[]
+  members             Member[]
+  invitations         Invitation[]
+  employees           Employee[]
+  auditLogs           AuditLog[]
+  itemSnoozes         ItemSnooze[]
+  openedPosSessions   PosSession[]        @relation("SessionOpenedBy")
+  closedPosSessions   PosSession[]        @relation("SessionClosedBy")
+  cashMovements       CashMovement[]
+  createdPosOrders    PosOrder[]
+  kdsEvents           OrderKdsEvent[]
+  stockMoves          StockMove[]
+  createdStockCounts  StockCountSession[] @relation("StockCountCreatedBy")
+  approvedStockCounts StockCountSession[] @relation("StockCountApprovedBy")
+  prepBatchOrders     PrepBatchOrder[]
+  purchaseOrders      PurchaseOrder[]
+  goodsReceipts       GoodsReceipt[]
 }
 
 model Session {
@@ -97,57 +103,77 @@ model Verification {
 }
 
 model Organization {
-  id                      String                  @id @default(cuid(2))
-  name                    String
-  slug                    String                  @unique
-  logo                    String?
-  metadata                String?
-  currencyCode            String                  @default("MXN")
-  timezone                String                  @default("America/Mexico_City")
-  onboardingCompleted     Boolean                 @default(false)
-  rfc                     String?
-  legalName               String?
-  regimenFiscal           String?
-  createdAt               DateTime                @default(now())
-  updatedAt               DateTime                @updatedAt
-  members                 Member[]
-  invitations             Invitation[]
-  locations               Location[]
-  employees               Employee[]
-  auditLogs               AuditLog[]
-  taxes                   Tax[]
-  fiscalPositions         FiscalPosition[]
-  fiscalPositionTaxMaps   FiscalPositionTaxMap[]
-  pricelists              Pricelist[]
-  pricelistRules          PricelistRule[]
-  menuCategories          MenuCategory[]
-  menuItems               MenuItem[]
-  menuItemTaxes           MenuItemTax[]
-  menuItemVariants        MenuItemVariant[]
-  modifierGroups          ModifierGroup[]
-  modifierOptions         ModifierOption[]
-  menuItemModifierGroups  MenuItemModifierGroup[]
-  comboGroups             ComboGroup[]
-  comboItems              ComboItem[]
-  itemSnoozes             ItemSnooze[]
-  restaurantFloors        RestaurantFloor[]
-  restaurantTables        RestaurantTable[]
-  courseTemplates         CourseTemplate[]
-  posTerminalConfigs      PosTerminalConfig[]
-  paymentMethodConfigs    PaymentMethodConfig[]
-  posSessions             PosSession[]
-  cashMovements           CashMovement[]
-  posOrders               PosOrder[]
-  orderCourses            OrderCourse[]
-  posOrderLines           PosOrderLine[]
-  prepOrders              PrepOrder[]
-  prepLines               PrepLine[]
-  orderPayments           OrderPayment[]
-  kitchenPrinters         KitchenPrinter[]
-  printJobs               PrintJob[]
-  orderKdsEvents          OrderKdsEvent[]
-  kitchenMessages         KitchenMessage[]
-  realtimeEvents          RealtimeEvent[]
+  id                     String                  @id @default(cuid(2))
+  name                   String
+  slug                   String                  @unique
+  logo                   String?
+  metadata               String?
+  currencyCode           String                  @default("MXN")
+  timezone               String                  @default("America/Mexico_City")
+  onboardingCompleted    Boolean                 @default(false)
+  rfc                    String?
+  legalName              String?
+  regimenFiscal          String?
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+  members                Member[]
+  invitations            Invitation[]
+  locations              Location[]
+  employees              Employee[]
+  auditLogs              AuditLog[]
+  taxes                  Tax[]
+  fiscalPositions        FiscalPosition[]
+  fiscalPositionTaxMaps  FiscalPositionTaxMap[]
+  pricelists             Pricelist[]
+  pricelistRules         PricelistRule[]
+  menuCategories         MenuCategory[]
+  menuItems              MenuItem[]
+  menuItemTaxes          MenuItemTax[]
+  menuItemVariants       MenuItemVariant[]
+  modifierGroups         ModifierGroup[]
+  modifierOptions        ModifierOption[]
+  menuItemModifierGroups MenuItemModifierGroup[]
+  comboGroups            ComboGroup[]
+  comboItems             ComboItem[]
+  itemSnoozes            ItemSnooze[]
+  restaurantFloors       RestaurantFloor[]
+  restaurantTables       RestaurantTable[]
+  courseTemplates        CourseTemplate[]
+  posTerminalConfigs     PosTerminalConfig[]
+  paymentMethodConfigs   PaymentMethodConfig[]
+  posSessions            PosSession[]
+  cashMovements          CashMovement[]
+  posOrders              PosOrder[]
+  orderCourses           OrderCourse[]
+  posOrderLines          PosOrderLine[]
+  prepOrders             PrepOrder[]
+  prepLines              PrepLine[]
+  orderPayments          OrderPayment[]
+  kitchenPrinters        KitchenPrinter[]
+  printJobs              PrintJob[]
+  orderKdsEvents         OrderKdsEvent[]
+  kitchenMessages        KitchenMessage[]
+  realtimeEvents         RealtimeEvent[]
+  unitsOfMeasure         UnitOfMeasure[]
+  inventoryItems         InventoryItem[]
+  itemUomAliases         ItemUomAlias[]
+  branchItemStates       BranchItemState[]
+  storageZones           StorageZone[]
+  stockBalances          StockBalance[]
+  wasteReasonTags        WasteReasonTag[]
+  stockMoves             StockMove[]
+  stockCountSessions     StockCountSession[]
+  stockCountLines        StockCountLine[]
+  recipes                Recipe[]
+  recipeLines            RecipeLine[]
+  prepBatchOrders        PrepBatchOrder[]
+  suppliers              Supplier[]
+  supplierPriceEntries   SupplierPriceEntry[]
+  reorderRules           ReorderRule[]
+  purchaseOrders         PurchaseOrder[]
+  purchaseOrderLines     PurchaseOrderLine[]
+  goodsReceipts          GoodsReceipt[]
+  goodsReceiptLines      GoodsReceiptLine[]
 }
 
 model Member {
@@ -222,6 +248,17 @@ model Location {
   orderKdsEvents       OrderKdsEvent[]
   kitchenMessages      KitchenMessage[]
   realtimeEvents       RealtimeEvent[]
+  branchItemStates     BranchItemState[]
+  storageZones         StorageZone[]
+  stockBalances        StockBalance[]
+  stockMoves           StockMove[]
+  stockCountSessions   StockCountSession[]
+  recipes              Recipe[]
+  prepBatchOrders      PrepBatchOrder[]
+  supplierPriceEntries SupplierPriceEntry[]
+  reorderRules         ReorderRule[]
+  purchaseOrders       PurchaseOrder[]
+  goodsReceipts        GoodsReceipt[]
 
   @@unique([organizationId, slug])
   @@index([organizationId])

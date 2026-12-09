@@ -4,6 +4,7 @@ import { seedCatalogData } from "./seed/catalog";
 import { seedCoreData } from "./seed/core";
 import { seedSampleOrders } from "./seed/orders";
 import { seedPosSetup } from "./seed/pos-setup";
+import { seedInventoryData } from "./seed/seed-inventory";
 import { seedTaxesAndPricing } from "./seed/taxes";
 import type { SeedResult } from "./seed/types";
 
@@ -47,6 +48,13 @@ export async function seedDemoData(
     posSetup.paymentMethodIds,
     posSetup.printerIds,
   );
+  const inventory = await seedInventoryData(
+    client,
+    core.organizationId,
+    core.locationIds,
+    core.userIds,
+    catalog.menuItemIds,
+  );
 
   const existingSeedAudit = await client.auditLog.findFirst({
     where: {
@@ -73,6 +81,8 @@ export async function seedDemoData(
           menuItemCount: Object.keys(catalog.menuItemIds).length,
           tableCount: Object.keys(posSetup.tableIds).length,
           orderCount: Object.keys(orders.orderIds).length,
+          inventoryItemCount: Object.keys(inventory.inventoryItemIds).length,
+          recipeCount: Object.keys(inventory.recipeIds).length,
         },
       },
     });
@@ -96,6 +106,13 @@ export async function seedDemoData(
     printerIds: posSetup.printerIds,
     sessionIds: orders.sessionIds,
     orderIds: orders.orderIds,
+    uomIds: inventory.uomIds,
+    storageZoneIds: inventory.storageZoneIds,
+    wasteReasonIds: inventory.wasteReasonIds,
+    inventoryItemIds: inventory.inventoryItemIds,
+    recipeIds: inventory.recipeIds,
+    supplierIds: inventory.supplierIds,
+    purchaseOrderIds: inventory.purchaseOrderIds,
   };
 }
 
@@ -110,7 +127,7 @@ if (isDirectExecution) {
   seedDemoData()
     .then((result) => {
       console.info(
-        `Seeded Casa Marea Demo (${result.organizationId}): ${Object.keys(result.locationIds).length} locations, ${Object.keys(result.menuItemIds).length} menu items, ${Object.keys(result.tableIds).length} tables, ${Object.keys(result.orderIds).length} orders.`,
+        `Seeded Casa Marea Demo (${result.organizationId}): ${Object.keys(result.locationIds).length} locations, ${Object.keys(result.menuItemIds).length} menu items, ${Object.keys(result.inventoryItemIds).length} inventory items, ${Object.keys(result.recipeIds).length} recipes.`,
       );
     })
     .finally(async () => {

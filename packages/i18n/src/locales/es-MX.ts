@@ -1,6 +1,11 @@
 import { cashEsMx } from "./es-MX/cash";
 import { catalogEsMx } from "./es-MX/catalog";
 import { floorPlanEsMx } from "./es-MX/floorPlan";
+import {
+  inventoryEsMx,
+  purchasingEsMx,
+  recipesEsMx,
+} from "./es-MX/inventory-purchasing";
 import { kdsEsMx, offlineEsMx, waiterEsMx } from "./es-MX/kds-waiter";
 import { posEsMx } from "./es-MX/pos";
 import { printersEsMx } from "./es-MX/printers";
@@ -73,6 +78,7 @@ export const esMxMessages = {
     cash: "Caja y turnos",
     printers: "Impresoras",
     inventory: "Inventario",
+    purchasing: "Compras",
     customers: "Clientes",
     finance: "Finanzas",
     staff: "Personal",
@@ -217,4 +223,7 @@ export const esMxMessages = {
   kds: kdsEsMx,
   waiter: waiterEsMx,
   offline: offlineEsMx,
+  inventory: inventoryEsMx,
+  recipes: recipesEsMx,
+  purchasing: purchasingEsMx,
 } as const;

@@ -19,7 +19,7 @@ const client = createPrismaClient();
 seedDemoData(client)
   .then((result) => {
     console.info(
-      `Seeded Casa Marea Demo (${result.organizationId}) with ${Object.keys(result.locationIds).length} locations, ${Object.keys(result.menuItemIds).length} menu items, ${Object.keys(result.tableIds).length} tables, ${Object.keys(result.orderIds).length} orders.`,
+      `Seeded Casa Marea Demo (${result.organizationId}) with ${Object.keys(result.locationIds).length} locations, ${Object.keys(result.menuItemIds).length} menu items, ${Object.keys(result.tableIds).length} tables, ${Object.keys(result.orderIds).length} orders, ${Object.keys(result.inventoryItemIds).length} inventory items, ${Object.keys(result.recipeIds).length} recipes.`,
     );
   })
   .finally(async () => {

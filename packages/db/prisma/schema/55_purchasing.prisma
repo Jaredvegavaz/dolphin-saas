@@ -1,0 +1,194 @@
+enum PurchaseOrderState {
+  DRAFT
+  SENT
+  CONFIRMED
+  PARTIAL
+  RECEIVED
+  BILLED
+  CANCELLED
+}
+
+enum GoodsReceiptState {
+  DRAFT
+  POSTED
+  CANCELLED
+}
+
+model Supplier {
+  id             String               @id @default(cuid(2))
+  organizationId String
+  organization   Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  taxId          String?
+  email          String?
+  phone          String?
+  paymentDays    Int                  @default(0)
+  leadDays       Int                  @default(1)
+  notes          String?
+  isActive       Boolean              @default(true)
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  priceEntries   SupplierPriceEntry[]
+  reorderRules   ReorderRule[]
+  purchaseOrders PurchaseOrder[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+}
+
+model SupplierPriceEntry {
+  id             String        @id @default(cuid(2))
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId     String?
+  location       Location?     @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  supplierId     String
+  supplier       Supplier      @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  itemId         String
+  item           InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  vendorSku      String?
+  purchaseUomId  String
+  purchaseUom    UnitOfMeasure @relation(fields: [purchaseUomId], references: [id], onDelete: Cascade)
+  minQty         Decimal       @default(1) @db.Decimal(14, 4)
+  unitPriceCents Int
+  leadDays       Int           @default(1)
+  priority       Int           @default(1)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([organizationId])
+  @@index([organizationId, locationId])
+  @@index([supplierId])
+  @@index([itemId, priority])
+}
+
+model ReorderRule {
+  id                  String         @id @default(cuid(2))
+  organizationId      String
+  organization        Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId          String
+  location            Location       @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  itemId              String
+  item                InventoryItem  @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  zoneId              String
+  zone                StorageZone    @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+  preferredSupplierId String?
+  preferredSupplier   Supplier?      @relation(fields: [preferredSupplierId], references: [id], onDelete: SetNull)
+  orderUomId          String?
+  orderUom            UnitOfMeasure? @relation(fields: [orderUomId], references: [id], onDelete: SetNull)
+  minQty              Decimal        @db.Decimal(14, 4)
+  maxQty              Decimal        @db.Decimal(14, 4)
+  safetyDays          Int            @default(1)
+  lookbackDays        Int            @default(14)
+  isActive            Boolean        @default(true)
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  @@unique([organizationId, locationId, itemId, zoneId])
+  @@index([organizationId])
+  @@index([organizationId, locationId])
+}
+
+model PurchaseOrder {
+  id              String              @id @default(cuid(2))
+  organizationId  String
+  organization    Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId      String
+  location        Location            @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  supplierId      String
+  supplier        Supplier            @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  orderNumber     String
+  vendorRef       String?
+  state           PurchaseOrderState  @default(DRAFT)
+  expectedAt      DateTime?
+  sentAt          DateTime?
+  confirmedAt     DateTime?
+  subtotalCents   Int                 @default(0)
+  taxCents        Int                 @default(0)
+  totalCents      Int                 @default(0)
+  notes           String?
+  createdByUserId String
+  createdByUser   User                @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  lines           PurchaseOrderLine[]
+  goodsReceipts   GoodsReceipt[]
+
+  @@unique([organizationId, orderNumber])
+  @@index([organizationId])
+  @@index([organizationId, locationId, state])
+  @@index([supplierId])
+}
+
+model PurchaseOrderLine {
+  id                String             @id @default(cuid(2))
+  organizationId    String
+  organization      Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  purchaseOrderId   String
+  purchaseOrder     PurchaseOrder      @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  itemId            String
+  item              InventoryItem      @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  purchaseUomId     String
+  purchaseUom       UnitOfMeasure      @relation(fields: [purchaseUomId], references: [id], onDelete: Cascade)
+  orderedQty        Decimal            @db.Decimal(14, 4)
+  receivedQty       Decimal            @default(0) @db.Decimal(14, 4)
+  unitPriceCents    Int
+  taxRateBps        Int                @default(0)
+  lineSubtotalCents Int                @default(0)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  goodsReceiptLines GoodsReceiptLine[]
+
+  @@index([organizationId])
+  @@index([purchaseOrderId])
+  @@index([itemId])
+}
+
+model GoodsReceipt {
+  id               String             @id @default(cuid(2))
+  organizationId   String
+  organization     Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId       String
+  location         Location           @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  purchaseOrderId  String
+  purchaseOrder    PurchaseOrder      @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  destZoneId       String
+  destZone         StorageZone        @relation(fields: [destZoneId], references: [id], onDelete: Cascade)
+  receiptNumber    String
+  deliveryNoteRef  String?
+  state            GoodsReceiptState  @default(DRAFT)
+  receivedAt       DateTime?
+  receivedByUserId String
+  receivedByUser   User               @relation(fields: [receivedByUserId], references: [id], onDelete: Restrict)
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  lines            GoodsReceiptLine[]
+
+  @@unique([organizationId, receiptNumber])
+  @@index([organizationId])
+  @@index([organizationId, locationId, state])
+  @@index([purchaseOrderId])
+}
+
+model GoodsReceiptLine {
+  id                  String            @id @default(cuid(2))
+  organizationId      String
+  organization        Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  goodsReceiptId      String
+  goodsReceipt        GoodsReceipt      @relation(fields: [goodsReceiptId], references: [id], onDelete: Cascade)
+  purchaseOrderLineId String
+  purchaseOrderLine   PurchaseOrderLine @relation(fields: [purchaseOrderLineId], references: [id], onDelete: Cascade)
+  itemId              String
+  item                InventoryItem     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  uomId               String
+  uom                 UnitOfMeasure     @relation(fields: [uomId], references: [id], onDelete: Cascade)
+  expectedQty         Decimal           @db.Decimal(14, 4)
+  receivedQty         Decimal           @db.Decimal(14, 4)
+  unitCostCents       Int
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  @@index([organizationId])
+  @@index([goodsReceiptId])
+  @@index([purchaseOrderLineId])
+}

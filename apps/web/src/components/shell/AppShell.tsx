@@ -17,6 +17,7 @@ import {
   Search,
   Settings,
   Sun,
+  Truck,
   UserCheck,
   Users,
   UtensilsCrossed,
@@ -94,6 +95,8 @@ function renderNavIcon(key: AppNavIconKey) {
       return <Wallet className="h-5 w-5" aria-hidden="true" />;
     case "inventory":
       return <Package className="h-5 w-5" aria-hidden="true" />;
+    case "purchasing":
+      return <Truck className="h-5 w-5" aria-hidden="true" />;
     case "customers":
       return <UserCheck className="h-5 w-5" aria-hidden="true" />;
     case "finance":

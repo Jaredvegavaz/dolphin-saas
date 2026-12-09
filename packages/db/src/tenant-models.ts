@@ -38,7 +38,27 @@ export type TenantScopedModel =
   | "PrintJob"
   | "OrderKdsEvent"
   | "KitchenMessage"
-  | "RealtimeEvent";
+  | "RealtimeEvent"
+  | "UnitOfMeasure"
+  | "InventoryItem"
+  | "ItemUomAlias"
+  | "BranchItemState"
+  | "StorageZone"
+  | "StockBalance"
+  | "WasteReasonTag"
+  | "StockMove"
+  | "StockCountSession"
+  | "StockCountLine"
+  | "Recipe"
+  | "RecipeLine"
+  | "PrepBatchOrder"
+  | "Supplier"
+  | "SupplierPriceEntry"
+  | "ReorderRule"
+  | "PurchaseOrder"
+  | "PurchaseOrderLine"
+  | "GoodsReceipt"
+  | "GoodsReceiptLine";
 
 export type QueryClientLike = Pick<
   PrismaClient,
@@ -80,6 +100,26 @@ export type QueryClientLike = Pick<
   | "orderKdsEvent"
   | "kitchenMessage"
   | "realtimeEvent"
+  | "unitOfMeasure"
+  | "inventoryItem"
+  | "itemUomAlias"
+  | "branchItemState"
+  | "storageZone"
+  | "stockBalance"
+  | "wasteReasonTag"
+  | "stockMove"
+  | "stockCountSession"
+  | "stockCountLine"
+  | "recipe"
+  | "recipeLine"
+  | "prepBatchOrder"
+  | "supplier"
+  | "supplierPriceEntry"
+  | "reorderRule"
+  | "purchaseOrder"
+  | "purchaseOrderLine"
+  | "goodsReceipt"
+  | "goodsReceiptLine"
 >;
 
 export const TENANT_SCOPED_MODELS = new Set<string>([
@@ -121,6 +161,26 @@ export const TENANT_SCOPED_MODELS = new Set<string>([
   "OrderKdsEvent",
   "KitchenMessage",
   "RealtimeEvent",
+  "UnitOfMeasure",
+  "InventoryItem",
+  "ItemUomAlias",
+  "BranchItemState",
+  "StorageZone",
+  "StockBalance",
+  "WasteReasonTag",
+  "StockMove",
+  "StockCountSession",
+  "StockCountLine",
+  "Recipe",
+  "RecipeLine",
+  "PrepBatchOrder",
+  "Supplier",
+  "SupplierPriceEntry",
+  "ReorderRule",
+  "PurchaseOrder",
+  "PurchaseOrderLine",
+  "GoodsReceipt",
+  "GoodsReceiptLine",
 ]);
 
 export const COMPOUND_UNIQUE_KEYS = new Set<string>([
@@ -136,6 +196,15 @@ export const COMPOUND_UNIQUE_KEYS = new Set<string>([
   "menuItemId_modifierGroupId",
   "comboGroupId_itemId",
   "floorId_tableNumber",
+  "organizationId_symbol",
+  "itemId_uomId",
+  "organizationId_locationId_itemId",
+  "organizationId_locationId_name",
+  "organizationId_zoneId_itemId",
+  "organizationId_reference",
+  "sessionId_itemId_zoneId",
+  "organizationId_locationId_itemId_zoneId",
+  "organizationId_receiptNumber",
 ]);
 
 export type RecordSummary = { id: string; organizationId: string } | null;
@@ -185,4 +254,24 @@ export const SUMMARY_FINDERS: Record<TenantScopedModel, SummaryFinder> = {
   OrderKdsEvent: (c, w) => c.orderKdsEvent.findFirst({ where: w as Prisma.OrderKdsEventWhereInput, select: SUMMARY_SELECT }),
   KitchenMessage: (c, w) => c.kitchenMessage.findFirst({ where: w as Prisma.KitchenMessageWhereInput, select: SUMMARY_SELECT }),
   RealtimeEvent: (c, w) => c.realtimeEvent.findFirst({ where: w as Prisma.RealtimeEventWhereInput, select: SUMMARY_SELECT }),
+  UnitOfMeasure: (c, w) => c.unitOfMeasure.findFirst({ where: w as Prisma.UnitOfMeasureWhereInput, select: SUMMARY_SELECT }),
+  InventoryItem: (c, w) => c.inventoryItem.findFirst({ where: w as Prisma.InventoryItemWhereInput, select: SUMMARY_SELECT }),
+  ItemUomAlias: (c, w) => c.itemUomAlias.findFirst({ where: w as Prisma.ItemUomAliasWhereInput, select: SUMMARY_SELECT }),
+  BranchItemState: (c, w) => c.branchItemState.findFirst({ where: w as Prisma.BranchItemStateWhereInput, select: SUMMARY_SELECT }),
+  StorageZone: (c, w) => c.storageZone.findFirst({ where: w as Prisma.StorageZoneWhereInput, select: SUMMARY_SELECT }),
+  StockBalance: (c, w) => c.stockBalance.findFirst({ where: w as Prisma.StockBalanceWhereInput, select: SUMMARY_SELECT }),
+  WasteReasonTag: (c, w) => c.wasteReasonTag.findFirst({ where: w as Prisma.WasteReasonTagWhereInput, select: SUMMARY_SELECT }),
+  StockMove: (c, w) => c.stockMove.findFirst({ where: w as Prisma.StockMoveWhereInput, select: SUMMARY_SELECT }),
+  StockCountSession: (c, w) => c.stockCountSession.findFirst({ where: w as Prisma.StockCountSessionWhereInput, select: SUMMARY_SELECT }),
+  StockCountLine: (c, w) => c.stockCountLine.findFirst({ where: w as Prisma.StockCountLineWhereInput, select: SUMMARY_SELECT }),
+  Recipe: (c, w) => c.recipe.findFirst({ where: w as Prisma.RecipeWhereInput, select: SUMMARY_SELECT }),
+  RecipeLine: (c, w) => c.recipeLine.findFirst({ where: w as Prisma.RecipeLineWhereInput, select: SUMMARY_SELECT }),
+  PrepBatchOrder: (c, w) => c.prepBatchOrder.findFirst({ where: w as Prisma.PrepBatchOrderWhereInput, select: SUMMARY_SELECT }),
+  Supplier: (c, w) => c.supplier.findFirst({ where: w as Prisma.SupplierWhereInput, select: SUMMARY_SELECT }),
+  SupplierPriceEntry: (c, w) => c.supplierPriceEntry.findFirst({ where: w as Prisma.SupplierPriceEntryWhereInput, select: SUMMARY_SELECT }),
+  ReorderRule: (c, w) => c.reorderRule.findFirst({ where: w as Prisma.ReorderRuleWhereInput, select: SUMMARY_SELECT }),
+  PurchaseOrder: (c, w) => c.purchaseOrder.findFirst({ where: w as Prisma.PurchaseOrderWhereInput, select: SUMMARY_SELECT }),
+  PurchaseOrderLine: (c, w) => c.purchaseOrderLine.findFirst({ where: w as Prisma.PurchaseOrderLineWhereInput, select: SUMMARY_SELECT }),
+  GoodsReceipt: (c, w) => c.goodsReceipt.findFirst({ where: w as Prisma.GoodsReceiptWhereInput, select: SUMMARY_SELECT }),
+  GoodsReceiptLine: (c, w) => c.goodsReceiptLine.findFirst({ where: w as Prisma.GoodsReceiptLineWhereInput, select: SUMMARY_SELECT }),
 };

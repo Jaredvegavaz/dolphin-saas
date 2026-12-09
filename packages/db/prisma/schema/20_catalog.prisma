@@ -73,6 +73,8 @@ model MenuItem {
   comboItems               ComboItem[]
   snoozes                  ItemSnooze[]
   orderLines               PosOrderLine[]
+  inventoryItems           InventoryItem[]
+  recipes                  Recipe[]
 
   @@unique([organizationId, sku])
   @@index([organizationId])

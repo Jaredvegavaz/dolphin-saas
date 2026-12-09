@@ -180,6 +180,34 @@ describe("@dolphin/i18n", () => {
       expect(es.t("offline.details.pendingCount", { count: 3 })).toBe(
         "3 operaciones pendientes"
       );
+
+      expect(es.t("navigation.purchasing")).toBe("Compras");
+      expect(en.t("navigation.purchasing")).toBe("Purchasing");
+
+      expect(es.t("inventory.tabs.balances")).toBe("Existencias");
+      expect(es.t("inventory.zones.coldRoom")).toBe("Cámara fría");
+      expect(es.t("inventory.kardex.title")).toBe("Kardex");
+      expect(es.t("inventory.waste.title")).toBe("Registrar merma");
+      expect(es.t("inventory.cycleCount.blindMode")).toBe("Modo ciego");
+      expect(es.t("inventory.warnings.lowStockBanner", { count: 4 })).toBe(
+        "4 insumos debajo del punto de reorden"
+      );
+      expect(en.t("inventory.uom.conversionExample", { from: "kg", factor: 1000, to: "g" })).toBe(
+        "1 kg = 1000 g"
+      );
+
+      expect(es.t("recipes.title")).toBe("Recetas y escandallos");
+      expect(es.t("recipes.fields.yieldPercent")).toBe("Rendimiento %");
+      expect(es.t("recipes.fields.cookingLoss")).toBe("Merma de cocción");
+      expect(es.t("recipes.costing.foodCostPercent")).toBe("Food Cost %");
+      expect(es.t("recipes.batches.title")).toBe("Producción en lote");
+      expect(en.t("recipes.costing.grossMargin")).toBe("Gross margin");
+
+      expect(es.t("purchasing.reorder.title")).toBe("Qué comprar hoy");
+      expect(es.t("purchasing.states.partial")).toBe("Parcial");
+      expect(es.t("purchasing.receiving.backorder")).toBe("Backorder");
+      expect(es.t("purchasing.receiving.closePartial")).toBe("Cerrar parcial");
+      expect(en.t("purchasing.orders.receiveGoods")).toBe("Receive goods");
     });
 
     it("interpolates named parameters including zero and preserves missing placeholders", () => {

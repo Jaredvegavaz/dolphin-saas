@@ -60,8 +60,9 @@ function createExtendedClient(
             return query(args);
           }
 
-          const mutableArgs: Record<string, unknown> = isPlainObject(args)
-            ? { ...args }
+          const rawArgs: unknown = args;
+          const mutableArgs: Record<string, unknown> = isPlainObject(rawArgs)
+            ? { ...rawArgs }
             : {};
 
           if (READ_MANY_OPS.has(operation)) {

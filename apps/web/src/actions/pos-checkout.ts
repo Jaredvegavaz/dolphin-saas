@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createId, PermissionDeniedError, withTenantTransaction } from "@dolphin/db";
 import { applyOrderCashRounding, calculateCashChange } from "@dolphin/domain";
 import type { PosActionResult, PosOrderDetailDto } from "@/components/pos/types";
+import { runPosSaleBackflush } from "@/lib/inventory/backflush";
 import { requireTenantContext } from "@/lib/session";
 import {
   requestPreBillSchema,
@@ -288,6 +289,24 @@ export async function settleOrderAction(
     });
 
     if (!res.order) return { ok: false, error: res.error ?? "No pudimos registrar el pago" };
+    if (res.settled) {
+      try {
+        const backflushResult = await runPosSaleBackflush(ctx.tenantCtx, res.order.id);
+        if (!backflushResult.ok) {
+          console.warn("[pos-checkout] POS sale backflush did not complete", {
+            orderId: res.order.id,
+            locationId: ctx.location.id,
+            skippedReason: backflushResult.skippedReason ?? "UNKNOWN",
+          });
+        }
+      } catch (backflushError) {
+        console.warn("[pos-checkout] POS sale backflush failed", {
+          orderId: res.order.id,
+          locationId: ctx.location.id,
+          error: backflushError instanceof Error ? backflushError.message : String(backflushError),
+        });
+      }
+    }
     revalidateCheckoutPaths(res.order.tableId);
     return {
       ok: true,

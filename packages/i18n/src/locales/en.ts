@@ -2,6 +2,11 @@ import type { Messages } from "../types";
 import { cashEn } from "./en/cash";
 import { catalogEn } from "./en/catalog";
 import { floorPlanEn } from "./en/floorPlan";
+import {
+  inventoryEn,
+  purchasingEn,
+  recipesEn,
+} from "./en/inventory-purchasing";
 import { kdsEn, offlineEn, waiterEn } from "./en/kds-waiter";
 import { posEn } from "./en/pos";
 import { printersEn } from "./en/printers";
@@ -74,6 +79,7 @@ export const enMessages: Messages = {
     cash: "Cash & Shifts",
     printers: "Printers",
     inventory: "Inventory",
+    purchasing: "Purchasing",
     customers: "Customers",
     finance: "Finance",
     staff: "Staff",
@@ -218,6 +224,9 @@ export const enMessages: Messages = {
   kds: kdsEn,
   waiter: waiterEn,
   offline: offlineEn,
+  inventory: inventoryEn,
+  recipes: recipesEn,
+  purchasing: purchasingEn,
 };
 
 export const enUsMessages: Messages = enMessages;

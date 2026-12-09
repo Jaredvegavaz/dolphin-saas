@@ -7,6 +7,7 @@ import {
   Package,
   Printer,
   Settings,
+  Truck,
   UserCheck,
   Users,
   UtensilsCrossed,
@@ -25,6 +26,7 @@ export type AppNavIconKey =
   | "menu"
   | "cash"
   | "inventory"
+  | "purchasing"
   | "customers"
   | "finance"
   | "printers"
@@ -102,6 +104,13 @@ export const APP_NAV_ITEMS: readonly AppNavItemConfig[] = [
     href: "/app/inventario",
     icon: Package,
     keywords: ["insumos", "recetas", "stock", "existencias"],
+  },
+  {
+    id: "purchasing",
+    label: esMxMessages.navigation.purchasing,
+    href: "/app/compras",
+    icon: Truck,
+    keywords: ["compras", "proveedores", "ordenes de compra", "reorden", "recepcion"],
   },
   {
     id: "customers",

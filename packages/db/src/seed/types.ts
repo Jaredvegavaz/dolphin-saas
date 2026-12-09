@@ -16,6 +16,13 @@ export interface SeedResult {
   printerIds: Record<string, string>;
   sessionIds: Record<string, string>;
   orderIds: Record<string, string>;
+  uomIds: Record<string, string>;
+  storageZoneIds: Record<string, string>;
+  wasteReasonIds: Record<string, string>;
+  inventoryItemIds: Record<string, string>;
+  recipeIds: Record<string, string>;
+  supplierIds: Record<string, string>;
+  purchaseOrderIds: Record<string, string>;
 }
 
 export interface CoreSeedOutput {
@@ -45,4 +52,14 @@ export interface PosSetupSeedOutput {
   terminalIds: Record<string, string>;
   paymentMethodIds: Record<string, string>;
   printerIds: Record<string, string>;
+}
+
+export interface InventorySeedOutput {
+  uomIds: Record<string, string>;
+  storageZoneIds: Record<string, string>;
+  wasteReasonIds: Record<string, string>;
+  inventoryItemIds: Record<string, string>;
+  recipeIds: Record<string, string>;
+  supplierIds: Record<string, string>;
+  purchaseOrderIds: Record<string, string>;
 }

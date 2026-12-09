@@ -1,0 +1,56 @@
+enum StockCountState {
+  DRAFT
+  COUNTING
+  REVIEW
+  POSTED
+  CANCELLED
+}
+
+model StockCountSession {
+  id               String           @id @default(cuid(2))
+  organizationId   String
+  organization     Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId       String
+  location         Location         @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  zoneId           String?
+  zone             StorageZone?     @relation(fields: [zoneId], references: [id], onDelete: SetNull)
+  name             String
+  state            StockCountState  @default(DRAFT)
+  blindMode        Boolean          @default(true)
+  snapshotAt       DateTime         @default(now())
+  postedAt         DateTime?
+  createdByUserId  String
+  createdByUser    User             @relation("StockCountCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  approvedByUserId String?
+  approvedByUser   User?            @relation("StockCountApprovedBy", fields: [approvedByUserId], references: [id], onDelete: SetNull)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  lines            StockCountLine[]
+
+  @@index([organizationId])
+  @@index([organizationId, locationId, state])
+}
+
+model StockCountLine {
+  id             String            @id @default(cuid(2))
+  organizationId String
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  sessionId      String
+  session        StockCountSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  itemId         String
+  item           InventoryItem     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  zoneId         String
+  zone           StorageZone       @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+  theoreticalQty Decimal           @db.Decimal(14, 4)
+  countedQty     Decimal?          @db.Decimal(14, 4)
+  countUomId     String
+  countUom       UnitOfMeasure     @relation(fields: [countUomId], references: [id], onDelete: Cascade)
+  diffStockQty   Decimal           @default(0) @db.Decimal(14, 4)
+  varianceCents  Int               @default(0)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@unique([sessionId, itemId, zoneId])
+  @@index([organizationId])
+  @@index([sessionId])
+}

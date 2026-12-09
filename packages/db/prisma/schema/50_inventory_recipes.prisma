@@ -1,0 +1,355 @@
+enum UomDimension {
+  UNIT
+  WEIGHT
+  VOLUME
+}
+
+enum StorageZoneUsage {
+  INTERNAL
+  VENDOR
+  CUSTOMER
+  INVENTORY_LOSS
+  WASTE_MERMA
+  PRODUCTION
+  TRANSIT
+}
+
+enum StockMoveKind {
+  RECEIPT
+  POS_BACKFLUSH
+  POS_RETURN
+  PREP_CONSUME
+  PREP_PRODUCE
+  COUNT_ADJUST
+  WASTE
+  TRANSFER
+}
+
+enum StockMoveState {
+  DRAFT
+  CONFIRMED
+  DONE
+  CANCELLED
+}
+
+enum RecipeMode {
+  BACKFLUSH_ON_SALE
+  BATCH_PREP
+}
+
+enum PrepBatchOrderState {
+  DRAFT
+  CONFIRMED
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
+
+model UnitOfMeasure {
+  id                 String               @id @default(cuid(2))
+  organizationId     String
+  organization       Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name               String
+  symbol             String
+  dimension          UomDimension
+  referenceUomId     String?
+  referenceUom       UnitOfMeasure?       @relation("UomHierarchy", fields: [referenceUomId], references: [id], onDelete: SetNull)
+  derivedUoms        UnitOfMeasure[]      @relation("UomHierarchy")
+  relativeFactor     Decimal              @default(1) @db.Decimal(18, 8)
+  absoluteFactor     Decimal              @default(1) @db.Decimal(18, 8)
+  parentPath         String               @default("/")
+  roundingScale      Int                  @default(4)
+  isActive           Boolean              @default(true)
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  stockItems         InventoryItem[]      @relation("InventoryItemStockUom")
+  purchaseItems      InventoryItem[]      @relation("InventoryItemPurchaseUom")
+  itemAliases        ItemUomAlias[]
+  stockMoves         StockMove[]
+  stockCountLines    StockCountLine[]
+  recipesOutput      Recipe[]
+  recipeLines        RecipeLine[]
+  prepBatchOrders    PrepBatchOrder[]
+  supplierPrices     SupplierPriceEntry[]
+  reorderRules       ReorderRule[]
+  purchaseOrderLines PurchaseOrderLine[]
+  goodsReceiptLines  GoodsReceiptLine[]
+
+  @@unique([organizationId, symbol])
+  @@index([organizationId])
+  @@index([referenceUomId])
+}
+
+model InventoryItem {
+  id                 String               @id @default(cuid(2))
+  organizationId     String
+  organization       Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  menuItemId         String?
+  menuItem           MenuItem?            @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
+  name               String
+  sku                String?
+  barcode            String?
+  categoryName       String
+  isIngredient       Boolean              @default(true)
+  isPrepBatch        Boolean              @default(false)
+  isPurchasable      Boolean              @default(true)
+  trackInventory     Boolean              @default(true)
+  stockUomId         String
+  stockUom           UnitOfMeasure        @relation("InventoryItemStockUom", fields: [stockUomId], references: [id], onDelete: Cascade)
+  purchaseUomId      String
+  purchaseUom        UnitOfMeasure        @relation("InventoryItemPurchaseUom", fields: [purchaseUomId], references: [id], onDelete: Cascade)
+  isActive           Boolean              @default(true)
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  uomAliases         ItemUomAlias[]
+  branchStates       BranchItemState[]
+  stockBalances      StockBalance[]
+  stockMoves         StockMove[]
+  stockCountLines    StockCountLine[]
+  outputRecipes      Recipe[]             @relation("RecipeOutputItem")
+  recipeLines        RecipeLine[]         @relation("RecipeLineComponent")
+  prepBatchOrders    PrepBatchOrder[]
+  supplierPrices     SupplierPriceEntry[]
+  reorderRules       ReorderRule[]
+  purchaseOrderLines PurchaseOrderLine[]
+  goodsReceiptLines  GoodsReceiptLine[]
+
+  @@unique([organizationId, sku])
+  @@index([organizationId])
+  @@index([organizationId, barcode])
+  @@index([menuItemId])
+  @@index([stockUomId])
+  @@index([purchaseUomId])
+}
+
+model ItemUomAlias {
+  id             String        @id @default(cuid(2))
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  itemId         String
+  item           InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  uomId          String
+  uom            UnitOfMeasure @relation(fields: [uomId], references: [id], onDelete: Cascade)
+  barcode        String?
+  customToStock  Decimal?      @db.Decimal(18, 8)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@unique([itemId, uomId])
+  @@index([organizationId])
+  @@index([organizationId, barcode])
+  @@index([uomId])
+}
+
+model BranchItemState {
+  id               String        @id @default(cuid(2))
+  organizationId   String
+  organization     Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId       String
+  location         Location      @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  itemId           String
+  item             InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  avgUnitCostCents Int           @default(0)
+  avgCostSubCents  Int           @default(0)
+  lastCostCents    Int           @default(0)
+  onHandQty        Decimal       @default(0) @db.Decimal(14, 4)
+  reservedQty      Decimal       @default(0) @db.Decimal(14, 4)
+  incomingQty      Decimal       @default(0) @db.Decimal(14, 4)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@unique([organizationId, locationId, itemId])
+  @@index([organizationId])
+  @@index([organizationId, locationId])
+  @@index([itemId])
+}
+
+model StorageZone {
+  id                 String              @id @default(cuid(2))
+  organizationId     String
+  organization       Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId         String
+  location           Location            @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  name               String
+  usage              StorageZoneUsage
+  isDefaultStock     Boolean             @default(false)
+  isActive           Boolean             @default(true)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  stockBalances      StockBalance[]
+  stockMovesSrc      StockMove[]         @relation("StockMoveSrcZone")
+  stockMovesDest     StockMove[]         @relation("StockMoveDestZone")
+  stockCountSessions StockCountSession[]
+  stockCountLines    StockCountLine[]
+  prepBatchesSrc     PrepBatchOrder[]    @relation("PrepBatchSrcZone")
+  prepBatchesDest    PrepBatchOrder[]    @relation("PrepBatchDestZone")
+  reorderRules       ReorderRule[]
+  goodsReceipts      GoodsReceipt[]
+
+  @@unique([organizationId, locationId, name])
+  @@index([organizationId])
+  @@index([organizationId, locationId])
+  @@index([locationId, usage])
+}
+
+model StockBalance {
+  id             String        @id @default(cuid(2))
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId     String
+  location       Location      @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  zoneId         String
+  zone           StorageZone   @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+  itemId         String
+  item           InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  quantity       Decimal       @default(0) @db.Decimal(14, 4)
+  reservedQty    Decimal       @default(0) @db.Decimal(14, 4)
+  lastCountedAt  DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@unique([organizationId, zoneId, itemId])
+  @@index([organizationId])
+  @@index([organizationId, locationId])
+  @@index([itemId])
+}
+
+model WasteReasonTag {
+  id             String       @id @default(cuid(2))
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  sortOrder      Int          @default(10)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  stockMoves     StockMove[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+}
+
+model StockMove {
+  id              String          @id @default(cuid(2))
+  organizationId  String
+  organization    Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId      String
+  location        Location        @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  kind            StockMoveKind
+  state           StockMoveState  @default(DRAFT)
+  itemId          String
+  item            InventoryItem   @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  srcZoneId       String
+  srcZone         StorageZone     @relation("StockMoveSrcZone", fields: [srcZoneId], references: [id], onDelete: Cascade)
+  destZoneId      String
+  destZone        StorageZone     @relation("StockMoveDestZone", fields: [destZoneId], references: [id], onDelete: Cascade)
+  uomId           String
+  uom             UnitOfMeasure   @relation(fields: [uomId], references: [id], onDelete: Cascade)
+  requestedQty    Decimal         @db.Decimal(14, 4)
+  doneQty         Decimal         @default(0) @db.Decimal(14, 4)
+  stockUomDoneQty Decimal         @default(0) @db.Decimal(14, 4)
+  unitCostCents   Int             @default(0)
+  totalValueCents Int             @default(0)
+  originType      String?
+  originId        String?
+  wasteReasonId   String?
+  wasteReason     WasteReasonTag? @relation(fields: [wasteReasonId], references: [id], onDelete: SetNull)
+  notes           String?
+  doneAt          DateTime?
+  createdByUserId String?
+  createdByUser   User?           @relation(fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@index([organizationId])
+  @@index([organizationId, locationId, createdAt])
+  @@index([itemId, state])
+  @@index([originType, originId])
+  @@index([srcZoneId])
+  @@index([destZoneId])
+}
+
+model Recipe {
+  id                    String           @id @default(cuid(2))
+  organizationId        String
+  organization          Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId            String?
+  location              Location?        @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  menuItemId            String?
+  menuItem              MenuItem?        @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
+  outputInventoryItemId String?
+  outputInventoryItem   InventoryItem?   @relation("RecipeOutputItem", fields: [outputInventoryItemId], references: [id], onDelete: SetNull)
+  name                  String
+  mode                  RecipeMode       @default(BACKFLUSH_ON_SALE)
+  outputQty             Decimal          @default(1) @db.Decimal(14, 4)
+  outputUomId           String
+  outputUom             UnitOfMeasure    @relation(fields: [outputUomId], references: [id], onDelete: Cascade)
+  batchYieldPct         Decimal          @default(100) @db.Decimal(7, 4)
+  prepMinutes           Int              @default(0)
+  notes                 String?
+  isActive              Boolean          @default(true)
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+  lines                 RecipeLine[]
+  prepBatchOrders       PrepBatchOrder[]
+
+  @@index([organizationId])
+  @@index([organizationId, locationId])
+  @@index([menuItemId])
+  @@index([outputInventoryItemId])
+}
+
+model RecipeLine {
+  id              String        @id @default(cuid(2))
+  organizationId  String
+  organization    Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  recipeId        String
+  recipe          Recipe        @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  componentItemId String
+  componentItem   InventoryItem @relation("RecipeLineComponent", fields: [componentItemId], references: [id], onDelete: Cascade)
+  netQty          Decimal       @db.Decimal(14, 4)
+  yieldPct        Decimal       @default(100) @db.Decimal(7, 4)
+  uomId           String
+  uom             UnitOfMeasure @relation(fields: [uomId], references: [id], onDelete: Cascade)
+  isOptional      Boolean       @default(false)
+  sortOrder       Int           @default(10)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([organizationId])
+  @@index([recipeId])
+  @@index([componentItemId])
+}
+
+model PrepBatchOrder {
+  id              String              @id @default(cuid(2))
+  organizationId  String
+  organization    Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId      String
+  location        Location            @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  recipeId        String
+  recipe          Recipe              @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  outputItemId    String
+  outputItem      InventoryItem       @relation(fields: [outputItemId], references: [id], onDelete: Cascade)
+  reference       String
+  state           PrepBatchOrderState @default(DRAFT)
+  plannedQty      Decimal             @db.Decimal(14, 4)
+  producedQty     Decimal             @default(0) @db.Decimal(14, 4)
+  uomId           String
+  uom             UnitOfMeasure       @relation(fields: [uomId], references: [id], onDelete: Cascade)
+  srcZoneId       String
+  srcZone         StorageZone         @relation("PrepBatchSrcZone", fields: [srcZoneId], references: [id], onDelete: Cascade)
+  destZoneId      String
+  destZone        StorageZone         @relation("PrepBatchDestZone", fields: [destZoneId], references: [id], onDelete: Cascade)
+  totalInputCents Int                 @default(0)
+  unitOutputCents Int                 @default(0)
+  finishedAt      DateTime?
+  createdByUserId String
+  createdByUser   User                @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  @@unique([organizationId, reference])
+  @@index([organizationId])
+  @@index([organizationId, locationId, state])
+  @@index([recipeId])
+}
