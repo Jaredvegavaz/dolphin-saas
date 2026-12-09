@@ -1,0 +1,225 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  FormField,
+  Input,
+  QuantityStepper,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  toast,
+} from "@dolphin/ui";
+import { createFloorAction, createTableAction } from "@/actions/pos-floor";
+import type { FloorPlanFloorDto, TableShapeDto } from "./types";
+
+export function CreateFloorDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const router = useRouter();
+  const [name, setName] = useState("");
+  const [sequence, setSequence] = useState("10");
+  const [saving, setSaving] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const res = await createFloorAction({
+        name,
+        sequence: Number.parseInt(sequence, 10) || 10,
+        width: 960,
+        height: 640,
+      });
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success("Salón creado correctamente");
+      setName("");
+      onOpenChange(false);
+      router.refresh();
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Nuevo salón o zona</DialogTitle>
+          <DialogDescription>
+            Agrega un área como Terraza, Barra o Salón VIP para organizar tus mesas.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4">
+          <FormField label="Nombre del salón" required>
+            <Input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Ej. Terraza Jardín"
+              required
+            />
+          </FormField>
+          <FormField label="Orden de visualización">
+            <Input
+              type="number"
+              min={0}
+              value={sequence}
+              onChange={(e) => setSequence(e.target.value)}
+            />
+          </FormField>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+              Cancelar
+            </Button>
+            <Button type="submit" variant="primary" loading={saving}>
+              Crear salón
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function CreateTableDialog({
+  open,
+  onOpenChange,
+  floors,
+  defaultFloorId,
+  nextTableNumber,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  floors: FloorPlanFloorDto[];
+  defaultFloorId: string;
+  nextTableNumber: number;
+}) {
+  const router = useRouter();
+  const [floorId, setFloorId] = useState(defaultFloorId);
+  const [name, setName] = useState(`Mesa ${nextTableNumber}`);
+  const [tableNumber, setTableNumber] = useState(String(nextTableNumber));
+  const [seats, setSeats] = useState(4);
+  const [shape, setShape] = useState<TableShapeDto>("rect");
+  const [saving, setSaving] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const num = Number.parseInt(tableNumber, 10) || nextTableNumber;
+      const res = await createTableAction({
+        floorId: floorId || defaultFloorId,
+        name,
+        tableNumber: num,
+        seats,
+        shape,
+        posX: 60 + ((num - 1) % 4) * 160,
+        posY: 60 + Math.floor(((num - 1) % 12) / 4) * 150,
+        width: shape === "circle" ? 110 : 130,
+        height: 110,
+      });
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success("Mesa creada en el plano");
+      onOpenChange(false);
+      router.refresh();
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Nueva mesa</DialogTitle>
+          <DialogDescription>
+            Configura capacidad y forma antes de ubicarla en el plano espacial.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4">
+          <FormField label="Salón" required>
+            <Select value={floorId || defaultFloorId} onValueChange={setFloorId}>
+              <SelectTrigger>
+                <SelectValue placeholder="Selecciona un salón" />
+              </SelectTrigger>
+              <SelectContent>
+                {floors.map((fl) => (
+                  <SelectItem key={fl.id} value={fl.id}>
+                    {fl.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FormField>
+
+          <div className="grid grid-cols-2 gap-3">
+            <FormField label="Nombre" required>
+              <Input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Mesa 11"
+                required
+              />
+            </FormField>
+            <FormField label="Número" required>
+              <Input
+                type="number"
+                min={1}
+                max={999}
+                value={tableNumber}
+                onChange={(e) => setTableNumber(e.target.value)}
+                required
+              />
+            </FormField>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <FormField label="Comensales">
+              <QuantityStepper value={seats} min={1} max={30} onValueChange={setSeats} />
+            </FormField>
+            <FormField label="Forma">
+              <Select value={shape} onValueChange={(v) => setShape(v as TableShapeDto)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="rect">Rectangular</SelectItem>
+                  <SelectItem value="circle">Redonda</SelectItem>
+                </SelectContent>
+              </Select>
+            </FormField>
+          </div>
+
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+              Cancelar
+            </Button>
+            <Button type="submit" variant="primary" loading={saving}>
+              Guardar mesa
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

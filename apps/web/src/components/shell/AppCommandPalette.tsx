@@ -8,13 +8,16 @@ import {
   CreditCard,
   KeyRound,
   LayoutDashboard,
+  MonitorSmartphone,
   Moon,
   Package,
+  Printer,
   Settings,
   Sun,
   Users,
   UtensilsCrossed,
   UserCheck,
+  Wallet,
 } from "lucide-react";
 import {
   CommandPalette,
@@ -37,12 +40,15 @@ export interface AppCommandPaletteProps {
 
 const NAV_ICON_MAP: Record<AppNavIconKey, React.ReactNode> = {
   dashboard: <LayoutDashboard className="h-4 w-4" aria-hidden="true" />,
+  pos: <MonitorSmartphone className="h-4 w-4" aria-hidden="true" />,
   tables: <UtensilsCrossed className="h-4 w-4" aria-hidden="true" />,
   orders: <ChefHat className="h-4 w-4" aria-hidden="true" />,
   menu: <UtensilsCrossed className="h-4 w-4" aria-hidden="true" />,
+  cash: <Wallet className="h-4 w-4" aria-hidden="true" />,
   inventory: <Package className="h-4 w-4" aria-hidden="true" />,
   customers: <UserCheck className="h-4 w-4" aria-hidden="true" />,
   finance: <CreditCard className="h-4 w-4" aria-hidden="true" />,
+  printers: <Printer className="h-4 w-4" aria-hidden="true" />,
   staff: <Users className="h-4 w-4" aria-hidden="true" />,
   settings: <Settings className="h-4 w-4" aria-hidden="true" />,
 };

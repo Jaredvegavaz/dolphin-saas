@@ -9,14 +9,17 @@ import {
   KeyRound,
   LayoutDashboard,
   LogOut,
+  MonitorSmartphone,
   Moon,
   Package,
+  Printer,
   Search,
   Settings,
   Sun,
   UserCheck,
   Users,
   UtensilsCrossed,
+  Wallet,
 } from "lucide-react";
 import {
   Avatar,
@@ -74,18 +77,24 @@ function renderNavIcon(key: AppNavIconKey) {
   switch (key) {
     case "dashboard":
       return <LayoutDashboard className="h-5 w-5" aria-hidden="true" />;
+    case "pos":
+      return <MonitorSmartphone className="h-5 w-5" aria-hidden="true" />;
     case "tables":
       return <UtensilsCrossed className="h-5 w-5" aria-hidden="true" />;
     case "orders":
       return <ChefHat className="h-5 w-5" aria-hidden="true" />;
     case "menu":
       return <UtensilsCrossed className="h-5 w-5" aria-hidden="true" />;
+    case "cash":
+      return <Wallet className="h-5 w-5" aria-hidden="true" />;
     case "inventory":
       return <Package className="h-5 w-5" aria-hidden="true" />;
     case "customers":
       return <UserCheck className="h-5 w-5" aria-hidden="true" />;
     case "finance":
       return <CreditCard className="h-5 w-5" aria-hidden="true" />;
+    case "printers":
+      return <Printer className="h-5 w-5" aria-hidden="true" />;
     case "staff":
       return <Users className="h-5 w-5" aria-hidden="true" />;
     case "settings":

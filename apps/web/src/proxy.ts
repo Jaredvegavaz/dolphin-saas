@@ -7,7 +7,11 @@ export function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
   const sessionCookie = getSessionCookie(request);
 
-  if (pathname.startsWith("/app") || pathname.startsWith("/onboarding")) {
+  if (
+    pathname.startsWith("/app") ||
+    pathname.startsWith("/onboarding") ||
+    pathname.startsWith("/pos")
+  ) {
     if (!sessionCookie) {
       const loginUrl = new URL("/login", request.url);
       loginUrl.searchParams.set("next", pathname);
@@ -33,5 +37,11 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/app/:path*", "/onboarding/:path*", "/login", "/registro"],
+  matcher: [
+    "/app/:path*",
+    "/onboarding/:path*",
+    "/pos/:path*",
+    "/login",
+    "/registro",
+  ],
 };

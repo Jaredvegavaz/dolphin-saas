@@ -1,0 +1,299 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createId, PermissionDeniedError, withTenantTransaction } from "@dolphin/db";
+import { applyOrderCashRounding, calculateCashChange } from "@dolphin/domain";
+import type { PosActionResult, PosOrderDetailDto } from "@/components/pos/types";
+import { requireTenantContext } from "@/lib/session";
+import {
+  requestPreBillSchema,
+  settleOrderSchema,
+  type RequestPreBillInput,
+  type SettleOrderInput,
+} from "@/schemas/pos";
+import {
+  assertEffectivePosPermission,
+  resolveTerminalAndSession,
+  writePosAuditLog,
+} from "./pos-engine";
+import { loadOrderDetailDto } from "./pos-order-serializer";
+import { enqueueOrderReceiptPrintJob } from "./pos-printing-helpers";
+
+function revalidateCheckoutPaths(tableId?: string | null): void {
+  revalidatePath("/app/mesas");
+  revalidatePath("/app/pedidos");
+  revalidatePath("/pos");
+  revalidatePath("/app/finanzas");
+  if (tableId) revalidatePath(`/app/mesas/${tableId}`);
+}
+
+export async function requestPreBillAction(
+  rawInput: RequestPreBillInput,
+): Promise<PosActionResult<{ order: PosOrderDetailDto; receiptText: string }>> {
+  const parsed = requestPreBillSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Orden inválida" };
+  }
+
+  const ctx = await requireTenantContext();
+  try {
+    assertEffectivePosPermission(ctx, "canTakeOrders");
+  } catch (err) {
+    if (err instanceof PermissionDeniedError) {
+      return { ok: false, error: "No tienes permisos para solicitar pre-cuenta" };
+    }
+    throw err;
+  }
+
+  try {
+    const res = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
+      const order = await tx.posOrder.findFirst({
+        where: { id: parsed.data.orderId, locationId: ctx.location.id, state: "DRAFT" },
+        select: { id: true, totalCents: true, tableId: true },
+      });
+      if (!order) return { error: "Orden abierta no encontrada" as const };
+      if (order.totalCents <= 0) {
+        return { error: "Agrega al menos un platillo antes de solicitar pre-cuenta" as const };
+      }
+
+      const { terminal } = await resolveTerminalAndSession(tx, ctx);
+      await tx.posOrder.update({
+        where: { id: order.id },
+        data: { billRequested: true },
+      });
+
+      const dto = await loadOrderDetailDto(tx, ctx, order.id);
+      if (!dto) return { error: "No pudimos cargar la orden" as const };
+
+      const receiptText = await enqueueOrderReceiptPrintJob(tx, ctx, dto, "PRE_BILL", {
+        tipPresetBps: terminal?.tipPresetBps,
+      });
+
+      await writePosAuditLog(tx, ctx, {
+        action: "order.pre_bill_requested",
+        entityType: "PosOrder",
+        entityId: order.id,
+        metadata: { totalCents: order.totalCents },
+      });
+
+      const refreshed = await loadOrderDetailDto(tx, ctx, order.id);
+      return { order: refreshed ?? dto, receiptText };
+    });
+
+    if ("error" in res && res.error) return { ok: false, error: res.error };
+    revalidateCheckoutPaths(res.order.tableId);
+    return { ok: true, data: res };
+  } catch {
+    return { ok: false, error: "No pudimos generar la pre-cuenta" };
+  }
+}
+
+export async function settleOrderAction(
+  rawInput: SettleOrderInput,
+): Promise<PosActionResult<{ order: PosOrderDetailDto; settled: boolean; receiptText: string | null }>> {
+  const parsed = settleOrderSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Datos de cobro inválidos" };
+  }
+
+  const ctx = await requireTenantContext();
+  try {
+    assertEffectivePosPermission(ctx, "canSettlePayments");
+  } catch (err) {
+    if (err instanceof PermissionDeniedError) {
+      return { ok: false, error: "No tienes permisos para cobrar pedidos" };
+    }
+    throw err;
+  }
+
+  try {
+    const res = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
+      const order = await tx.posOrder.findFirst({
+        where: { id: parsed.data.orderId, locationId: ctx.location.id, state: "DRAFT" },
+        include: {
+          payments: { where: { status: "DONE", isChange: false } },
+        },
+      });
+      if (!order) return { error: "Orden abierta no encontrada" as const };
+
+      const methods = await tx.paymentMethodConfig.findMany({
+        where: { locationId: ctx.location.id, isActive: true },
+      });
+      const methodById = new Map(methods.map((m) => [m.id, m]));
+      const { terminal, activeSession } = await resolveTerminalAndSession(tx, ctx);
+
+      let hasCashPayment = false;
+      let anyOpensDrawer = false;
+      let nonCashBillCents = 0;
+      let cashBillCents = 0;
+      let batchTipCents = 0;
+      let batchCashExpectedDelta = 0;
+      let batchChangeCents = 0;
+
+      for (const entry of parsed.data.payments) {
+        const method = methodById.get(entry.paymentMethodId);
+        if (!method) return { error: "Método de pago no válido en esta sucursal" as const };
+        if (method.opensCashDrawer) anyOpensDrawer = true;
+        if (method.bucket === "CASH") {
+          hasCashPayment = true;
+          cashBillCents += entry.amountCents;
+          batchCashExpectedDelta += entry.amountCents + entry.tipCents;
+        } else {
+          nonCashBillCents += entry.amountCents;
+        }
+        batchTipCents += entry.tipCents;
+      }
+
+      if (hasCashPayment && !activeSession) {
+        return {
+          error: "Debes abrir un turno de caja activo antes de registrar pagos en efectivo" as const,
+        };
+      }
+
+      const alreadyPaidBill = order.payments.reduce(
+        (acc, p) => acc + (p.amountCents - p.tipCents),
+        0,
+      );
+      const baseBillTotal = order.totalCents - order.tipCents - order.roundingDiffCents;
+      const pendingBillBeforeRounding = Math.max(0, baseBillTotal - alreadyPaidBill);
+
+      const roundingRule =
+        terminal && terminal.roundingIncrementCents > 1
+          ? { incrementCents: terminal.roundingIncrementCents, method: "HALF_UP" as const }
+          : null;
+
+      const rounded = hasCashPayment
+        ? applyOrderCashRounding({
+            totalCents: pendingBillBeforeRounding,
+            nonCashPaidCents: nonCashBillCents,
+            rule: roundingRule,
+            onlyRoundCashMethod: terminal?.onlyRoundCashMethod ?? true,
+          })
+        : {
+            roundedOrderTotalCents: pendingBillBeforeRounding,
+            cashDueCents: 0,
+            roundingDiffCents: 0,
+          };
+
+      const totalBatchBillCents = nonCashBillCents + cashBillCents;
+      if (totalBatchBillCents > rounded.roundedOrderTotalCents) {
+        return { error: "El monto de pago excede el saldo pendiente de la orden" as const };
+      }
+
+      const remainingAfterBatch = rounded.roundedOrderTotalCents - totalBatchBillCents;
+      if (!parsed.data.allowPartial && remainingAfterBatch > 0) {
+        return {
+          error: "El monto total ingresado no cubre el saldo completo de la orden" as const,
+        };
+      }
+
+      const cashTenderMap = new Map<string, { tenderedCents: number; changeCents: number }>();
+
+      for (const entry of parsed.data.payments) {
+        const method = methodById.get(entry.paymentMethodId)!;
+        const totalEntryCharge = entry.amountCents + entry.tipCents;
+        let entryChangeCents = 0;
+
+        if (method.bucket === "CASH") {
+          const tendered = entry.tenderedCents ?? totalEntryCharge;
+          const changeRes = calculateCashChange(totalEntryCharge, tendered);
+          if (!changeRes.isValid) {
+            return { error: changeRes.error ?? "Efectivo recibido insuficiente" };
+          }
+          entryChangeCents = changeRes.changeCents;
+          batchChangeCents += entryChangeCents;
+        }
+
+        const paymentId = createId();
+        await tx.orderPayment.create({
+          data: {
+            id: paymentId,
+            organizationId: ctx.organization.id,
+            locationId: ctx.location.id,
+            orderId: order.id,
+            sessionId: activeSession?.id ?? order.sessionId ?? null,
+            paymentMethodId: method.id,
+            uuid: createId(),
+            amountCents: totalEntryCharge,
+            tipCents: entry.tipCents,
+            isChange: false,
+            status: "DONE",
+            reference: entry.reference ?? null,
+            createdByEmployeeId: ctx.operator?.employeeId ?? null,
+            paidAt: new Date(),
+          },
+        });
+
+        if (method.bucket === "CASH") {
+          cashTenderMap.set(paymentId, {
+            tenderedCents: entry.tenderedCents ?? totalEntryCharge,
+            changeCents: entryChangeCents,
+          });
+        }
+      }
+
+      if (batchCashExpectedDelta > 0 && activeSession) {
+        await tx.posSession.update({
+          where: { id: activeSession.id },
+          data: { expectedCashCents: { increment: batchCashExpectedDelta } },
+        });
+      }
+
+      const newTipCents = order.tipCents + batchTipCents;
+      const newRoundingDiffCents = order.roundingDiffCents + rounded.roundingDiffCents;
+      const newTotalCents = baseBillTotal + newRoundingDiffCents + newTipCents;
+      const newPaidCents = order.paidCents + totalBatchBillCents + batchTipCents;
+      const isSettled = remainingAfterBatch === 0;
+
+      await tx.posOrder.update({
+        where: { id: order.id },
+        data: {
+          sessionId: order.sessionId ?? activeSession?.id ?? null,
+          tipCents: newTipCents,
+          roundingDiffCents: newRoundingDiffCents,
+          totalCents: newTotalCents,
+          paidCents: newPaidCents,
+          changeCents: order.changeCents + batchChangeCents,
+          ...(isSettled
+            ? { state: "PAID", paidAt: new Date(), billRequested: false }
+            : {}),
+        },
+      });
+
+      const dto = await loadOrderDetailDto(tx, ctx, order.id);
+      if (!dto) return { error: "No pudimos cargar la orden actualizada" as const };
+
+      let receiptText: string | null = null;
+      if (isSettled) {
+        receiptText = await enqueueOrderReceiptPrintJob(tx, ctx, dto, "CUSTOMER_RECEIPT", {
+          openCashDrawer: anyOpensDrawer,
+          cashTenderedByPaymentId: cashTenderMap,
+        });
+      }
+
+      await writePosAuditLog(tx, ctx, {
+        action: isSettled ? "order.settled" : "order.partial_payment",
+        entityType: "PosOrder",
+        entityId: order.id,
+        metadata: {
+          paidDeltaCents: totalBatchBillCents + batchTipCents,
+          tipDeltaCents: batchTipCents,
+          changeCents: batchChangeCents,
+          settled: isSettled,
+        },
+      });
+
+      const finalDto = await loadOrderDetailDto(tx, ctx, order.id);
+      return { order: finalDto ?? dto, settled: isSettled, receiptText };
+    });
+
+    if (!res.order) return { ok: false, error: res.error ?? "No pudimos registrar el pago" };
+    revalidateCheckoutPaths(res.order.tableId);
+    return {
+      ok: true,
+      data: { order: res.order, settled: res.settled, receiptText: res.receiptText },
+    };
+  } catch {
+    return { ok: false, error: "No pudimos registrar el pago" };
+  }
+}

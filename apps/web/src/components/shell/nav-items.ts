@@ -1,13 +1,30 @@
+import {
+  ChefHat,
+  CreditCard,
+  LayoutDashboard,
+  MonitorSmartphone,
+  Package,
+  Printer,
+  Settings,
+  UserCheck,
+  Users,
+  UtensilsCrossed,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
 import { esMxMessages } from "@/lib/i18n";
 
 export type AppNavIconKey =
   | "dashboard"
+  | "pos"
   | "tables"
   | "orders"
   | "menu"
+  | "cash"
   | "inventory"
   | "customers"
   | "finance"
+  | "printers"
   | "staff"
   | "settings";
 
@@ -15,6 +32,7 @@ export interface AppNavItemConfig {
   id: AppNavIconKey;
   label: string;
   href: string;
+  icon: LucideIcon;
   keywords: string[];
 }
 
@@ -23,54 +41,84 @@ export const APP_NAV_ITEMS: readonly AppNavItemConfig[] = [
     id: "dashboard",
     label: esMxMessages.navigation.dashboard,
     href: "/app",
+    icon: LayoutDashboard,
     keywords: ["inicio", "resumen", "sucursal", "panel"],
+  },
+  {
+    id: "pos",
+    label: esMxMessages.navigation.pos,
+    href: "/pos",
+    icon: MonitorSmartphone,
+    keywords: ["pos", "punto de venta", "cobrar", "orden", "caja"],
   },
   {
     id: "tables",
     label: esMxMessages.navigation.tables,
     href: "/app/mesas",
+    icon: UtensilsCrossed,
     keywords: ["salon", "plano", "mesas", "comensales"],
   },
   {
     id: "orders",
     label: "Pedidos",
     href: "/app/pedidos",
+    icon: ChefHat,
     keywords: ["comandas", "ordenes", "pos", "cocina"],
   },
   {
     id: "menu",
     label: esMxMessages.navigation.menu,
     href: "/app/menu",
+    icon: UtensilsCrossed,
     keywords: ["platillos", "productos", "categorias", "combos"],
+  },
+  {
+    id: "cash",
+    label: esMxMessages.navigation.cash,
+    href: "/app/caja",
+    icon: Wallet,
+    keywords: ["caja", "turnos", "arqueo", "corte z", "efectivo"],
   },
   {
     id: "inventory",
     label: esMxMessages.navigation.inventory,
     href: "/app/inventario",
+    icon: Package,
     keywords: ["insumos", "recetas", "stock", "existencias"],
   },
   {
     id: "customers",
     label: esMxMessages.navigation.customers,
     href: "/app/clientes",
+    icon: UserCheck,
     keywords: ["crm", "lealtad", "clientes", "facturacion"],
   },
   {
     id: "finance",
     label: esMxMessages.navigation.finance,
     href: "/app/finanzas",
+    icon: CreditCard,
     keywords: ["caja", "cfdi", "cortes", "reportes"],
+  },
+  {
+    id: "printers",
+    label: esMxMessages.navigation.printers,
+    href: "/app/impresoras",
+    icon: Printer,
+    keywords: ["impresoras", "tickets", "escpos", "webusb", "cola"],
   },
   {
     id: "staff",
     label: "Equipo",
     href: "/app/equipo",
+    icon: Users,
     keywords: ["personal", "empleados", "pin", "roles"],
   },
   {
     id: "settings",
     label: esMxMessages.navigation.settings,
     href: "/app/configuracion",
+    icon: Settings,
     keywords: ["ajustes", "fiscal", "impresora", "sucursales"],
   },
 ];
