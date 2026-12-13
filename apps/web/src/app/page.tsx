@@ -1,124 +1,86 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Layers, ShieldCheck, Store } from "lucide-react";
-import {
-  Button,
-  DolphinLogo,
-  GlassPanel,
-  SpatialCanvas,
-  StatusPill,
-} from "@dolphin/ui";
+import { ArrowRight } from "lucide-react";
+import { Button, SpatialCanvas } from "@dolphin/ui";
+import { MarketingFooter } from "@/components/marketing/MarketingFooter";
+import { MarketingHeader } from "@/components/marketing/MarketingHeader";
+import { ModulesOverview } from "@/components/marketing/ModulesOverview";
+import { SpatialHeroPreview } from "@/components/marketing/SpatialHeroPreview";
+import { TrialCalloutBand } from "@/components/marketing/TrialCalloutBand";
 import { getServerSession } from "@/lib/session";
+
+export const metadata: Metadata = {
+  title: "dolphin: operación espacial para restaurantes en México",
+  description:
+    "Plataforma multi-sucursal para México con punto de venta, cocina KDS, meseros offline, inventario, tienda propia y CFDI 4.0.",
+};
 
 export default async function HomePage() {
   const session = await getServerSession().catch(() => null);
+  const isAuthenticated = Boolean(session);
 
   return (
-    <SpatialCanvas
-      as="main"
-      className="flex min-h-screen flex-col items-center justify-center px-4 py-10 sm:px-8"
-    >
-      <div className="w-full max-w-4xl">
-        <GlassPanel
-          plane={2}
-          radius="window"
-          className="flex flex-col gap-8 p-6 sm:p-10"
+    <SpatialCanvas as="div" className="overflow-x-clip">
+      <MarketingHeader isAuthenticated={isAuthenticated} />
+
+      <main className="mx-auto flex w-full max-w-[1360px] flex-col gap-24 px-4 pt-6 pb-12 sm:gap-28 sm:px-8 sm:pt-8">
+        <section
+          aria-labelledby="hero-titulo"
+          className="grid grid-cols-1 items-center gap-8 lg:min-h-[calc(100dvh-11rem)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10"
         >
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <DolphinLogo size="lg" />
-            <StatusPill variant="occupied" size="md">
-              México · es-MX
-            </StatusPill>
-          </div>
-
-          <div className="flex flex-col gap-4">
-            <h1 className="max-w-2xl font-sans text-3xl font-semibold leading-tight tracking-[-0.02em] text-[var(--ink-primary)] sm:text-4xl">
-              Control operativo claro y ágil para cada sucursal de tu
-              restaurante
+          <div className="flex min-w-0 flex-col gap-5">
+            <h1
+              id="hero-titulo"
+              className="min-w-0 break-words font-sans text-4xl font-semibold leading-[1.08] tracking-[-0.025em] text-[var(--ink-primary)] text-balance sm:text-5xl"
+            >
+              Opera mesas, cocina, inventario y CFDI 4.0
             </h1>
-            <p className="max-w-2xl text-base leading-relaxed text-[var(--ink-secondary)]">
-              Organiza tus sucursales, zonas fiscales de IVA y turnos de equipo
-              con cambio rápido por PIN en una interfaz espacial pensada para
-              mostrador, piso y cocina.
+
+            <p className="max-w-[44ch] text-base leading-relaxed text-[var(--ink-secondary)] sm:text-lg">
+              Plataforma multi-sucursal para México con meseros offline,
+              escandallos, tienda propia y autofacturación.
             </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              {isAuthenticated ? (
+                <>
+                  <Button asChild variant="primary" size="lg">
+                    <Link href="/app">
+                      <span>Ir a mi restaurante</span>
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                  </Button>
+                  <Button asChild variant="glass" size="lg">
+                    <Link href="/pos">Abrir punto de venta</Link>
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button asChild variant="primary" size="lg">
+                    <Link href="/registro">
+                      <span>Empezar prueba gratis</span>
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                  </Button>
+                  <Button asChild variant="glass" size="lg">
+                    <Link href="/login">Iniciar sesión</Link>
+                  </Button>
+                </>
+              )}
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            {session ? (
-              <Button asChild variant="primary" size="lg">
-                <Link href="/app">
-                  <span>Ir a mi restaurante</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </Button>
-            ) : (
-              <>
-                <Button asChild variant="primary" size="lg">
-                  <Link href="/registro">
-                    <span>Crear restaurante</span>
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
-                </Button>
-                <Button asChild variant="glass" size="lg">
-                  <Link href="/login">Iniciar sesión</Link>
-                </Button>
-              </>
-            )}
+          <div className="min-w-0">
+            <SpatialHeroPreview />
           </div>
+        </section>
 
-          <div className="grid gap-4 pt-2 sm:grid-cols-3">
-            <GlassPanel
-              plane={1}
-              radius="card"
-              className="flex flex-col gap-2 p-4"
-            >
-              <div className="flex h-10 w-10 items-center justify-center rounded-[var(--radius-control)] bg-[var(--accent-secondary-soft)] text-[var(--accent-secondary)]">
-                <Store className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
-                Multi-sucursal nativo
-              </h2>
-              <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
-                Cambia entre sucursales con zona fiscal IVA 16% o Frontera 8%
-                desde el encabezado.
-              </p>
-            </GlassPanel>
+        <ModulesOverview />
 
-            <GlassPanel
-              plane={1}
-              radius="card"
-              className="flex flex-col gap-2 p-4"
-            >
-              <div className="flex h-10 w-10 items-center justify-center rounded-[var(--radius-control)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]">
-                <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
-                Cambio de operador por PIN
-              </h2>
-              <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
-                Desbloqueo táctil rápido con PIN cifrado en Argon2 para tabletas
-                compartidas en barra y salón.
-              </p>
-            </GlassPanel>
+        <TrialCalloutBand isAuthenticated={isAuthenticated} />
+      </main>
 
-            <GlassPanel
-              plane={1}
-              radius="card"
-              className="flex flex-col gap-2 p-4"
-            >
-              <div className="flex h-10 w-10 items-center justify-center rounded-[var(--radius-control)] bg-[var(--status-available-soft)] text-[var(--status-available)]">
-                <Layers className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
-                Aislamiento por restaurante
-              </h2>
-              <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
-                Separación estricta de organización, roles y bitácora de
-                auditoría en cada movimiento.
-              </p>
-            </GlassPanel>
-          </div>
-        </GlassPanel>
-      </div>
+      <MarketingFooter />
     </SpatialCanvas>
   );
 }

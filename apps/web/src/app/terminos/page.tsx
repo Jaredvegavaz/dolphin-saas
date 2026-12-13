@@ -1,0 +1,210 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { LegalPageShell } from "@/components/marketing/LegalPageShell";
+import { getServerSession } from "@/lib/session";
+
+export const metadata: Metadata = {
+  title: "Términos y condiciones",
+  description:
+    "Términos y Condiciones de Uso de la plataforma SaaS dolphin para operación de restaurantes y facturación CFDI 4.0 en México.",
+};
+
+export default async function TerminosPage() {
+  const session = await getServerSession().catch(() => null);
+
+  return (
+    <LegalPageShell
+      title="Términos y condiciones de uso"
+      updatedAt="diciembre de 2026"
+      lead="El presente instrumento regula el acceso y utilización de la plataforma SaaS dolphin para la gestión operativa de restaurantes en México, su tienda pública por sucursal y el portal de autofacturación."
+      isAuthenticated={Boolean(session)}
+    >
+      <section aria-labelledby="term-objeto" className="flex flex-col gap-2">
+        <h2
+          id="term-objeto"
+          className="text-xl font-semibold tracking-[-0.015em] text-[var(--ink-primary)]"
+        >
+          1. Objeto y aceptación del servicio
+        </h2>
+        <p>
+          Al crear una organización en{" "}
+          <Link
+            href="/registro"
+            className="spatial-focus-ring rounded-[var(--radius-control)] underline decoration-[var(--border-subtle)] underline-offset-4 hover:text-[var(--ink-primary)]"
+          >
+            registro de cuenta
+          </Link>
+          , iniciar sesión o utilizar los módulos operativos de dolphin, la
+          persona física o moral usuaria acepta sujetarse íntegramente a estos
+          Términos y Condiciones. Si celebras el registro en representación de
+          una sociedad o grupo restaurantero, declaras contar con facultades
+          suficientes para obligarla.
+        </p>
+        <p>
+          La plataforma integra módulos de punto de venta, plano de mesas,
+          cocina KDS, meseros con respaldo local sin conexión, inventario,
+          recetas y escandallos, compras, tienda pública en línea, reloj
+          checador, contabilidad operativa y timbrado CFDI 4.0.
+        </p>
+      </section>
+
+      <section
+        aria-labelledby="term-cuentas"
+        className="flex flex-col gap-2 border-t border-[var(--border-subtle)] pt-6"
+      >
+        <h2
+          id="term-cuentas"
+          className="text-xl font-semibold tracking-[-0.015em] text-[var(--ink-primary)]"
+        >
+          2. Operación multi-sucursal, roles y credenciales
+        </h2>
+        <p>
+          Cada organización administradora puede configurar una o más
+          sucursales con su respectiva zona fiscal aplicable en México,
+          incluyendo tasa general de IVA al 16% o región fronteriza al 8%,
+          horarios, impresoras y permisos de equipo.
+        </p>
+        <p>
+          El titular de la organización es responsable de asignar
+          adecuadamente los roles administrativos y operativos, proteger sus
+          contraseñas y gestionar la vigencia o rotación de los PINs de acceso
+          rápido empleados por meseros, cajeros y personal de cocina en tabletas
+          compartidas.
+        </p>
+      </section>
+
+      <section
+        aria-labelledby="term-prueba"
+        className="flex flex-col gap-2 border-t border-[var(--border-subtle)] pt-6"
+      >
+        <h2
+          id="term-prueba"
+          className="text-xl font-semibold tracking-[-0.015em] text-[var(--ink-primary)]"
+        >
+          3. Modalidad de prueba abierta sin costo
+        </h2>
+        <p>
+          En la etapa actual de prueba abierta, el acceso a los módulos de
+          dolphin se proporciona de manera gratuita para evaluación y operación
+          sin requerir tarjeta bancaria ni aplicar comisiones por pedido sobre
+          la tienda pública propia del restaurante.
+        </p>
+        <p>
+          En caso de habilitarse planes comerciales o límites de consumo en
+          versiones futuras, dolphin notificará con antelación razonable a las
+          organizaciones activas para que decidan libremente su continuidad o la
+          exportación de su información antes de cualquier cargo.
+        </p>
+      </section>
+
+      <section
+        aria-labelledby="term-sat"
+        className="flex flex-col gap-2 border-t border-[var(--border-subtle)] pt-6"
+      >
+        <h2
+          id="term-sat"
+          className="text-xl font-semibold tracking-[-0.015em] text-[var(--ink-primary)]"
+        >
+          4. Responsabilidad fiscal del emisor ante el SAT (CFDI 4.0)
+        </h2>
+        <p>
+          El restaurante o contribuyente dado de alta como emisor fiscal es el
+          único responsable frente al Servicio de Administración Tributaria
+          (SAT) y frente a sus clientes respecto a la veracidad, vigencia y
+          exactitud de su RFC, Razón Social, Régimen Fiscal, Código Postal de
+          expedición y Certificados de Sello Digital (archivos .cer, .key y su
+          contraseña).
+        </p>
+        <p>
+          Asimismo, corresponde exclusivamente al contribuyente emisor verificar
+          la correcta configuración de claves de producto o servicio, tasas de
+          IVA aplicables, emisión de Factura Global bajo RFC genérico
+          XAXX010101000, pólizas contables generadas por el sistema y motivos de
+          cancelación fiscal. dolphin actúa únicamente como herramienta
+          tecnológica de registro y enlace con Proveedores Autorizados de
+          Certificación (PAC), incluidos modos sandbox de prueba, sin prestar
+          asesoría contable, jurídica o fiscal.
+        </p>
+      </section>
+
+      <section
+        aria-labelledby="term-offline"
+        className="flex flex-col gap-2 border-t border-[var(--border-subtle)] pt-6"
+      >
+        <h2
+          id="term-offline"
+          className="text-xl font-semibold tracking-[-0.015em] text-[var(--ink-primary)]"
+        >
+          5. Autoridad de precios, modo sin conexión e inventarios
+        </h2>
+        <p>
+          El servidor de dolphin conserva la autoridad definitiva sobre
+          precios, impuestos, descuentos autorizados y totales al cierre de
+          cada venta o pedido en línea. Cuando la vista de meseros opere sin
+          conexión, las comandas almacenadas localmente en el dispositivo se
+          sincronizarán al restablecer la red y quedarán sujetas a validación
+          del servidor para evitar duplicidad o inconsistencias.
+        </p>
+        <p>
+          La precisión de las existencias en kardex, cálculo de costos en
+          escandallos, mermas y conteos físicos depende de la captura veraz y
+          oportuna realizada por el personal autorizado de cada sucursal.
+        </p>
+      </section>
+
+      <section
+        aria-labelledby="term-disponibilidad"
+        className="flex flex-col gap-2 border-t border-[var(--border-subtle)] pt-6"
+      >
+        <h2
+          id="term-disponibilidad"
+          className="text-xl font-semibold tracking-[-0.015em] text-[var(--ink-primary)]"
+        >
+          6. Disponibilidad del servicio y propiedad de los datos
+        </h2>
+        <p>
+          Los menús, catálogos, recetas, registros de venta e información
+          operativa ingresados por cada organización pertenecen exclusivamente a
+          dicha organización. dolphin realiza mantenimientos preventivos y
+          respaldos operativos razonables, sin asumir responsabilidad por
+          interrupciones derivadas de fallas eléctricas o de internet en el
+          establecimiento, mantenimiento de proveedores externos de
+          infraestructura o indisponibilidad temporal de servicios del SAT o
+          de un PAC.
+        </p>
+      </section>
+
+      <section
+        aria-labelledby="term-cancelacion"
+        className="flex flex-col gap-2 border-t border-[var(--border-subtle)] pt-6"
+      >
+        <h2
+          id="term-cancelacion"
+          className="text-xl font-semibold tracking-[-0.015em] text-[var(--ink-primary)]"
+        >
+          7. Cancelación, suspensión y legislación aplicable
+        </h2>
+        <p>
+          La organización titular puede dejar de utilizar la plataforma o
+          solicitar la cancelación de su cuenta en cualquier momento, previa
+          descarga de sus comprobantes CFDI, pólizas y exportaciones CSV de
+          asistencia. dolphin podrá suspender o restringir accesos ante uso
+          ilícito, automatización abusiva contra portales públicos o intentos de
+          eludir el aislamiento entre cuentas.
+        </p>
+        <p>
+          Estos términos se rigen por las leyes federales aplicables de los
+          Estados Unidos Mexicanos. El tratamiento de datos personales se
+          detalla en nuestro{" "}
+          <Link
+            href="/privacidad"
+            className="spatial-focus-ring rounded-[var(--radius-control)] underline decoration-[var(--border-subtle)] underline-offset-4 hover:text-[var(--ink-primary)]"
+          >
+            Aviso de privacidad integral
+          </Link>
+          .
+        </p>
+      </section>
+    </LegalPageShell>
+  );
+}
