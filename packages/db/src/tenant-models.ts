@@ -66,7 +66,21 @@ export type TenantScopedModel =
   | "LoyaltyLedgerEntry"
   | "StorefrontConfig"
   | "DeliveryZone"
-  | "PublicOrderTrackingToken";
+  | "PublicOrderTrackingToken"
+  | "FiscalConfig"
+  | "LedgerAccount"
+  | "Journal"
+  | "AccountMove"
+  | "AccountMoveLine"
+  | "ExpenseClaim"
+  | "CustomerFiscalProfile"
+  | "CfdiDocument"
+  | "CfdiGlobalIncludedOrder"
+  | "SelfInvoiceToken"
+  | "ShiftSchedule"
+  | "ShiftAssignment"
+  | "AttendanceRecord"
+  | "PayrollExportBatch";
 
 export type QueryClientLike = Pick<
   PrismaClient,
@@ -136,6 +150,20 @@ export type QueryClientLike = Pick<
   | "storefrontConfig"
   | "deliveryZone"
   | "publicOrderTrackingToken"
+  | "fiscalConfig"
+  | "ledgerAccount"
+  | "journal"
+  | "accountMove"
+  | "accountMoveLine"
+  | "expenseClaim"
+  | "customerFiscalProfile"
+  | "cfdiDocument"
+  | "cfdiGlobalIncludedOrder"
+  | "selfInvoiceToken"
+  | "shiftSchedule"
+  | "shiftAssignment"
+  | "attendanceRecord"
+  | "payrollExportBatch"
 >;
 
 export const TENANT_SCOPED_MODELS = new Set<string>([
@@ -205,6 +233,20 @@ export const TENANT_SCOPED_MODELS = new Set<string>([
   "StorefrontConfig",
   "DeliveryZone",
   "PublicOrderTrackingToken",
+  "FiscalConfig",
+  "LedgerAccount",
+  "Journal",
+  "AccountMove",
+  "AccountMoveLine",
+  "ExpenseClaim",
+  "CustomerFiscalProfile",
+  "CfdiDocument",
+  "CfdiGlobalIncludedOrder",
+  "SelfInvoiceToken",
+  "ShiftSchedule",
+  "ShiftAssignment",
+  "AttendanceRecord",
+  "PayrollExportBatch",
 ]);
 
 export const COMPOUND_UNIQUE_KEYS = new Set<string>([
@@ -230,6 +272,7 @@ export const COMPOUND_UNIQUE_KEYS = new Set<string>([
   "organizationId_locationId_itemId_zoneId",
   "organizationId_receiptNumber",
   "organizationId_loyaltyCardCode",
+  "organizationId_moveNumber",
 ]);
 
 export type RecordSummary = { id: string; organizationId: string } | null;
@@ -307,4 +350,18 @@ export const SUMMARY_FINDERS: Record<TenantScopedModel, SummaryFinder> = {
   StorefrontConfig: (c, w) => c.storefrontConfig.findFirst({ where: w as Prisma.StorefrontConfigWhereInput, select: SUMMARY_SELECT }),
   DeliveryZone: (c, w) => c.deliveryZone.findFirst({ where: w as Prisma.DeliveryZoneWhereInput, select: SUMMARY_SELECT }),
   PublicOrderTrackingToken: (c, w) => c.publicOrderTrackingToken.findFirst({ where: w as Prisma.PublicOrderTrackingTokenWhereInput, select: SUMMARY_SELECT }),
+  FiscalConfig: (c, w) => c.fiscalConfig.findFirst({ where: w as Prisma.FiscalConfigWhereInput, select: SUMMARY_SELECT }),
+  LedgerAccount: (c, w) => c.ledgerAccount.findFirst({ where: w as Prisma.LedgerAccountWhereInput, select: SUMMARY_SELECT }),
+  Journal: (c, w) => c.journal.findFirst({ where: w as Prisma.JournalWhereInput, select: SUMMARY_SELECT }),
+  AccountMove: (c, w) => c.accountMove.findFirst({ where: w as Prisma.AccountMoveWhereInput, select: SUMMARY_SELECT }),
+  AccountMoveLine: (c, w) => c.accountMoveLine.findFirst({ where: w as Prisma.AccountMoveLineWhereInput, select: SUMMARY_SELECT }),
+  ExpenseClaim: (c, w) => c.expenseClaim.findFirst({ where: w as Prisma.ExpenseClaimWhereInput, select: SUMMARY_SELECT }),
+  CustomerFiscalProfile: (c, w) => c.customerFiscalProfile.findFirst({ where: w as Prisma.CustomerFiscalProfileWhereInput, select: SUMMARY_SELECT }),
+  CfdiDocument: (c, w) => c.cfdiDocument.findFirst({ where: w as Prisma.CfdiDocumentWhereInput, select: SUMMARY_SELECT }),
+  CfdiGlobalIncludedOrder: (c, w) => c.cfdiGlobalIncludedOrder.findFirst({ where: w as Prisma.CfdiGlobalIncludedOrderWhereInput, select: SUMMARY_SELECT }),
+  SelfInvoiceToken: (c, w) => c.selfInvoiceToken.findFirst({ where: w as Prisma.SelfInvoiceTokenWhereInput, select: SUMMARY_SELECT }),
+  ShiftSchedule: (c, w) => c.shiftSchedule.findFirst({ where: w as Prisma.ShiftScheduleWhereInput, select: SUMMARY_SELECT }),
+  ShiftAssignment: (c, w) => c.shiftAssignment.findFirst({ where: w as Prisma.ShiftAssignmentWhereInput, select: SUMMARY_SELECT }),
+  AttendanceRecord: (c, w) => c.attendanceRecord.findFirst({ where: w as Prisma.AttendanceRecordWhereInput, select: SUMMARY_SELECT }),
+  PayrollExportBatch: (c, w) => c.payrollExportBatch.findFirst({ where: w as Prisma.PayrollExportBatchWhereInput, select: SUMMARY_SELECT }),
 };

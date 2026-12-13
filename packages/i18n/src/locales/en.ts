@@ -7,6 +7,12 @@ import {
   loyaltyEn,
   storefrontEn,
 } from "./en/crm-storefront";
+import {
+  cfdiEn,
+  financeEn,
+  hrEn,
+  selfInvoiceEn,
+} from "./en/finance-hr";
 import { floorPlanEn } from "./en/floorPlan";
 import {
   inventoryEn,
@@ -88,6 +94,7 @@ export const enMessages: Messages = {
     purchasing: "Purchasing",
     customers: "Customers",
     finance: "Finance",
+    hr: "Attendance",
     staff: "Staff",
     settings: "Settings",
     collapseDock: "Collapse dock",
@@ -237,6 +244,10 @@ export const enMessages: Messages = {
   loyalty: loyaltyEn,
   storefront: storefrontEn,
   deliveryApps: deliveryAppsEn,
+  finance: financeEn,
+  cfdi: cfdiEn,
+  selfInvoice: selfInvoiceEn,
+  hr: hrEn,
 };
 
 export const enUsMessages: Messages = enMessages;

@@ -6,3 +6,5 @@ export * from "./splits-and-shifts/index";
 export * from "./kds/index";
 export * from "./offline-queue/index";
 export * from "./inventory/index";
+export * from "./finance/index";
+export * from "./hr/index";

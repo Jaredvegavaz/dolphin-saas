@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   Building2,
   ChefHat,
+  Clock,
   ConciergeBell,
   CreditCard,
   KeyRound,
@@ -55,6 +56,7 @@ const NAV_ICON_MAP: Record<AppNavIconKey, React.ReactNode> = {
   finance: <CreditCard className="h-4 w-4" aria-hidden="true" />,
   printers: <Printer className="h-4 w-4" aria-hidden="true" />,
   staff: <Users className="h-4 w-4" aria-hidden="true" />,
+  hr: <Clock className="h-4 w-4" aria-hidden="true" />,
   settings: <Settings className="h-4 w-4" aria-hidden="true" />,
 };
 

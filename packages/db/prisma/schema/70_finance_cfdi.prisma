@@ -1,0 +1,333 @@
+enum PacProvider {
+  FACTURAMA
+  SW_SAPIEN
+  SANDBOX
+}
+
+enum LedgerAccountType {
+  ASSET_RECEIVABLE
+  ASSET_CASH
+  ASSET_CURRENT
+  LIABILITY_PAYABLE
+  LIABILITY_CURRENT
+  EQUITY
+  INCOME
+  INCOME_OTHER
+  EXPENSE
+  EXPENSE_COGS
+}
+
+enum AccountNormalSide {
+  DEBIT
+  CREDIT
+}
+
+enum JournalType {
+  SALE
+  PURCHASE
+  CASH
+  BANK
+  GENERAL
+}
+
+enum AccountMoveType {
+  ENTRY
+  OUT_INVOICE
+  OUT_REFUND
+  IN_INVOICE
+  EXPENSE_REPORT
+}
+
+enum AccountMoveState {
+  DRAFT
+  POSTED
+  CANCELLED
+}
+
+enum ExpensePaidBy {
+  COMPANY_CASH_DRAWER
+  COMPANY_BANK
+  EMPLOYEE_REIMBURSE
+}
+
+enum ExpenseClaimState {
+  DRAFT
+  APPROVED
+  POSTED
+  REIMBURSED
+  REJECTED
+}
+
+enum CfdiType {
+  I
+  E
+  P
+}
+
+enum CfdiMetodoPago {
+  PUE
+  PPD
+}
+
+enum CfdiStatus {
+  DRAFT
+  STAMPING
+  STAMPED
+  CANCELLING
+  CANCELLED
+  ERROR
+}
+
+model FiscalConfig {
+  id               String       @id @default(cuid(2))
+  organizationId   String       @unique
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  rfc              String
+  legalName        String
+  regimenFiscal    String
+  expeditionZip    String
+  pacProvider      PacProvider  @default(SANDBOX)
+  pacSandboxMode   Boolean      @default(true)
+  pacApiUser       String?
+  pacCredentialRef String?
+  defaultSerie     String       @default("A")
+  nextFolio        Int          @default(1)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+}
+
+model LedgerAccount {
+  id             String            @id @default(cuid(2))
+  organizationId String
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  code           String
+  satGroupCode   String?
+  name           String
+  accountType    LedgerAccountType
+  normalSide     AccountNormalSide
+  isActive       Boolean           @default(true)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  moveLines      AccountMoveLine[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId])
+  @@index([organizationId, accountType, isActive])
+}
+
+model Journal {
+  id             String        @id @default(cuid(2))
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId     String?
+  location       Location?     @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  code           String
+  name           String
+  type           JournalType
+  sequencePrefix String
+  nextSequence   Int           @default(1)
+  isActive       Boolean       @default(true)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  moves          AccountMove[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId])
+  @@index([organizationId, locationId])
+}
+
+model AccountMove {
+  id               String            @id @default(cuid(2))
+  organizationId   String
+  organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId       String
+  location         Location          @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  journalId        String
+  journal          Journal           @relation(fields: [journalId], references: [id], onDelete: Restrict)
+  moveNumber       String
+  ref              String?
+  moveType         AccountMoveType
+  state            AccountMoveState  @default(POSTED)
+  date             DateTime
+  amountUntaxedCents Int
+  amountTaxCents   Int
+  amountTotalCents Int
+  posSessionId     String?
+  posSession       PosSession?       @relation(fields: [posSessionId], references: [id], onDelete: SetNull)
+  notes            String?
+  postedAt         DateTime?
+  postedByUserId   String?
+  postedByUser     User?             @relation("AccountMovePostedBy", fields: [postedByUserId], references: [id], onDelete: SetNull)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  lines            AccountMoveLine[]
+  expenseClaims    ExpenseClaim[]
+
+  @@unique([organizationId, moveNumber])
+  @@index([organizationId])
+  @@index([organizationId, locationId, date])
+  @@index([journalId])
+  @@index([posSessionId])
+}
+
+model AccountMoveLine {
+  id             String        @id @default(cuid(2))
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId     String
+  location       Location      @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  moveId         String
+  move           AccountMove   @relation(fields: [moveId], references: [id], onDelete: Cascade)
+  accountId      String
+  account        LedgerAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  label          String
+  debitCents     Int           @default(0)
+  creditCents    Int           @default(0)
+  balanceCents   Int
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([organizationId])
+  @@index([organizationId, locationId])
+  @@index([moveId])
+  @@index([accountId])
+}
+
+model ExpenseClaim {
+  id                  String            @id @default(cuid(2))
+  organizationId      String
+  organization        Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId          String
+  location            Location          @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  employeeId          String?
+  employee            Employee?         @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+  categoryAccountCode String
+  supplierName        String?
+  supplierRfc         String?
+  description         String
+  expenseDate         DateTime
+  amountUntaxedCents  Int
+  taxCents            Int               @default(0)
+  amountTotalCents    Int
+  paidBy              ExpensePaidBy
+  hasCfdi             Boolean           @default(false)
+  cfdiUuid            String?
+  state               ExpenseClaimState @default(POSTED)
+  moveId              String?
+  move                AccountMove?      @relation(fields: [moveId], references: [id], onDelete: SetNull)
+  createdByUserId     String?
+  createdByUser       User?             @relation("ExpenseClaimCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  @@index([organizationId])
+  @@index([organizationId, locationId, expenseDate])
+  @@index([employeeId])
+  @@index([moveId])
+}
+
+model CustomerFiscalProfile {
+  id             String       @id @default(cuid(2))
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  customerId     String?
+  customer       Customer?    @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  rfc            String
+  legalName      String
+  regimenFiscal  String
+  fiscalZip      String
+  defaultUsoCfdi String       @default("G03")
+  emailForCfdi   String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([organizationId])
+  @@index([organizationId, rfc])
+  @@index([customerId])
+}
+
+model CfdiDocument {
+  id                 String                    @id @default(cuid(2))
+  organizationId     String
+  organization       Organization              @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId         String
+  location           Location                  @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  posOrderId         String?
+  posOrder           PosOrder?                 @relation(fields: [posOrderId], references: [id], onDelete: SetNull)
+  isGlobalInvoice    Boolean                   @default(false)
+  globalPeriodicity  String?
+  globalMonth        String?
+  globalYear         Int?
+  cfdiType           CfdiType                  @default(I)
+  serie              String
+  folio              String
+  issuerRfc          String
+  receiverRfc        String
+  receiverName       String
+  receiverZip        String
+  receiverRegimen    String
+  usoCfdi            String
+  formaPago          String
+  metodoPago         CfdiMetodoPago            @default(PUE)
+  subtotalCents      Int
+  discountCents      Int                       @default(0)
+  totalTaxesCents    Int
+  totalCents         Int
+  pacProvider        String
+  pacInvoiceId       String?
+  satUuid            String?                   @unique
+  status             CfdiStatus                @default(DRAFT)
+  cancellationReason String?
+  xmlPayload         String?
+  lastPacError       String?
+  stampedAt          DateTime?
+  createdAt          DateTime                  @default(now())
+  updatedAt          DateTime                  @updatedAt
+  includedOrders     CfdiGlobalIncludedOrder[]
+  claimedByTokens    SelfInvoiceToken[]
+
+  @@index([organizationId])
+  @@index([organizationId, locationId, status])
+  @@index([organizationId, serie, folio])
+  @@index([posOrderId])
+  @@index([receiverRfc])
+}
+
+model CfdiGlobalIncludedOrder {
+  id             String       @id @default(cuid(2))
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  cfdiDocumentId String
+  cfdiDocument   CfdiDocument @relation(fields: [cfdiDocumentId], references: [id], onDelete: Cascade)
+  posOrderId     String       @unique
+  posOrder       PosOrder     @relation(fields: [posOrderId], references: [id], onDelete: Cascade)
+  amountCents    Int
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([organizationId])
+  @@index([cfdiDocumentId])
+}
+
+model SelfInvoiceToken {
+  id             String        @id @default(cuid(2))
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId     String
+  location       Location      @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  posOrderId     String        @unique
+  posOrder       PosOrder      @relation(fields: [posOrderId], references: [id], onDelete: Cascade)
+  ticketCode     String        @unique
+  pinCode        String
+  totalCents     Int
+  expiresAt      DateTime
+  claimedCfdiId  String?
+  claimedCfdi    CfdiDocument? @relation(fields: [claimedCfdiId], references: [id], onDelete: SetNull)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([organizationId])
+  @@index([organizationId, locationId])
+  @@index([claimedCfdiId])
+  @@index([expiresAt])
+}

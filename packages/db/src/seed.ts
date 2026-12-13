@@ -5,6 +5,7 @@ import { seedCoreData } from "./seed/core";
 import { seedSampleOrders } from "./seed/orders";
 import { seedPosSetup } from "./seed/pos-setup";
 import { seedCrmAndStorefrontData } from "./seed/seed-crm-storefront";
+import { seedFinanceAndHrData } from "./seed/seed-finance-hr";
 import { seedInventoryData } from "./seed/seed-inventory";
 import { seedTaxesAndPricing } from "./seed/taxes";
 import type { SeedResult } from "./seed/types";
@@ -62,6 +63,15 @@ export async function seedDemoData(
     core.locationIds,
     orders.orderIds,
   );
+  const financeHr = await seedFinanceAndHrData(
+    client,
+    core.organizationId,
+    core.locationIds,
+    core.userIds,
+    core.employeeIds,
+    orders.sessionIds,
+    orders.orderIds,
+  );
 
   const existingSeedAudit = await client.auditLog.findFirst({
     where: {
@@ -92,6 +102,12 @@ export async function seedDemoData(
           recipeCount: Object.keys(inventory.recipeIds).length,
           customerCount: Object.keys(crmStorefront.customerIds).length,
           deliveryZoneCount: Object.keys(crmStorefront.deliveryZoneIds).length,
+          ledgerAccountCount: Object.keys(financeHr.ledgerAccountIds).length,
+          journalCount: Object.keys(financeHr.journalIds).length,
+          accountMoveCount: Object.keys(financeHr.accountMoveIds).length,
+          expenseClaimCount: Object.keys(financeHr.expenseClaimIds).length,
+          shiftScheduleCount: Object.keys(financeHr.shiftScheduleIds).length,
+          attendanceRecordCount: Object.keys(financeHr.attendanceRecordIds).length,
         },
       },
     });
@@ -127,6 +143,14 @@ export async function seedDemoData(
     loyaltyProgramIds: crmStorefront.loyaltyProgramIds,
     loyaltyCouponIds: crmStorefront.loyaltyCouponIds,
     customerIds: crmStorefront.customerIds,
+    fiscalConfigId: financeHr.fiscalConfigId,
+    ledgerAccountIds: financeHr.ledgerAccountIds,
+    journalIds: financeHr.journalIds,
+    accountMoveIds: financeHr.accountMoveIds,
+    expenseClaimIds: financeHr.expenseClaimIds,
+    selfInvoiceTokenIds: financeHr.selfInvoiceTokenIds,
+    shiftScheduleIds: financeHr.shiftScheduleIds,
+    attendanceRecordIds: financeHr.attendanceRecordIds,
   };
 }
 
@@ -141,7 +165,7 @@ if (isDirectExecution) {
   seedDemoData()
     .then((result) => {
       console.info(
-        `Seeded Casa Marea Demo (${result.organizationId}): ${Object.keys(result.locationIds).length} locations, ${Object.keys(result.menuItemIds).length} menu items, ${Object.keys(result.inventoryItemIds).length} inventory items, ${Object.keys(result.recipeIds).length} recipes, ${Object.keys(result.customerIds).length} customers, ${Object.keys(result.deliveryZoneIds).length} delivery zones.`,
+        `Seeded Casa Marea Demo (${result.organizationId}): ${Object.keys(result.locationIds).length} locations, ${Object.keys(result.menuItemIds).length} menu items, ${Object.keys(result.inventoryItemIds).length} inventory items, ${Object.keys(result.recipeIds).length} recipes, ${Object.keys(result.customerIds).length} customers, ${Object.keys(result.deliveryZoneIds).length} delivery zones, ${Object.keys(result.ledgerAccountIds).length} SAT accounts, ${Object.keys(result.journalIds).length} journals.`,
       );
     })
     .finally(async () => {

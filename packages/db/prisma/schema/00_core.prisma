@@ -50,9 +50,13 @@ model User {
   stockMoves          StockMove[]
   createdStockCounts  StockCountSession[] @relation("StockCountCreatedBy")
   approvedStockCounts StockCountSession[] @relation("StockCountApprovedBy")
-  prepBatchOrders     PrepBatchOrder[]
-  purchaseOrders      PurchaseOrder[]
-  goodsReceipts       GoodsReceipt[]
+  prepBatchOrders            PrepBatchOrder[]
+  purchaseOrders             PurchaseOrder[]
+  goodsReceipts              GoodsReceipt[]
+  postedAccountMoves         AccountMove[]       @relation("AccountMovePostedBy")
+  createdExpenseClaims       ExpenseClaim[]      @relation("ExpenseClaimCreatedBy")
+  validatedAttendanceRecords AttendanceRecord[]  @relation("AttendanceValidatedBy")
+  exportedPayrollBatches     PayrollExportBatch[] @relation("PayrollBatchExportedBy")
 }
 
 model Session {
@@ -182,6 +186,20 @@ model Organization {
   storefrontConfigs         StorefrontConfig[]
   deliveryZones             DeliveryZone[]
   publicOrderTrackingTokens PublicOrderTrackingToken[]
+  fiscalConfig              FiscalConfig?
+  ledgerAccounts            LedgerAccount[]
+  journals                  Journal[]
+  accountMoves              AccountMove[]
+  accountMoveLines          AccountMoveLine[]
+  expenseClaims             ExpenseClaim[]
+  customerFiscalProfiles    CustomerFiscalProfile[]
+  cfdiDocuments             CfdiDocument[]
+  cfdiGlobalIncludedOrders  CfdiGlobalIncludedOrder[]
+  selfInvoiceTokens         SelfInvoiceToken[]
+  shiftSchedules            ShiftSchedule[]
+  shiftAssignments          ShiftAssignment[]
+  attendanceRecords         AttendanceRecord[]
+  payrollExportBatches      PayrollExportBatch[]
 }
 
 model Member {
@@ -273,6 +291,16 @@ model Location {
   storefrontConfig          StorefrontConfig?
   deliveryZones             DeliveryZone[]
   publicOrderTrackingTokens PublicOrderTrackingToken[]
+  journals                  Journal[]
+  accountMoves              AccountMove[]
+  accountMoveLines          AccountMoveLine[]
+  expenseClaims             ExpenseClaim[]
+  cfdiDocuments             CfdiDocument[]
+  selfInvoiceTokens         SelfInvoiceToken[]
+  shiftSchedules            ShiftSchedule[]
+  shiftAssignments          ShiftAssignment[]
+  attendanceRecords         AttendanceRecord[]
+  payrollExportBatches      PayrollExportBatch[]
 
   @@unique([organizationId, slug])
   @@index([organizationId])
@@ -305,8 +333,11 @@ model Employee {
   sentPrepOrders           PrepOrder[]
   createdPayments          OrderPayment[]
   kdsEvents                OrderKdsEvent[]
-  sentKitchenMessages      KitchenMessage[] @relation("KitchenMessageSentBy")
-  dismissedKitchenMessages KitchenMessage[] @relation("KitchenMessageDismissedBy")
+  sentKitchenMessages      KitchenMessage[]   @relation("KitchenMessageSentBy")
+  dismissedKitchenMessages KitchenMessage[]   @relation("KitchenMessageDismissedBy")
+  expenseClaims            ExpenseClaim[]
+  shiftAssignments         ShiftAssignment[]
+  attendanceRecords        AttendanceRecord[]
 
   @@unique([organizationId, badgeCode])
   @@index([organizationId])

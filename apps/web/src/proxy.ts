@@ -12,7 +12,8 @@ export function proxy(request: NextRequest) {
     pathname.startsWith("/onboarding") ||
     pathname.startsWith("/pos") ||
     pathname.startsWith("/cocina") ||
-    pathname.startsWith("/meseros")
+    pathname.startsWith("/meseros") ||
+    pathname.startsWith("/reloj")
   ) {
     if (!sessionCookie) {
       const loginUrl = new URL("/login", request.url);
@@ -45,6 +46,7 @@ export const config = {
     "/pos/:path*",
     "/cocina/:path*",
     "/meseros/:path*",
+    "/reloj/:path*",
     "/login",
     "/registro",
   ],

@@ -28,6 +28,14 @@ export interface SeedResult {
   loyaltyProgramIds: Record<string, string>;
   loyaltyCouponIds: Record<string, string>;
   customerIds: Record<string, string>;
+  fiscalConfigId: string;
+  ledgerAccountIds: Record<string, string>;
+  journalIds: Record<string, string>;
+  accountMoveIds: Record<string, string>;
+  expenseClaimIds: Record<string, string>;
+  selfInvoiceTokenIds: Record<string, string>;
+  shiftScheduleIds: Record<string, string>;
+  attendanceRecordIds: Record<string, string>;
 }
 
 export interface CoreSeedOutput {
@@ -75,4 +83,15 @@ export interface CrmStorefrontSeedOutput {
   loyaltyProgramIds: Record<string, string>;
   loyaltyCouponIds: Record<string, string>;
   customerIds: Record<string, string>;
+}
+
+export interface FinanceHrSeedOutput {
+  fiscalConfigId: string;
+  ledgerAccountIds: Record<string, string>;
+  journalIds: Record<string, string>;
+  accountMoveIds: Record<string, string>;
+  expenseClaimIds: Record<string, string>;
+  selfInvoiceTokenIds: Record<string, string>;
+  shiftScheduleIds: Record<string, string>;
+  attendanceRecordIds: Record<string, string>;
 }

@@ -6,6 +6,12 @@ import {
   loyaltyEsMx,
   storefrontEsMx,
 } from "./es-MX/crm-storefront";
+import {
+  cfdiEsMx,
+  financeEsMx,
+  hrEsMx,
+  selfInvoiceEsMx,
+} from "./es-MX/finance-hr";
 import { floorPlanEsMx } from "./es-MX/floorPlan";
 import {
   inventoryEsMx,
@@ -87,6 +93,7 @@ export const esMxMessages = {
     purchasing: "Compras",
     customers: "Clientes",
     finance: "Finanzas",
+    hr: "Asistencia",
     staff: "Personal",
     settings: "Configuración",
     collapseDock: "Contraer barra",
@@ -236,4 +243,8 @@ export const esMxMessages = {
   loyalty: loyaltyEsMx,
   storefront: storefrontEsMx,
   deliveryApps: deliveryAppsEsMx,
+  finance: financeEsMx,
+  cfdi: cfdiEsMx,
+  selfInvoice: selfInvoiceEsMx,
+  hr: hrEsMx,
 } as const;

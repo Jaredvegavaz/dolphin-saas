@@ -33,6 +33,7 @@ model Customer {
   updatedAt            DateTime             @updatedAt
   visits               CustomerVisit[]
   loyaltyLedgerEntries LoyaltyLedgerEntry[]
+  fiscalProfiles       CustomerFiscalProfile[]
 
   @@unique([organizationId, loyaltyCardCode])
   @@index([organizationId])

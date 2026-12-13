@@ -1,0 +1,136 @@
+enum ShiftAssignmentStatus {
+  SCHEDULED
+  CONFIRMED
+  COMPLETED
+  NO_SHOW
+  CANCELLED
+}
+
+enum AttendanceCheckInMode {
+  KIOSK_PIN
+  POS_TERMINAL
+  MANUAL
+}
+
+enum AttendanceCheckOutMode {
+  KIOSK_PIN
+  POS_TERMINAL
+  MANUAL
+  AUTO_CHECKOUT
+}
+
+enum AttendanceRecordState {
+  OPEN
+  DRAFT
+  VALIDATED
+  REFUSED
+}
+
+enum PayrollExportStatus {
+  DRAFT
+  LOCKED
+  EXPORTED
+}
+
+model ShiftSchedule {
+  id                 String            @id @default(cuid(2))
+  organizationId     String
+  organization       Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId         String
+  location           Location          @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  name               String
+  startTimeHHMM      String
+  endTimeHHMM        String
+  unpaidBreakMinutes Int               @default(30)
+  daysOfWeek         Int[]
+  isActive           Boolean           @default(true)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  assignments        ShiftAssignment[]
+
+  @@unique([organizationId, locationId, name])
+  @@index([organizationId])
+  @@index([organizationId, locationId, isActive])
+}
+
+model ShiftAssignment {
+  id                 String                @id @default(cuid(2))
+  organizationId     String
+  organization       Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId         String
+  location           Location              @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  employeeId         String
+  employee           Employee              @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  scheduleId         String?
+  schedule           ShiftSchedule?        @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
+  shiftDate          DateTime
+  startsAt           DateTime
+  endsAt             DateTime
+  unpaidBreakMinutes Int                   @default(30)
+  status             ShiftAssignmentStatus @default(SCHEDULED)
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+  attendanceRecords  AttendanceRecord[]
+
+  @@index([organizationId])
+  @@index([organizationId, locationId, shiftDate])
+  @@index([employeeId, shiftDate])
+  @@index([scheduleId])
+}
+
+model AttendanceRecord {
+  id                String                  @id @default(cuid(2))
+  organizationId    String
+  organization      Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId        String
+  location          Location                @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  employeeId        String
+  employee          Employee                @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  shiftAssignmentId String?
+  shiftAssignment   ShiftAssignment?        @relation(fields: [shiftAssignmentId], references: [id], onDelete: SetNull)
+  workDate          DateTime
+  checkInAt         DateTime
+  checkOutAt        DateTime?
+  breakMinutes      Int                     @default(0)
+  workedMinutes     Int                     @default(0)
+  regularMinutes    Int                     @default(0)
+  overtimeMinutes   Int                     @default(0)
+  inMode            AttendanceCheckInMode   @default(KIOSK_PIN)
+  outMode           AttendanceCheckOutMode?
+  state             AttendanceRecordState   @default(OPEN)
+  validatedByUserId String?
+  validatedByUser   User?                   @relation("AttendanceValidatedBy", fields: [validatedByUserId], references: [id], onDelete: SetNull)
+  validatedAt       DateTime?
+  notes             String?
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
+
+  @@index([organizationId])
+  @@index([organizationId, locationId, workDate])
+  @@index([employeeId, workDate])
+  @@index([employeeId, state])
+  @@index([shiftAssignmentId])
+}
+
+model PayrollExportBatch {
+  id                      String              @id @default(cuid(2))
+  organizationId          String
+  organization            Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId              String?
+  location                Location?           @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  periodStart             DateTime
+  periodEnd               DateTime
+  status                  PayrollExportStatus @default(EXPORTED)
+  totalRegularMinutes     Int
+  totalOvertimeMinutes    Int
+  totalGrossEstimateCents Int
+  totalReportedTipsCents  Int
+  exportedByUserId        String?
+  exportedByUser          User?               @relation("PayrollBatchExportedBy", fields: [exportedByUserId], references: [id], onDelete: SetNull)
+  createdAt               DateTime            @default(now())
+  updatedAt               DateTime            @updatedAt
+
+  @@index([organizationId])
+  @@index([organizationId, locationId, periodStart, periodEnd])
+  @@index([exportedByUserId])
+}

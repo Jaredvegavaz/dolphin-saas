@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   ChefHat,
+  Clock,
   ConciergeBell,
   CreditCard,
   KeyRound,
@@ -105,6 +106,8 @@ function renderNavIcon(key: AppNavIconKey) {
       return <Printer className="h-5 w-5" aria-hidden="true" />;
     case "staff":
       return <Users className="h-5 w-5" aria-hidden="true" />;
+    case "hr":
+      return <Clock className="h-5 w-5" aria-hidden="true" />;
     case "settings":
       return <Settings className="h-5 w-5" aria-hidden="true" />;
   }

@@ -1,5 +1,6 @@
 import {
   ChefHat,
+  Clock,
   ConciergeBell,
   CreditCard,
   LayoutDashboard,
@@ -31,6 +32,7 @@ export type AppNavIconKey =
   | "finance"
   | "printers"
   | "staff"
+  | "hr"
   | "settings";
 
 export interface AppNavItemConfig {
@@ -139,6 +141,13 @@ export const APP_NAV_ITEMS: readonly AppNavItemConfig[] = [
     href: "/app/equipo",
     icon: Users,
     keywords: ["personal", "empleados", "pin", "roles"],
+  },
+  {
+    id: "hr",
+    label: esMxMessages.navigation.hr,
+    href: "/app/asistencia",
+    icon: Clock,
+    keywords: ["asistencia", "reloj", "checador", "turnos", "horarios", "nomina", "pin"],
   },
   {
     id: "settings",

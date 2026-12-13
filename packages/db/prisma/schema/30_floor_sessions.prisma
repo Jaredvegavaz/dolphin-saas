@@ -175,6 +175,7 @@ model PosSession {
   cashMovements             CashMovement[]
   orders                    PosOrder[]
   payments                  OrderPayment[]
+  accountMoves              AccountMove[]
 
   @@unique([organizationId, code])
   @@index([organizationId])

@@ -246,6 +246,30 @@ describe("@dolphin/i18n", () => {
       expect(en.t("deliveryApps.testWebhook.statusSuccess", { code: 200 })).toBe(
         "Connection verified (200 OK)"
       );
+
+      expect(es.t("navigation.hr")).toBe("Asistencia");
+      expect(en.t("navigation.hr")).toBe("Attendance");
+
+      expect(es.t("finance.title")).toBe("Finanzas y contabilidad");
+      expect(en.t("finance.title")).toBe("Finance & Accounting");
+      expect(es.t("finance.tabs.journalEntries")).toBe("Pólizas SAT");
+      expect(es.t("finance.pnl.netIncome")).toBe("Utilidad neta");
+      expect(es.t("finance.expenses.sources.reimburse")).toBe("Por reembolsar al empleado");
+
+      expect(es.t("cfdi.issuer.title")).toBe("Datos fiscales del emisor");
+      expect(es.t("cfdi.globalInvoice.stampAction")).toBe("Timbrar Factura Global");
+      expect(es.t("cfdi.cancelModal.motives.m01")).toContain("01 —");
+      expect(en.t("cfdi.invoices.tabs.stamped")).toBe("Stamped");
+
+      expect(es.t("selfInvoice.lookup.prompt")).toBe("Ingresa el código y PIN de tu ticket");
+      expect(es.t("selfInvoice.form.submit")).toBe("Generar factura CFDI 4.0");
+      expect(en.t("selfInvoice.result.downloadXml")).toBe("Download XML");
+
+      expect(es.t("hr.title")).toBe("Asistencia y turnos");
+      expect(en.t("hr.title")).toBe("Attendance & Shifts");
+      expect(es.t("hr.kiosk.clockIn")).toBe("Registrar entrada");
+      expect(es.t("hr.statuses.validated")).toBe("Validada");
+      expect(es.t("hr.payroll.downloadCsv")).toBe("Descargar CSV para nómina");
     });
 
     it("interpolates named parameters including zero and preserves missing placeholders", () => {
