@@ -57,7 +57,7 @@ export async function appendKdsEvent(
       orderLineId: input.orderLineId ?? null,
       eventType: input.eventType,
       actorEmployeeId: ctx.operator?.employeeId ?? null,
-      actorUserId: ctx.user.id,
+      actorUserId: ctx.actorUserId,
       stationName: input.stationName ?? null,
       ...(payloadJson !== undefined ? { payloadJson } : {}),
     },

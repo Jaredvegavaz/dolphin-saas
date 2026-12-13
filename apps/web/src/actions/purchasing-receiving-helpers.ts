@@ -128,7 +128,7 @@ export async function applyReceiptLineUpdates(
       originId: params.receiptId,
       notes: moveNote,
       doneAt: now,
-      createdByUserId: ctx.user.id,
+      createdByUserId: ctx.actorUserId,
     },
   });
 

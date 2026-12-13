@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getTenantDb, hasMemberPermission } from "@dolphin/db";
 import { TeamManagerClient } from "@/components/team/TeamManagerClient";
 import type { EmployeeRow } from "@/components/team/EmployeeDialogs";
-import { requireTenantContext } from "@/lib/session";
+import { enforceAppRoleGuard, requireTenantContext } from "@/lib/session";
 
 export const metadata: Metadata = {
   title: "Equipo",
@@ -12,6 +12,7 @@ export const dynamic = "force-dynamic";
 
 export default async function TeamPage() {
   const ctx = await requireTenantContext();
+  enforceAppRoleGuard(ctx.memberRole, "/app/equipo");
   const db = getTenantDb(ctx.tenantCtx);
 
   const employees = await db.employee.findMany({
@@ -40,6 +41,7 @@ export default async function TeamPage() {
 
   return (
     <TeamManagerClient
+      organizationSlug={ctx.organization.slug}
       employees={rows}
       locations={ctx.locations}
       activeLocationId={ctx.location.id}

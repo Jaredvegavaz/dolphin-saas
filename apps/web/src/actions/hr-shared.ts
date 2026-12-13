@@ -266,7 +266,7 @@ export async function writeHrAuditLog(
       id: createId(),
       organizationId: ctx.organization.id,
       locationId: params.locationId ?? ctx.location.id,
-      actorUserId: ctx.user.id,
+      actorUserId: ctx.actorUserId,
       actorEmployeeId:
         params.actorEmployeeId ?? ctx.operator?.employeeId ?? null,
       action: params.action,

@@ -116,7 +116,7 @@ export async function POST(
         id: createId(),
         organizationId: ctx.organizationId,
         locationId: ctx.locationId,
-        actorUserId: ctx.userId,
+        actorUserId: ctx.actorUserId,
         actorEmployeeId: ctx.operator?.employeeId ?? null,
         action:
           status === "PRINTED" ? "print_job.printed" : "print_job.failed",

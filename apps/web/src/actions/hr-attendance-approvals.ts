@@ -88,7 +88,7 @@ export async function validateAttendanceAction(
           overtimeMinutes: split.overtimeMinutes,
           notes: nextNotes,
           state: AttendanceRecordState.VALIDATED,
-          validatedByUserId: ctx.user.id,
+          validatedByUserId: ctx.actorUserId,
           validatedAt: new Date(),
         },
         include: ATTENDANCE_INCLUDE,
@@ -168,7 +168,7 @@ export async function bulkValidateAttendanceAction(
         where: { id: { in: validatedIds } },
         data: {
           state: AttendanceRecordState.VALIDATED,
-          validatedByUserId: ctx.user.id,
+          validatedByUserId: ctx.actorUserId,
           validatedAt: now,
         },
       });
@@ -242,7 +242,7 @@ export async function refuseAttendanceAction(
         data: {
           state: AttendanceRecordState.REFUSED,
           notes: parsed.data.notes,
-          validatedByUserId: ctx.user.id,
+          validatedByUserId: ctx.actorUserId,
           validatedAt: new Date(),
         },
         include: ATTENDANCE_INCLUDE,

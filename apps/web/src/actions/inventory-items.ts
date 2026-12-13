@@ -206,7 +206,7 @@ export async function upsertInventoryItemAction(
               originId: itemId,
               notes: "Existencia inicial de insumo",
               doneAt: new Date(),
-              createdByUserId: ctx.user.id,
+              createdByUserId: ctx.actorUserId,
             },
           });
         }

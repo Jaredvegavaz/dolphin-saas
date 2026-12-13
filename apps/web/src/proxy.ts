@@ -1,11 +1,21 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
+import { OPERATOR_COOKIE_NAME } from "./lib/operator-pin";
+import {
+  STAFF_SESSION_COOKIE_NAME,
+  verifyStaffSessionCookie,
+} from "./lib/staff-session";
 
 const AUTH_ROUTES = new Set(["/login", "/registro"]);
 
 export function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
   const sessionCookie = getSessionCookie(request);
+  const rawStaffCookie = request.cookies.get(STAFF_SESSION_COOKIE_NAME)?.value;
+  const staffSession = rawStaffCookie
+    ? verifyStaffSessionCookie(rawStaffCookie)
+    : null;
+  const hasAuthenticatedCookie = Boolean(sessionCookie || staffSession);
 
   if (
     pathname.startsWith("/app") ||
@@ -15,12 +25,28 @@ export function proxy(request: NextRequest) {
     pathname.startsWith("/meseros") ||
     pathname.startsWith("/reloj")
   ) {
-    if (!sessionCookie) {
+    if (!hasAuthenticatedCookie) {
       const loginUrl = new URL("/login", request.url);
       loginUrl.searchParams.set("next", pathname);
-      return NextResponse.redirect(loginUrl);
+      const response = NextResponse.redirect(loginUrl);
+      if (rawStaffCookie && !staffSession) {
+        response.cookies.delete(STAFF_SESSION_COOKIE_NAME);
+        response.cookies.delete(OPERATOR_COOKIE_NAME);
+      }
+      return response;
     }
-    return NextResponse.next();
+
+    if (pathname.startsWith("/onboarding") && !sessionCookie && staffSession) {
+      return NextResponse.redirect(new URL("/app", request.url));
+    }
+
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.set("x-dolphin-pathname", pathname);
+    return NextResponse.next({
+      request: {
+        headers: requestHeaders,
+      },
+    });
   }
 
   if (AUTH_ROUTES.has(pathname)) {
@@ -28,10 +54,12 @@ export function proxy(request: NextRequest) {
       const response = NextResponse.next();
       response.cookies.delete("better-auth.session_token");
       response.cookies.delete("__Secure-better-auth.session_token");
+      response.cookies.delete(STAFF_SESSION_COOKIE_NAME);
+      response.cookies.delete(OPERATOR_COOKIE_NAME);
       return response;
     }
 
-    if (sessionCookie) {
+    if (hasAuthenticatedCookie) {
       return NextResponse.redirect(new URL("/app", request.url));
     }
   }

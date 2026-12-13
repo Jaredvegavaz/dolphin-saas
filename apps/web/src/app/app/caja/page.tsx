@@ -13,7 +13,7 @@ import type {
   ClosedCashSessionItem,
   PosTerminalItem,
 } from "@/components/cash/types";
-import { requireTenantContext } from "@/lib/session";
+import { enforceAppRoleGuard, requireTenantContext } from "@/lib/session";
 
 export const metadata: Metadata = {
   title: "Caja y turnos",
@@ -35,6 +35,7 @@ function extractStoredOrdersCount(json: unknown): number {
 
 export default async function CashPage() {
   const ctx = await requireTenantContext();
+  enforceAppRoleGuard(ctx.memberRole, "/app/caja");
   const db = getTenantDb(ctx.tenantCtx);
   const authority = resolveCashAuthority(ctx);
 

@@ -8,6 +8,7 @@ import {
   withTenantTransaction,
 } from "@dolphin/db";
 import { toDecimal, UomConversionError } from "@dolphin/domain";
+import { resolveRequiredActorUserId } from "@/lib/session";
 import {
   postGoodsReceiptSchema,
   type PostGoodsReceiptInput,
@@ -117,7 +118,7 @@ export async function postGoodsReceiptAction(
             deliveryNoteRef: input.deliveryNoteRef,
             state: GoodsReceiptState.POSTED,
             receivedAt: now,
-            receivedByUserId: auth.ctx.user.id,
+            receivedByUserId: await resolveRequiredActorUserId(tx, auth.ctx),
           },
           select: { id: true, receiptNumber: true },
         });

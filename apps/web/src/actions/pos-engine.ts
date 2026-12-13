@@ -60,7 +60,7 @@ export async function writePosAuditLog(
       id: createId(),
       organizationId: ctx.organization.id,
       locationId: ctx.location.id,
-      actorUserId: ctx.user.id,
+      actorUserId: ctx.actorUserId,
       actorEmployeeId: ctx.operator?.employeeId ?? null,
       action: params.action,
       entityType: params.entityType,

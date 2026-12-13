@@ -132,7 +132,7 @@ export async function postStockCountAction(
               originId: session.id,
               notes: `Ajuste conteo "${session.name}"`,
               doneAt: now,
-              createdByUserId: ctx.user.id,
+              createdByUserId: ctx.actorUserId,
             },
           });
           adjustMoveCount += 1;
@@ -153,7 +153,7 @@ export async function postStockCountAction(
         data: {
           state: StockCountState.POSTED,
           postedAt: now,
-          approvedByUserId: ctx.user.id,
+          approvedByUserId: ctx.actorUserId,
         },
       });
 

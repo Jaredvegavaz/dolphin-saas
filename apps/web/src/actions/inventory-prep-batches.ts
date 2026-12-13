@@ -14,6 +14,7 @@ import {
   toDecimal,
   UomConversionError,
 } from "@dolphin/domain";
+import { resolveRequiredActorUserId } from "@/lib/session";
 import {
   completePrepBatchOrderSchema,
   createPrepBatchOrderSchema,
@@ -88,7 +89,7 @@ export async function createPrepBatchOrderAction(
           destZoneId: destZone.id,
           totalInputCents: 0,
           unitOutputCents: 0,
-          createdByUserId: ctx.user.id,
+          createdByUserId: await resolveRequiredActorUserId(tx, ctx),
         },
       });
 
@@ -198,7 +199,7 @@ export async function completePrepBatchOrderAction(
             originId: batch.id,
             notes: `Consumo lote ${batch.reference}`,
             doneAt: now,
-            createdByUserId: ctx.user.id,
+            createdByUserId: ctx.actorUserId,
           },
         });
 
@@ -256,7 +257,7 @@ export async function completePrepBatchOrderAction(
           originId: batch.id,
           notes: `Producción lote ${batch.reference}`,
           doneAt: now,
-          createdByUserId: ctx.user.id,
+          createdByUserId: ctx.actorUserId,
         },
       });
 

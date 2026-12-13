@@ -131,7 +131,7 @@ export async function recordExpenseAction(
           amountTotalCents: totalCents,
           notes: data.description,
           postedAt: new Date(),
-          postedByUserId: ctx.user.id,
+          postedByUserId: ctx.actorUserId,
           lines: {
             create: journalEntry.lines.map((line) => {
               const targetCode =
@@ -187,7 +187,7 @@ export async function recordExpenseAction(
           cfdiUuid: data.cfdiUuid,
           state: ExpenseClaimState.POSTED,
           moveId: move.id,
-          createdByUserId: ctx.user.id,
+          createdByUserId: ctx.actorUserId,
         },
         include: {
           employee: { select: { fullName: true } },

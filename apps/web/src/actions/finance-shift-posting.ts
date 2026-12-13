@@ -195,7 +195,7 @@ export async function postShiftToLedgerAction(
               posSessionId: session.id,
               notes: entry.description,
               postedAt: new Date(),
-              postedByUserId: ctx.user.id,
+              postedByUserId: ctx.actorUserId,
               lines: {
                 create: entry.lines.map((line) => {
                   const accountId = accountByCode.get(line.accountCode);

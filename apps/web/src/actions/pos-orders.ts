@@ -105,7 +105,7 @@ export async function openOrCreateOrderAction(
           tableId: resolvedTableId,
           guestCount: parsed.data.guestCount,
           operatorEmployeeId: ctx.operator?.employeeId ?? null,
-          createdByUserId: ctx.user.id,
+          createdByUserId: ctx.actorUserId,
           customerName: parsed.data.customerName ?? null,
           customerPhone: parsed.data.customerPhone ?? null,
           pricelistId: parsed.data.pricelistId ?? terminal?.defaultPricelistId ?? null,

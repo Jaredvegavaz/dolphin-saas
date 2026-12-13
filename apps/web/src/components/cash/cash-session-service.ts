@@ -11,7 +11,10 @@ import {
 } from "@dolphin/db";
 import { formatCentsToMxn, validateCashMovement, validateOpenShift } from "@dolphin/domain";
 import { bufferToBase64, buildCashShiftTicket, generateEscPosBuffer } from "@dolphin/printing";
-import type { TenantSessionContext } from "@/lib/session";
+import {
+  resolveRequiredActorUserId,
+  type TenantSessionContext,
+} from "@/lib/session";
 import type {
   CreateCashMovementInput,
   OpenCashSessionInput,
@@ -82,7 +85,7 @@ export async function executeOpenCashSession(
           locationId: ctx.location.id,
           terminalConfigId: terminal.id,
           code,
-          openedByUserId: ctx.user.id,
+          openedByUserId: await resolveRequiredActorUserId(tx, ctx),
           currentOperatorEmployeeId: ctx.operator?.employeeId ?? null,
           state: PosSessionState.OPENING_CONTROL,
           openingCashCents,
@@ -107,7 +110,7 @@ export async function executeOpenCashSession(
             locationId: ctx.location.id,
             sessionId: opened.id,
             employeeId: ctx.operator?.employeeId ?? null,
-            createdByUserId: ctx.user.id,
+            createdByUserId: ctx.actorUserId,
             type: CashMovementType.OPENING_DIFF,
             amountCents: openingCashCents - priorCloseCents,
             reason: `Diferencia contra cierre previo (${formatCentsToMxn(priorCloseCents)})`,
@@ -120,7 +123,7 @@ export async function executeOpenCashSession(
           id: createId(),
           organizationId: ctx.organization.id,
           locationId: ctx.location.id,
-          actorUserId: ctx.user.id,
+          actorUserId: ctx.actorUserId,
           actorEmployeeId: ctx.operator?.employeeId ?? null,
           action: "pos_session.opened",
           entityType: "PosSession",
@@ -194,7 +197,7 @@ export async function executeRegisterCashMovement(
           locationId: ctx.location.id,
           sessionId: session.id,
           employeeId: ctx.operator?.employeeId ?? null,
-          createdByUserId: ctx.user.id,
+          createdByUserId: ctx.actorUserId,
           type: type === "CASH_IN" ? CashMovementType.CASH_IN : CashMovementType.CASH_OUT,
           amountCents,
           reason,
@@ -213,7 +216,7 @@ export async function executeRegisterCashMovement(
           id: createId(),
           organizationId: ctx.organization.id,
           locationId: ctx.location.id,
-          actorUserId: ctx.user.id,
+          actorUserId: ctx.actorUserId,
           actorEmployeeId: ctx.operator?.employeeId ?? null,
           action: type === "CASH_IN" ? "cash_movement.cash_in" : "cash_movement.cash_out",
           entityType: "CashMovement",

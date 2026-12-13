@@ -12,6 +12,7 @@ import {
   toDecimal,
   UomConversionError,
 } from "@dolphin/domain";
+import { resolveRequiredActorUserId } from "@/lib/session";
 import {
   openStockCountSchema,
   saveStockCountLinesSchema,
@@ -119,7 +120,7 @@ export async function openStockCountAction(
           state: StockCountState.COUNTING,
           blindMode: data.blindMode,
           snapshotAt: new Date(),
-          createdByUserId: ctx.user.id,
+          createdByUserId: await resolveRequiredActorUserId(tx, ctx),
         },
       });
       await tx.stockCountLine.createMany({

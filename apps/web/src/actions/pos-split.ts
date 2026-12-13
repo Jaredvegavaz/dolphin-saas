@@ -145,7 +145,7 @@ export async function splitBillAction(
           tableId: null,
           guestCount: 1,
           operatorEmployeeId: ctx.operator?.employeeId ?? order.operatorEmployeeId,
-          createdByUserId: ctx.user.id,
+          createdByUserId: ctx.actorUserId,
           customerName: order.customerName,
           pricelistId: order.pricelistId,
           fiscalPositionId: order.fiscalPositionId,

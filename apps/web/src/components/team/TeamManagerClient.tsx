@@ -1,7 +1,17 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { KeyRound, Plus, ShieldAlert, UserCheck, UserX, Users } from "lucide-react";
+import { useMemo, useState, useSyncExternalStore } from "react";
+import {
+  Check,
+  Copy,
+  KeyRound,
+  Link2,
+  Plus,
+  ShieldAlert,
+  UserCheck,
+  UserX,
+  Users,
+} from "lucide-react";
 import {
   Avatar,
   AvatarFallback,
@@ -10,6 +20,7 @@ import {
   EmptyState,
   GlassPanel,
   StatusPill,
+  toast,
 } from "@dolphin/ui";
 import { esMxMessages, getInitials, POS_ROLE_LABELS } from "@/lib/i18n";
 import type { LocationSummary } from "@/lib/session";
@@ -20,7 +31,10 @@ import {
   type EmployeeRow,
 } from "./EmployeeDialogs";
 
+const subscribeNoop = () => () => {};
+
 export interface TeamManagerClientProps {
+  organizationSlug: string;
   employees: EmployeeRow[];
   locations: LocationSummary[];
   activeLocationId: string;
@@ -28,6 +42,7 @@ export interface TeamManagerClientProps {
 }
 
 export function TeamManagerClient({
+  organizationSlug,
   employees,
   locations,
   activeLocationId,
@@ -37,6 +52,30 @@ export function TeamManagerClient({
   const [createOpen, setCreateOpen] = useState(false);
   const [pinTarget, setPinTarget] = useState<EmployeeRow | null>(null);
   const [toggleTarget, setToggleTarget] = useState<EmployeeRow | null>(null);
+  const [copied, setCopied] = useState(false);
+  const origin = useSyncExternalStore(
+    subscribeNoop,
+    () => window.location.origin,
+    () => "",
+  );
+
+  const staffRelativePath = `/acceso/${organizationSlug}`;
+  const fullStaffUrl = origin ? `${origin}${staffRelativePath}` : staffRelativePath;
+
+  async function handleCopyStaffLink() {
+    const urlToCopy =
+      typeof window !== "undefined"
+        ? `${window.location.origin}${staffRelativePath}`
+        : staffRelativePath;
+    try {
+      await navigator.clipboard.writeText(urlToCopy);
+      setCopied(true);
+      toast.success("Enlace copiado para empleados");
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error("No se pudo copiar automáticamente. Copia la ruta mostrada.");
+    }
+  }
 
   const filteredEmployees = useMemo(() => {
     if (branchFilter === "all") return employees;
@@ -45,6 +84,50 @@ export function TeamManagerClient({
 
   return (
     <div className="flex flex-col gap-5">
+      <GlassPanel
+        plane={1}
+        radius="card"
+        className="flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center sm:p-5"
+      >
+        <div className="flex min-w-0 items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-[var(--accent-secondary-soft)] text-[var(--accent-secondary)]">
+            <Link2 className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <div className="flex min-w-0 flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-semibold text-[var(--ink-primary)]">
+                Enlace directo para empleados
+              </span>
+              <Badge variant="occupied" size="sm">
+                Código: {organizationSlug}
+              </Badge>
+            </div>
+            <p className="text-xs text-[var(--ink-secondary)]">
+              Tu equipo entra con este enlace y su PIN, sin correos ni contraseñas.
+            </p>
+            <code className="truncate font-mono text-xs text-[var(--accent-secondary)]">
+              {fullStaffUrl}
+            </code>
+          </div>
+        </div>
+
+        <Button
+          type="button"
+          variant="glass"
+          size="md"
+          shape="control"
+          onClick={handleCopyStaffLink}
+          className="shrink-0"
+        >
+          {copied ? (
+            <Check className="h-4 w-4 text-[var(--status-available)]" aria-hidden="true" />
+          ) : (
+            <Copy className="h-4 w-4" aria-hidden="true" />
+          )}
+          <span>{copied ? "Enlace copiado" : "Copiar enlace para empleados"}</span>
+        </Button>
+      </GlassPanel>
+
       <GlassPanel
         plane={2}
         radius="window"

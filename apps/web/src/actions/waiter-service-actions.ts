@@ -100,7 +100,7 @@ export async function claimReadyOrderAction(
           orderId: order.id,
           eventType: "WAITER_CLAIMED",
           actorEmployeeId,
-          actorUserId: ctx.user.id,
+          actorUserId: ctx.actorUserId,
           payloadJson: {
             waiterName: actorName,
             tableName: order.table?.name ?? null,
@@ -116,7 +116,7 @@ export async function claimReadyOrderAction(
           orderId: order.id,
           eventType: "DELIVERED",
           actorEmployeeId,
-          actorUserId: ctx.user.id,
+          actorUserId: ctx.actorUserId,
           payloadJson: {
             waiterName: actorName,
             tableName: order.table?.name ?? null,

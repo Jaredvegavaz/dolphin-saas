@@ -90,6 +90,9 @@ export function CreateEmployeeDialog({
     try {
       const res = await createEmployeeAction(parsed.data);
       if (!res.ok) {
+        if (res.error.toLowerCase().includes("pin")) {
+          setErrors({ pin: res.error });
+        }
         toast.error(res.error);
         setSubmitting(false);
         return;

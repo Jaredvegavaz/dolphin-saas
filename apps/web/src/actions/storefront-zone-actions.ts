@@ -98,7 +98,7 @@ export async function upsertDeliveryZoneAction(
           id: createId(),
           organizationId: ctx.organization.id,
           locationId: ctx.location.id,
-          actorUserId: ctx.user.id,
+          actorUserId: ctx.actorUserId,
           actorEmployeeId: ctx.operator?.employeeId ?? null,
           action: parsed.data.id
             ? "delivery_zone.updated"
@@ -174,7 +174,7 @@ export async function deleteDeliveryZoneAction(
           id: createId(),
           organizationId: ctx.organization.id,
           locationId: ctx.location.id,
-          actorUserId: ctx.user.id,
+          actorUserId: ctx.actorUserId,
           actorEmployeeId: ctx.operator?.employeeId ?? null,
           action: "delivery_zone.deleted",
           entityType: "DeliveryZone",

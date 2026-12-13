@@ -5,7 +5,8 @@ import {
   prisma,
   withTenantTransaction,
 } from "@dolphin/db";
-import { hashEmployeePin } from "./operator-pin";
+import { hashEmployeePin, verifyEmployeePin } from "./operator-pin";
+import { computePinLookupHash } from "./staff-session";
 
 export const DEMO_DEFAULT_PASSWORD = "DolphinDemo2026!";
 
@@ -63,9 +64,93 @@ export function isDemoAccessEnabled(): boolean {
 }
 
 /**
+ * In non-production environments, ensures seeded Casa Marea Demo employees have
+ * Argon2 PIN hashes and O(1) pinLookupHash digests populated so `/acceso/casa-marea-demo`
+ * and `/login` work immediately even before an owner signs in by email.
+ */
+export async function ensureDemoStaffPins(
+  organizationId?: string,
+  actorUserId?: string,
+): Promise<void> {
+  if (!isDemoAccessEnabled()) {
+    return;
+  }
+
+  let targetOrgId = organizationId;
+  if (!targetOrgId) {
+    const org = await prisma.organization.findUnique({
+      where: { slug: DEMO_ORGANIZATION_SLUG },
+      select: { id: true },
+    });
+    if (!org) return;
+    targetOrgId = org.id;
+  }
+
+  await withTenantTransaction(
+    {
+      organizationId: targetOrgId,
+      ...(actorUserId ? { userId: actorUserId } : {}),
+    },
+    async (tx) => {
+      const demoEmployees = await tx.employee.findMany({
+        where: {
+          badgeCode: { in: Object.keys(DEMO_BADGE_PINS) },
+          OR: [{ pinHash: null }, { pinLookupHash: null }],
+        },
+        select: {
+          id: true,
+          badgeCode: true,
+          pinHash: true,
+          pinLookupHash: true,
+        },
+      });
+
+      for (const emp of demoEmployees) {
+        const defaultPin = emp.badgeCode
+          ? DEMO_BADGE_PINS[emp.badgeCode]
+          : undefined;
+        if (!defaultPin) continue;
+
+        const lookupHash = computePinLookupHash(targetOrgId, defaultPin);
+
+        if (emp.pinHash === null) {
+          const conflict = await tx.employee.findFirst({
+            where: { pinLookupHash: lookupHash, id: { not: emp.id } },
+            select: { id: true },
+          });
+          if (conflict) continue;
+
+          const pinHash = await hashEmployeePin(defaultPin);
+          await tx.employee.update({
+            where: { id: emp.id },
+            data: { pinHash, pinLookupHash: lookupHash },
+          });
+        } else if (emp.pinLookupHash === null) {
+          const matchesDefault = await verifyEmployeePin(
+            emp.pinHash,
+            defaultPin,
+          );
+          if (!matchesDefault) continue;
+
+          const conflict = await tx.employee.findFirst({
+            where: { pinLookupHash: lookupHash, id: { not: emp.id } },
+            select: { id: true },
+          });
+          if (conflict) continue;
+
+          await tx.employee.update({
+            where: { id: emp.id },
+            data: { pinLookupHash: lookupHash },
+          });
+        }
+      }
+    },
+  );
+}
+
+/**
  * In non-production environments, provisions initial Better Auth credential rows
- * and default Argon2 employee PINs for seeded Casa Marea Demo users that lack them.
- * Never bypasses existing password verification.
+ * and default Argon2 employee PINs + lookup hashes for seeded Casa Marea Demo users.
  */
 export async function ensureDemoUserCredential(email: string): Promise<void> {
   if (!isDemoAccessEnabled()) {
@@ -114,26 +199,5 @@ export async function ensureDemoUserCredential(email: string): Promise<void> {
     });
   }
 
-  await withTenantTransaction(
-    { organizationId: demoMembership.organization.id, userId: user.id },
-    async (tx) => {
-      const employeesWithoutPin = await tx.employee.findMany({
-        where: {
-          pinHash: null,
-          badgeCode: { in: Object.keys(DEMO_BADGE_PINS) },
-        },
-        select: { id: true, badgeCode: true },
-      });
-
-      for (const emp of employeesWithoutPin) {
-        const defaultPin = emp.badgeCode ? DEMO_BADGE_PINS[emp.badgeCode] : undefined;
-        if (!defaultPin) continue;
-        const pinHash = await hashEmployeePin(defaultPin);
-        await tx.employee.update({
-          where: { id: emp.id },
-          data: { pinHash },
-        });
-      }
-    },
-  );
+  await ensureDemoStaffPins(demoMembership.organization.id, user.id);
 }

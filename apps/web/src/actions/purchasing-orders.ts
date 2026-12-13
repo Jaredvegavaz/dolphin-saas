@@ -13,6 +13,7 @@ import {
   toDecimal,
   UomConversionError,
 } from "@dolphin/domain";
+import { resolveRequiredActorUserId } from "@/lib/session";
 import {
   createPurchaseOrderSchema,
   generateReorderPosSchema,
@@ -184,7 +185,7 @@ export async function generateReorderPosAction(
               taxCents: 0,
               totalCents: subtotalCents,
               notes: "Generada desde sugerencias de reorden",
-              createdByUserId: auth.ctx.user.id,
+              createdByUserId: await resolveRequiredActorUserId(tx, auth.ctx),
               lines: { create: lineCreates },
             },
             select: { id: true, orderNumber: true, totalCents: true },
@@ -334,7 +335,7 @@ export async function createPurchaseOrderAction(
             taxCents,
             totalCents,
             notes: parsed.data.notes,
-            createdByUserId: auth.ctx.user.id,
+            createdByUserId: await resolveRequiredActorUserId(tx, auth.ctx),
             lines: { create: lineCreates },
           },
           select: { id: true, orderNumber: true },

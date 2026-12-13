@@ -8,11 +8,17 @@ import {
 } from "@dolphin/db";
 import { getVerifiedOperator, type ActiveOperator } from "@/lib/operator-pin";
 import { getServerSession } from "@/lib/session";
+import {
+  mapPosRoleToMemberRole,
+  verifyStaffSessionCookie,
+} from "@/lib/staff-session";
+import { readStaffSessionCookie } from "@/lib/staff-session-cookies";
 
 export interface PrintApiContext {
   organizationId: string;
   locationId: string;
   userId: string;
+  actorUserId: string | null;
   memberRole: MemberRole;
   operator: ActiveOperator | null;
   tenantCtx: TenantContext;
@@ -27,6 +33,81 @@ export async function getPrintApiContext(
 ): Promise<PrintApiAuthResult> {
   const session = await getServerSession();
   if (!session) {
+    let rawStaffToken: string | null = null;
+    try {
+      rawStaffToken = await readStaffSessionCookie();
+    } catch {
+      rawStaffToken = null;
+    }
+
+    if (rawStaffToken) {
+      const verified = verifyStaffSessionCookie(rawStaffToken);
+      if (verified) {
+        const employee = await prisma.employee.findFirst({
+          where: {
+            id: verified.employeeId,
+            organizationId: verified.organizationId,
+            isActive: true,
+            sessionVersion: verified.sessionVersion,
+          },
+          include: { organization: true },
+        });
+        if (employee && employee.organization.onboardingCompleted) {
+          const memberRole = mapPosRoleToMemberRole(employee.posRole);
+          const orgId = employee.organizationId;
+          const actorId = employee.userId ?? employee.id;
+          const tenantDb = getTenantDb({
+            organizationId: orgId,
+            userId: actorId,
+            role: memberRole,
+          });
+          const locations = await tenantDb.location.findMany({
+            orderBy: [{ isPrimary: "desc" }, { createdAt: "asc" }],
+            select: { id: true, isPrimary: true },
+          });
+          const targetLocId = requestedLocationId
+            ? locations.find((loc) => loc.id === requestedLocationId)?.id
+            : (locations.find((loc) => loc.id === verified.locationId)?.id ??
+              locations.find((loc) => loc.id === employee.locationId)?.id ??
+              locations.find((loc) => loc.isPrimary)?.id ??
+              locations[0]?.id);
+          if (!targetLocId) {
+            return {
+              ok: false,
+              response: NextResponse.json(
+                { error: "Sucursal no válida para esta organización" },
+                { status: 403 },
+              ),
+            };
+          }
+          const tenantCtx: TenantContext = {
+            organizationId: orgId,
+            locationId: targetLocId,
+            userId: actorId,
+            role: memberRole,
+          };
+          return {
+            ok: true,
+            ctx: {
+              organizationId: orgId,
+              locationId: targetLocId,
+              userId: actorId,
+              actorUserId: employee.userId ?? null,
+              memberRole,
+              operator: {
+                employeeId: employee.id,
+                fullName: employee.fullName,
+                posRole: employee.posRole,
+                locationId: targetLocId,
+                badgeCode: employee.badgeCode,
+              },
+              tenantCtx,
+            },
+          };
+        }
+      }
+    }
+
     return {
       ok: false,
       response: NextResponse.json(
@@ -104,6 +185,7 @@ export async function getPrintApiContext(
       organizationId: orgId,
       locationId: targetLocId,
       userId: session.user.id,
+      actorUserId: session.user.id,
       memberRole,
       operator,
       tenantCtx,

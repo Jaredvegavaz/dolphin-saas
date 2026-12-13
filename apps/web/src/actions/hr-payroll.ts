@@ -171,7 +171,7 @@ export async function exportPayrollBatchAction(
           totalOvertimeMinutes: preview.totalOvertimeMinutes,
           totalGrossEstimateCents: preview.totalGrossEstimateCents,
           totalReportedTipsCents: preview.totalReportedTipsCents,
-          exportedByUserId: ctx.user.id,
+          exportedByUserId: ctx.actorUserId,
         },
         include: {
           location: { select: { name: true } },

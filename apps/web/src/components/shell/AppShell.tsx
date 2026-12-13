@@ -59,7 +59,7 @@ import type {
 import { AppCommandPalette } from "./AppCommandPalette";
 import { BranchSwitcher } from "./BranchSwitcher";
 import {
-  APP_NAV_ITEMS,
+  getVisibleAppNavItems,
   resolveActiveNavId,
   type AppNavIconKey,
 } from "./nav-items";
@@ -130,8 +130,9 @@ export function AppShell({
   const [pinModalOpen, setPinModalOpen] = useState(false);
 
   const activeNavId = resolveActiveNavId(pathname);
+  const visibleNavItems = getVisibleAppNavItems(memberRole);
 
-  const dockItems: FloatingDockItem[] = APP_NAV_ITEMS.map((item) => ({
+  const dockItems: FloatingDockItem[] = visibleNavItems.map((item) => ({
     id: item.id,
     label: item.label,
     icon: renderNavIcon(item.id),
@@ -265,9 +266,11 @@ export function AppShell({
                       <span className="truncate font-semibold text-[var(--ink-primary)]">
                         {user.name}
                       </span>
-                      <span className="truncate text-xs font-normal text-[var(--ink-secondary)]">
-                        {user.email}
-                      </span>
+                      {user.email ? (
+                        <span className="truncate text-xs font-normal text-[var(--ink-secondary)]">
+                          {user.email}
+                        </span>
+                      ) : null}
                       <span className="mt-1 inline-flex w-fit">
                         <Badge variant="occupied" size="sm">
                           {MEMBER_ROLE_LABELS[memberRole]}
@@ -305,7 +308,7 @@ export function AppShell({
           radius="pill"
           className="flex items-center justify-around gap-1 overflow-x-auto px-2 py-1.5"
         >
-          {APP_NAV_ITEMS.slice(0, 5).map((item) => {
+          {visibleNavItems.slice(0, 5).map((item) => {
             const active = item.id === activeNavId;
             return (
               <Link
@@ -329,6 +332,7 @@ export function AppShell({
       <AppCommandPalette
         open={commandOpen}
         onOpenChange={setCommandOpen}
+        memberRole={memberRole}
         locations={locations}
         activeLocationId={location.id}
         onOpenOperatorModal={() => setPinModalOpen(true)}

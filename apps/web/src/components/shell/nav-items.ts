@@ -15,6 +15,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
+import type { MemberRole } from "@dolphin/db";
 import { esMxMessages } from "@/lib/i18n";
 
 export type AppNavIconKey =
@@ -157,6 +158,25 @@ export const APP_NAV_ITEMS: readonly AppNavItemConfig[] = [
     keywords: ["ajustes", "fiscal", "impresora", "sucursales"],
   },
 ];
+
+const WAITER_HIDDEN_NAV_IDS = new Set<AppNavIconKey>([
+  "cash",
+  "finance",
+  "staff",
+  "settings",
+]);
+
+export function getVisibleAppNavItems(
+  memberRole: MemberRole,
+): readonly AppNavItemConfig[] {
+  if (memberRole === "kitchen") {
+    return APP_NAV_ITEMS.filter((item) => item.id === "kds");
+  }
+  if (memberRole === "waiter") {
+    return APP_NAV_ITEMS.filter((item) => !WAITER_HIDDEN_NAV_IDS.has(item.id));
+  }
+  return APP_NAV_ITEMS;
+}
 
 export function resolveActiveNavId(pathname: string): AppNavIconKey {
   if (pathname === "/app") return "dashboard";

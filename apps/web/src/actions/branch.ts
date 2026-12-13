@@ -9,7 +9,9 @@ import {
   prisma,
   withTenantTransaction,
 } from "@dolphin/db";
+import { setOperatorCookie } from "@/lib/operator-pin";
 import { requireTenantContext, type LocationSummary } from "@/lib/session";
+import { setStaffSessionCookie } from "@/lib/staff-session-cookies";
 import {
   createBranchSchema,
   switchBranchSchema,
@@ -50,10 +52,31 @@ export async function switchBranchAction(
     };
   }
 
-  await prisma.session.update({
-    where: { id: ctx.sessionId },
-    data: { activeLocationId: target.id },
-  });
+  if (ctx.isStaffSession && ctx.operator) {
+    const emp = await db.employee.findFirst({
+      where: { id: ctx.operator.employeeId, isActive: true },
+      select: { sessionVersion: true },
+    });
+    if (emp) {
+      await setStaffSessionCookie({
+        employeeId: ctx.operator.employeeId,
+        organizationId: ctx.organization.id,
+        locationId: target.id,
+        sessionVersion: emp.sessionVersion,
+      });
+      await setOperatorCookie({
+        employeeId: ctx.operator.employeeId,
+        organizationId: ctx.organization.id,
+        locationId: target.id,
+        posRole: ctx.operator.posRole,
+      });
+    }
+  } else {
+    await prisma.session.update({
+      where: { id: ctx.sessionId },
+      data: { activeLocationId: target.id },
+    });
+  }
 
   revalidatePath("/app", "layout");
   return { ok: true, data: { locationId: target.id } };
@@ -130,7 +153,7 @@ export async function createBranchAction(
         id: createId(),
         organizationId: ctx.organization.id,
         locationId: location.id,
-        actorUserId: ctx.user.id,
+        actorUserId: ctx.actorUserId,
         actorEmployeeId: ctx.operator?.employeeId ?? null,
         action: "location.created",
         entityType: "Location",
@@ -192,7 +215,7 @@ export async function toggleBranchOpenAction(
         id: createId(),
         organizationId: ctx.organization.id,
         locationId: location.id,
-        actorUserId: ctx.user.id,
+        actorUserId: ctx.actorUserId,
         actorEmployeeId: ctx.operator?.employeeId ?? null,
         action: isOpen ? "location.opened" : "location.closed",
         entityType: "Location",

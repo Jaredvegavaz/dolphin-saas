@@ -116,7 +116,7 @@ export async function openWaiterTableAction(
           tableId: rootTableId,
           guestCount: parsed.data.guestCount,
           operatorEmployeeId: ctx.operator?.employeeId ?? null,
-          createdByUserId: ctx.user.id,
+          createdByUserId: ctx.actorUserId,
           pricelistId: terminal?.defaultPricelistId ?? null,
           fiscalPositionId,
         },

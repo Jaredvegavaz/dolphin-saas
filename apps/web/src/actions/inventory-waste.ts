@@ -127,7 +127,7 @@ export async function recordWasteAction(
           wasteReasonId: reason.id,
           notes: data.notes ?? null,
           doneAt: new Date(),
-          createdByUserId: ctx.user.id,
+          createdByUserId: ctx.actorUserId,
         },
       });
 

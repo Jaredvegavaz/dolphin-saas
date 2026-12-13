@@ -93,7 +93,7 @@ export async function switchOperatorByPinAction(
         id: createId(),
         organizationId: ctx.organization.id,
         locationId: targetLocationId,
-        actorUserId: ctx.user.id,
+        actorUserId: ctx.actorUserId,
         actorEmployeeId: matched.id,
         action: "operator.switched",
         entityType: "Employee",

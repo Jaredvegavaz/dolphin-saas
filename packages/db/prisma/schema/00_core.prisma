@@ -318,6 +318,8 @@ model Employee {
   email                    String?
   phone                    String?
   pinHash                  String?
+  pinLookupHash            String?
+  sessionVersion           Int              @default(1)
   badgeCode                String?
   posRole                  EmployeePosRole  @default(SUPERVISED)
   hourlyRateCents          Int              @default(0)
@@ -340,6 +342,7 @@ model Employee {
   attendanceRecords        AttendanceRecord[]
 
   @@unique([organizationId, badgeCode])
+  @@unique([organizationId, pinLookupHash])
   @@index([organizationId])
   @@index([organizationId, locationId])
   @@index([locationId])

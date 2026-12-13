@@ -7,9 +7,14 @@ import {
   type MemberRole,
   type TaxZone,
   type TenantContext,
+  type TenantTxClient,
 } from "@dolphin/db";
 import { auth } from "./auth";
 import { getVerifiedOperator, type ActiveOperator } from "./operator-pin";
+import {
+  resolveStaffSessionContext,
+  TENANT_LOCATION_SELECT,
+} from "./staff-session-cookies";
 
 export interface SessionUserSummary {
   id: string;
@@ -50,8 +55,17 @@ export interface TenantSessionContext {
   location: LocationSummary;
   locations: LocationSummary[];
   operator: ActiveOperator | null;
+  isStaffSession: boolean;
+  actorUserId: string | null;
   tenantCtx: TenantContext;
 }
+
+const WAITER_RESTRICTED_APP_PREFIXES = [
+  "/app/equipo",
+  "/app/finanzas",
+  "/app/configuracion",
+  "/app/caja",
+] as const;
 
 export async function getServerSession() {
   const requestHeaders = await headers();
@@ -97,11 +111,22 @@ export async function getOnboardingStatusForUser(userId: string): Promise<{
   return { hasCompletedOrg: membership !== null };
 }
 
-export async function requireTenantContext(): Promise<TenantSessionContext> {
-  const authed = await requireAuthenticatedUser();
+type SessionResolution =
+  | { status: "unauthenticated" }
+  | { status: "needs_onboarding" }
+  | { status: "authenticated"; ctx: TenantSessionContext };
+
+async function resolveSessionState(): Promise<SessionResolution> {
+  const session = await getServerSession();
+  if (!session) {
+    const staffCtx = await resolveStaffSessionContext();
+    return staffCtx
+      ? { status: "authenticated", ctx: staffCtx }
+      : { status: "unauthenticated" };
+  }
 
   const memberships = await prisma.member.findMany({
-    where: { userId: authed.user.id },
+    where: { userId: session.user.id },
     include: {
       organization: true,
     },
@@ -109,15 +134,16 @@ export async function requireTenantContext(): Promise<TenantSessionContext> {
   });
 
   if (memberships.length === 0) {
-    redirect("/onboarding");
+    return { status: "needs_onboarding" };
   }
 
   const activeMembership =
-    memberships.find((m) => m.organizationId === authed.activeOrganizationId) ??
-    memberships[0];
+    memberships.find(
+      (m) => m.organizationId === session.session.activeOrganizationId,
+    ) ?? memberships[0];
 
   if (!activeMembership || !activeMembership.organization.onboardingCompleted) {
-    redirect("/onboarding");
+    return { status: "needs_onboarding" };
   }
 
   const parsedRoles = parseMemberRoles(activeMembership.role);
@@ -126,44 +152,34 @@ export async function requireTenantContext(): Promise<TenantSessionContext> {
 
   const tenantDb = getTenantDb({
     organizationId: org.id,
-    userId: authed.user.id,
+    userId: session.user.id,
     role: memberRole,
   });
 
   const locations = await tenantDb.location.findMany({
     orderBy: [{ isPrimary: "desc" }, { createdAt: "asc" }],
-    select: {
-      id: true,
-      name: true,
-      slug: true,
-      postalCode: true,
-      address: true,
-      timezone: true,
-      taxZone: true,
-      isOpen: true,
-      isPrimary: true,
-    },
+    select: TENANT_LOCATION_SELECT,
   });
 
   if (locations.length === 0) {
-    redirect("/onboarding");
+    return { status: "needs_onboarding" };
   }
 
   const resolvedLocation =
-    locations.find((loc) => loc.id === authed.activeLocationId) ??
+    locations.find((loc) => loc.id === session.session.activeLocationId) ??
     locations.find((loc) => loc.isPrimary) ??
     locations[0];
 
   if (!resolvedLocation) {
-    redirect("/onboarding");
+    return { status: "needs_onboarding" };
   }
 
   if (
-    authed.activeOrganizationId !== org.id ||
-    authed.activeLocationId !== resolvedLocation.id
+    session.session.activeOrganizationId !== org.id ||
+    session.session.activeLocationId !== resolvedLocation.id
   ) {
     await prisma.session.update({
-      where: { id: authed.sessionId },
+      where: { id: session.session.id },
       data: {
         activeOrganizationId: org.id,
         activeLocationId: resolvedLocation.id,
@@ -174,30 +190,90 @@ export async function requireTenantContext(): Promise<TenantSessionContext> {
   const tenantCtx: TenantContext = {
     organizationId: org.id,
     locationId: resolvedLocation.id,
-    userId: authed.user.id,
+    userId: session.user.id,
     role: memberRole,
   };
 
   const operator = await getVerifiedOperator(tenantCtx);
 
   return {
-    sessionId: authed.sessionId,
-    user: authed.user,
-    organization: {
-      id: org.id,
-      name: org.name,
-      slug: org.slug,
-      currencyCode: org.currencyCode,
-      timezone: org.timezone,
-      onboardingCompleted: org.onboardingCompleted,
-      rfc: org.rfc,
-      legalName: org.legalName,
-      regimenFiscal: org.regimenFiscal,
+    status: "authenticated",
+    ctx: {
+      sessionId: session.session.id,
+      user: {
+        id: session.user.id,
+        name: session.user.name,
+        email: session.user.email,
+        image: session.user.image ?? null,
+      },
+      organization: {
+        id: org.id,
+        name: org.name,
+        slug: org.slug,
+        currencyCode: org.currencyCode,
+        timezone: org.timezone,
+        onboardingCompleted: org.onboardingCompleted,
+        rfc: org.rfc,
+        legalName: org.legalName,
+        regimenFiscal: org.regimenFiscal,
+      },
+      memberRole,
+      location: resolvedLocation,
+      locations,
+      operator,
+      isStaffSession: false,
+      actorUserId: session.user.id,
+      tenantCtx,
     },
-    memberRole,
-    location: resolvedLocation,
-    locations,
-    operator,
-    tenantCtx,
   };
+}
+
+export async function getSessionContext(): Promise<TenantSessionContext | null> {
+  const resolution = await resolveSessionState();
+  return resolution.status === "authenticated" ? resolution.ctx : null;
+}
+
+export async function requireTenantContext(): Promise<TenantSessionContext> {
+  const resolution = await resolveSessionState();
+  if (resolution.status === "unauthenticated") {
+    redirect("/login?expired=1");
+  }
+  if (resolution.status === "needs_onboarding") {
+    redirect("/onboarding");
+  }
+  return resolution.ctx;
+}
+
+export function enforceAppRoleGuard(
+  memberRole: MemberRole,
+  pathname?: string | null,
+): void {
+  if (memberRole === "kitchen") {
+    redirect("/cocina");
+  }
+  if (memberRole === "waiter" && pathname) {
+    const isRestricted = WAITER_RESTRICTED_APP_PREFIXES.some(
+      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+    );
+    if (isRestricted) {
+      redirect("/meseros");
+    }
+  }
+}
+
+export async function resolveRequiredActorUserId(
+  tx: TenantTxClient,
+  ctx: TenantSessionContext,
+): Promise<string> {
+  if (ctx.actorUserId) {
+    return ctx.actorUserId;
+  }
+  const fallbackMember = await tx.member.findFirst({
+    orderBy: { createdAt: "asc" },
+    select: { userId: true },
+  });
+  if (!fallbackMember) {
+    throw new Error("No se encontró un usuario administrador en la organización");
+  }
+  return fallbackMember.userId;
 }

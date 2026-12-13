@@ -185,7 +185,7 @@ export async function createRefundOrderAction(
           tableId: null,
           guestCount: 1,
           operatorEmployeeId: ctx.operator?.employeeId ?? null,
-          createdByUserId: ctx.user.id,
+          createdByUserId: ctx.actorUserId,
           customerName: original.customerName,
           pricelistId: original.pricelistId,
           fiscalPositionId: original.fiscalPositionId,

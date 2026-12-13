@@ -60,7 +60,7 @@ export async function snoozeMenuItemAction(
           reason,
           startsAt: now,
           endsAt,
-          createdByUserId: ctx.user.id,
+          createdByUserId: ctx.actorUserId,
         },
         select: { id: true, endsAt: true },
       });

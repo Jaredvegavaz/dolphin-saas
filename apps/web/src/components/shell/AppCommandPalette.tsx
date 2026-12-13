@@ -27,15 +27,17 @@ import {
   toast,
   type CommandPaletteGroup,
 } from "@dolphin/ui";
+import type { MemberRole } from "@dolphin/db";
 import { switchBranchAction } from "@/actions/branch";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import { esMxMessages } from "@/lib/i18n";
 import type { LocationSummary } from "@/lib/session";
-import { APP_NAV_ITEMS, type AppNavIconKey } from "./nav-items";
+import { getVisibleAppNavItems, type AppNavIconKey } from "./nav-items";
 
 export interface AppCommandPaletteProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  memberRole: MemberRole;
   locations: LocationSummary[];
   activeLocationId: string;
   onOpenOperatorModal: () => void;
@@ -63,6 +65,7 @@ const NAV_ICON_MAP: Record<AppNavIconKey, React.ReactNode> = {
 export function AppCommandPalette({
   open,
   onOpenChange,
+  memberRole,
   locations,
   activeLocationId,
   onOpenOperatorModal,
@@ -72,9 +75,10 @@ export function AppCommandPalette({
   const [, startTransition] = useTransition();
 
   const groups = useMemo<CommandPaletteGroup[]>(() => {
+    const visibleItems = getVisibleAppNavItems(memberRole);
     const navigationGroup: CommandPaletteGroup = {
       heading: esMxMessages.commandPalette.groups.navigation,
-      items: APP_NAV_ITEMS.map((item) => ({
+      items: visibleItems.map((item) => ({
         id: `nav-${item.id}`,
         label: item.label,
         keywords: item.keywords,
@@ -141,6 +145,7 @@ export function AppCommandPalette({
   }, [
     activeLocationId,
     locations,
+    memberRole,
     onOpenOperatorModal,
     router,
     theme,

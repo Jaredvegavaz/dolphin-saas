@@ -76,7 +76,7 @@ export async function writeCatalogAuditLog(
       id: createId(),
       organizationId: ctx.organization.id,
       locationId: params.locationId ?? ctx.location.id,
-      actorUserId: ctx.user.id,
+      actorUserId: ctx.actorUserId,
       actorEmployeeId: ctx.operator?.employeeId ?? null,
       action: params.action,
       entityType: params.entityType,

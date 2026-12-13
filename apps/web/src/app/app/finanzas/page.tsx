@@ -4,7 +4,7 @@ import { GlassPanel } from "@dolphin/ui";
 import { loadFinanceWorkspaceData } from "@/actions/finance-queries";
 import { canManageFinanceContext } from "@/actions/finance-shared";
 import { FinanceWorkspaceClient } from "@/components/finance/FinanceWorkspaceClient";
-import { requireTenantContext } from "@/lib/session";
+import { enforceAppRoleGuard, requireTenantContext } from "@/lib/session";
 
 export const metadata: Metadata = {
   title: "Finanzas y CFDI 4.0",
@@ -14,6 +14,7 @@ export const dynamic = "force-dynamic";
 
 export default async function FinanzasPage() {
   const ctx = await requireTenantContext();
+  enforceAppRoleGuard(ctx.memberRole, "/app/finanzas");
 
   if (!canManageFinanceContext(ctx)) {
     return (

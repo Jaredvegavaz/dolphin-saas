@@ -7,6 +7,7 @@ import { auth } from "@/lib/auth";
 import { ensureDemoUserCredential } from "@/lib/demo-auth";
 import { clearOperatorCookie } from "@/lib/operator-pin";
 import { getOnboardingStatusForUser } from "@/lib/session";
+import { clearStaffSessionCookie } from "@/lib/staff-session-cookies";
 import {
   loginSchema,
   registerSchema,
@@ -37,6 +38,9 @@ export async function signInWithEmailAction(
       body: { email, password },
       headers: await headers(),
     });
+
+    await clearStaffSessionCookie();
+    await clearOperatorCookie();
 
     const status = await getOnboardingStatusForUser(response.user.id);
     return {
@@ -80,6 +84,9 @@ export async function registerWithEmailAction(
       headers: await headers(),
     });
 
+    await clearStaffSessionCookie();
+    await clearOperatorCookie();
+
     return {
       ok: true,
       redirectTo: "/onboarding",
@@ -107,8 +114,9 @@ export async function registerWithEmailAction(
 
 export async function signOutAction(): Promise<void> {
   await clearOperatorCookie();
+  await clearStaffSessionCookie();
   await auth.api.signOut({
     headers: await headers(),
-  });
+  }).catch(() => undefined);
   redirect("/login");
 }
