@@ -23,6 +23,11 @@ export interface SeedResult {
   recipeIds: Record<string, string>;
   supplierIds: Record<string, string>;
   purchaseOrderIds: Record<string, string>;
+  storefrontConfigIds: Record<string, string>;
+  deliveryZoneIds: Record<string, string>;
+  loyaltyProgramIds: Record<string, string>;
+  loyaltyCouponIds: Record<string, string>;
+  customerIds: Record<string, string>;
 }
 
 export interface CoreSeedOutput {
@@ -62,4 +67,12 @@ export interface InventorySeedOutput {
   recipeIds: Record<string, string>;
   supplierIds: Record<string, string>;
   purchaseOrderIds: Record<string, string>;
+}
+
+export interface CrmStorefrontSeedOutput {
+  storefrontConfigIds: Record<string, string>;
+  deliveryZoneIds: Record<string, string>;
+  loyaltyProgramIds: Record<string, string>;
+  loyaltyCouponIds: Record<string, string>;
+  customerIds: Record<string, string>;
 }

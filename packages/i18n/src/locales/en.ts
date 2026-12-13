@@ -1,6 +1,12 @@
 import type { Messages } from "../types";
 import { cashEn } from "./en/cash";
 import { catalogEn } from "./en/catalog";
+import {
+  crmEn,
+  deliveryAppsEn,
+  loyaltyEn,
+  storefrontEn,
+} from "./en/crm-storefront";
 import { floorPlanEn } from "./en/floorPlan";
 import {
   inventoryEn,
@@ -227,6 +233,10 @@ export const enMessages: Messages = {
   inventory: inventoryEn,
   recipes: recipesEn,
   purchasing: purchasingEn,
+  crm: crmEn,
+  loyalty: loyaltyEn,
+  storefront: storefrontEn,
+  deliveryApps: deliveryAppsEn,
 };
 
 export const enUsMessages: Messages = enMessages;

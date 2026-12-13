@@ -140,6 +140,9 @@ model PosOrder {
   printJobs              PrintJob[]
   kdsEvents              OrderKdsEvent[]
   kitchenMessages        KitchenMessage[]
+  customerVisits         CustomerVisit[]
+  loyaltyLedgerEntries   LoyaltyLedgerEntry[]
+  publicTrackingToken    PublicOrderTrackingToken?
 
   @@unique([organizationId, orderNumber])
   @@index([organizationId])

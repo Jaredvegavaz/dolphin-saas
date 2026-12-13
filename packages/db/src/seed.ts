@@ -4,6 +4,7 @@ import { seedCatalogData } from "./seed/catalog";
 import { seedCoreData } from "./seed/core";
 import { seedSampleOrders } from "./seed/orders";
 import { seedPosSetup } from "./seed/pos-setup";
+import { seedCrmAndStorefrontData } from "./seed/seed-crm-storefront";
 import { seedInventoryData } from "./seed/seed-inventory";
 import { seedTaxesAndPricing } from "./seed/taxes";
 import type { SeedResult } from "./seed/types";
@@ -55,6 +56,12 @@ export async function seedDemoData(
     core.userIds,
     catalog.menuItemIds,
   );
+  const crmStorefront = await seedCrmAndStorefrontData(
+    client,
+    core.organizationId,
+    core.locationIds,
+    orders.orderIds,
+  );
 
   const existingSeedAudit = await client.auditLog.findFirst({
     where: {
@@ -83,6 +90,8 @@ export async function seedDemoData(
           orderCount: Object.keys(orders.orderIds).length,
           inventoryItemCount: Object.keys(inventory.inventoryItemIds).length,
           recipeCount: Object.keys(inventory.recipeIds).length,
+          customerCount: Object.keys(crmStorefront.customerIds).length,
+          deliveryZoneCount: Object.keys(crmStorefront.deliveryZoneIds).length,
         },
       },
     });
@@ -113,6 +122,11 @@ export async function seedDemoData(
     recipeIds: inventory.recipeIds,
     supplierIds: inventory.supplierIds,
     purchaseOrderIds: inventory.purchaseOrderIds,
+    storefrontConfigIds: crmStorefront.storefrontConfigIds,
+    deliveryZoneIds: crmStorefront.deliveryZoneIds,
+    loyaltyProgramIds: crmStorefront.loyaltyProgramIds,
+    loyaltyCouponIds: crmStorefront.loyaltyCouponIds,
+    customerIds: crmStorefront.customerIds,
   };
 }
 
@@ -127,7 +141,7 @@ if (isDirectExecution) {
   seedDemoData()
     .then((result) => {
       console.info(
-        `Seeded Casa Marea Demo (${result.organizationId}): ${Object.keys(result.locationIds).length} locations, ${Object.keys(result.menuItemIds).length} menu items, ${Object.keys(result.inventoryItemIds).length} inventory items, ${Object.keys(result.recipeIds).length} recipes.`,
+        `Seeded Casa Marea Demo (${result.organizationId}): ${Object.keys(result.locationIds).length} locations, ${Object.keys(result.menuItemIds).length} menu items, ${Object.keys(result.inventoryItemIds).length} inventory items, ${Object.keys(result.recipeIds).length} recipes, ${Object.keys(result.customerIds).length} customers, ${Object.keys(result.deliveryZoneIds).length} delivery zones.`,
       );
     })
     .finally(async () => {

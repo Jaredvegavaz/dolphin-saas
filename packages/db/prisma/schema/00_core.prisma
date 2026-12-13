@@ -170,10 +170,18 @@ model Organization {
   suppliers              Supplier[]
   supplierPriceEntries   SupplierPriceEntry[]
   reorderRules           ReorderRule[]
-  purchaseOrders         PurchaseOrder[]
-  purchaseOrderLines     PurchaseOrderLine[]
-  goodsReceipts          GoodsReceipt[]
-  goodsReceiptLines      GoodsReceiptLine[]
+  purchaseOrders            PurchaseOrder[]
+  purchaseOrderLines        PurchaseOrderLine[]
+  goodsReceipts             GoodsReceipt[]
+  goodsReceiptLines         GoodsReceiptLine[]
+  customers                 Customer[]
+  customerVisits            CustomerVisit[]
+  loyaltyPrograms           LoyaltyProgram[]
+  loyaltyCoupons            LoyaltyCoupon[]
+  loyaltyLedgerEntries      LoyaltyLedgerEntry[]
+  storefrontConfigs         StorefrontConfig[]
+  deliveryZones             DeliveryZone[]
+  publicOrderTrackingTokens PublicOrderTrackingToken[]
 }
 
 model Member {
@@ -257,8 +265,14 @@ model Location {
   prepBatchOrders      PrepBatchOrder[]
   supplierPriceEntries SupplierPriceEntry[]
   reorderRules         ReorderRule[]
-  purchaseOrders       PurchaseOrder[]
-  goodsReceipts        GoodsReceipt[]
+  purchaseOrders            PurchaseOrder[]
+  goodsReceipts             GoodsReceipt[]
+  preferredCustomers        Customer[]
+  customerVisits            CustomerVisit[]
+  loyaltyLedgerEntries      LoyaltyLedgerEntry[]
+  storefrontConfig          StorefrontConfig?
+  deliveryZones             DeliveryZone[]
+  publicOrderTrackingTokens PublicOrderTrackingToken[]
 
   @@unique([organizationId, slug])
   @@index([organizationId])

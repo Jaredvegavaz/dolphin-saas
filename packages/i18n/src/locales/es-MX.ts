@@ -1,5 +1,11 @@
 import { cashEsMx } from "./es-MX/cash";
 import { catalogEsMx } from "./es-MX/catalog";
+import {
+  crmEsMx,
+  deliveryAppsEsMx,
+  loyaltyEsMx,
+  storefrontEsMx,
+} from "./es-MX/crm-storefront";
 import { floorPlanEsMx } from "./es-MX/floorPlan";
 import {
   inventoryEsMx,
@@ -226,4 +232,8 @@ export const esMxMessages = {
   inventory: inventoryEsMx,
   recipes: recipesEsMx,
   purchasing: purchasingEsMx,
+  crm: crmEsMx,
+  loyalty: loyaltyEsMx,
+  storefront: storefrontEsMx,
+  deliveryApps: deliveryAppsEsMx,
 } as const;

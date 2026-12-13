@@ -208,6 +208,44 @@ describe("@dolphin/i18n", () => {
       expect(es.t("purchasing.receiving.backorder")).toBe("Backorder");
       expect(es.t("purchasing.receiving.closePartial")).toBe("Cerrar parcial");
       expect(en.t("purchasing.orders.receiveGoods")).toBe("Receive goods");
+
+      expect(es.t("crm.title")).toBe("Clientes");
+      expect(en.t("crm.title")).toBe("Customers");
+      expect(es.t("crm.searchPlaceholder")).toBe("Buscar por teléfono o nombre");
+      expect(es.t("crm.segments.inactive30d")).toBe("Inactivos >30d");
+      expect(en.t("crm.segments.birthdayMonth")).toBe("Birthday this month");
+      expect(es.t("crm.visitHistory.pointsEarned", { points: 25 })).toBe("+25 pts");
+
+      expect(es.t("loyalty.title")).toBe("Programa de lealtad");
+      expect(en.t("loyalty.title")).toBe("Loyalty program");
+      expect(es.t("loyalty.coupons.title")).toBe("Cupones y promociones");
+      expect(es.t("loyalty.coupons.applyCoupon")).toBe("Aplicar cupón");
+      expect(es.t("loyalty.coupons.invalidOrExpired")).toBe("Cupón inválido o expirado");
+      expect(en.t("loyalty.pointsAdjustment.currentBalance", { points: 120 })).toBe(
+        "Current balance: 120 pts"
+      );
+
+      expect(es.t("storefront.title")).toBe("Pedir en línea");
+      expect(es.t("storefront.modes.pickup")).toBe("Recoger en sucursal");
+      expect(es.t("storefront.modes.delivery")).toBe("A domicilio");
+      expect(es.t("storefront.deliveryZone.title")).toBe("Verifica tu código postal");
+      expect(es.t("storefront.cart.title")).toBe("Tu pedido");
+      expect(es.t("storefront.checkout.title")).toBe("Confirmar pedido");
+      expect(es.t("storefront.qrTable.title")).toBe("Ordenar desde tu mesa");
+      expect(es.t("storefront.tracking.title")).toBe("Seguimiento de pedido");
+      expect(es.t("storefront.tracking.statuses.received")).toBe("Recibido");
+      expect(es.t("storefront.tracking.statuses.inPrep")).toBe("En preparación");
+      expect(es.t("storefront.tracking.statuses.ready")).toBe("Listo");
+      expect(es.t("storefront.tracking.statuses.delivered")).toBe("Entregado");
+      expect(en.t("storefront.tracking.statuses.inPrep")).toBe("In preparation");
+
+      expect(es.t("deliveryApps.title")).toBe("Apps de entrega — Rappi, DiDi, Uber");
+      expect(en.t("deliveryApps.title")).toBe("Delivery apps — Rappi, DiDi, Uber");
+      expect(es.t("deliveryApps.fields.webhookUrl")).toBe("URL del webhook");
+      expect(es.t("deliveryApps.fields.hmacSecret")).toBe("Secreto HMAC");
+      expect(en.t("deliveryApps.testWebhook.statusSuccess", { code: 200 })).toBe(
+        "Connection verified (200 OK)"
+      );
     });
 
     it("interpolates named parameters including zero and preserves missing placeholders", () => {

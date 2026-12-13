@@ -58,7 +58,15 @@ export type TenantScopedModel =
   | "PurchaseOrder"
   | "PurchaseOrderLine"
   | "GoodsReceipt"
-  | "GoodsReceiptLine";
+  | "GoodsReceiptLine"
+  | "Customer"
+  | "CustomerVisit"
+  | "LoyaltyProgram"
+  | "LoyaltyCoupon"
+  | "LoyaltyLedgerEntry"
+  | "StorefrontConfig"
+  | "DeliveryZone"
+  | "PublicOrderTrackingToken";
 
 export type QueryClientLike = Pick<
   PrismaClient,
@@ -120,6 +128,14 @@ export type QueryClientLike = Pick<
   | "purchaseOrderLine"
   | "goodsReceipt"
   | "goodsReceiptLine"
+  | "customer"
+  | "customerVisit"
+  | "loyaltyProgram"
+  | "loyaltyCoupon"
+  | "loyaltyLedgerEntry"
+  | "storefrontConfig"
+  | "deliveryZone"
+  | "publicOrderTrackingToken"
 >;
 
 export const TENANT_SCOPED_MODELS = new Set<string>([
@@ -181,6 +197,14 @@ export const TENANT_SCOPED_MODELS = new Set<string>([
   "PurchaseOrderLine",
   "GoodsReceipt",
   "GoodsReceiptLine",
+  "Customer",
+  "CustomerVisit",
+  "LoyaltyProgram",
+  "LoyaltyCoupon",
+  "LoyaltyLedgerEntry",
+  "StorefrontConfig",
+  "DeliveryZone",
+  "PublicOrderTrackingToken",
 ]);
 
 export const COMPOUND_UNIQUE_KEYS = new Set<string>([
@@ -205,6 +229,7 @@ export const COMPOUND_UNIQUE_KEYS = new Set<string>([
   "sessionId_itemId_zoneId",
   "organizationId_locationId_itemId_zoneId",
   "organizationId_receiptNumber",
+  "organizationId_loyaltyCardCode",
 ]);
 
 export type RecordSummary = { id: string; organizationId: string } | null;
@@ -274,4 +299,12 @@ export const SUMMARY_FINDERS: Record<TenantScopedModel, SummaryFinder> = {
   PurchaseOrderLine: (c, w) => c.purchaseOrderLine.findFirst({ where: w as Prisma.PurchaseOrderLineWhereInput, select: SUMMARY_SELECT }),
   GoodsReceipt: (c, w) => c.goodsReceipt.findFirst({ where: w as Prisma.GoodsReceiptWhereInput, select: SUMMARY_SELECT }),
   GoodsReceiptLine: (c, w) => c.goodsReceiptLine.findFirst({ where: w as Prisma.GoodsReceiptLineWhereInput, select: SUMMARY_SELECT }),
+  Customer: (c, w) => c.customer.findFirst({ where: w as Prisma.CustomerWhereInput, select: SUMMARY_SELECT }),
+  CustomerVisit: (c, w) => c.customerVisit.findFirst({ where: w as Prisma.CustomerVisitWhereInput, select: SUMMARY_SELECT }),
+  LoyaltyProgram: (c, w) => c.loyaltyProgram.findFirst({ where: w as Prisma.LoyaltyProgramWhereInput, select: SUMMARY_SELECT }),
+  LoyaltyCoupon: (c, w) => c.loyaltyCoupon.findFirst({ where: w as Prisma.LoyaltyCouponWhereInput, select: SUMMARY_SELECT }),
+  LoyaltyLedgerEntry: (c, w) => c.loyaltyLedgerEntry.findFirst({ where: w as Prisma.LoyaltyLedgerEntryWhereInput, select: SUMMARY_SELECT }),
+  StorefrontConfig: (c, w) => c.storefrontConfig.findFirst({ where: w as Prisma.StorefrontConfigWhereInput, select: SUMMARY_SELECT }),
+  DeliveryZone: (c, w) => c.deliveryZone.findFirst({ where: w as Prisma.DeliveryZoneWhereInput, select: SUMMARY_SELECT }),
+  PublicOrderTrackingToken: (c, w) => c.publicOrderTrackingToken.findFirst({ where: w as Prisma.PublicOrderTrackingTokenWhereInput, select: SUMMARY_SELECT }),
 };
