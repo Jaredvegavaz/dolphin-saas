@@ -74,14 +74,14 @@ export function FiscalDataStep({
         <div className="flex items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2 text-xs font-medium text-[var(--ink-secondary)]">
-              <Store className="h-3.5 w-3.5 text-[var(--accent-secondary)]" aria-hidden="true" />
+              <Store className="h-4 w-4 shrink-0 text-[var(--ink-muted)]" strokeWidth={1.5} aria-hidden="true" />
               <span>{preview.organizationName}</span>
             </div>
-            <h2 className="mt-1 text-base font-semibold text-[var(--ink-primary)]">
+            <h2 className="mt-1 text-base font-medium text-[var(--ink-primary)]">
               {preview.branchName}
             </h2>
             <p className="mt-0.5 inline-flex items-center gap-1.5 text-xs text-[var(--ink-muted)]">
-              <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+              <Calendar className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
               <span>{formatMxDateTime(preview.paidAtIso)}</span>
             </p>
           </div>
@@ -133,7 +133,7 @@ export function FiscalDataStep({
               <dd className="tabular-nums">{formatMxn(preview.tipCents)}</dd>
             </div>
           ) : null}
-          <div className="mt-1 flex items-center justify-between border-t border-[var(--border-subtle)] pt-2 text-base font-semibold text-[var(--ink-primary)]">
+          <div className="mt-1 flex items-center justify-between border-t border-[var(--border-subtle)] pt-2 text-base font-medium text-[var(--ink-primary)]">
             <dt>Total pagado</dt>
             <dd className="tabular-nums">{formatMxn(preview.totalCents)}</dd>
           </div>
@@ -151,7 +151,7 @@ export function FiscalDataStep({
           disabled={isSubmitting}
           className="mt-auto self-start"
         >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          <ArrowLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
           <span>Cambiar de ticket</span>
         </Button>
       </GlassPanel>
@@ -163,7 +163,7 @@ export function FiscalDataStep({
       >
         <div className="mb-5 flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold text-[var(--ink-primary)]">
+            <h2 className="text-lg font-medium text-[var(--ink-primary)]">
               {formCopy.title}
             </h2>
             <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">

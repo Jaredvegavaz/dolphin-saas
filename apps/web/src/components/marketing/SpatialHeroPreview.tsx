@@ -1,17 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { Flame, LayoutGrid, ReceiptText } from "lucide-react";
 import {
   DolphinLogo,
   GlassPanel,
-  PillBar,
   SPATIAL_REDUCED_TRANSITION,
   SPATIAL_SPRING,
   StatusPill,
+  cn,
   useSpatialReducedMotion,
-  type PillBarItem,
 } from "@dolphin/ui";
 import { PreviewCfdiTab } from "./PreviewCfdiTab";
 import { PreviewCocinaTab } from "./PreviewCocinaTab";
@@ -25,21 +24,27 @@ import {
   type SampleTable,
 } from "./preview-data";
 
-const PREVIEW_TABS: PillBarItem[] = [
+interface HeroPreviewTab {
+  id: PreviewModuleId;
+  label: string;
+  icon: ReactNode;
+}
+
+const PREVIEW_TABS: readonly HeroPreviewTab[] = [
   {
     id: "mesas",
-    label: "Plano de Mesas",
-    icon: <LayoutGrid className="h-4 w-4" aria-hidden="true" />,
+    label: "Mesas",
+    icon: <LayoutGrid className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />,
   },
   {
     id: "cocina",
-    label: "Cocina KDS",
-    icon: <Flame className="h-4 w-4" aria-hidden="true" />,
+    label: "Cocina",
+    icon: <Flame className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />,
   },
   {
     id: "cfdi",
-    label: "Escandallos y CFDI 4.0",
-    icon: <ReceiptText className="h-4 w-4" aria-hidden="true" />,
+    label: "Recetas y CFDI",
+    icon: <ReceiptText className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />,
   },
 ];
 
@@ -61,7 +66,7 @@ function nextTableState(table: SampleTable): SampleTable {
     return {
       ...table,
       state: "warning",
-      stateLabel: "Cuenta solicitada",
+      stateLabel: "Cuenta",
     };
   }
   return {
@@ -79,7 +84,9 @@ function nextKdsState(current: KdsTicketState): KdsTicketState {
 
 /** Interactive Spatial UI workspace preview embedded directly inside the hero. */
 export function SpatialHeroPreview() {
+  const tablistId = useId();
   const reducedMotion = useSpatialReducedMotion();
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [activeTab, setActiveTab] = useState<PreviewModuleId>("mesas");
   const [hasSwitchedTab, setHasSwitchedTab] = useState(false);
 
@@ -102,11 +109,33 @@ export function SpatialHeroPreview() {
     SAMPLE_RECIPES.find((recipe) => recipe.id === selectedRecipeId) ??
     SAMPLE_RECIPES[0];
 
-  function handleTabChange(nextId: string) {
-    if (nextId === "mesas" || nextId === "cocina" || nextId === "cfdi") {
-      setHasSwitchedTab(true);
-      setActiveTab(nextId);
+  function handleTabChange(nextId: PreviewModuleId) {
+    setHasSwitchedTab(true);
+    setActiveTab(nextId);
+  }
+
+  function handleTabKeyDown(
+    event: KeyboardEvent<HTMLButtonElement>,
+    index: number,
+  ) {
+    let nextIndex: number | undefined;
+    if (event.key === "ArrowRight") {
+      nextIndex = (index + 1) % PREVIEW_TABS.length;
+    } else if (event.key === "ArrowLeft") {
+      nextIndex = (index - 1 + PREVIEW_TABS.length) % PREVIEW_TABS.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = PREVIEW_TABS.length - 1;
+    } else {
+      return;
     }
+
+    const nextTab = PREVIEW_TABS[nextIndex];
+    if (!nextTab) return;
+    event.preventDefault();
+    handleTabChange(nextTab.id);
+    tabRefs.current[nextIndex]?.focus();
   }
 
   function handleCycleTableState(tableId: string) {
@@ -131,7 +160,7 @@ export function SpatialHeroPreview() {
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
         <div className="flex items-center gap-2.5">
           <DolphinLogo variant="markOnly" size="sm" label="dolphin" />
-          <span className="text-sm font-semibold text-[var(--ink-primary)]">
+          <span className="text-sm font-medium text-[var(--ink-primary)]">
             Sucursal Centro
           </span>
         </div>
@@ -140,13 +169,56 @@ export function SpatialHeroPreview() {
         </StatusPill>
       </div>
 
-      <PillBar
-        items={PREVIEW_TABS}
-        value={activeTab}
-        onValueChange={handleTabChange}
-        ariaLabel="Cambiar vista del sistema"
-        className="w-full"
-      />
+      <div
+        role="tablist"
+        aria-label="Cambiar vista del sistema"
+        className="flex w-full flex-wrap gap-1 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-1 sm:grid sm:grid-cols-3"
+      >
+        {PREVIEW_TABS.map((tab, index) => {
+          const isSelected = tab.id === activeTab;
+          return (
+            <button
+              key={tab.id}
+              ref={(node) => {
+                tabRefs.current[index] = node;
+              }}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              tabIndex={isSelected ? 0 : -1}
+              onClick={() => handleTabChange(tab.id)}
+              onKeyDown={(event) => handleTabKeyDown(event, index)}
+              className={cn(
+                "spatial-focus-ring relative inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[var(--radius-control)] px-3 text-sm font-medium whitespace-nowrap select-none",
+                "transition-colors duration-150 ease-[var(--ease-out)] motion-reduce:transition-none",
+                isSelected
+                  ? "text-[var(--accent-secondary-foreground)]"
+                  : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]",
+              )}
+            >
+              {isSelected ? (
+                reducedMotion ? (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 rounded-[var(--radius-control)] bg-[var(--accent-secondary)] shadow-[var(--elevation-1)]"
+                  />
+                ) : (
+                  <motion.span
+                    aria-hidden="true"
+                    layoutId={`hero-preview-tab-${tablistId}`}
+                    transition={SPATIAL_SPRING}
+                    className="pointer-events-none absolute inset-0 rounded-[var(--radius-control)] bg-[var(--accent-secondary)] shadow-[var(--elevation-1)]"
+                  />
+                )
+              ) : null}
+              <span className="relative z-10 flex shrink-0 items-center">
+                {tab.icon}
+              </span>
+              <span className="relative z-10">{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
 
       <motion.div
         key={activeTab}

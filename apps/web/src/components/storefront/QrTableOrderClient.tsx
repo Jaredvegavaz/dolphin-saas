@@ -1,18 +1,15 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { Search, Send, UtensilsCrossed } from "lucide-react";
+import { Send, UtensilsCrossed } from "lucide-react";
 import {
   Badge,
   Button,
   DishCard,
   EmptyState,
   GlassPanel,
-  Input,
-  PillBar,
   SpatialCanvas,
   toast,
-  type PillBarItem,
 } from "@dolphin/ui";
 import {
   callWaiterFromQrAction,
@@ -26,6 +23,10 @@ import {
   StorefrontItemSheet,
   type StorefrontCartDraftItem,
 } from "./StorefrontItemSheet";
+import {
+  StorefrontMenuFilters,
+  type MenuCategoryFilterItem,
+} from "./StorefrontMenuFilters";
 import type {
   PublicMenuItemDto,
   PublicQrActiveOrderSummaryDto,
@@ -69,9 +70,9 @@ export function QrTableOrderClient({
     return map;
   }, [items]);
 
-  const pillItems: PillBarItem[] = useMemo(
+  const filterCategories: MenuCategoryFilterItem[] = useMemo(
     () => [
-      { id: "all", label: "Todo el menú", count: items.length },
+      { id: "all", label: "Todos", count: items.length },
       ...categories
         .filter((c) => (categoryCounts.get(c.id) ?? 0) > 0)
         .map((c) => ({
@@ -217,33 +218,18 @@ export function QrTableOrderClient({
 
         {activeOrder ? <QrActiveOrderBanner activeOrder={activeOrder} /> : null}
 
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <PillBar
-            items={pillItems}
-            value={selectedCategory}
-            onValueChange={setSelectedCategory}
-            ariaLabel="Categorías del menú"
-          />
-
-          <div className="relative w-full md:w-72">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]"
-              aria-hidden="true"
-            />
-            <Input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar en el menú..."
-              className="pl-10"
-              aria-label="Buscar platillos"
-            />
-          </div>
-        </div>
+        <StorefrontMenuFilters
+          categories={filterCategories}
+          selectedCategory={selectedCategory}
+          onSelectCategory={setSelectedCategory}
+          searchQuery={searchQuery}
+          onSearchQueryChange={setSearchQuery}
+        />
 
         {filteredItems.length === 0 ? (
           <GlassPanel plane={1} radius="card" className="p-8">
             <EmptyState
-              icon={<UtensilsCrossed className="h-7 w-7" aria-hidden="true" />}
+              icon={<UtensilsCrossed className="h-7 w-7" strokeWidth={1.5} aria-hidden="true" />}
               title="Sin platillos coincidentes"
               description="Prueba con otra categoría o limpia el buscador."
             />
@@ -285,13 +271,13 @@ export function QrTableOrderClient({
                 <span className="text-xs text-[var(--ink-secondary)]">
                   Nueva ronda · {table.name}
                 </span>
-                <span className="tabular-nums text-sm font-semibold text-[var(--ink-primary)]">
+                <span className="tabular-nums text-sm font-medium text-[var(--ink-primary)]">
                   {formatMxn(roundSubtotalCents)}
                 </span>
               </div>
             </div>
             <Button variant="primary" size="md" onClick={() => setTrayOpen(true)}>
-              <Send className="h-4 w-4" aria-hidden="true" />
+              <Send className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
               <span>Enviar a cocina</span>
             </Button>
           </GlassPanel>

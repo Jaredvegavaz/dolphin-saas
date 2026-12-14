@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DEMO_ORGANIZATION_SLUG, prisma } from "@dolphin/db";
 import { DolphinLogo, SpatialCanvas } from "@dolphin/ui";
@@ -62,9 +63,15 @@ export default async function DirectStaffAccessPage({
     >
       <div className="flex w-full max-w-sm flex-col items-center gap-6">
         <div className="flex flex-col items-center gap-3 text-center">
-          <DolphinLogo size="md" />
+          <Link
+            href="/"
+            aria-label="Ir al inicio de dolphin"
+            className="spatial-focus-ring inline-flex min-h-11 items-center rounded-[var(--radius-control)] px-1"
+          >
+            <DolphinLogo size="md" />
+          </Link>
           <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
+            <h1 className="text-2xl font-medium tracking-[-0.02em] text-[var(--ink-primary)]">
               {organization.name}
             </h1>
             <p className="text-sm text-[var(--ink-secondary)]">

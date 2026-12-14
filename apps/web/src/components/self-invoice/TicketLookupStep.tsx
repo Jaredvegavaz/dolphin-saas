@@ -38,7 +38,7 @@ export function TicketLookupStep({
     <GlassPanel plane={2} radius="sheet" className="p-6 sm:p-8">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-[var(--ink-primary)]">
+          <h2 className="text-lg font-medium text-[var(--ink-primary)]">
             {copy.prompt}
           </h2>
           <p className="mt-1 text-sm text-[var(--ink-secondary)]">
@@ -48,7 +48,7 @@ export function TicketLookupStep({
         </div>
         {hasQrPrefill ? (
           <div className="inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--accent-secondary-soft)] px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)]">
-            <QrCode className="h-3.5 w-3.5 text-[var(--accent-secondary)]" aria-hidden="true" />
+            <QrCode className="h-4 w-4 text-[var(--accent-secondary)]" strokeWidth={1.5} aria-hidden="true" />
             <span>Ticket detectado desde QR</span>
           </div>
         ) : null}
@@ -89,7 +89,7 @@ export function TicketLookupStep({
               onChange={(e) =>
                 onPinCodeChange(e.target.value.replace(/\D/g, ""))
               }
-              placeholder={copy.ticketPinPlaceholder}
+              placeholder="4 a 8 dígitos"
               autoComplete="off"
               tabularNums
             />
@@ -125,7 +125,7 @@ export function TicketLookupStep({
 
         <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
           <p className="inline-flex items-center gap-2 text-xs text-[var(--ink-muted)]">
-            <LockKeyhole className="h-4 w-4 shrink-0 text-[var(--accent-secondary)]" aria-hidden="true" />
+            <LockKeyhole className="h-4 w-4 shrink-0 text-[var(--ink-muted)]" strokeWidth={1.5} aria-hidden="true" />
             <span>
               Tus datos de consumo se verifican antes de mostrar el resumen.
             </span>
@@ -137,7 +137,7 @@ export function TicketLookupStep({
             size="lg"
             loading={isSubmitting}
           >
-            <Search className="h-4 w-4" aria-hidden="true" />
+            <Search className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
             <span>{copy.verify}</span>
           </Button>
         </div>

@@ -1,19 +1,17 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, KeyRound, ShieldCheck } from "lucide-react";
 import {
-  Badge,
   Button,
   DolphinLogo,
   FormField,
   GlassPanel,
   Input,
-  PillBar,
+  cn,
   toast,
-  type PillBarItem,
 } from "@dolphin/ui";
 import { signInWithEmailAction } from "@/actions/auth";
 import type { DemoAccountPreset } from "@/lib/demo-auth";
@@ -28,16 +26,20 @@ export interface LoginFormProps {
 
 type LoginMode = "owner" | "staff";
 
-const LOGIN_MODE_TABS: PillBarItem[] = [
+const LOGIN_MODE_TABS: ReadonlyArray<{
+  id: LoginMode;
+  label: string;
+  icon: ReactNode;
+}> = [
   {
     id: "owner",
     label: "Dueño / Admin",
-    icon: <ShieldCheck className="h-4 w-4" aria-hidden="true" />,
+    icon: <ShieldCheck className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />,
   },
   {
     id: "staff",
     label: "Soy empleado (PIN)",
-    icon: <KeyRound className="h-4 w-4" aria-hidden="true" />,
+    icon: <KeyRound className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />,
   },
 ];
 
@@ -46,6 +48,7 @@ export function LoginForm({
   demoPassword,
 }: LoginFormProps) {
   const router = useRouter();
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [mode, setMode] = useState<LoginMode>("owner");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -102,8 +105,32 @@ export function LoginForm({
     await submitCredentials(presetEmail, demoPassword);
   }
 
+  function handleModeKeyDown(
+    event: KeyboardEvent<HTMLButtonElement>,
+    index: number,
+  ) {
+    let nextIndex: number | undefined;
+    if (event.key === "ArrowRight") {
+      nextIndex = (index + 1) % LOGIN_MODE_TABS.length;
+    } else if (event.key === "ArrowLeft") {
+      nextIndex = (index - 1 + LOGIN_MODE_TABS.length) % LOGIN_MODE_TABS.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = LOGIN_MODE_TABS.length - 1;
+    } else {
+      return;
+    }
+
+    const nextTab = LOGIN_MODE_TABS[nextIndex];
+    if (!nextTab) return;
+    event.preventDefault();
+    setMode(nextTab.id);
+    tabRefs.current[nextIndex]?.focus();
+  }
+
   return (
-    <div className="flex w-full max-w-md flex-col gap-5">
+    <div className="flex w-full max-w-md flex-col">
       <GlassPanel plane={2} radius="sheet" className="flex flex-col gap-5 p-6 sm:p-8">
         <div className="flex flex-col gap-3">
           <Link
@@ -113,7 +140,7 @@ export function LoginForm({
             <DolphinLogo size="md" />
           </Link>
           <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
+            <h1 className="text-2xl font-medium tracking-[-0.02em] text-[var(--ink-primary)]">
               {esMxMessages.auth.login}
             </h1>
             <p className="text-sm text-[var(--ink-secondary)]">
@@ -124,13 +151,39 @@ export function LoginForm({
           </div>
         </div>
 
-        <PillBar
-          items={LOGIN_MODE_TABS}
-          value={mode}
-          onValueChange={(next) => setMode(next as LoginMode)}
-          ariaLabel="Modo de acceso"
-          className="w-full justify-between"
-        />
+        <div
+          role="tablist"
+          aria-label="Modo de acceso"
+          className="grid w-full grid-cols-2 gap-1 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-1"
+        >
+          {LOGIN_MODE_TABS.map((tab, index) => {
+            const isSelected = tab.id === mode;
+            return (
+              <button
+                key={tab.id}
+                ref={(node) => {
+                  tabRefs.current[index] = node;
+                }}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                tabIndex={isSelected ? 0 : -1}
+                onClick={() => setMode(tab.id)}
+                onKeyDown={(event) => handleModeKeyDown(event, index)}
+                className={cn(
+                  "spatial-focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-control)] px-2.5 text-sm font-medium whitespace-nowrap select-none",
+                  "transition-[background-color,color] duration-150 ease-[var(--ease-out)] motion-reduce:transition-none",
+                  isSelected
+                    ? "bg-[var(--accent-secondary)] text-[var(--accent-secondary-foreground)] shadow-[var(--elevation-1)]"
+                    : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]",
+                )}
+              >
+                <span className="shrink-0">{tab.icon}</span>
+                <span className="truncate">{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
 
         {mode === "owner" ? (
           <>
@@ -175,7 +228,7 @@ export function LoginForm({
                 className="mt-2 w-full"
               >
                 <span>{esMxMessages.auth.submitLogin}</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
               </Button>
             </form>
 
@@ -190,49 +243,45 @@ export function LoginForm({
                 Crear restaurante
               </Link>
             </div>
+
+            {demoPresets.length > 0 && demoPassword ? (
+              <div className="flex flex-col gap-3 border-t border-[var(--border-subtle)] pt-4">
+                <div className="flex items-center gap-2 text-xs font-medium text-[var(--ink-secondary)]">
+                  <KeyRound
+                    className="h-4 w-4 shrink-0 text-[var(--ink-secondary)]"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
+                  <span>Acceso demo · Casa Marea Demo</span>
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {demoPresets.map((preset) => (
+                    <Button
+                      key={preset.email}
+                      type="button"
+                      variant="glass"
+                      size="sm"
+                      shape="control"
+                      disabled={submitting}
+                      onClick={() => handleDemoLogin(preset.email)}
+                      className="justify-between text-left"
+                    >
+                      <span className="truncate text-xs font-medium">
+                        {preset.name}
+                      </span>
+                      <span className="text-xs text-[var(--ink-secondary)]">
+                        {preset.roleLabel}
+                      </span>
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </>
         ) : (
           <StaffPinLoginForm demoPresets={demoPresets} />
         )}
       </GlassPanel>
-
-      {mode === "owner" && demoPresets.length > 0 && demoPassword ? (
-        <GlassPanel plane={1} radius="card" className="flex flex-col gap-3 p-4">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink-primary)]">
-              <KeyRound
-                className="h-4 w-4 text-[var(--accent-secondary)]"
-                aria-hidden="true"
-              />
-              <span>Acceso demo · Casa Marea Demo</span>
-            </div>
-            <Badge variant="occupied" size="sm">
-              Desarrollo
-            </Badge>
-          </div>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {demoPresets.map((preset) => (
-              <Button
-                key={preset.email}
-                type="button"
-                variant="glass"
-                size="sm"
-                shape="control"
-                disabled={submitting}
-                onClick={() => handleDemoLogin(preset.email)}
-                className="justify-between text-left"
-              >
-                <span className="truncate text-xs font-semibold">
-                  {preset.name}
-                </span>
-                <span className="text-[11px] text-[var(--ink-secondary)]">
-                  {preset.roleLabel}
-                </span>
-              </Button>
-            ))}
-          </div>
-        </GlassPanel>
-      ) : null}
     </div>
   );
 }

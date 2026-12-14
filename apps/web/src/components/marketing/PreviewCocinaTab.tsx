@@ -40,19 +40,15 @@ export function PreviewCocinaTab({
   return (
     <div
       data-theme="spatial-dark"
-      className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-[var(--border-subtle)] p-3.5 text-[var(--ink-primary)]"
-      style={{
-        backgroundColor: "var(--canvas-base)",
-        backgroundImage: "var(--canvas-warm-glow)",
-      }}
+      className="flex flex-col gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--canvas-base)] p-3.5 text-[var(--ink-primary)]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm font-semibold text-[var(--ink-primary)]">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-sm font-medium text-[var(--ink-primary)]">
           Estación Cocina
         </span>
-        <StatusPill variant="occupied" size="sm">
-          Modo Spatial Dark
-        </StatusPill>
+        <span className="tabular-nums font-mono text-xs text-[var(--ink-muted)]">
+          {tickets.length} comandas
+        </span>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -62,11 +58,11 @@ export function PreviewCocinaTab({
           return (
             <div
               key={ticket.id}
-              className="flex min-w-0 flex-col justify-between gap-3 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--glass-plane-2)] p-3"
+              className="flex min-w-0 flex-col justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--glass-plane-2)] p-3"
             >
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-[var(--ink-primary)]">
+                  <span className="text-sm font-medium text-[var(--ink-primary)]">
                     {ticket.folio}
                   </span>
                   <span className="tabular-nums font-mono text-xs text-[var(--ink-secondary)]">
@@ -74,18 +70,19 @@ export function PreviewCocinaTab({
                   </span>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
                   <StatusPill variant={statusMeta.variant} size="sm">
                     {statusMeta.label}
                   </StatusPill>
                   {ticket.allergyNote ? (
-                    <StatusPill variant="danger" size="sm" dot={false}>
+                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--status-danger-soft)] px-2.5 py-1 text-xs font-medium leading-none text-[var(--ink-primary)]">
                       <AlertTriangle
-                        className="h-3.5 w-3.5 shrink-0"
+                        className="h-3.5 w-3.5 shrink-0 stroke-[1.5] text-[var(--status-danger)]"
+                        strokeWidth={1.5}
                         aria-hidden="true"
                       />
                       <span>{ticket.allergyNote}</span>
-                    </StatusPill>
+                    </span>
                   ) : null}
                 </div>
 
@@ -105,6 +102,7 @@ export function PreviewCocinaTab({
                 type="button"
                 variant={state === "ready" ? "glass" : "primary"}
                 size="sm"
+                shape="control"
                 className="w-full"
                 onClick={() => onCycleTicketState(ticket.id)}
               >

@@ -108,13 +108,21 @@ describe("@dolphin/ui exports and utilities", () => {
     }
   });
 
-  it("defines Spatial Reef + Aero light/dark tokens and compiles cleanly with Tailwind v4", async () => {
+  it("defines restrained Spatial light/dark tokens and compiles cleanly with Tailwind v4", async () => {
     const tokensCss = readFileSync(TOKENS_PATH, "utf8");
     const tailwindEntry = readFileSync(TAILWIND_CSS_PATH, "utf8");
 
     expect(tokensCss).toContain("--canvas-base: #F6F3EC;");
-    expect(tokensCss).toContain("--accent-primary: #FF5E3A;");
-    expect(tokensCss).toContain("--accent-secondary: #0E7C86;");
+    expect(tokensCss).toContain("--canvas-warm-glow: none;");
+    expect(tokensCss).toContain("--accent-primary: #C93D1E;");
+    expect(tokensCss).toContain("--accent-primary-hover: #B03217;");
+    expect(tokensCss).toContain("--accent-primary-active: #962912;");
+    expect(tokensCss).toContain("--accent-primary-foreground: #FAF8F4;");
+    expect(tokensCss).toContain("--accent-secondary: #0B6B74;");
+    expect(tokensCss).toContain("--radius-window: 20px;");
+    expect(tokensCss).toContain("--radius-sheet: 16px;");
+    expect(tokensCss).toContain("--radius-card: 12px;");
+    expect(tokensCss).toContain("--radius-control: 10px;");
     expect(tokensCss).toContain("--status-available: #25B86B;");
     expect(tokensCss).toContain("--status-warning: #FFB020;");
     expect(tokensCss).toContain("--status-danger: #E53935;");
@@ -123,7 +131,10 @@ describe("@dolphin/ui exports and utilities", () => {
     expect(tokensCss).toContain("prefers-reduced-motion: reduce");
     expect(tokensCss).toContain("prefers-reduced-transparency: reduce");
     expect(tokensCss).toContain(".tabular-nums");
+    expect(tokensCss).toContain(".no-scrollbar");
+    expect(tokensCss).not.toMatch(/#FFFFFF/i);
     expect(tokensCss).not.toContain("transition: all");
+    expect(UI.SPATIAL_BOUNCE_SPRING).not.toHaveProperty("bounce");
 
     const compiled = await compile(`@import "tailwindcss";\n${tokensCss}`, {
       loadStylesheet: async (id, base) => {

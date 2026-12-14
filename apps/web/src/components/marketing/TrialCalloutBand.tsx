@@ -20,7 +20,7 @@ export function TrialCalloutBand({
         <div className="flex max-w-xl min-w-0 flex-col gap-2.5">
           <h2
             id="prueba-abierta-titulo"
-            className="min-w-0 break-words font-sans text-2xl font-semibold leading-tight tracking-[-0.02em] text-[var(--ink-primary)] text-balance sm:text-3xl"
+            className="min-w-0 break-words font-sans text-2xl font-medium leading-tight tracking-[-0.02em] text-[var(--ink-primary)] text-balance sm:text-3xl"
           >
             Prueba abierta sin costo para tu restaurante
           </h2>
@@ -36,14 +36,14 @@ export function TrialCalloutBand({
             <Button asChild variant="primary" size="lg">
               <Link href="/app">
                 <span>Abrir panel operativo</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
               </Link>
             </Button>
           ) : (
             <Button asChild variant="primary" size="lg">
               <Link href="/registro">
                 <span>Empezar prueba gratis</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
               </Link>
             </Button>
           )}

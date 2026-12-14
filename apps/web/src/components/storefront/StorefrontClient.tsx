@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { MapPin, Search, ShoppingBag } from "lucide-react";
+import { MapPin, ShoppingBag } from "lucide-react";
 import {
   Badge,
   Button,
@@ -9,10 +9,8 @@ import {
   EmptyState,
   GlassPanel,
   Input,
-  PillBar,
   SpatialCanvas,
   toast,
-  type PillBarItem,
 } from "@dolphin/ui";
 import { checkStorefrontDeliveryZoneAction } from "@/actions/storefront-public-actions";
 import { formatMxn } from "@/components/pos/types";
@@ -26,6 +24,10 @@ import {
   StorefrontItemSheet,
   type StorefrontCartDraftItem,
 } from "./StorefrontItemSheet";
+import {
+  StorefrontMenuFilters,
+  type MenuCategoryFilterItem,
+} from "./StorefrontMenuFilters";
 import type { PublicMenuItemDto, PublicStorefrontBootstrapDto } from "./types";
 
 function makeClientUuid(): string {
@@ -67,9 +69,9 @@ export function StorefrontClient({
     return map;
   }, [items]);
 
-  const pillItems: PillBarItem[] = useMemo(
+  const filterCategories: MenuCategoryFilterItem[] = useMemo(
     () => [
-      { id: "all", label: "Todo el menú", count: items.length },
+      { id: "all", label: "Todos", count: items.length },
       ...categories
         .filter((c) => (categoryCounts.get(c.id) ?? 0) > 0)
         .map((c) => ({
@@ -202,9 +204,9 @@ export function StorefrontClient({
           <GlassPanel plane={2} radius="card" className="p-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-2.5">
-                <MapPin className="h-5 w-5 shrink-0 text-[var(--accent-secondary)]" aria-hidden="true" />
+                <MapPin className="h-4 w-4 shrink-0 text-[var(--ink-secondary)]" strokeWidth={1.5} aria-hidden="true" />
                 <div>
-                  <p className="text-sm font-semibold text-[var(--ink-primary)]">
+                  <p className="text-sm font-medium text-[var(--ink-primary)]">
                     Verifica tu zona de entrega
                   </p>
                   <p className="text-xs text-[var(--ink-secondary)]">
@@ -247,33 +249,18 @@ export function StorefrontClient({
           </GlassPanel>
         ) : null}
 
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <PillBar
-            items={pillItems}
-            value={selectedCategory}
-            onValueChange={setSelectedCategory}
-            ariaLabel="Categorías del menú"
-          />
-
-          <div className="relative w-full md:w-72">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]"
-              aria-hidden="true"
-            />
-            <Input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar platillos o bebidas..."
-              className="pl-10"
-              aria-label="Buscar platillos"
-            />
-          </div>
-        </div>
+        <StorefrontMenuFilters
+          categories={filterCategories}
+          selectedCategory={selectedCategory}
+          onSelectCategory={setSelectedCategory}
+          searchQuery={searchQuery}
+          onSearchQueryChange={setSearchQuery}
+        />
 
         {filteredItems.length === 0 ? (
           <GlassPanel plane={1} radius="card" className="p-8">
             <EmptyState
-              icon={<ShoppingBag className="h-7 w-7" aria-hidden="true" />}
+              icon={<ShoppingBag className="h-7 w-7" strokeWidth={1.5} aria-hidden="true" />}
               title="Sin platillos disponibles"
               description="Prueba con otra categoría o borra el filtro de búsqueda."
             />
@@ -315,13 +302,13 @@ export function StorefrontClient({
                 <span className="text-xs text-[var(--ink-secondary)]">
                   Subtotal pedido
                 </span>
-                <span className="tabular-nums text-sm font-semibold text-[var(--ink-primary)]">
+                <span className="tabular-nums text-sm font-medium text-[var(--ink-primary)]">
                   {formatMxn(itemsSubtotalCents)}
                 </span>
               </div>
             </div>
             <Button variant="primary" size="md" onClick={() => setCartOpen(true)}>
-              <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+              <ShoppingBag className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
               <span>Ver pedido</span>
             </Button>
           </GlassPanel>

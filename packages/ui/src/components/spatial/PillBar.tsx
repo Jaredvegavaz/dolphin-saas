@@ -3,7 +3,7 @@
 import { useId, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { cn } from "../../lib/cn";
-import { SPATIAL_SPRING, useSpatialReducedMotion } from "../../lib/motion";
+import { SPATIAL_CRITICALLY_DAMPED, useSpatialReducedMotion } from "../../lib/motion";
 import { GlassPanel } from "./GlassPanel";
 
 export interface PillBarItem {
@@ -19,18 +19,20 @@ export interface PillBarProps {
   value: string;
   onValueChange: (id: string) => void;
   ariaLabel?: string;
+  wrap?: boolean;
   className?: string;
 }
 
 const ACTIVE_PILL_CLASS =
-  "pointer-events-none absolute inset-0 rounded-[var(--radius-pill)] bg-[var(--accent-secondary)] shadow-[var(--elevation-1)]";
+  "pointer-events-none absolute inset-0 rounded-[8px] bg-[var(--accent-secondary)] shadow-[var(--elevation-1)]";
 
-/** Floating horizontal capsule filter and floor switcher with roving-tabindex keyboard support. */
+/** Floating horizontal filter and floor switcher with roving-tabindex keyboard support. */
 export function PillBar({
   items,
   value,
   onValueChange,
   ariaLabel = "Filtros",
+  wrap = false,
   className,
 }: PillBarProps) {
   const barId = useId();
@@ -89,11 +91,12 @@ export function PillBar({
   return (
     <GlassPanel
       plane={2}
-      radius="pill"
+      radius="control"
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
-        "inline-flex max-w-full items-center gap-1 overflow-x-auto p-1.5",
+        "no-scrollbar inline-flex max-w-full items-center gap-1 p-0.5",
+        wrap ? "flex-wrap" : "overflow-x-auto",
         className,
       )}
     >
@@ -120,14 +123,14 @@ export function PillBar({
             }}
             onKeyDown={(event) => handleKeyDown(event, index)}
             className={cn(
-              "spatial-focus-ring relative inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-[var(--radius-pill)] px-4 text-sm font-medium whitespace-nowrap select-none",
+              "spatial-focus-ring relative inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-[8px] px-4 text-sm font-medium whitespace-nowrap select-none",
               "transition-[transform,color,background-color] duration-150 ease-[var(--ease-out)]",
               isSelected
                 ? "text-[var(--accent-secondary-foreground)]"
                 : "text-[var(--ink-secondary)]",
-              !isSelected && !isDisabled && "spatial-hover-surface",
-              !isDisabled && !reducedMotion && "active:scale-[0.97]",
-              isDisabled && "cursor-not-allowed opacity-45",
+              !isSelected && !isDisabled && "spatial-hover-surface cursor-pointer",
+              !isDisabled && !reducedMotion && "active:scale-[0.98]",
+              isDisabled && "cursor-not-allowed text-[var(--ink-muted)] opacity-60",
             )}
           >
             {isSelected ? (
@@ -137,7 +140,7 @@ export function PillBar({
                 <motion.span
                   aria-hidden="true"
                   layoutId={pillLayoutId}
-                  transition={SPATIAL_SPRING}
+                  transition={SPATIAL_CRITICALLY_DAMPED}
                   className={ACTIVE_PILL_CLASS}
                 />
               )
@@ -154,10 +157,10 @@ export function PillBar({
             {item.count !== undefined ? (
               <span
                 className={cn(
-                  "tabular-nums relative z-10 inline-flex min-w-5 items-center justify-center rounded-[var(--radius-pill)] px-1.5 py-0.5 text-xs font-semibold leading-none",
+                  "tabular-nums relative z-10 inline-flex min-w-5 items-center justify-center rounded-[6px] px-1.5 py-0.5 text-xs font-medium leading-none",
                   isSelected
                     ? "border border-[var(--glass-specular-edge)] text-[var(--accent-secondary-foreground)]"
-                    : "bg-[var(--surface-subtle)] text-[var(--ink-muted)]",
+                    : "bg-[var(--surface-subtle)] text-[var(--ink-secondary)]",
                 )}
               >
                 {item.count}

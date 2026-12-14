@@ -135,19 +135,19 @@ export function PinPad({
   };
 
   const keyButtonClass = cn(
-    "spatial-focus-ring inline-flex min-h-14 min-w-14 items-center justify-center rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--glass-plane-2)] text-xl font-semibold text-[var(--ink-primary)] shadow-[var(--elevation-1)] select-none tabular-nums",
+    "spatial-focus-ring inline-flex min-h-14 min-w-14 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--glass-plane-2)] text-xl font-semibold text-[var(--ink-primary)] shadow-[var(--elevation-1)] select-none tabular-nums",
     "transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)]",
     !isBlocked && "spatial-hover-glass cursor-pointer",
-    !isBlocked && !reducedMotion && "active:scale-[0.96]",
-    isBlocked && "cursor-not-allowed opacity-50",
+    !isBlocked && !reducedMotion && "active:scale-[0.97]",
+    isBlocked && "cursor-not-allowed border-[var(--border-subtle)] bg-[var(--surface-muted)] text-[var(--ink-secondary)] shadow-none",
   );
 
   const utilityButtonClass = cn(
-    "spatial-focus-ring inline-flex min-h-14 min-w-14 items-center justify-center rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-sm font-medium text-[var(--ink-secondary)] select-none",
+    "spatial-focus-ring inline-flex min-h-14 min-w-14 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-sm font-medium text-[var(--ink-secondary)] select-none",
     "transition-[transform,background-color,color] duration-150 ease-[var(--ease-out)]",
     !isBlocked && "spatial-hover-surface cursor-pointer",
-    !isBlocked && !reducedMotion && "active:scale-[0.96]",
-    isBlocked && "cursor-not-allowed opacity-50",
+    !isBlocked && !reducedMotion && "active:scale-[0.97]",
+    isBlocked && "cursor-not-allowed opacity-55",
   );
 
   return (
@@ -160,12 +160,12 @@ export function PinPad({
       aria-describedby={error ? errorId : undefined}
       onKeyDown={handleKeyDown}
       className={cn(
-        "spatial-focus-ring flex w-full max-w-xs flex-col items-center gap-5 p-6",
+        "spatial-focus-ring flex w-full flex-col items-stretch gap-5 p-6",
         className,
       )}
     >
       {title || subtitle ? (
-        <div className="flex flex-col items-center gap-1 text-center">
+        <div className="flex w-full flex-col items-center gap-1 text-center">
           {title ? (
             <h2
               id={titleId}
@@ -195,10 +195,8 @@ export function PinPad({
             : { duration: 0.28, ease: [0.23, 1, 0.32, 1] }
         }
         className={cn(
-          "flex items-center justify-center gap-3 rounded-[var(--radius-pill)] border px-5 py-3",
-          error
-            ? "border-[var(--status-danger)] bg-[var(--status-danger-soft)]"
-            : "border-[var(--border-subtle)] bg-[var(--surface-input)]",
+          "flex w-full items-center justify-center gap-3 rounded-[var(--radius-control)] py-2",
+          error && "bg-[var(--status-danger-soft)]",
         )}
       >
         {Array.from({ length: safeMaxLength }, (_, index) => {
@@ -208,12 +206,12 @@ export function PinPad({
               key={index}
               aria-hidden="true"
               className={cn(
-                "h-3.5 w-3.5 rounded-[var(--radius-pill)] transition-[transform,background-color] duration-150 ease-[var(--ease-out)]",
+                "h-3 w-3 rounded-[var(--radius-pill)] transition-[background-color] duration-150 ease-[var(--ease-out)]",
                 isFilled
                   ? error
-                    ? "scale-110 bg-[var(--status-danger)]"
-                    : "scale-110 bg-[var(--accent-secondary)]"
-                  : "border border-[var(--border-subtle)] bg-[var(--surface-subtle)]",
+                    ? "bg-[var(--status-danger)]"
+                    : "bg-[var(--accent-secondary)]"
+                  : "bg-[var(--surface-muted)]",
               )}
             />
           );
@@ -251,7 +249,11 @@ export function PinPad({
           title={clearLabel}
           className={utilityButtonClass}
         >
-          <RotateCcw aria-hidden="true" className="h-5 w-5" />
+          <RotateCcw
+            aria-hidden="true"
+            className="h-4 w-4 text-[var(--ink-muted)]"
+            strokeWidth={1.5}
+          />
         </button>
 
         <button
@@ -271,7 +273,11 @@ export function PinPad({
           title={backspaceLabel}
           className={utilityButtonClass}
         >
-          <Delete aria-hidden="true" className="h-5 w-5" />
+          <Delete
+            aria-hidden="true"
+            className="h-4 w-4 text-[var(--ink-muted)]"
+            strokeWidth={1.5}
+          />
         </button>
       </div>
 
@@ -280,20 +286,30 @@ export function PinPad({
         disabled={!canSubmit}
         onClick={handleSubmit}
         className={cn(
-          "spatial-focus-ring inline-flex min-h-14 min-w-14 w-full items-center justify-center gap-2 rounded-[var(--radius-pill)] bg-[var(--accent-primary)] px-6 text-base font-semibold text-[var(--accent-primary-foreground)] shadow-[var(--elevation-1)] select-none",
-          "transition-[transform,opacity,background-color] duration-150 ease-[var(--ease-out)]",
-          canSubmit && "spatial-hover-cta cursor-pointer",
-          canSubmit && !reducedMotion && "active:scale-[0.97]",
-          !canSubmit && "cursor-not-allowed opacity-45",
+          "spatial-focus-ring inline-flex min-h-14 min-w-14 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] px-6 text-base font-semibold select-none",
+          "transition-[transform,background-color,border-color,color] duration-150 ease-[var(--ease-out)]",
+          canSubmit
+            ? "cursor-pointer bg-[var(--accent-primary)] text-[var(--accent-primary-foreground)] shadow-[var(--elevation-1)] hover:bg-[var(--accent-primary-hover)] active:bg-[var(--accent-primary-active)]"
+            : "cursor-not-allowed border border-[var(--border-subtle)] bg-[var(--surface-muted)] text-[var(--ink-secondary)] shadow-none",
+          canSubmit && !reducedMotion && "active:scale-[0.98]",
         )}
       >
         {loading ? (
           <Loader2
             aria-hidden="true"
-            className={cn("h-5 w-5", !reducedMotion && "animate-spin")}
+            className={cn(
+              "h-4 w-4",
+              !canSubmit && "text-[var(--ink-muted)]",
+              !reducedMotion && "animate-spin",
+            )}
+            strokeWidth={1.5}
           />
         ) : (
-          <Check aria-hidden="true" className="h-5 w-5" />
+          <Check
+            aria-hidden="true"
+            className={cn("h-4 w-4", !canSubmit && "text-[var(--ink-muted)]")}
+            strokeWidth={1.5}
+          />
         )}
         <span>{submitLabel}</span>
       </button>

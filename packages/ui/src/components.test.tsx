@@ -103,12 +103,26 @@ describe("@dolphin/ui components SSR & accessibility invariants", () => {
     expect(pillMarkup).toContain('role="tablist"');
     expect(pillMarkup).toContain('aria-selected="true"');
     expect(pillMarkup).toContain("tabular-nums");
+    expect(pillMarkup).toContain("no-scrollbar");
+    expect(pillMarkup).toContain("rounded-[8px]");
+    expect(pillMarkup).toContain("whitespace-nowrap");
+
+    const wrappedPillMarkup = renderToStaticMarkup(
+      <PillBar
+        value="salon"
+        wrap
+        onValueChange={() => {}}
+        items={[{ id: "salon", label: "Salón" }]}
+      />,
+    );
+    expect(wrappedPillMarkup).toContain("flex-wrap");
   });
 
-  it("renders Button variants, POS >=44px targets, and accessible loading state", () => {
+  it("renders Button variants, POS >=44px targets, control radius, and accessible disabled state", () => {
     const primary = renderToStaticMarkup(<Button variant="primary">Cobrar</Button>);
     expect(primary).toContain("min-h-11");
     expect(primary).toContain("var(--accent-primary)");
+    expect(primary).toContain("rounded-[var(--radius-control)]");
 
     const loading = renderToStaticMarkup(
       <Button variant="brand" loading>
@@ -117,6 +131,8 @@ describe("@dolphin/ui components SSR & accessibility invariants", () => {
     );
     expect(loading).toContain('aria-busy="true"');
     expect(loading).toContain("disabled");
+    expect(loading).toContain("disabled:bg-[var(--surface-muted)]");
+    expect(loading).toContain("disabled:text-[var(--ink-secondary)]");
   });
 
   it("wires FormField id, aria-invalid, aria-describedby, and role=alert to Input and Textarea", () => {
@@ -199,13 +215,15 @@ describe("@dolphin/ui components SSR & accessibility invariants", () => {
     expect(markup).toContain("Sin órdenes");
   });
 
-  it("renders PinPad with >=56px tactile keys and masked PIN indicators", () => {
+  it("renders PinPad with >=56px tactile keys, w-full layout, and muted 16px icons", () => {
     const pinMarkup = renderToStaticMarkup(
       <PinPad value="12" maxLength={4} minLength={4} title="Ingresa tu PIN" />,
     );
     expect(pinMarkup).toContain("Ingresa tu PIN");
     expect(pinMarkup).toContain("min-h-14");
     expect(pinMarkup).toContain("min-w-14");
+    expect(pinMarkup).not.toContain("max-w-xs");
+    expect(pinMarkup).toContain("h-4 w-4 text-[var(--ink-muted)]");
     expect(pinMarkup).toContain('aria-label="PIN ingresado: 2 de 4 dígitos"');
   });
 
@@ -246,22 +264,35 @@ describe("@dolphin/ui components SSR & accessibility invariants", () => {
     expect(stepperMarkup).not.toMatch(/#[0-9a-fA-F]{3,8}/);
   });
 
-  it("renders DishCard with monogram fallback, photo slot, allergen icon, and snoozed overlay", () => {
-    const fallbackMarkup = renderToStaticMarkup(
+  it("renders DishCard as typographic card when imageUrl is absent, and photo card with inline allergens when present", () => {
+    const typographicMarkup = renderToStaticMarkup(
       <DishCard
         title="Tacos al Pastor"
         price="$145.00"
+        subtitle="Orden de 4"
         allergens={["Gluten", "Lácteos"]}
         onAdd={() => {}}
       />,
     );
-    expect(fallbackMarkup).toContain("aspect-[4/3]");
-    expect(fallbackMarkup).toContain(">TA<");
-    expect(fallbackMarkup).toContain("$145.00");
-    expect(fallbackMarkup).toContain("tabular-nums");
-    expect(fallbackMarkup).toContain("var(--accent-primary)");
-    expect(fallbackMarkup).toContain('aria-label="Alérgenos: Gluten, Lácteos"');
-    expect(fallbackMarkup).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+    expect(typographicMarkup).not.toContain("aspect-[4/3]");
+    expect(typographicMarkup).not.toContain(">TA<");
+    expect(typographicMarkup).toContain("Tacos al Pastor");
+    expect(typographicMarkup).toContain("$145.00");
+    expect(typographicMarkup).toContain("tabular-nums");
+    expect(typographicMarkup).toContain("var(--accent-primary)");
+    expect(typographicMarkup).toContain("Alérgenos: Gluten, Lácteos");
+    expect(typographicMarkup).toContain("h-3.5 w-3.5");
+    expect(typographicMarkup).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+
+    const allergyFlagMarkup = renderToStaticMarkup(
+      <DishCard
+        title="Mole Negro"
+        price="$190.00"
+        hasAllergyWarning
+        onAdd={() => {}}
+      />,
+    );
+    expect(allergyFlagMarkup).toContain("Alérgenos");
 
     const snoozedPhotoMarkup = renderToStaticMarkup(
       <DishCard
@@ -273,7 +304,9 @@ describe("@dolphin/ui components SSR & accessibility invariants", () => {
         onSelect={() => {}}
       />,
     );
+    expect(snoozedPhotoMarkup).toContain("aspect-[4/3]");
     expect(snoozedPhotoMarkup).toContain('src="https://example.com/aguachile.jpg"');
+    expect(snoozedPhotoMarkup).not.toContain('loading="lazy"');
     expect(snoozedPhotoMarkup).toContain('data-snoozed="true"');
     expect(snoozedPhotoMarkup).toContain("Agotado");
     expect(snoozedPhotoMarkup).toContain("disabled");

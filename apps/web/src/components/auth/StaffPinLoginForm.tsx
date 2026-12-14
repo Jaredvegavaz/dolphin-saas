@@ -4,10 +4,8 @@ import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { KeyRound } from "lucide-react";
 import {
-  Badge,
   Button,
   FormField,
-  GlassPanel,
   Input,
   PinPad,
   toast,
@@ -36,7 +34,6 @@ export interface StaffPinLoginFormProps {
 
 export function StaffPinLoginForm({
   fixedSlug,
-  restaurantName,
   demoPresets = [],
 }: StaffPinLoginFormProps) {
   const router = useRouter();
@@ -123,12 +120,10 @@ export function StaffPinLoginForm({
         maxLength={6}
         loading={submitting}
         error={pinError}
-        title={restaurantName ? "Acceso rápido de personal" : undefined}
-        subtitle="Tu sesión abrirá tu estación asignada"
         submitLabel="Entrar con PIN"
         clearLabel={esMxMessages.pinPad.clear}
         backspaceLabel={esMxMessages.pinPad.backspace}
-        className="max-w-sm"
+        className="max-w-none"
       />
     );
   }
@@ -157,40 +152,34 @@ export function StaffPinLoginForm({
         />
       </FormField>
 
-      <div className="flex justify-center">
-        <PinPad
-          value={pin}
-          onValueChange={(next) => {
-            setPin(next);
-            if (pinError) setPinError(undefined);
-          }}
-          onComplete={(completedPin) =>
-            void submitPin(restaurantCode, completedPin)
-          }
-          minLength={4}
-          maxLength={6}
-          loading={submitting}
-          error={pinError}
-          submitLabel="Entrar con PIN"
-          clearLabel={esMxMessages.pinPad.clear}
-          backspaceLabel={esMxMessages.pinPad.backspace}
-          className="border-0 bg-transparent p-1 shadow-none"
-        />
-      </div>
+      <PinPad
+        value={pin}
+        onValueChange={(next) => {
+          setPin(next);
+          if (pinError) setPinError(undefined);
+        }}
+        onComplete={(completedPin) =>
+          void submitPin(restaurantCode, completedPin)
+        }
+        minLength={4}
+        maxLength={6}
+        loading={submitting}
+        error={pinError}
+        submitLabel="Entrar con PIN"
+        clearLabel={esMxMessages.pinPad.clear}
+        backspaceLabel={esMxMessages.pinPad.backspace}
+        className="max-w-none p-0 bg-transparent! shadow-none! [backdrop-filter:none]! [-webkit-backdrop-filter:none]! rounded-none!"
+      />
 
       {staffDemoPresets.length > 0 ? (
-        <GlassPanel plane={1} radius="card" className="flex flex-col gap-3 p-4">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink-primary)]">
-              <KeyRound
-                className="h-4 w-4 text-[var(--accent-secondary)]"
-                aria-hidden="true"
-              />
-              <span>Acceso demo · casa-marea-demo</span>
-            </div>
-            <Badge variant="occupied" size="sm">
-              Desarrollo
-            </Badge>
+        <div className="flex flex-col gap-3 border-t border-[var(--border-subtle)] pt-4">
+          <div className="flex items-center gap-2 text-xs font-medium text-[var(--ink-secondary)]">
+            <KeyRound
+              className="h-4 w-4 shrink-0 text-[var(--ink-secondary)]"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
+            <span>Acceso demo · casa-marea-demo</span>
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {staffDemoPresets.map((preset) => (
@@ -209,16 +198,16 @@ export function StaffPinLoginForm({
                 }}
                 className="justify-between text-left"
               >
-                <span className="truncate text-xs font-semibold">
+                <span className="truncate text-xs font-medium">
                   {preset.name}
                 </span>
-                <span className="tabular-nums text-[11px] text-[var(--ink-secondary)]">
+                <span className="tabular-nums text-xs text-[var(--ink-secondary)]">
                   {preset.roleLabel} · {preset.pin}
                 </span>
               </Button>
             ))}
           </div>
-        </GlassPanel>
+        </div>
       ) : null}
     </div>
   );

@@ -88,7 +88,7 @@ export function RegisterForm() {
           <DolphinLogo size="md" />
         </Link>
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
+          <h1 className="text-2xl font-medium tracking-[-0.02em] text-[var(--ink-primary)]">
             {esMxMessages.auth.register}
           </h1>
           <p className="text-sm text-[var(--ink-secondary)]">
@@ -171,7 +171,7 @@ export function RegisterForm() {
           className="mt-2 w-full"
         >
           <span>{esMxMessages.auth.submitRegister}</span>
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
         </Button>
       </form>
 

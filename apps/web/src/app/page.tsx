@@ -23,15 +23,15 @@ export default async function HomePage() {
     <SpatialCanvas as="div" className="overflow-x-clip">
       <MarketingHeader isAuthenticated={isAuthenticated} />
 
-      <main className="mx-auto flex w-full max-w-[1360px] flex-col gap-24 px-4 pt-6 pb-12 sm:gap-28 sm:px-8 sm:pt-8">
+      <main className="mx-auto flex w-full max-w-[1360px] flex-col gap-16 px-4 py-8 sm:px-8 lg:py-12">
         <section
           aria-labelledby="hero-titulo"
-          className="grid grid-cols-1 items-center gap-8 lg:min-h-[calc(100dvh-11rem)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10"
+          className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12"
         >
           <div className="flex min-w-0 flex-col gap-5">
             <h1
               id="hero-titulo"
-              className="min-w-0 break-words font-sans text-4xl font-semibold leading-[1.08] tracking-[-0.025em] text-[var(--ink-primary)] text-balance sm:text-5xl"
+              className="min-w-0 break-words font-sans text-4xl font-medium leading-[1.08] tracking-[-0.025em] text-[var(--ink-primary)] text-balance sm:text-5xl"
             >
               Opera mesas, cocina, inventario y CFDI 4.0
             </h1>
@@ -47,7 +47,11 @@ export default async function HomePage() {
                   <Button asChild variant="primary" size="lg">
                     <Link href="/app">
                       <span>Ir a mi restaurante</span>
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      <ArrowRight
+                        className="h-4 w-4"
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                      />
                     </Link>
                   </Button>
                   <Button asChild variant="glass" size="lg">
@@ -59,7 +63,11 @@ export default async function HomePage() {
                   <Button asChild variant="primary" size="lg">
                     <Link href="/registro">
                       <span>Empezar prueba gratis</span>
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      <ArrowRight
+                        className="h-4 w-4"
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                      />
                     </Link>
                   </Button>
                   <Button asChild variant="glass" size="lg">

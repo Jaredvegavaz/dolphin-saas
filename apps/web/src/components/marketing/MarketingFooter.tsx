@@ -12,18 +12,18 @@ const FOOTER_LINKS = [
 /** Clean footer mast with brand mark and required legal and portal routes. */
 export function MarketingFooter() {
   return (
-    <footer className="mt-20 border-t border-[var(--border-subtle)]">
+    <footer className="mt-16 border-t border-[var(--border-subtle)]">
       <div className="mx-auto flex w-full max-w-[1360px] flex-col gap-6 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <div className="flex flex-col gap-2">
           <Link
             href="/"
             aria-label="Inicio de dolphin"
-            className="spatial-focus-ring inline-flex min-h-11 w-fit items-center rounded-[var(--radius-pill)] px-1"
+            className="spatial-focus-ring inline-flex min-h-11 w-fit items-center rounded-[var(--radius-control)] px-1"
           >
             <DolphinLogo size="sm" />
           </Link>
           <p className="text-sm text-[var(--ink-secondary)]">
-            Operación espacial para restaurantes en México.
+            Operación espacial para restaurantes en México
           </p>
         </div>
 

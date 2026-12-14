@@ -70,7 +70,7 @@ export const INITIAL_TABLES: readonly SampleTable[] = [
     zone: "Salón principal",
     guests: 2,
     state: "warning",
-    stateLabel: "Cuenta solicitada",
+    stateLabel: "Cuenta",
     totalMxn: "$495.00",
     courses: [
       { course: "Platos fuertes", item: "Enchiladas suizas", priceMxn: "$265.00" },

@@ -26,7 +26,7 @@ const REAL_MODULES: readonly ModuleItem[] = [
     id: "kds-meseros",
     title: "Cocina KDS y meseros offline",
     description:
-      "Tablero por estación en Spatial Dark y toma de órdenes sin conexión con cola local en IndexedDB.",
+      "Tablero por estación en modo oscuro de cocina y toma de órdenes que funciona sin internet y sincroniza al volver.",
     icon: ChefHat,
   },
   {
@@ -40,7 +40,7 @@ const REAL_MODULES: readonly ModuleItem[] = [
     id: "storefront-qr",
     title: "Tienda en línea y pedidos QR",
     description:
-      "Menú público en /r/[slug], verificación de código postal para envío y pedidos directos desde mesa.",
+      "Tu menú y pedidos en línea con enlace propio, cobertura por código postal y pedidos directos desde mesa.",
     icon: QrCode,
   },
   {
@@ -54,7 +54,7 @@ const REAL_MODULES: readonly ModuleItem[] = [
     id: "reloj-nomina",
     title: "Reloj checador por PIN y nómina",
     description:
-      "Entradas y salidas con PIN cifrado en Argon2, aprobación de jornadas y exportación en CSV.",
+      "Acceso rápido con PIN para entradas y salidas, aprobación de jornadas y exportación en CSV.",
     icon: Clock3,
   },
 ];
@@ -70,7 +70,7 @@ export function ModulesOverview() {
       <div className="flex max-w-2xl flex-col gap-3">
         <h2
           id="modulos-titulo"
-          className="min-w-0 break-words font-sans text-3xl font-semibold leading-tight tracking-[-0.02em] text-[var(--ink-primary)] text-balance sm:text-4xl"
+          className="min-w-0 break-words font-sans text-3xl font-medium leading-tight tracking-[-0.02em] text-[var(--ink-primary)] text-balance sm:text-4xl"
         >
           Cada área del restaurante en sincronía
         </h2>
@@ -80,7 +80,7 @@ export function ModulesOverview() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
         {REAL_MODULES.map((mod) => {
           const Icon = mod.icon;
           return (
@@ -90,10 +90,11 @@ export function ModulesOverview() {
             >
               <div className="flex items-center gap-2.5">
                 <Icon
-                  className="h-5 w-5 shrink-0 text-[var(--accent-secondary)]"
+                  className="h-4 w-4 shrink-0 text-[var(--ink-secondary)]"
+                  strokeWidth={1.5}
                   aria-hidden="true"
                 />
-                <h3 className="text-lg font-semibold leading-snug text-[var(--ink-primary)]">
+                <h3 className="text-lg font-medium leading-snug text-[var(--ink-primary)]">
                   {mod.title}
                 </h3>
               </div>

@@ -13,6 +13,7 @@ export interface DishCardProps {
   imageAlt?: string;
   allergens?: readonly string[];
   hasAllergens?: boolean;
+  hasAllergyWarning?: boolean;
   allergenLabel?: string;
   snoozed?: boolean;
   snoozedLabel?: string;
@@ -24,24 +25,7 @@ export interface DishCardProps {
   className?: string;
 }
 
-function getDishMonogram(title: string): string {
-  const words = title
-    .trim()
-    .split(/\s+/)
-    .filter((word) => word.length > 0);
-
-  if (words.length === 0) {
-    return "DP";
-  }
-  if (words.length === 1) {
-    return (words[0] ?? "DP").slice(0, 2).toUpperCase();
-  }
-  const first = words[0]?.[0] ?? "";
-  const second = words[1]?.[0] ?? "";
-  return `${first}${second}`.toUpperCase() || "DP";
-}
-
-/** Spatial Reef + Aero glass product tile with 4:3 photo/monogram, allergens, and 86'd snooze state. */
+/** Spatial dish tile with optional 4:3 photo header, typographic fallback, inline allergens, and 86'd state. */
 export function DishCard({
   title,
   price,
@@ -50,6 +34,7 @@ export function DishCard({
   imageAlt,
   allergens,
   hasAllergens = false,
+  hasAllergyWarning = false,
   allergenLabel,
   snoozed = false,
   snoozedLabel = "Agotado",
@@ -62,72 +47,71 @@ export function DishCard({
 }: DishCardProps) {
   const reducedMotion = useSpatialReducedMotion();
   const isUnavailable = snoozed || disabled;
-  const showAllergens = hasAllergens || (allergens !== undefined && allergens.length > 0);
+  const hasPhoto = Boolean(imageUrl && imageUrl.trim().length > 0);
+  const showAllergens = Boolean(
+    hasAllergyWarning || hasAllergens || (allergens !== undefined && allergens.length > 0),
+  );
   const resolvedAllergenLabel =
     allergenLabel ??
     (allergens && allergens.length > 0
       ? `Alérgenos: ${allergens.join(", ")}`
-      : "Contiene alérgenos");
+      : "Alérgenos");
   const resolvedAddLabel = addLabel ?? `Agregar ${title}`;
-  const monogram = getDishMonogram(title);
 
   const mediaAndInfo = (
     <>
-      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)]">
-        {imageUrl ? (
+      {hasPhoto ? (
+        <div className="relative mb-2.5 aspect-[4/3] w-full overflow-hidden rounded-[8px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)]">
           <img
-            src={imageUrl}
+            src={imageUrl ?? undefined}
             alt={imageAlt ?? title}
-            loading="lazy"
             className={cn(
               "h-full w-full object-cover",
               snoozed && "grayscale opacity-65",
             )}
           />
-        ) : (
-          <div
-            aria-hidden="true"
-            className={cn(
-              "flex h-full w-full items-center justify-center bg-[var(--accent-secondary-soft)] text-2xl font-semibold tracking-[-0.02em] text-[var(--accent-secondary)] select-none",
-              snoozed && "opacity-60",
-            )}
-          >
-            {monogram}
-          </div>
-        )}
 
-        {badge ? (
-          <span className="tabular-nums absolute top-2 left-2 inline-flex items-center rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--glass-plane-3)] px-2.5 py-0.5 text-xs font-semibold text-[var(--ink-primary)] shadow-[var(--elevation-1)]">
-            {badge}
-          </span>
-        ) : null}
+          {badge ? (
+            <span className="tabular-nums absolute top-2 left-2 inline-flex items-center rounded-[6px] border border-[var(--border-subtle)] bg-[var(--glass-plane-3)] px-2 py-0.5 text-xs font-medium text-[var(--ink-primary)] shadow-[var(--elevation-1)]">
+              {badge}
+            </span>
+          ) : null}
 
-        {showAllergens ? (
-          <span
-            role="img"
-            aria-label={resolvedAllergenLabel}
-            title={resolvedAllergenLabel}
-            className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--status-warning-soft)] text-[var(--status-warning)] shadow-[var(--elevation-1)] backdrop-blur-md"
-          >
-            <TriangleAlert aria-hidden="true" className="h-4 w-4" />
-          </span>
-        ) : null}
+          {snoozed ? (
+            <div
+              role="status"
+              aria-label={snoozedLabel}
+              className="absolute inset-0 flex items-center justify-center bg-[var(--glass-scrim)] p-2"
+            >
+              <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--glass-plane-3)] px-2.5 py-1 text-xs font-medium text-[var(--status-danger)] shadow-[var(--elevation-1)]">
+                <Ban aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.5} />
+                <span>{snoozedLabel}</span>
+              </span>
+            </div>
+          ) : null}
+        </div>
+      ) : badge || snoozed ? (
+        <div className="mb-2 flex flex-wrap items-center gap-1.5">
+          {badge ? (
+            <span className="tabular-nums inline-flex items-center rounded-[6px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--ink-secondary)]">
+              {badge}
+            </span>
+          ) : null}
 
-        {snoozed ? (
-          <div
-            role="status"
-            aria-label={snoozedLabel}
-            className="absolute inset-0 flex items-center justify-center bg-[var(--glass-scrim)] p-2"
-          >
-            <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--glass-plane-3)] px-3 py-1 text-xs font-semibold text-[var(--status-danger)] shadow-[var(--elevation-1)]">
-              <Ban aria-hidden="true" className="h-3.5 w-3.5" />
+          {snoozed ? (
+            <span
+              role="status"
+              aria-label={snoozedLabel}
+              className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--status-danger-soft)] px-2 py-0.5 text-xs font-medium text-[var(--status-danger)]"
+            >
+              <Ban aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.5} />
               <span>{snoozedLabel}</span>
             </span>
-          </div>
-        ) : null}
-      </div>
+          ) : null}
+        </div>
+      ) : null}
 
-      <div className="flex flex-col gap-0.5 pt-2.5 text-left">
+      <div className="flex flex-col gap-1 text-left">
         <h3
           className={cn(
             "line-clamp-2 text-sm font-semibold leading-snug text-[var(--ink-primary)]",
@@ -141,6 +125,19 @@ export function DishCard({
             {subtitle}
           </p>
         ) : null}
+        {showAllergens ? (
+          <p
+            aria-label={resolvedAllergenLabel}
+            className="mt-0.5 inline-flex items-center gap-1.5 text-xs text-[var(--ink-secondary)]"
+          >
+            <TriangleAlert
+              aria-hidden="true"
+              className="h-3.5 w-3.5 shrink-0 text-[var(--ink-muted)]"
+              strokeWidth={1.5}
+            />
+            <span className="line-clamp-1">{resolvedAllergenLabel}</span>
+          </p>
+        ) : null}
       </div>
     </>
   );
@@ -151,10 +148,10 @@ export function DishCard({
       radius="card"
       data-snoozed={snoozed ? "true" : undefined}
       className={cn(
-        "flex flex-col justify-between gap-3 p-3",
+        "flex flex-col justify-between gap-3 p-3.5",
         "transition-[transform,background-color,opacity] duration-150 ease-[var(--ease-out)] motion-reduce:transition-none",
         !isUnavailable && "spatial-hover-glass",
-        snoozed && "opacity-80",
+        snoozed && "opacity-85",
         className,
       )}
     >
@@ -164,7 +161,7 @@ export function DishCard({
           disabled={isUnavailable}
           onClick={onSelect}
           className={cn(
-            "spatial-focus-ring flex w-full flex-col rounded-[var(--radius-control)] text-left",
+            "spatial-focus-ring flex w-full flex-col rounded-[8px] text-left",
             !isUnavailable ? "cursor-pointer" : "cursor-not-allowed",
           )}
         >
@@ -190,14 +187,15 @@ export function DishCard({
           onClick={onAdd}
           aria-label={resolvedAddLabel}
           className={cn(
-            "spatial-focus-ring inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-pill)] bg-[var(--accent-primary)] text-[var(--accent-primary-foreground)] shadow-[var(--elevation-1)] select-none",
-            "transition-[transform,background-color,opacity] duration-150 ease-[var(--ease-out)] motion-reduce:transition-none",
-            !isUnavailable && "spatial-hover-cta cursor-pointer",
-            !isUnavailable && !reducedMotion && "active:scale-[0.95]",
-            isUnavailable && "cursor-not-allowed opacity-40",
+            "spatial-focus-ring inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-control)] select-none",
+            "transition-[transform,background-color,border-color,color] duration-150 ease-[var(--ease-out)] motion-reduce:transition-none",
+            !isUnavailable
+              ? "cursor-pointer bg-[var(--accent-primary)] text-[var(--accent-primary-foreground)] shadow-[var(--elevation-1)] hover:bg-[var(--accent-primary-hover)] active:bg-[var(--accent-primary-active)]"
+              : "cursor-not-allowed border border-[var(--border-subtle)] bg-[var(--surface-muted)] text-[var(--ink-secondary)] shadow-none",
+            !isUnavailable && !reducedMotion && "active:scale-[0.96]",
           )}
         >
-          <Plus aria-hidden="true" className="h-5 w-5" />
+          <Plus aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />
         </button>
       </div>
     </GlassPanel>
