@@ -90,18 +90,28 @@ Usa un Postgres 16 administrado (Neon, Supabase o RDS), **en la misma región qu
 
 - El usuario con el que te conectas debe ser **dueño de la base y tener `CREATEROLE`**: la primera migración crea el rol `dolphin_app` (sin `BYPASSRLS`), que la app usa con `SET LOCAL ROLE` para aplicar RLS. El usuario por defecto de Neon y el `postgres` de Supabase ya cumplen esto.
 - Necesitas **dos URLs**:
-  - **Pooled** (PgBouncer, modo transacción) para la app → `DATABASE_URL`. Agrega `?pgbouncer=true&connection_limit=1` (y `sslmode=require`).
-  - **Directa** (sin pooler) solo para correr migraciones.
+  - **Pooled** (PgBouncer / Supavisor, modo transacción) para la app → `DATABASE_URL`. Agrega `?pgbouncer=true&connection_limit=1` (y `sslmode=require`).
+  - **Directa o de sesión** para las migraciones → `DIRECT_URL`. En Supabase usa el *Session pooler* (puerto `5432`): la conexión directa es solo IPv6 y Vercel no la alcanza.
+- **Supabase:** su Data API expone el esquema `public` a las llaves `anon`/`authenticated`. Antes del primer deploy revoca esos permisos (la app no usa la Data API):
+  ```sql
+  REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon, authenticated;
+  REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon, authenticated;
+  REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM anon, authenticated;
+  ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated;
+  ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated;
+  ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated;
+  ```
 
 ### 5.2 Proyecto en Vercel
 
-1. Importa el repositorio y pon **Root Directory = `apps/web`**. `apps/web/vercel.json` ya define el install y el build (incluye `prisma generate`).
+1. Importa el repositorio y pon **Root Directory = `apps/web`**. `apps/web/vercel.json` ya define el install y el build (`scripts/vercel-build.sh`: `prisma generate`, migraciones en producción y `next build`).
 2. **Settings → General → Node.js Version: 24.x.**
 3. Variables de entorno (Production):
 
 | Variable | Valor |
 | --- | --- |
 | `DATABASE_URL` | URL **pooled** con `?pgbouncer=true&connection_limit=1&sslmode=require` |
+| `DIRECT_URL` | URL directa o *session pooler*, solo para migraciones |
 | `BETTER_AUTH_SECRET` | `openssl rand -hex 32` |
 | `BETTER_AUTH_URL` | `https://app.tudominio.mx` (o `https://<proyecto>.vercel.app`) |
 | `NEXT_PUBLIC_APP_URL` | igual que `BETTER_AUTH_URL` (se fija en el build: redeploy si cambia) |
@@ -109,7 +119,9 @@ Usa un Postgres 16 administrado (Neon, Supabase o RDS), **en la misma región qu
 
 > Los deployments de **Preview** tienen otra URL: si quieres usarlos, define ahí `BETTER_AUTH_URL`/`NEXT_PUBLIC_APP_URL` con tu dominio de preview y, de preferencia, una base de datos aparte.
 
-### 5.3 Migraciones (antes de cada deploy con cambios de schema)
+### 5.3 Migraciones
+
+Se aplican **solas en cada deploy de producción** (`VERCEL_ENV=production`) con `prisma migrate deploy` sobre `DIRECT_URL`; los previews nunca migran. Para correrlas a mano:
 
 ```bash
 DATABASE_URL="<url-directa>" pnpm --filter @dolphin/db exec prisma migrate deploy

@@ -2,5 +2,5 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "installCommand": "pnpm install --frozen-lockfile",
-  "buildCommand": "pnpm --filter @dolphin/db db:generate && pnpm --filter @dolphin/web build"
+  "buildCommand": "sh ../../scripts/vercel-build.sh"
 }
