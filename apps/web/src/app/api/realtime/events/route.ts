@@ -8,6 +8,10 @@ import { getRealtimeApiContext } from "../_auth";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
+// On serverless hosts (Vercel) the stream ends at this limit; the client
+// reconnects (with its `since` cursor, or the KDS periodic refresh), so no
+// event is lost.
+export const maxDuration = 300;
 
 const SSE_POLL_INTERVAL_MS = 2_000;
 const SSE_HEARTBEAT_INTERVAL_MS = 15_000;

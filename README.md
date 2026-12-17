@@ -78,20 +78,53 @@ Seeded organization users & roles:
 
 - **Facturama PAC (CFDI 4.0 Timbrado):** Configured per-organization in `FiscalConfig` (`/app/facturacion` — PAC sandbox/production credentials & CSD `.cer`/`.key` stored server-side). Optional env overrides if using a global sandbox key: `FACTURAMA_USER`, `FACTURAMA_PASSWORD`, `FACTURAMA_SANDBOX=true`.
 - **Resend (Transactional Email / Envío de Facturas y Recibos):** `RESEND_API_KEY`, `RESEND_FROM_EMAIL` (e.g. `facturacion@tudominio.mx`).
-- **Supabase Realtime (Multi-terminal KDS / POS Push):** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (when not configured, KDS/POS falls back to built-in SSE `/api/realtime/events`).
+- **Supabase Realtime broadcast (optional):** `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (server-only). The web clients currently listen through the built-in SSE stream `/api/realtime/events` (database polling every 2 s), which works on both Docker and Vercel; you do not need Supabase for KDS/POS to update live.
 
 ---
 
 ## 5. Vercel Deployment / Despliegue en Vercel
 
-1. Connect the repository in Vercel and set **Root Directory** to `apps/web` (or keep monorepo root with **Install Command**: `pnpm i` and **Build Command**: `pnpm --filter @dolphin/db db:generate && pnpm --filter @dolphin/web build`).
-2. Ensure **Node.js Version** is **24.x**.
-3. Configure `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, and `NEXT_PUBLIC_APP_URL` in Vercel Environment Variables.
-4. Run Prisma migrations against your production Postgres before promoting traffic:
-   ```bash
-   DATABASE_URL="<prod-url>" pnpm --filter @dolphin/db exec prisma migrate deploy
-   ```
-5. Verify `/api/health` returns HTTP `200` (`{"ok":true,"status":"healthy"}`).
+### 5.1 Base de datos / Database
+
+Usa un Postgres 16 administrado (Neon, Supabase o RDS), **en la misma región que tus funciones de Vercel** (por ejemplo `iad1` / `us-east-1`).
+
+- El usuario con el que te conectas debe ser **dueño de la base y tener `CREATEROLE`**: la primera migración crea el rol `dolphin_app` (sin `BYPASSRLS`), que la app usa con `SET LOCAL ROLE` para aplicar RLS. El usuario por defecto de Neon y el `postgres` de Supabase ya cumplen esto.
+- Necesitas **dos URLs**:
+  - **Pooled** (PgBouncer, modo transacción) para la app → `DATABASE_URL`. Agrega `?pgbouncer=true&connection_limit=1` (y `sslmode=require`).
+  - **Directa** (sin pooler) solo para correr migraciones.
+
+### 5.2 Proyecto en Vercel
+
+1. Importa el repositorio y pon **Root Directory = `apps/web`**. `apps/web/vercel.json` ya define el install y el build (incluye `prisma generate`).
+2. **Settings → General → Node.js Version: 24.x.**
+3. Variables de entorno (Production):
+
+| Variable | Valor |
+| --- | --- |
+| `DATABASE_URL` | URL **pooled** con `?pgbouncer=true&connection_limit=1&sslmode=require` |
+| `BETTER_AUTH_SECRET` | `openssl rand -hex 32` |
+| `BETTER_AUTH_URL` | `https://app.tudominio.mx` (o `https://<proyecto>.vercel.app`) |
+| `NEXT_PUBLIC_APP_URL` | igual que `BETTER_AUTH_URL` (se fija en el build: redeploy si cambia) |
+| `ENABLE_EXPERIMENTAL_COREPACK` | `1` (para que Vercel use `pnpm@12.26.0` de `packageManager`) |
+
+> Los deployments de **Preview** tienen otra URL: si quieres usarlos, define ahí `BETTER_AUTH_URL`/`NEXT_PUBLIC_APP_URL` con tu dominio de preview y, de preferencia, una base de datos aparte.
+
+### 5.3 Migraciones (antes de cada deploy con cambios de schema)
+
+```bash
+DATABASE_URL="<url-directa>" pnpm --filter @dolphin/db exec prisma migrate deploy
+# Opcional, solo en staging/demo:
+DATABASE_URL="<url-directa>" pnpm --filter @dolphin/db db:seed
+```
+
+### 5.4 Verificación
+
+`https://<tu-dominio>/api/health` debe responder `200` (`{"ok":true,"status":"healthy"}`).
+
+### 5.5 Notas
+
+- Tiempo real: `/api/realtime/events` es un stream SSE con `maxDuration = 300`; al cortarse, los clientes se reconectan solos.
+- Impresión térmica: el print hub hace *polling* a `/api/print/jobs/claim`, así que funciona igual en Vercel.
 
 ---
 
