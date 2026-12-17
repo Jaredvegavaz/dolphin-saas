@@ -21,7 +21,8 @@ import {
   toast,
 } from "@dolphin/ui";
 import { createFloorAction, createTableAction } from "@/actions/pos-floor";
-import type { FloorPlanFloorDto, TableShapeDto } from "./types";
+import { TILE_H, TILE_W, cellToPosition, firstFreeCell } from "./floor-layout";
+import type { FloorPlanFloorDto, FloorPlanTableDto, TableShapeDto } from "./types";
 
 export function CreateFloorDialog({
   open,
@@ -104,12 +105,14 @@ export function CreateTableDialog({
   floors,
   defaultFloorId,
   nextTableNumber,
+  tables,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   floors: FloorPlanFloorDto[];
   defaultFloorId: string;
   nextTableNumber: number;
+  tables: readonly FloorPlanTableDto[];
 }) {
   const router = useRouter();
   const [floorId, setFloorId] = useState(defaultFloorId);
@@ -124,16 +127,17 @@ export function CreateTableDialog({
     setSaving(true);
     try {
       const num = Number.parseInt(tableNumber, 10) || nextTableNumber;
+      const targetFloorId = floorId || defaultFloorId;
+      const freeCell = firstFreeCell(tables.filter((t) => t.floorId === targetFloorId));
       const res = await createTableAction({
-        floorId: floorId || defaultFloorId,
+        floorId: targetFloorId,
         name,
         tableNumber: num,
         seats,
         shape,
-        posX: 60 + ((num - 1) % 4) * 160,
-        posY: 60 + Math.floor(((num - 1) % 12) / 4) * 150,
-        width: shape === "circle" ? 110 : 130,
-        height: 110,
+        ...cellToPosition(freeCell.col, freeCell.row),
+        width: shape === "circle" ? TILE_H : TILE_W,
+        height: TILE_H,
       });
       if (!res.ok) {
         toast.error(res.error);

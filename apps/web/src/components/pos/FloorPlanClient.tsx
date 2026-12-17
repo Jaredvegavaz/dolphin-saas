@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LayoutGrid, Plus, Store } from "lucide-react";
@@ -18,7 +18,43 @@ import { unmergeTableAction } from "@/actions/pos-table-transfer";
 import { MergeOrTransferDialog, OpenTableDialog } from "./FloorPlanActionDialogs";
 import { CreateFloorDialog, CreateTableDialog } from "./FloorPlanDialogs";
 import { FloorTableTile } from "./FloorTableTile";
+import {
+  TILE_H,
+  TILE_W,
+  cellKey,
+  cellOrigin,
+  cellToPosition,
+  isInsideGrid,
+  layoutFloor,
+} from "./floor-layout";
 import type { FloorPlanBootstrap, FloorPlanTableDto } from "./types";
+
+/** Never shrink the plan below this: smaller than ~70% the tile text stops being legible. */
+const MIN_PLAN_SCALE = 0.7;
+
+/** Scale factor (<= 1) that makes a canvas of `canvasWidth` fit the width of the observed element. */
+function useFitScale(canvasWidth: number) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [scale, setScale] = useState(1);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = (available: number) => {
+      if (available <= 0) return;
+      setScale(Math.max(MIN_PLAN_SCALE, Math.min(1, available / canvasWidth)));
+    };
+    update(el.clientWidth);
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (entry) update(entry.contentRect.width);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [canvasWidth]);
+
+  return { ref, scale };
+}
 
 export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
   const router = useRouter();
@@ -32,6 +68,7 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
     table: FloorPlanTableDto;
   } | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [moving, setMoving] = useState(false);
 
   useEffect(() => {
     const id = setInterval(() => setNowMs(Date.now()), 30_000);
@@ -40,8 +77,25 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
 
   const activeFloor =
     data.floors.find((f) => f.id === selectedFloorId) ?? data.floors[0] ?? null;
-  const floorTables = data.tables.filter(
-    (t) => !activeFloor || t.floorId === activeFloor.id,
+  const activeFloorId = activeFloor?.id ?? null;
+  const floorTables = useMemo(
+    () => data.tables.filter((t) => !activeFloorId || t.floorId === activeFloorId),
+    [data.tables, activeFloorId],
+  );
+  const layout = useMemo(
+    () => layoutFloor(floorTables, { showEmptyEdges: editMode }),
+    [floorTables, editMode],
+  );
+  const { ref: planRef, scale: planScale } = useFitScale(layout.canvasWidth);
+  // Phone list follows the reading order of the floor plan.
+  const listTables = useMemo(
+    () =>
+      [...floorTables].sort((a, b) => {
+        const pa = layout.byId.get(a.id);
+        const pb = layout.byId.get(b.id);
+        return (pa?.row ?? 0) - (pb?.row ?? 0) || (pa?.col ?? 0) - (pb?.col ?? 0);
+      }),
+    [floorTables, layout],
   );
   const nextTableNumber =
     data.tables.reduce((max, t) => Math.max(max, t.tableNumber), 0) + 1;
@@ -77,19 +131,40 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
     router.refresh();
   }
 
-  async function handleNudgeTable(table: FloorPlanTableDto, dx: number, dy: number) {
-    const nextX = Math.max(0, Math.min(2000, table.posX + dx));
-    const nextY = Math.max(0, Math.min(1300, table.posY + dy));
-    const res = await updateTableLayoutAction({
-      tableId: table.id,
-      posX: nextX,
-      posY: nextY,
-    });
-    if (!res.ok) {
-      toast.error(res.error);
+  /** Moves a table by whole grid cells. Dropping onto an occupied cell swaps the two tables. */
+  async function handleMoveTable(table: FloorPlanTableDto, dCol: number, dRow: number) {
+    if (moving) return;
+    const from = layout.byId.get(table.id);
+    if (!from) return;
+    const col = from.col + dCol;
+    const row = from.row + dRow;
+    if (!isInsideGrid(col, row)) {
+      toast.warning("Ya está en el borde del plano");
       return;
     }
-    router.refresh();
+    const other = layout.occupied.get(cellKey(col, row));
+    setMoving(true);
+    try {
+      const requests = [
+        updateTableLayoutAction({ tableId: table.id, ...cellToPosition(col, row) }),
+      ];
+      if (other) {
+        requests.push(
+          updateTableLayoutAction({
+            tableId: other.tableId,
+            ...cellToPosition(from.col, from.row),
+          }),
+        );
+      }
+      const results = await Promise.all(requests);
+      const failed = results.find((r) => !r.ok);
+      if (failed && !failed.ok) {
+        toast.error(failed.error);
+      }
+      router.refresh();
+    } finally {
+      setMoving(false);
+    }
   }
 
   return (
@@ -197,38 +272,72 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
         />
       ) : (
         <>
-          <GlassPanel plane={1} radius="window" className="hidden overflow-auto p-6 md:block">
-            <div
-              className="relative"
-              style={{
-                width: activeFloor?.width ?? 960,
-                height: activeFloor?.height ?? 560,
-              }}
-            >
-              {floorTables.map((tbl) => (
-                <FloorTableTile
-                  key={tbl.id}
-                  table={tbl}
-                  spatial
-                  editMode={editMode}
-                  canTakeOrders={data.permissions.canTakeOrders}
-                  nowMs={nowMs}
-                  onSelect={handleSelectTable}
-                  onMerge={(t) => setActionModal({ mode: "merge", table: t })}
-                  onUnmerge={(id) => void handleUnmerge(id)}
-                  onTransfer={(t) => setActionModal({ mode: "transfer", table: t })}
-                  onNudge={(t, dx, dy) => void handleNudgeTable(t, dx, dy)}
-                />
-              ))}
+          <GlassPanel plane={1} radius="window" className="hidden p-4 md:block lg:p-6">
+            <div ref={planRef} className="flex min-h-[380px] flex-col overflow-x-auto">
+              <div
+                className="m-auto"
+                style={{
+                  width: layout.canvasWidth * planScale,
+                  height: layout.canvasHeight * planScale,
+                }}
+              >
+                <div
+                  className="relative"
+                  style={{
+                    width: layout.canvasWidth,
+                    height: layout.canvasHeight,
+                    transform: planScale < 1 ? `scale(${planScale})` : undefined,
+                    transformOrigin: "top left",
+                  }}
+                >
+                  {editMode
+                    ? Array.from(
+                        { length: layout.maxRow - layout.minRow + 1 },
+                        (_, r) => layout.minRow + r,
+                      ).flatMap((row) =>
+                        Array.from(
+                          { length: layout.maxCol - layout.minCol + 1 },
+                          (_, c) => layout.minCol + c,
+                        )
+                          .filter((col) => !layout.occupied.has(cellKey(col, row)))
+                          .map((col) => {
+                            const { x, y } = cellOrigin(layout, col, row);
+                            return (
+                              <div
+                                key={`slot-${col}-${row}`}
+                                aria-hidden="true"
+                                className="pointer-events-none absolute rounded-[var(--radius-card)] border border-dashed border-[var(--border-strong,var(--border-subtle))] opacity-70"
+                                style={{ left: x, top: y, width: TILE_W, height: TILE_H }}
+                              />
+                            );
+                          }),
+                      )
+                    : null}
+                  {floorTables.map((tbl) => (
+                    <FloorTableTile
+                      key={tbl.id}
+                      table={tbl}
+                      placement={layout.byId.get(tbl.id) ?? null}
+                      editMode={editMode}
+                      canTakeOrders={data.permissions.canTakeOrders}
+                      nowMs={nowMs}
+                      onSelect={handleSelectTable}
+                      onMerge={(t) => setActionModal({ mode: "merge", table: t })}
+                      onUnmerge={(id) => void handleUnmerge(id)}
+                      onTransfer={(t) => setActionModal({ mode: "transfer", table: t })}
+                      onMove={(t, dc, dr) => void handleMoveTable(t, dc, dr)}
+                    />
+                  ))}
+                </div>
+              </div>
             </div>
           </GlassPanel>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:hidden">
-            {floorTables.map((tbl) => (
+          <div className="grid grid-cols-1 gap-3 min-[520px]:grid-cols-2 md:hidden">
+            {listTables.map((tbl) => (
               <FloorTableTile
                 key={tbl.id}
                 table={tbl}
-                spatial={false}
                 editMode={editMode}
                 canTakeOrders={data.permissions.canTakeOrders}
                 nowMs={nowMs}
@@ -236,7 +345,7 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
                 onMerge={(t) => setActionModal({ mode: "merge", table: t })}
                 onUnmerge={(id) => void handleUnmerge(id)}
                 onTransfer={(t) => setActionModal({ mode: "transfer", table: t })}
-                onNudge={(t, dx, dy) => void handleNudgeTable(t, dx, dy)}
+                onMove={(t, dc, dr) => void handleMoveTable(t, dc, dr)}
               />
             ))}
           </div>
@@ -250,6 +359,7 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
         floors={data.floors}
         defaultFloorId={activeFloor?.id ?? ""}
         nextTableNumber={nextTableNumber}
+        tables={data.tables}
       />
       <OpenTableDialog table={openingTable} onClose={() => setOpeningTable(null)} />
       <MergeOrTransferDialog
