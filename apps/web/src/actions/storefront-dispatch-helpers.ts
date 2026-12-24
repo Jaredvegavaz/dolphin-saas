@@ -14,6 +14,7 @@ import {
   generateEscPosBuffer,
   type KitchenTicketItem,
 } from "@dolphin/printing";
+import { lockBranchFolios } from "@/lib/order-locks";
 import { mapDbTaxToDefinition } from "./pos-pricing-engine";
 
 export interface BranchPricingScope {
@@ -36,6 +37,7 @@ export async function allocateBranchDailyOrderMeta(
     activeSessionOpenedAt,
     now,
   );
+  await lockBranchFolios(tx, scope.locationId);
   const lastOrder = await tx.posOrder.findFirst({
     where: {
       locationId: scope.locationId,

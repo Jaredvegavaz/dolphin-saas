@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createId, withTenantTransaction } from "@dolphin/db";
 import type { PosOrderDetailDto } from "@/components/pos/types";
 import type { WaiterActionResult } from "@/components/meseros/types";
+import { lockOrder } from "@/lib/order-locks";
 import { requireTenantContext } from "@/lib/session";
 import {
   evaluateWaiterPermission,
@@ -45,6 +46,7 @@ export async function submitWaiterRoundAction(
 
   try {
     const res = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
+      await lockOrder(tx, parsed.data.orderId);
       const existingRound = await tx.prepOrder.findFirst({
         where: { uuid: parsed.data.clientRoundUuid, locationId: ctx.location.id },
         include: { lines: { select: { id: true } } },

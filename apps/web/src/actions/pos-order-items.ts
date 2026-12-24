@@ -9,6 +9,7 @@ import {
 } from "@dolphin/db";
 import { validateModifierSelections, type ModifierGroupRule } from "@dolphin/domain";
 import type { PosActionResult, PosOrderDetailDto } from "@/components/pos/types";
+import { lockOrder } from "@/lib/order-locks";
 import { requireTenantContext } from "@/lib/session";
 import {
   addOrderItemSchema,
@@ -61,6 +62,7 @@ export async function addOrderItemAction(
 
   try {
     const res = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
+      await lockOrder(tx, parsed.data.orderId);
       const now = new Date();
       const order = await tx.posOrder.findFirst({
         where: { id: parsed.data.orderId, locationId: ctx.location.id, state: "DRAFT" },
@@ -257,6 +259,7 @@ export async function updateOrderLineAction(
 
   try {
     const res = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
+      await lockOrder(tx, parsed.data.orderId);
       const order = await tx.posOrder.findFirst({
         where: { id: parsed.data.orderId, locationId: ctx.location.id, state: "DRAFT" },
         select: { id: true, tableId: true },

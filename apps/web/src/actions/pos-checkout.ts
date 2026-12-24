@@ -5,6 +5,7 @@ import { createId, PermissionDeniedError, withTenantTransaction } from "@dolphin
 import { applyOrderCashRounding, calculateCashChange } from "@dolphin/domain";
 import type { PosActionResult, PosOrderDetailDto } from "@/components/pos/types";
 import { runPosSaleBackflush } from "@/lib/inventory/backflush";
+import { lockOrder } from "@/lib/order-locks";
 import { requireTenantContext } from "@/lib/session";
 import {
   requestPreBillSchema,
@@ -109,13 +110,14 @@ export async function settleOrderAction(
 
   try {
     const res = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
+      await lockOrder(tx, parsed.data.orderId);
       const order = await tx.posOrder.findFirst({
         where: { id: parsed.data.orderId, locationId: ctx.location.id, state: "DRAFT" },
         include: {
           payments: { where: { status: "DONE", isChange: false } },
         },
       });
-      if (!order) return { error: "Orden abierta no encontrada" as const };
+      if (!order) return { error: "Esta cuenta ya fue cobrada o cerrada" as const };
 
       const methods = await tx.paymentMethodConfig.findMany({
         where: { locationId: ctx.location.id, isActive: true },

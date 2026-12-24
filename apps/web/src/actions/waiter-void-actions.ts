@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createId, withTenantTransaction } from "@dolphin/db";
 import type { PosOrderDetailDto } from "@/components/pos/types";
 import type { WaiterActionResult } from "@/components/meseros/types";
+import { lockOrder } from "@/lib/order-locks";
 import { requireTenantContext } from "@/lib/session";
 import {
   evaluateWaiterPermission,
@@ -47,6 +48,7 @@ export async function voidWaiterOrderLineAction(
 
   try {
     const res = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
+      await lockOrder(tx, parsed.data.orderId);
       const order = await tx.posOrder.findFirst({
         where: { id: parsed.data.orderId, locationId: ctx.location.id, state: "DRAFT" },
         include: { table: { select: { name: true } }, prepOrders: { select: { id: true } } },
@@ -180,6 +182,7 @@ export async function voidWaiterOrderAccountAction(
 
   try {
     const res = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
+      await lockOrder(tx, parsed.data.orderId);
       const order = await tx.posOrder.findFirst({
         where: { id: parsed.data.orderId, locationId: ctx.location.id, state: "DRAFT" },
         select: { id: true, tableId: true, orderNumber: true },

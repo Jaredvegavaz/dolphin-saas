@@ -13,6 +13,7 @@ import {
   getDailyOrderNumberDateRange,
 } from "@dolphin/domain";
 import type { PosPermissionsDto } from "@/components/pos/types";
+import { lockBranchFolios } from "@/lib/order-locks";
 import type { TenantSessionContext } from "@/lib/session";
 
 export function hasEffectivePosPermission(
@@ -100,6 +101,7 @@ export async function allocateDailyOrderMeta(
     now,
   );
 
+  await lockBranchFolios(tx, ctx.location.id);
   const lastOrder = await tx.posOrder.findFirst({
     where: {
       locationId: ctx.location.id,
