@@ -10,10 +10,6 @@ import {
   type OfflineKvDatabaseLike,
 } from "../offline/dexie-storage-adapter";
 import { publishBranchEvent } from "../realtime/publish";
-import {
-  buildRealtimeEventsUrl,
-  computeBackoffDelayMs,
-} from "../realtime/use-branch-realtime";
 
 const { mockGetSession, mockGetTenantDb, mockPrisma } = vi.hoisted(() => ({
   mockGetSession: vi.fn(),
@@ -26,6 +22,11 @@ vi.mock("../session", () => ({ getServerSession: mockGetSession }));
 vi.mock("@dolphin/db", async () => {
   const actual = await vi.importActual<typeof import("@dolphin/db")>("@dolphin/db");
   return { ...actual, prisma: mockPrisma, getTenantDb: mockGetTenantDb };
+});
+
+vi.mock("@dolphin/db/live", async () => {
+  const actual = await vi.importActual<typeof import("@dolphin/db/live")>("@dolphin/db/live");
+  return { ...actual, liveListener: { subscribe: () => () => undefined } };
 });
 
 import { GET as getRealtimeEvents } from "../../app/api/realtime/events/route";
@@ -257,7 +258,7 @@ describe("GET /api/realtime/events", () => {
     mockAuthenticatedBranch([]);
     const controller = new AbortController();
     const res = await getRealtimeEvents(
-      new Request("http://localhost/api/realtime/events?channel=kds", {
+      new Request("http://localhost/api/realtime/events?topics=orders", {
         signal: controller.signal,
       }),
     );
@@ -270,38 +271,11 @@ describe("GET /api/realtime/events", () => {
     const firstChunk = await reader!.read();
     const text = new TextDecoder().decode(firstChunk.value);
     expect(text).toContain("event: ready");
-    expect(text).toContain('"locationId":"loc_01"');
+    expect(text).toContain("data: loc_01");
 
     controller.abort();
     const afterAbort = await reader!.read();
     expect(afterAbort.done).toBe(true);
-  });
-});
-
-describe("useBranchRealtime helpers", () => {
-  it("computes exponential backoff capped at maxReconnectMs", () => {
-    expect(computeBackoffDelayMs(0, 1000, 30000, 0)).toBe(1000);
-    expect(computeBackoffDelayMs(1, 1000, 30000, 0)).toBe(2000);
-    expect(computeBackoffDelayMs(3, 1000, 30000, 0)).toBe(8000);
-    expect(computeBackoffDelayMs(10, 1000, 30000, 0)).toBe(30000);
-  });
-
-  it("builds SSE and JSON realtime URLs accurately", () => {
-    expect(
-      buildRealtimeEventsUrl({
-        mode: "sse",
-        channel: "kds",
-        since: "2026-12-09T01:00:00.000Z",
-      }),
-    ).toBe("/api/realtime/events?channel=kds&since=2026-12-09T01%3A00%3A00.000Z");
-
-    expect(
-      buildRealtimeEventsUrl({
-        mode: "json",
-        channel: "waiter",
-        locationId: "loc_02",
-      }),
-    ).toBe("/api/realtime/events?mode=json&channel=waiter&locationId=loc_02");
   });
 });
 

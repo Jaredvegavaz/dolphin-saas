@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useCallback, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Activity, Banknote, Play, Plus, Printer, RefreshCw } from "lucide-react";
@@ -30,6 +30,7 @@ import {
   toggleKitchenPrinterActiveAction,
 } from "@/actions/printing";
 import { esMxMessages } from "@/lib/i18n";
+import { useLiveRefresh } from "@/lib/realtime/use-live-refresh";
 import { dispatchPrintJobLocally, usePrintDeviceId } from "./browser-bridge";
 import { PrinterFormDialog } from "./PrinterFormDialog";
 import { PrinterStationsTab } from "./PrinterStationsTab";
@@ -139,15 +140,7 @@ export function PrintHubClient({
     }
   }, [deviceId, refreshQueue]);
 
-  useEffect(() => {
-    if (!bridgeActive) return;
-    const immediate = window.setTimeout(() => void runBridgeCycle(), 0);
-    const timer = window.setInterval(() => void runBridgeCycle(), 4000);
-    return () => {
-      window.clearTimeout(immediate);
-      window.clearInterval(timer);
-    };
-  }, [bridgeActive, runBridgeCycle]);
+  useLiveRefresh("print", runBridgeCycle, { enabled: bridgeActive, keepInBackground: true });
 
   const filteredJobs = useMemo(
     () => (statusFilter === "all" ? jobs : jobs.filter((j) => j.status === statusFilter)),

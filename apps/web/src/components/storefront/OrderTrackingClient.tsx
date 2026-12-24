@@ -84,7 +84,8 @@ export function OrderTrackingClient({
 
   useEffect(() => {
     if (isTerminal) return;
-    const timer = setInterval(() => {
+    const refresh = () => {
+      if (document.visibilityState !== "visible") return;
       void getPublicOrderTrackingStatusAction(order.slug, trackingToken).then(
         (res) => {
           if (res.ok) {
@@ -92,8 +93,13 @@ export function OrderTrackingClient({
           }
         },
       );
-    }, 10_000);
-    return () => clearInterval(timer);
+    };
+    const timer = setInterval(refresh, 10_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, [isTerminal, order.slug, trackingToken]);
 
   function handleManualRefresh() {

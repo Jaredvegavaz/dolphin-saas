@@ -21,6 +21,7 @@ import {
   type SubmitWaiterRoundInput,
   type WaiterOfflineRoundLineSummary,
 } from "@/schemas/waiter";
+import { useLiveRefresh } from "@/lib/realtime/use-live-refresh";
 import { KitchenMessagesTab } from "./KitchenMessagesTab";
 import { KitchenReadyBanner } from "./KitchenReadyBanner";
 import { OpenTableSheet } from "./OpenTableSheet";
@@ -151,11 +152,9 @@ export function WaiterWorkspaceClient({
 
     const handleOnline = () => {
       void syncOfflineQueue();
-      void refreshSnapshot();
     };
     const handleVisibility = () => {
       if (document.visibilityState === "visible") {
-        void refreshSnapshot();
         void syncOfflineQueue();
       }
     };
@@ -163,21 +162,17 @@ export function WaiterWorkspaceClient({
     window.addEventListener("online", handleOnline);
     document.addEventListener("visibilitychange", handleVisibility);
 
-    const pollTimer = window.setInterval(() => {
-      if (navigator.onLine) {
-        void refreshSnapshot();
-      }
-    }, 6000);
     const clockTimer = window.setInterval(() => setNowMs(Date.now()), 15000);
 
     return () => {
       window.clearTimeout(initTimer);
       window.removeEventListener("online", handleOnline);
       document.removeEventListener("visibilitychange", handleVisibility);
-      window.clearInterval(pollTimer);
       window.clearInterval(clockTimer);
     };
-  }, [refreshSnapshot, syncOfflineQueue]);
+  }, [syncOfflineQueue]);
+
+  useLiveRefresh("orders", refreshSnapshot);
 
   async function handleSelectTable(table: WaiterTableDto) {
     if (table.status === "FREE" || !table.activeOrderId) {

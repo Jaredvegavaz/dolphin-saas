@@ -1,3 +1,4 @@
+import { LIVE_TOPICS } from "@dolphin/db/live";
 import { z } from "zod";
 
 export const REALTIME_CHANNEL_MAX_LENGTH = 64;
@@ -35,6 +36,12 @@ export const RealtimeQuerySchema = z.object({
       message: "Parámetro 'since' inválido; debe ser fecha ISO-8601.",
     })
     .optional(),
+  /** What a live stream announces, separated by commas. */
+  topics: z
+    .string()
+    .default("orders")
+    .transform((value) => value.split(","))
+    .pipe(z.array(z.enum(LIVE_TOPICS)).min(1)),
   limit: z.coerce.number().int().min(1).max(200).default(100),
 });
 

@@ -78,7 +78,7 @@ Seeded organization users & roles:
 
 - **Facturama PAC (CFDI 4.0 Timbrado):** Configured per-organization in `FiscalConfig` (`/app/facturacion` — PAC sandbox/production credentials & CSD `.cer`/`.key` stored server-side). Optional env overrides if using a global sandbox key: `FACTURAMA_USER`, `FACTURAMA_PASSWORD`, `FACTURAMA_SANDBOX=true`.
 - **Resend (Transactional Email / Envío de Facturas y Recibos):** `RESEND_API_KEY`, `RESEND_FROM_EMAIL` (e.g. `facturacion@tudominio.mx`).
-- **Supabase Realtime broadcast (optional):** `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (server-only). The web clients currently listen through the built-in SSE stream `/api/realtime/events` (database polling every 2 s), which works on both Docker and Vercel; you do not need Supabase for KDS/POS to update live.
+- **Supabase Realtime broadcast (optional):** `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (server-only). The web clients currently listen through the built-in SSE stream `/api/realtime/events` (Postgres `LISTEN/NOTIFY`: triggers announce each change and screens refresh only then). It needs a direct or session connection: set `DIRECT_URL` when `DATABASE_URL` goes through a transaction pooler. You do not need Supabase for live updates.
 
 ---
 
@@ -111,7 +111,7 @@ Usa un Postgres 16 administrado (Neon, Supabase o RDS), **en la misma región qu
 | Variable | Valor |
 | --- | --- |
 | `DATABASE_URL` | URL **pooled** con `?pgbouncer=true&connection_limit=1&sslmode=require` |
-| `DIRECT_URL` | URL directa o *session pooler*, solo para migraciones |
+| `DIRECT_URL` | URL directa o *session pooler*, para migraciones y avisos en tiempo real |
 | `BETTER_AUTH_SECRET` | `openssl rand -hex 32` |
 | `BETTER_AUTH_URL` | `https://app.tudominio.mx` (o `https://<proyecto>.vercel.app`) |
 | `NEXT_PUBLIC_APP_URL` | igual que `BETTER_AUTH_URL` (se fija en el build: redeploy si cambia) |

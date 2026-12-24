@@ -26,6 +26,7 @@ import {
   kdsRecallOrderAction,
 } from "@/actions/kds-dispatch";
 import { pollKdsBoardAction } from "@/actions/kds-feed";
+import { useLiveRefresh } from "@/lib/realtime/use-live-refresh";
 import { createBrowserLocalStorageAdapter } from "./kds-domain-adapter";
 import { playKdsNotificationChime, speakEsMxTicketAnnouncement } from "./kds-announcements";
 import { resolveStationId, viewTicketFromStation } from "./kds-station-view";
@@ -217,46 +218,8 @@ export function useKdsLiveSync(initialData: KdsBoardBootstrap, stationId: string
     };
   }, [drainOfflineQueue]);
 
-  useEffect(() => {
-    let eventSource: EventSource | null = null;
-    if (typeof EventSource !== "undefined") {
-      try {
-        eventSource = new EventSource("/api/realtime/events?channel=kds");
-        const onEvent = () => {
-          void refreshBoard();
-        };
-        const eventTypes = [
-          "message",
-          "kds.started_prep",
-          "kds.item_progress",
-          "kds.allergy_ack",
-          "kds.order_ready",
-          "kds.recalled",
-          "kds.delivered",
-          "waiter.ping",
-          "kitchen_message.created",
-          "kitchen_message.dismissed",
-          "order.sent_to_kitchen",
-        ];
-        for (const evType of eventTypes) {
-          eventSource.addEventListener(evType, onEvent);
-        }
-      } catch {
-        eventSource = null;
-      }
-    }
-
-    const pollId = window.setInterval(() => {
-      if (document.visibilityState === "visible") {
-        void refreshBoard();
-      }
-    }, 4000);
-
-    return () => {
-      eventSource?.close();
-      window.clearInterval(pollId);
-    };
-  }, [refreshBoard]);
+  // Hidden tabs stay connected so a new order still makes a sound.
+  useLiveRefresh("orders", refreshBoard, { keepInBackground: true });
 
   const toggleWakeLock = useCallback(async () => {
     if (!getWakeLockSupport()) return;

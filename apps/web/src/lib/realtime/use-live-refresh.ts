@@ -1,0 +1,101 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { createRefreshScheduler } from "./refresh-scheduler";
+
+/** Only in case a notice is lost: the normal refresh comes from the server. */
+const SAFETY_REFRESH_MS = 60_000;
+/** Without a live connection the screen goes back to asking. */
+const DISCONNECTED_REFRESH_MS = 10_000;
+const RECONNECT_MS = 5_000;
+
+/**
+ * Runs `refresh` on connecting, when the server announces a change and when the person returns to
+ * the screen. `refresh` must be stable.
+ */
+export function useLiveRefresh(
+  topic: "orders" | "print",
+  refresh: () => Promise<unknown>,
+  {
+    enabled = true,
+    keepInBackground = false,
+  }: {
+    enabled?: boolean;
+    /** Stays connected in a hidden tab, for screens that make a sound or print. */
+    keepInBackground?: boolean;
+  } = {},
+): void {
+  const lastRefreshRef = useRef(0);
+
+  useEffect(() => {
+    if (!enabled) return;
+    let source: EventSource | null = null;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let connected = false;
+
+    const scheduler = createRefreshScheduler(async () => {
+      if (!navigator.onLine) return;
+      lastRefreshRef.current = Date.now();
+      await refresh();
+    });
+    lastRefreshRef.current = Date.now();
+
+    const isWatching = () => keepInBackground || document.visibilityState === "visible";
+
+    function disconnect() {
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+      source?.close();
+      source = null;
+      connected = false;
+    }
+
+    function connect() {
+      if (source || !isWatching() || typeof EventSource === "undefined") return;
+      const next = new EventSource(`/api/realtime/events?topics=${topic}`);
+      source = next;
+      next.addEventListener("ready", () => {
+        connected = true;
+        // Changes made before connecting were not announced to this screen.
+        scheduler.request();
+      });
+      next.addEventListener("change", () => scheduler.request());
+      next.onerror = () => {
+        if (source !== next) return;
+        disconnect();
+        reconnectTimer = setTimeout(connect, RECONNECT_MS);
+      };
+    }
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        scheduler.request();
+        connect();
+      } else if (!keepInBackground) {
+        disconnect();
+      }
+    };
+    const handleOnline = () => {
+      scheduler.request();
+      disconnect();
+      connect();
+    };
+
+    connect();
+    document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("online", handleOnline);
+    const safetyTimer = setInterval(() => {
+      if (!isWatching()) return;
+      const maxAge = connected ? SAFETY_REFRESH_MS : DISCONNECTED_REFRESH_MS;
+      if (Date.now() - lastRefreshRef.current >= maxAge) scheduler.request();
+    }, 5_000);
+
+    return () => {
+      disconnect();
+      scheduler.stop();
+      clearInterval(safetyTimer);
+      document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("online", handleOnline);
+    };
+  }, [enabled, keepInBackground, refresh, topic]);
+}
