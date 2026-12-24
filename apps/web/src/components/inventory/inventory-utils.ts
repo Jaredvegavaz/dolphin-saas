@@ -54,6 +54,25 @@ export const BATCH_STATE_LABELS: Record<PrepBatchOrderState, string> = {
   CANCELLED: "Cancelado",
 };
 
+export const COUNT_STATE_VARIANTS: Record<
+  StockCountState,
+  "available" | "warning" | "danger" | "occupied"
+> = {
+  DRAFT: "occupied",
+  COUNTING: "occupied",
+  REVIEW: "warning",
+  POSTED: "available",
+  CANCELLED: "danger",
+};
+
+export function isOpenCount(state: StockCountState): boolean {
+  return state === "DRAFT" || state === "COUNTING" || state === "REVIEW";
+}
+
+export function isOpenBatch(state: PrepBatchOrderState): boolean {
+  return state === "DRAFT" || state === "CONFIRMED" || state === "IN_PROGRESS";
+}
+
 export const UOM_DIMENSION_LABELS: Record<UomDimension, string> = {
   WEIGHT: "Peso",
   VOLUME: "Volumen",

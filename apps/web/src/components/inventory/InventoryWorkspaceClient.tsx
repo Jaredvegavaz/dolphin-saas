@@ -1,270 +1,228 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  ChefHat,
-  ClipboardCheck,
-  Flame,
-  Package,
-  ShieldAlert,
-  Trash2,
-} from "lucide-react";
-import { formatCentsToMxn } from "@dolphin/domain";
-import {
-  Badge,
-  GlassPanel,
-  PillBar,
-  type PillBarItem,
-} from "@dolphin/ui";
-import { CycleCountsTab } from "./CycleCountsTab";
+import { Flame, History, Plus, Trash2 } from "lucide-react";
+import { GlassPanel, PillBar, type PillBarItem } from "@dolphin/ui";
+import { ScreenHeader, type ScreenAction } from "@/components/screen/ScreenHeader";
+import { CountsTab } from "./CountsTab";
 import { InventoryItemSheet } from "./InventoryItemSheet";
-import { KardexDrawer } from "./KardexDrawer";
-import { PrepBatchesTab } from "./PrepBatchesTab";
-import { RecipesBuilderTab } from "./RecipesBuilderTab";
-import { StockAndKardexTab } from "./StockAndKardexTab";
-import type { InventoryItemDto, InventoryWorkspaceData } from "./types";
-import { WasteLoggerTab } from "./WasteLoggerTab";
+import { isOpenBatch, isOpenCount } from "./inventory-utils";
+import { ItemDetailSheet } from "./ItemDetailSheet";
+import { KardexDrawer, type MoveKindFilter } from "./KardexDrawer";
+import { NewCountSheet } from "./NewCountSheet";
+import { PrepSheet } from "./PrepSheet";
+import { NEW_RECIPE, RecipesTab } from "./RecipesTab";
+import { StockListTab } from "./StockListTab";
+import type { InventoryWorkspaceData } from "./types";
+import { WasteSheet } from "./WasteSheet";
 
-type InventoryTabKey = "stock" | "recipes" | "waste" | "counts" | "prep";
+type InventoryTab = "stock" | "recipes" | "counts";
+type InventorySheet = "item" | "edit" | "moves" | "waste" | "prep" | "count";
 
-export function InventoryWorkspaceClient({
-  data,
-}: {
-  data: InventoryWorkspaceData;
-}) {
-  const [activeTab, setActiveTab] = useState<InventoryTabKey>("stock");
-  const [itemSheetOpen, setItemSheetOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<InventoryItemDto | null>(null);
-  const [kardexOpen, setKardexOpen] = useState(false);
-  const [kardexItem, setKardexItem] = useState<InventoryItemDto | null>(null);
-  const [wastePreselectItemId, setWastePreselectItemId] = useState<string | null>(
-    null,
-  );
+export function InventoryWorkspaceClient({ data }: { data: InventoryWorkspaceData }) {
+  const { canManageInventory, canOperateFloor } = data;
+  const [tab, setTab] = useState<InventoryTab>("stock");
+  const [sheet, setSheet] = useState<InventorySheet | null>(null);
+  const [itemId, setItemId] = useState<string | null>(null);
+  const [moveKind, setMoveKind] = useState<MoveKindFilter>("ALL");
+  const [recipeKey, setRecipeKey] = useState<string | null>(null);
+  const [countId, setCountId] = useState<string | null>(null);
 
-  const summary = useMemo(() => {
-    const totalValuationCents = data.items.reduce(
-      (acc, it) => acc + it.valuationCents,
-      0,
-    );
-    const lowCount = data.items.filter((it) => it.isLowStock).length;
-    const negativeCount = data.items.filter((it) => it.isNegativeStock).length;
-    const activeCounts = data.stockCounts.filter(
-      (c) => c.state === "COUNTING" || c.state === "REVIEW",
-    ).length;
-    const openBatches = data.prepBatches.filter(
-      (b) => b.state === "DRAFT" || b.state === "CONFIRMED" || b.state === "IN_PROGRESS",
-    ).length;
-    return {
-      totalValuationCents,
-      lowCount,
-      negativeCount,
-      activeCounts,
-      openBatches,
-    };
-  }, [data.items, data.prepBatches, data.stockCounts]);
-
+  const item = data.items.find((it) => it.id === itemId) ?? null;
   const wasteMoves = useMemo(
-    () => data.stockMoves.filter((m) => m.kind === "WASTE"),
+    () => data.stockMoves.filter((move) => move.kind === "WASTE"),
     [data.stockMoves],
   );
+  const openCounts = data.stockCounts.filter((count) => isOpenCount(count.state)).length;
+  const openBatches = data.prepBatches.filter((batch) => isOpenBatch(batch.state)).length;
 
-  const tabItems = useMemo<PillBarItem[]>(
-    () => [
-      {
-        id: "stock",
-        label: "Existencias",
-        icon: <Package className="h-4 w-4" aria-hidden="true" />,
-        count: data.items.length,
-      },
-      {
-        id: "recipes",
-        label: "Recetas y costos",
-        icon: <ChefHat className="h-4 w-4" aria-hidden="true" />,
-        count: data.recipes.length,
-      },
-      {
-        id: "waste",
-        label: "Mermas",
-        icon: <Trash2 className="h-4 w-4" aria-hidden="true" />,
-        count: wasteMoves.length,
-      },
-      {
-        id: "counts",
-        label: "Conteos Físicos",
-        icon: <ClipboardCheck className="h-4 w-4" aria-hidden="true" />,
-        count: summary.activeCounts || undefined,
-      },
-      {
-        id: "prep",
-        label: "Preparaciones",
-        icon: <Flame className="h-4 w-4" aria-hidden="true" />,
-        count: summary.openBatches || undefined,
-      },
-    ],
-    [
-      data.items.length,
-      data.recipes.length,
-      summary.activeCounts,
-      summary.openBatches,
-      wasteMoves.length,
-    ],
-  );
+  function openSheet(next: InventorySheet, nextItemId: string | null = null) {
+    setItemId(nextItemId);
+    setSheet(next);
+  }
+
+  function openMoves(kind: MoveKindFilter, nextItemId: string | null = null) {
+    setMoveKind(kind);
+    openSheet("moves", nextItemId);
+  }
+
+  function selectTab(next: InventoryTab) {
+    setTab(next);
+    setRecipeKey(null);
+    setCountId(null);
+  }
+
+  const sheetProps = (id: InventorySheet) => ({
+    open: sheet === id,
+    onOpenChange: (open: boolean) => setSheet(open ? id : null),
+  });
+
+  const tabs: PillBarItem[] = [
+    { id: "stock", label: "Existencias" },
+    { id: "recipes", label: "Recetas" },
+    { id: "counts", label: "Conteos", count: openCounts || undefined },
+  ];
+
+  const plus = <Plus className="h-4 w-4" aria-hidden="true" />;
+  const waste: ScreenAction = {
+    id: "waste",
+    label: "Registrar merma",
+    icon: <Trash2 className="h-4 w-4" aria-hidden="true" />,
+    onSelect: () => openSheet("waste"),
+  };
+  const isRecordOpen = recipeKey !== null || countId !== null;
+  const wasteIsPrimary = tab === "stock" && !canManageInventory && canOperateFloor;
+
+  // An opened recipe or count has its own main button, so the header steps back.
+  const primary = isRecordOpen
+    ? null
+    : tab === "stock"
+      ? canManageInventory
+        ? { label: "Nuevo insumo", icon: plus, onSelect: () => openSheet("edit") }
+        : canOperateFloor
+          ? waste
+          : null
+      : tab === "recipes"
+        ? canManageInventory
+          ? { label: "Nueva receta", icon: plus, onSelect: () => setRecipeKey(NEW_RECIPE) }
+          : null
+        : canOperateFloor
+          ? { label: "Nuevo conteo", icon: plus, onSelect: () => openSheet("count") }
+          : null;
+
+  const actions: ScreenAction[] = [
+    ...(canOperateFloor && !wasteIsPrimary ? [waste] : []),
+    {
+      id: "prep",
+      label: "Producción",
+      icon: <Flame className="h-4 w-4" aria-hidden="true" />,
+      onSelect: () => openSheet("prep"),
+      count: openBatches,
+    },
+    {
+      id: "moves",
+      label: "Ver movimientos",
+      icon: <History className="h-4 w-4" aria-hidden="true" />,
+      onSelect: () => openMoves("ALL"),
+      menuOnly: true,
+    },
+  ];
 
   return (
-    <div className="flex flex-col gap-5">
-      <GlassPanel
-        plane={2}
-        radius="window"
-        className="flex flex-col gap-5 p-5 sm:p-6"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
-              Inventario
-            </h1>
-            <p className="text-sm text-[var(--ink-secondary)]">
-              Existencias, recetas, mermas, conteos y preparaciones de{" "}
-              <span className="font-medium text-[var(--ink-primary)]">
-                {data.branchName}
-              </span>
-              .
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="available" size="md" dot>
-              Valor del inventario {formatCentsToMxn(summary.totalValuationCents)}
-            </Badge>
-            <Badge
-              variant={summary.lowCount > 0 ? "warning" : "neutral"}
-              size="md"
-              dot
-            >
-              {summary.lowCount} por acabarse
-            </Badge>
-            {summary.negativeCount > 0 ? (
-              <Badge variant="danger" size="md" dot>
-                {summary.negativeCount} negativos
-              </Badge>
-            ) : null}
-          </div>
-        </div>
-
-        {!data.canManageInventory ? (
-          <GlassPanel
-            plane={1}
-            radius="card"
-            className="flex items-center gap-3 p-3.5 text-sm text-[var(--ink-secondary)]"
-          >
-            <ShieldAlert
-              className="h-5 w-5 shrink-0 text-[var(--status-warning)]"
-              aria-hidden="true"
-            />
-            <span>
-              {data.canOperateFloor
-                ? "Puedes registrar mermas, contar existencias y completar preparaciones. Para editar insumos y recetas o aprobar conteos necesitas ser gerente."
-                : "Vista de solo lectura. Solicita permisos de cocina, caja o gerencia para operar el inventario."}
-            </span>
-          </GlassPanel>
-        ) : null}
+    <>
+      <GlassPanel plane={2} radius="window" className="flex flex-col gap-4 p-4 sm:p-6">
+        <ScreenHeader title="Inventario" primary={primary} actions={actions} />
 
         <PillBar
-          items={tabItems}
-          value={activeTab}
-          onValueChange={(id) => setActiveTab(id as InventoryTabKey)}
-          ariaLabel="Secciones del espacio de inventario"
+          items={tabs}
+          value={tab}
+          onValueChange={(id) => selectTab(id as InventoryTab)}
+          ariaLabel="Secciones de Inventario"
+          className="self-start"
         />
 
-        {activeTab === "stock" ? (
-          <StockAndKardexTab
+        {!canManageInventory ? (
+          <p className="text-sm text-[var(--ink-secondary)]">
+            {canOperateFloor
+              ? "Los insumos, las recetas y los ajustes de conteo los cambia un gerente."
+              : "Solo puedes consultar. Pide a un gerente si necesitas registrar algo."}
+          </p>
+        ) : null}
+
+        {tab === "stock" ? (
+          <StockListTab
             items={data.items}
             zones={data.internalZones}
-            canManageInventory={data.canManageInventory}
-            canOperateFloor={data.canOperateFloor}
-            onOpenCreateItem={() => {
-              setEditingItem(null);
-              setItemSheetOpen(true);
-            }}
-            onOpenEditItem={(item) => {
-              setEditingItem(item);
-              setItemSheetOpen(true);
-            }}
-            onOpenKardex={(item) => {
-              setKardexItem(item);
-              setKardexOpen(true);
-            }}
-            onQuickWaste={(item) => {
-              setWastePreselectItemId(item.id);
-              setActiveTab("waste");
-            }}
+            onOpenItem={(id) => openSheet("item", id)}
           />
         ) : null}
 
-        {activeTab === "recipes" ? (
-          <RecipesBuilderTab
+        {tab === "recipes" ? (
+          <RecipesTab
             recipes={data.recipes}
             items={data.items}
             menuItems={data.menuItems}
             uoms={data.uoms}
-            canManageInventory={data.canManageInventory}
+            canManageInventory={canManageInventory}
+            openKey={recipeKey}
+            onOpenKeyChange={setRecipeKey}
           />
         ) : null}
 
-        {activeTab === "waste" ? (
-          <WasteLoggerTab
-            items={data.items}
-            zones={data.internalZones}
-            uoms={data.uoms}
-            wasteReasons={data.wasteReasons}
-            wasteMoves={wasteMoves}
-            timezone={data.branchTimezone}
-            canOperateFloor={data.canOperateFloor}
-            preselectedItemId={wastePreselectItemId}
-          />
-        ) : null}
-
-        {activeTab === "counts" ? (
-          <CycleCountsTab
+        {tab === "counts" ? (
+          <CountsTab
             sessions={data.stockCounts}
             items={data.items}
-            zones={data.internalZones}
             uoms={data.uoms}
             timezone={data.branchTimezone}
-            canManageInventory={data.canManageInventory}
-            canOperateFloor={data.canOperateFloor}
-          />
-        ) : null}
-
-        {activeTab === "prep" ? (
-          <PrepBatchesTab
-            recipes={data.recipes}
-            batches={data.prepBatches}
-            items={data.items}
-            zones={data.internalZones}
-            uoms={data.uoms}
-            timezone={data.branchTimezone}
-            canOperateFloor={data.canOperateFloor}
-            onGoToRecipes={() => setActiveTab("recipes")}
+            canManageInventory={canManageInventory}
+            canOperateFloor={canOperateFloor}
+            openSessionId={countId}
+            onOpenSessionChange={setCountId}
           />
         ) : null}
       </GlassPanel>
 
+      <ItemDetailSheet
+        {...sheetProps("item")}
+        item={item}
+        moves={data.stockMoves}
+        timezone={data.branchTimezone}
+        canManageInventory={canManageInventory}
+        canOperateFloor={canOperateFloor}
+        onEdit={() => setSheet("edit")}
+        onWaste={() => setSheet("waste")}
+        onOpenMoves={() => openMoves("ALL", itemId)}
+      />
       <InventoryItemSheet
-        open={itemSheetOpen}
-        onOpenChange={setItemSheetOpen}
-        item={editingItem}
+        {...sheetProps("edit")}
+        item={item}
         uoms={data.uoms}
         zones={data.internalZones}
         menuItems={data.menuItems}
       />
-
       <KardexDrawer
-        open={kardexOpen}
-        onOpenChange={setKardexOpen}
-        item={kardexItem}
+        key={`${itemId ?? "all"}:${moveKind}`}
+        {...sheetProps("moves")}
+        item={item}
+        initialKind={moveKind}
         moves={data.stockMoves}
         timezone={data.branchTimezone}
       />
-    </div>
+      <WasteSheet
+        {...sheetProps("waste")}
+        items={data.items}
+        zones={data.internalZones}
+        uoms={data.uoms}
+        wasteReasons={data.wasteReasons}
+        wasteMoves={wasteMoves}
+        timezone={data.branchTimezone}
+        canOperateFloor={canOperateFloor}
+        preselectedItemId={itemId}
+        onOpenHistory={() => openMoves("WASTE")}
+      />
+      <PrepSheet
+        {...sheetProps("prep")}
+        recipes={data.recipes}
+        batches={data.prepBatches}
+        items={data.items}
+        zones={data.internalZones}
+        uoms={data.uoms}
+        timezone={data.branchTimezone}
+        canOperateFloor={canOperateFloor}
+        onGoToRecipes={() => {
+          setSheet(null);
+          selectTab("recipes");
+        }}
+      />
+      <NewCountSheet
+        {...sheetProps("count")}
+        zones={data.internalZones}
+        onCreated={(id) => {
+          setSheet(null);
+          setCountId(id);
+        }}
+      />
+    </>
   );
 }

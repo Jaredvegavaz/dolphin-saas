@@ -1,44 +1,35 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
 import { formatCentsToMxn } from "@dolphin/domain";
-import { Badge, EmptyState, GlassPanel } from "@dolphin/ui";
+import { Badge, Button, GlassPanel } from "@dolphin/ui";
 import { formatInventoryTimestamp, formatQty } from "./inventory-utils";
 import type { StockMoveDto } from "./types";
 
 interface WasteHistoryPanelProps {
   wasteMoves: StockMoveDto[];
   timezone: string;
+  onOpenHistory: () => void;
 }
 
-export function WasteHistoryPanel({
-  wasteMoves,
-  timezone,
-}: WasteHistoryPanelProps) {
+const RECENT_WASTE = 5;
+
+export function WasteHistoryPanel({ wasteMoves, timezone, onOpenHistory }: WasteHistoryPanelProps) {
   return (
-    <GlassPanel
-      plane={1}
-      radius="card"
-      className="flex flex-col gap-3 p-4 sm:p-5 lg:col-span-5"
-    >
-      <div className="flex items-center justify-between">
-        <h3 className="text-base font-semibold text-[var(--ink-primary)]">
-          Mermas recientes
-        </h3>
-        <Badge variant="neutral" className="tabular-nums">
-          {wasteMoves.length}
-        </Badge>
+    <section className="flex flex-col gap-2.5">
+      <div className="flex min-h-11 items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold text-[var(--ink-primary)]">Mermas recientes</h3>
+        {wasteMoves.length > RECENT_WASTE ? (
+          <Button type="button" size="sm" variant="ghost" onClick={onOpenHistory}>
+            Ver más
+          </Button>
+        ) : null}
       </div>
 
       {wasteMoves.length === 0 ? (
-        <EmptyState
-          icon={<Trash2 className="h-6 w-6" aria-hidden="true" />}
-          title="Sin mermas registradas"
-          description="Cada registro aparecerá aquí con su costo y quién la registró."
-        />
+        <p className="text-sm text-[var(--ink-secondary)]">Aún no hay mermas registradas.</p>
       ) : (
-        <div className="flex max-h-[600px] flex-col gap-2.5 overflow-y-auto pr-1">
-          {wasteMoves.slice(0, 20).map((move) => (
+        <div className="flex flex-col gap-2.5">
+          {wasteMoves.slice(0, RECENT_WASTE).map((move) => (
             <GlassPanel
               key={move.id}
               plane={2}
@@ -58,9 +49,7 @@ export function WasteHistoryPanel({
                   {move.wasteReasonName ? (
                     <Badge variant="warning">{move.wasteReasonName}</Badge>
                   ) : null}
-                  <span className="text-[var(--ink-secondary)]">
-                    {move.srcZoneName}
-                  </span>
+                  <span className="text-[var(--ink-secondary)]">{move.srcZoneName}</span>
                 </div>
                 <span className="tabular-nums font-semibold text-[var(--ink-primary)]">
                   {formatCentsToMxn(move.totalValueCents)}
@@ -69,7 +58,7 @@ export function WasteHistoryPanel({
               {move.notes ? (
                 <p className="text-xs text-[var(--ink-secondary)]">{move.notes}</p>
               ) : null}
-              <div className="tabular-nums text-[11px] text-[var(--ink-muted)]">
+              <div className="tabular-nums text-xs text-[var(--ink-muted)]">
                 {formatInventoryTimestamp(move.doneAt ?? move.createdAt, timezone)}
                 {move.createdByName ? ` · ${move.createdByName}` : ""}
               </div>
@@ -77,6 +66,6 @@ export function WasteHistoryPanel({
           ))}
         </div>
       )}
-    </GlassPanel>
+    </section>
   );
 }

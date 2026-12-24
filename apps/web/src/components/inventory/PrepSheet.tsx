@@ -15,11 +15,16 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
   toast,
 } from "@dolphin/ui";
 import { createPrepBatchOrderAction } from "@/actions/inventory-prep-batches";
 import { toDomainUom } from "@/schemas/inventory";
-import { buildClientDomainMaps, formatQty } from "./inventory-utils";
+import { buildClientDomainMaps, formatQty, isOpenBatch } from "./inventory-utils";
 import { PrepBatchListPanel } from "./PrepBatchListPanel";
 import type {
   InventoryItemDto,
@@ -29,7 +34,7 @@ import type {
   UomDto,
 } from "./types";
 
-interface PrepBatchesTabProps {
+interface PrepFormProps {
   recipes: RecipeDto[];
   batches: PrepBatchOrderDto[];
   items: InventoryItemDto[];
@@ -40,7 +45,7 @@ interface PrepBatchesTabProps {
   onGoToRecipes: () => void;
 }
 
-export function PrepBatchesTab({
+function PrepForm({
   recipes,
   batches,
   items,
@@ -49,14 +54,13 @@ export function PrepBatchesTab({
   timezone,
   canOperateFloor,
   onGoToRecipes,
-}: PrepBatchesTabProps) {
+}: PrepFormProps) {
   const router = useRouter();
   const prepRecipes = useMemo(
     () => recipes.filter((r) => r.isActive && Boolean(r.outputInventoryItemId)),
     [recipes],
   );
-  const defaultZoneId =
-    zones.find((z) => z.isDefaultStock)?.id ?? zones[0]?.id ?? "";
+  const defaultZoneId = zones.find((z) => z.isDefaultStock)?.id ?? zones[0]?.id ?? "";
 
   const [recipeId, setRecipeId] = useState(prepRecipes[0]?.id ?? "");
   const [plannedQty, setPlannedQty] = useState("10");
@@ -69,16 +73,15 @@ export function PrepBatchesTab({
     [prepRecipes, recipeId],
   );
 
+  const openBatches = batches.filter((batch) => isOpenBatch(batch.state));
+  const finishedBatches = batches.filter((batch) => !isOpenBatch(batch.state));
+
   const ingredientPreview = useMemo(() => {
     if (!selectedRecipe || !selectedRecipe.outputInventoryItemId) return null;
     const outUom = uoms.find((u) => u.id === selectedRecipe.outputUomId);
     if (!outUom) return null;
     try {
-      const { itemsById, recipesByItemId } = buildClientDomainMaps(
-        items,
-        recipes,
-        uoms,
-      );
+      const { itemsById, recipesByItemId } = buildClientDomainMaps(items, recipes, uoms);
       const qtyNum = Number(plannedQty);
       if (!Number.isFinite(qtyNum) || qtyNum <= 0) return null;
       return explodeRecipe({
@@ -117,30 +120,27 @@ export function PrepBatchesTab({
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-12">
-      <GlassPanel
-        plane={1}
-        radius="card"
-        className="flex flex-col gap-4 p-4 sm:p-5 lg:col-span-5"
-      >
-        <div>
-          <h2 className="text-lg font-semibold text-[var(--ink-primary)]">
-            Nueva producción en lote
-          </h2>
-          <p className="text-sm text-[var(--ink-secondary)]">
-            Consume insumos crudos, produce una preparación en almacén y recalcula su costo promedio.
-          </p>
-        </div>
+    <div className="mt-4 flex flex-col gap-6">
+      {openBatches.length > 0 ? (
+        <PrepBatchListPanel
+          title="En proceso"
+          batches={openBatches}
+          timezone={timezone}
+          canOperateFloor={canOperateFloor}
+        />
+      ) : null}
 
+      <section className="flex flex-col gap-3">
+        <h3 className="text-sm font-semibold text-[var(--ink-primary)]">Nueva producción</h3>
         {prepRecipes.length === 0 ? (
           <EmptyState
             icon={<Flame className="h-6 w-6" aria-hidden="true" />}
-            title="Sin preparaciones configuradas"
-            description="Crea un insumo marcado como Preparación y agrega sus ingredientes en Recetas y costos."
+            title="Aún no hay preparaciones"
+            description="Crea un insumo, márcalo como preparación y agrega sus ingredientes en Recetas."
             action={
               <Button type="button" variant="brand" onClick={onGoToRecipes}>
                 <Plus className="h-4 w-4" aria-hidden="true" />
-                <span>Ir a Recetas y costos</span>
+                <span>Ir a Recetas</span>
               </Button>
             }
           />
@@ -152,7 +152,9 @@ export function PrepBatchesTab({
                 onValueChange={setRecipeId}
                 disabled={!canOperateFloor}
               >
-                <SelectTrigger><SelectValue placeholder="Selecciona preparación" /></SelectTrigger>
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecciona preparación" />
+                </SelectTrigger>
                 <SelectContent>
                   {prepRecipes.map((r) => (
                     <SelectItem key={r.id} value={r.id}>
@@ -178,23 +180,35 @@ export function PrepBatchesTab({
             </FormField>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <FormField label="Zona de ingredientes">
+              <FormField label="De dónde salen los insumos">
                 <Select value={srcZoneId} onValueChange={setSrcZoneId} disabled={!canOperateFloor}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     {zones.map((z) => (
-                      <SelectItem key={z.id} value={z.id}>{z.name}</SelectItem>
+                      <SelectItem key={z.id} value={z.id}>
+                        {z.name}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </FormField>
 
-              <FormField label="Dónde se guarda la preparación">
-                <Select value={destZoneId} onValueChange={setDestZoneId} disabled={!canOperateFloor}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+              <FormField label="Dónde se guarda">
+                <Select
+                  value={destZoneId}
+                  onValueChange={setDestZoneId}
+                  disabled={!canOperateFloor}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     {zones.map((z) => (
-                      <SelectItem key={z.id} value={z.id}>{z.name}</SelectItem>
+                      <SelectItem key={z.id} value={z.id}>
+                        {z.name}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -233,13 +247,37 @@ export function PrepBatchesTab({
             </Button>
           </form>
         )}
-      </GlassPanel>
+      </section>
 
-      <PrepBatchListPanel
-        batches={batches}
-        timezone={timezone}
-        canOperateFloor={canOperateFloor}
-      />
+      {finishedBatches.length > 0 ? (
+        <PrepBatchListPanel
+          title="Anteriores"
+          batches={finishedBatches}
+          timezone={timezone}
+          canOperateFloor={canOperateFloor}
+        />
+      ) : null}
     </div>
+  );
+}
+
+interface PrepSheetProps extends PrepFormProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+export function PrepSheet({ open, onOpenChange, ...formProps }: PrepSheetProps) {
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="right" className="max-w-xl">
+        <SheetHeader>
+          <SheetTitle>Producción</SheetTitle>
+          <SheetDescription>
+            Prepara salsas, fondos y bases: se descuentan los insumos y se suma lo que hiciste.
+          </SheetDescription>
+        </SheetHeader>
+        <PrepForm {...formProps} />
+      </SheetContent>
+    </Sheet>
   );
 }

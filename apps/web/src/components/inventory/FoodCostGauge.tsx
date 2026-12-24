@@ -2,6 +2,7 @@
 
 import { formatCentsToMxn, type DishFoodCostResult } from "@dolphin/domain";
 import { GlassPanel, StatusPill } from "@dolphin/ui";
+import { getFoodCostStatus, TARGET_FOOD_COST_PCT } from "./recipe-rows";
 
 interface FoodCostGaugeProps {
   costing: DishFoodCostResult | null;
@@ -13,7 +14,7 @@ interface FoodCostGaugeProps {
 
 export function FoodCostGauge({
   costing,
-  targetFoodCostPct = 30,
+  targetFoodCostPct = TARGET_FOOD_COST_PCT,
   hasMenuPrice,
   outputLabel,
   errorMessage,
@@ -23,20 +24,21 @@ export function FoodCostGauge({
   const arcLength = 157;
   const dashOffset = arcLength * (1 - clampedRatio);
 
-  const status = !hasMenuPrice
-    ? { variant: "occupied" as const, label: "Preparación", stroke: "var(--accent-secondary)" }
-    : pct <= targetFoodCostPct
-      ? { variant: "available" as const, label: "Saludable", stroke: "var(--status-available)" }
-      : pct <= targetFoodCostPct + 5
-        ? { variant: "warning" as const, label: "Revisar costo", stroke: "var(--status-warning)" }
-        : { variant: "danger" as const, label: "Costo alto", stroke: "var(--status-danger)" };
+  const status = hasMenuPrice
+    ? getFoodCostStatus(pct, targetFoodCostPct)
+    : { variant: "occupied" as const, label: "Preparación" };
+  const stroke = {
+    available: "var(--status-available)",
+    warning: "var(--status-warning)",
+    danger: "var(--status-danger)",
+    neutral: "var(--ink-muted)",
+    occupied: "var(--accent-secondary)",
+  }[status.variant];
 
   return (
     <GlassPanel plane={2} radius="card" className="flex flex-col gap-3 p-4">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-semibold text-[var(--ink-primary)]">
-          Costo de la receta
-        </span>
+        <span className="text-sm font-semibold text-[var(--ink-primary)]">Costo de la receta</span>
         <StatusPill variant={status.variant}>{status.label}</StatusPill>
       </div>
 
@@ -63,7 +65,7 @@ export function FoodCostGauge({
               <path
                 d="M 20 72 A 50 50 0 0 1 120 72"
                 fill="none"
-                stroke={status.stroke}
+                stroke={stroke}
                 strokeWidth="12"
                 strokeLinecap="round"
                 strokeDasharray={arcLength}
@@ -71,34 +73,29 @@ export function FoodCostGauge({
               />
               <text
                 x="70"
-                y="60"
+                y="68"
                 textAnchor="middle"
                 className="tabular-nums fill-[var(--ink-primary)] text-[20px] font-bold"
               >
-                {hasMenuPrice ? `${pct.toFixed(1)}%` : formatCentsToMxn(costing?.totalCostCents ?? 0)}
-              </text>
-              <text
-                x="70"
-                y="76"
-                textAnchor="middle"
-                className="fill-[var(--ink-secondary)] text-[10px]"
-              >
-                {hasMenuPrice ? `Meta <= ${targetFoodCostPct}%` : `Costo por ${outputLabel}`}
+                {hasMenuPrice
+                  ? `${pct.toFixed(1)}%`
+                  : formatCentsToMxn(costing?.totalCostCents ?? 0)}
               </text>
             </svg>
+            <span className="text-xs text-[var(--ink-secondary)]">
+              {hasMenuPrice ? `Meta: ${targetFoodCostPct}% o menos` : `Costo por ${outputLabel}`}
+            </span>
           </div>
 
           <div className="grid grid-cols-2 gap-2.5 rounded-[var(--radius-control)] bg-[var(--surface-subtle)] p-3">
             <div>
-              <div className="text-[11px] text-[var(--ink-muted)]">
-                Costo por {outputLabel}
-              </div>
+              <div className="text-xs text-[var(--ink-muted)]">Costo por {outputLabel}</div>
               <div className="tabular-nums text-base font-semibold text-[var(--ink-primary)]">
                 {formatCentsToMxn(costing?.totalCostCents ?? 0)}
               </div>
             </div>
             <div>
-              <div className="text-[11px] text-[var(--ink-muted)]">Precio de menú</div>
+              <div className="text-xs text-[var(--ink-muted)]">Precio de menú</div>
               <div className="tabular-nums text-base font-semibold text-[var(--ink-primary)]">
                 {hasMenuPrice ? formatCentsToMxn(costing?.sellingPriceCents ?? 0) : "Uso interno"}
               </div>
@@ -106,13 +103,13 @@ export function FoodCostGauge({
             {hasMenuPrice && costing ? (
               <>
                 <div>
-                  <div className="text-[11px] text-[var(--ink-muted)]">Margen bruto</div>
+                  <div className="text-xs text-[var(--ink-muted)]">Margen bruto</div>
                   <div className="tabular-nums text-sm font-semibold text-[var(--status-available)]">
                     {formatCentsToMxn(costing.grossMarginCents)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[11px] text-[var(--ink-muted)]">Margen %</div>
+                  <div className="text-xs text-[var(--ink-muted)]">Margen %</div>
                   <div className="tabular-nums text-sm font-semibold text-[var(--ink-primary)]">
                     {costing.grossMarginPct.toFixed(1)}%
                   </div>

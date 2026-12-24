@@ -128,7 +128,7 @@ export function RecipeLineRow({
           <div className="tabular-nums text-xs font-semibold text-[var(--ink-primary)]">
             {preview ? formatCentsToMxn(preview.costCents) : "—"}
           </div>
-          <div className="tabular-nums text-[11px] text-[var(--ink-muted)]">
+          <div className="tabular-nums text-xs text-[var(--ink-muted)]">
             {preview ? `Bruto ${preview.grossQty}` : ""}
           </div>
         </div>
