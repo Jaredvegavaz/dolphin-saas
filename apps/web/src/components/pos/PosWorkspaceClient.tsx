@@ -113,22 +113,23 @@ export function PosWorkspaceClient({
     return res.data.order.id;
   }
 
-  async function submitItemToOrder(payload: Omit<AddOrderItemInput, "orderId">) {
+  async function submitItemToOrder(payload: Omit<AddOrderItemInput, "orderId">): Promise<boolean> {
     if (!bootstrap.permissions.canTakeOrders) {
       toast.error("Tu operador actual no tiene permiso para agregar platillos");
-      return;
+      return false;
     }
     setAddingItemId(payload.menuItemId);
     try {
       const orderId = await ensureActiveOrderId();
-      if (!orderId) return;
+      if (!orderId) return false;
       const res = await addOrderItemAction({ ...payload, orderId });
       if (!res.ok) {
         toast.error(res.error);
-        return;
+        return false;
       }
       setActiveOrder(res.data.order);
       setCustomizingItem(null);
+      return true;
     } finally {
       setAddingItemId(null);
     }

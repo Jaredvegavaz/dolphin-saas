@@ -142,7 +142,13 @@ export function PosTicketLines({
 
             {comboChildren.length > 0 ? (
               <p className="text-xs text-[var(--ink-secondary)]">
-                {comboChildren.map((c) => c.productNameSnapshot).join(" · ")}
+                {comboChildren
+                  .map(({ productNameSnapshot, modifiers }) =>
+                    modifiers.length > 0
+                      ? `${productNameSnapshot} (${modifiers.map((m) => m.name).join(", ")})`
+                      : productNameSnapshot,
+                  )
+                  .join(" · ")}
               </p>
             ) : null}
 

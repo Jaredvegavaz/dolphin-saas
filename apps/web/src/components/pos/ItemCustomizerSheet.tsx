@@ -3,10 +3,8 @@
 import { useState } from "react";
 import { TriangleAlert } from "lucide-react";
 import {
-  Badge,
   Button,
   FormField,
-  GlassPanel,
   Input,
   QuantityStepper,
   Sheet,
@@ -18,8 +16,15 @@ import {
   cn,
   toast,
 } from "@dolphin/ui";
-import type { AddOrderItemInput, ComboSelectionInput, ModifierSelectionInput } from "@/schemas/pos";
+import { ComboGroupPicker } from "@/components/shared/ComboGroupPicker";
+import { ModifierGroupPicker } from "@/components/shared/ModifierGroupPicker";
+import { useDishPicks } from "@/components/shared/useDishPicks";
+import type { AddOrderItemInput } from "@/schemas/pos";
 import { formatMxn, type PosCatalogItemDto, type PosOrderCourseDto } from "./types";
+
+/** Each group of options sits in its own card. */
+const GROUP_PANEL =
+  "rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--glass-plane-1)] p-3";
 
 export function ItemCustomizerSheet({
   item,
@@ -32,16 +37,24 @@ export function ItemCustomizerSheet({
   courses: PosOrderCourseDto[];
   canApplyDiscount: boolean;
   onClose: () => void;
-  onConfirm: (payload: Omit<AddOrderItemInput, "orderId">) => Promise<void>;
+  onConfirm: (payload: Omit<AddOrderItemInput, "orderId">) => Promise<boolean>;
 }) {
   const [variantId, setVariantId] = useState<string>("");
   const [courseId, setCourseId] = useState<string>("");
   const [qty, setQty] = useState(1);
   const [kitchenNote, setKitchenNote] = useState("");
   const [discountPct, setDiscountPct] = useState("0");
-  const [selectedMods, setSelectedMods] = useState<Record<string, string[]>>({});
-  const [comboPicks, setComboPicks] = useState<Record<string, string[]>>({});
+  const picks = useDishPicks();
   const [submitting, setSubmitting] = useState(false);
+
+  function resetState() {
+    setVariantId("");
+    setCourseId("");
+    setQty(1);
+    setKitchenNote("");
+    setDiscountPct("0");
+    picks.reset();
+  }
 
   if (!item) {
     return <Sheet open={false} onOpenChange={() => undefined} />;
@@ -50,83 +63,16 @@ export function ItemCustomizerSheet({
   const resolvedVariantId = variantId || item.variants[0]?.id || "";
   const activeVariant = item.variants.find((v) => v.id === resolvedVariantId) ?? null;
 
-  const allSelectedOptionIds = new Set<string>(Object.values(selectedMods).flat());
-  const excludedBySelected = new Set<string>();
-  for (const grp of item.modifierGroups) {
-    for (const opt of grp.options) {
-      if (allSelectedOptionIds.has(opt.id)) {
-        for (const ex of opt.excludedOptionIds) excludedBySelected.add(ex);
-      }
-    }
-  }
-
-  function toggleModifier(groupId: string, optionId: string, selectionType: "SINGLE" | "MULTI", maxSelect: number) {
-    setSelectedMods((prev) => {
-      const current = prev[groupId] ?? [];
-      if (selectionType === "SINGLE") {
-        return { ...prev, [groupId]: current.includes(optionId) ? [] : [optionId] };
-      }
-      if (current.includes(optionId)) {
-        return { ...prev, [groupId]: current.filter((id) => id !== optionId) };
-      }
-      if (maxSelect > 0 && current.length >= maxSelect) {
-        toast.error(`Máximo ${maxSelect} opciones en este grupo`);
-        return prev;
-      }
-      return { ...prev, [groupId]: [...current, optionId] };
-    });
-  }
-
-  function toggleComboPick(groupId: string, comboItemId: string, qtyMax: number) {
-    setComboPicks((prev) => {
-      const current = prev[groupId] ?? [];
-      if (qtyMax === 1) {
-        return { ...prev, [groupId]: current.includes(comboItemId) ? [] : [comboItemId] };
-      }
-      if (current.includes(comboItemId)) {
-        return { ...prev, [groupId]: current.filter((id) => id !== comboItemId) };
-      }
-      if (current.length >= qtyMax) {
-        toast.error(`Máximo ${qtyMax} selección(es) en este grupo`);
-        return prev;
-      }
-      return { ...prev, [groupId]: [...current, comboItemId] };
-    });
-  }
-
-  let extraCents = 0;
-  const flatModifiers: ModifierSelectionInput[] = [];
-  for (const grp of item.modifierGroups) {
-    const picks = selectedMods[grp.id] ?? [];
-    for (const optId of picks) {
-      const opt = grp.options.find((o) => o.id === optId);
-      if (opt) extraCents += opt.priceExtraCents;
-      flatModifiers.push({ groupId: grp.id, optionId: optId });
-    }
-  }
-
-  const comboSelections: ComboSelectionInput[] = [];
-  for (const cg of item.comboGroups) {
-    const picks = comboPicks[cg.id] ?? [];
-    picks.forEach((comboItemId, idx) => {
-      const ci = cg.items.find((c) => c.id === comboItemId);
-      if (!ci) return;
-      const isIncluded = !cg.isUpsell && idx < cg.qtyFree;
-      extraCents += (isIncluded ? 0 : cg.basePriceCents) + ci.extraPriceCents;
-      comboSelections.push({
-        groupId: cg.id,
-        comboItemId: ci.id,
-        menuItemId: ci.itemId,
-        selectedModifiers: [],
-      });
-    });
-  }
-
+  const summary = picks.summarize(item);
   const baseUnitCents = activeVariant ? activeVariant.priceCents : item.basePriceCents;
-  const estimatedTotalCents = (baseUnitCents + extraCents) * qty;
+  const estimatedTotalCents = (baseUnitCents + summary.extraCents) * qty;
 
   async function handleConfirm() {
     if (!item) return;
+    if (summary.missing) {
+      toast.error(summary.missing);
+      return;
+    }
     const parsedDiscPct = Number.parseFloat(discountPct) || 0;
     const discountBps = canApplyDiscount
       ? Math.max(0, Math.min(10000, Math.round(parsedDiscPct * 100)))
@@ -134,23 +80,19 @@ export function ItemCustomizerSheet({
 
     setSubmitting(true);
     try {
-      await onConfirm({
+      const added = await onConfirm({
         menuItemId: item.id,
         variantId: activeVariant ? activeVariant.id : null,
         orderCourseId: courseId || null,
         qty,
-        selectedModifiers: flatModifiers,
-        comboSelections,
+        selectedModifiers: summary.selectedModifiers,
+        comboSelections: summary.comboSelections,
         kitchenNote: kitchenNote.trim() || null,
         discountBps,
       });
-      setVariantId("");
-      setCourseId("");
-      setQty(1);
-      setKitchenNote("");
-      setDiscountPct("0");
-      setSelectedMods({});
-      setComboPicks({});
+      // What was chosen stays on screen when the dish could not be added.
+      if (!added) return;
+      resetState();
     } finally {
       setSubmitting(false);
     }
@@ -161,13 +103,7 @@ export function ItemCustomizerSheet({
       open={Boolean(item)}
       onOpenChange={(open) => {
         if (!open) {
-          setVariantId("");
-          setCourseId("");
-          setQty(1);
-          setKitchenNote("");
-          setDiscountPct("0");
-          setSelectedMods({});
-          setComboPicks({});
+          resetState();
           onClose();
         }
       }}
@@ -218,98 +154,14 @@ export function ItemCustomizerSheet({
           </div>
         ) : null}
 
-        {item.modifierGroups.map((grp) => {
-          const picks = selectedMods[grp.id] ?? [];
-          return (
-            <GlassPanel key={grp.id} plane={1} radius="card" className="flex flex-col gap-2 p-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-semibold text-[var(--ink-primary)]">
-                  {grp.name}
-                </span>
-                <Badge variant={grp.isRequired ? "warning" : "neutral"}>
-                  {grp.isRequired
-                    ? `Obligatorio (${grp.minSelect || 1})`
-                    : grp.selectionType === "SINGLE"
-                      ? "Opcional · 1"
-                      : `Hasta ${grp.maxSelect}`}
-                </Badge>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {grp.options.map((opt) => {
-                  const selected = picks.includes(opt.id);
-                  const blocked = !selected && excludedBySelected.has(opt.id);
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      disabled={blocked}
-                      onClick={() =>
-                        toggleModifier(grp.id, opt.id, grp.selectionType, grp.maxSelect)
-                      }
-                      className={cn(
-                        "spatial-focus-ring inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[var(--radius-pill)] border px-3 py-1.5 text-xs font-medium",
-                        selected
-                          ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary)] text-[var(--accent-secondary-foreground)]"
-                          : "border-[var(--border-subtle)] bg-[var(--glass-plane-2)] text-[var(--ink-primary)]",
-                        blocked && "cursor-not-allowed opacity-40",
-                      )}
-                    >
-                      <span>{opt.name}</span>
-                      {opt.priceExtraCents > 0 ? (
-                        <span className="tabular-nums opacity-85">
-                          +{formatMxn(opt.priceExtraCents)}
-                        </span>
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
-            </GlassPanel>
-          );
-        })}
+        <ModifierGroupPicker
+          groups={item.modifierGroups}
+          picks={picks.modifierPicks}
+          onChange={picks.setModifierPicks}
+          groupClassName={GROUP_PANEL}
+        />
 
-        {item.comboGroups.map((cg) => {
-          const picks = comboPicks[cg.id] ?? [];
-          return (
-            <GlassPanel key={cg.id} plane={1} radius="card" className="flex flex-col gap-2 p-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-semibold text-[var(--ink-primary)]">
-                  {cg.name}
-                </span>
-                <Badge variant={cg.qtyFree > 0 ? "available" : "neutral"}>
-                  {cg.isUpsell
-                    ? `Extra (${formatMxn(cg.basePriceCents)})`
-                    : `Incluye ${cg.qtyFree} · Máx ${cg.qtyMax}`}
-                </Badge>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {cg.items.map((ci) => {
-                  const selected = picks.includes(ci.id);
-                  return (
-                    <button
-                      key={ci.id}
-                      type="button"
-                      disabled={ci.snoozed}
-                      onClick={() => toggleComboPick(cg.id, ci.id, cg.qtyMax)}
-                      className={cn(
-                        "spatial-focus-ring inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[var(--radius-pill)] border px-3 py-1.5 text-xs font-medium",
-                        selected
-                          ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary)] text-[var(--accent-secondary-foreground)]"
-                          : "border-[var(--border-subtle)] bg-[var(--glass-plane-2)] text-[var(--ink-primary)]",
-                        ci.snoozed && "cursor-not-allowed line-through opacity-40",
-                      )}
-                    >
-                      <span>{ci.name}</span>
-                      {ci.extraPriceCents > 0 ? (
-                        <span className="tabular-nums">+{formatMxn(ci.extraPriceCents)}</span>
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
-            </GlassPanel>
-          );
-        })}
+        <ComboGroupPicker groups={item.comboGroups} picks={picks} groupClassName={GROUP_PANEL} />
 
         {courses.length > 0 ? (
           <div className="flex flex-col gap-1.5">
@@ -360,7 +212,14 @@ export function ItemCustomizerSheet({
         </div>
 
         <SheetFooter>
-          <Button type="button" variant="ghost" onClick={onClose}>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => {
+              resetState();
+              onClose();
+            }}
+          >
             Cancelar
           </Button>
           <Button type="button" variant="primary" loading={submitting} onClick={handleConfirm}>

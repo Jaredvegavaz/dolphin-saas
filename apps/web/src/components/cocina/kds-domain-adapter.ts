@@ -35,11 +35,21 @@ function buildLineNotesForDomain(line: KdsTicketLineDto): string | null {
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
+function splitMedicalNotes(note: string | null): string[] {
+  return (note ?? "")
+    .split(" · ")
+    .map((part) => part.trim())
+    .filter((part) => hasMedicalAllergy(part));
+}
+
 export function toDomainKdsOrder(ticket: KdsTicketDto): KdsRuleOrderInput {
   const activeLines = ticket.lines;
 
-  const combinedOrderNotes = [ticket.kitchenNote, ticket.customerNote]
-    .filter((v): v is string => Boolean(v && v.trim()))
+  // The customer note also carries the address or how it is paid: only its allergy concerns cooks.
+  const combinedOrderNotes = [
+    ...new Set([ticket.kitchenNote?.trim(), ...splitMedicalNotes(ticket.customerNote)]),
+  ]
+    .filter(Boolean)
     .join(" · ");
 
   const hasExplicitFlag = ticket.hasAllergy;
@@ -53,9 +63,9 @@ export function toDomainKdsOrder(ticket: KdsTicketDto): KdsRuleOrderInput {
 
   const syntheticOrderNotes =
     hasExplicitFlag && !noteHasMedical && !lineHasMedical
-      ? combinedOrderNotes
-        ? `Alerta médica de alergia: ${combinedOrderNotes}`
-        : "Alerta médica de alergia declarada en el pedido"
+      ? ticket.kitchenNote?.trim()
+        ? `Alerta médica de alergia: ${ticket.kitchenNote.trim()}`
+        : "Alergia sin detalle: confirma con quien tomó el pedido"
       : combinedOrderNotes || null;
 
   return {

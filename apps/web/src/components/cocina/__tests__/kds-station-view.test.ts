@@ -5,6 +5,7 @@ import {
   resolveStationId,
   viewTicketFromStation,
 } from "../kds-station-view";
+import { getTicketAllergyState } from "../kds-domain-adapter";
 import type { KdsTicketDto, KdsTicketLineDto } from "../types";
 
 const STATIONS = [
@@ -131,5 +132,27 @@ describe("viewTicketFromStation", () => {
     expect(resolveStationId("cold", STATIONS)).toBe("cold");
     expect(resolveStationId("deleted", STATIONS)).toBe(ALL_STATIONS);
     expect(resolveStationId(undefined, STATIONS)).toBe(ALL_STATIONS);
+  });
+});
+
+describe("allergy shown to the kitchen", () => {
+  const pickup = "Recoger en sucursal · Pago al recoger";
+
+  it("never presents how an order is paid or collected as the allergy", () => {
+    const { hasAllergy, alerts } = getTicketAllergyState(
+      ticket([line("taco", "hot")], { hasAllergy: true, customerNote: pickup }),
+    );
+    expect(hasAllergy).toBe(true);
+    expect(alerts).toEqual(["ALERGIA SIN DETALLE: CONFIRMA CON QUIEN TOMÓ EL PEDIDO"]);
+    expect(
+      getTicketAllergyState(ticket([line("taco", "hot")], { customerNote: pickup })).hasAllergy,
+    ).toBe(false);
+  });
+
+  it("keeps only the allergy from the customer's note", () => {
+    const { alerts } = getTicketAllergyState(
+      ticket([line("taco", "hot")], { customerNote: `${pickup} · Alergia a nueces` }),
+    );
+    expect(alerts).toEqual(["ALERGIA A NUECES"]);
   });
 });
