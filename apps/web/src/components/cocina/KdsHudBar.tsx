@@ -22,6 +22,7 @@ import {
   type PillBarItem,
   cn,
 } from "@dolphin/ui";
+import { MenuExitLink } from "@/components/shell/MenuExitLink";
 import type { ActiveOperator } from "@/lib/operator-pin";
 import { POS_ROLE_LABELS } from "@/lib/i18n";
 
@@ -33,6 +34,7 @@ export interface KdsHudMetrics {
 }
 
 export interface KdsHudBarProps {
+  canOpenMenu: boolean;
   locationName: string;
   operator: ActiveOperator | null;
   stations: PillBarItem[];
@@ -55,6 +57,7 @@ export interface KdsHudBarProps {
 }
 
 export function KdsHudBar({
+  canOpenMenu,
   locationName,
   operator,
   stations,
@@ -106,6 +109,7 @@ export function KdsHudBar({
         className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
       >
         <div className="flex items-center gap-3">
+          {canOpenMenu ? <MenuExitLink /> : null}
           <DolphinLogo size="sm" label="dolphin cocina" />
           <div className="h-6 w-px bg-[var(--border-subtle)]" aria-hidden="true" />
           <div className="flex flex-col">

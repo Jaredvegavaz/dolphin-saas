@@ -22,12 +22,14 @@ import {
   useSpatialReducedMotion,
 } from "@dolphin/ui";
 import { esMxMessages } from "@dolphin/i18n";
+import { MenuExitLink } from "@/components/shell/MenuExitLink";
 import type { WaiterOperatorDto } from "@/components/meseros/types";
 import { POS_ROLE_LABELS } from "@/lib/i18n";
 
 export type WaiterDockTab = "tables" | "ready" | "messages";
 
 export function WaiterHeaderBar({
+  canOpenMenu,
   locationName,
   operator,
   userName,
@@ -39,6 +41,7 @@ export function WaiterHeaderBar({
   onOpenPinModal,
   onToggleTheme,
 }: {
+  canOpenMenu: boolean;
   locationName: string;
   operator: WaiterOperatorDto | null;
   userName: string;
@@ -58,7 +61,11 @@ export function WaiterHeaderBar({
         className="flex min-h-14 items-center justify-between gap-2 border border-[var(--border-subtle)] px-3 py-1.5"
       >
         <div className="flex min-w-0 items-center gap-2.5">
-          <DolphinLogo variant="markOnly" size="sm" />
+          {canOpenMenu ? (
+            <MenuExitLink />
+          ) : (
+            <DolphinLogo variant="markOnly" size="sm" />
+          )}
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-[var(--ink-primary)]">
               {locationName}
@@ -98,7 +105,7 @@ export function WaiterHeaderBar({
             className="spatial-focus-ring inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--glass-plane-3)] px-3 text-xs font-semibold text-[var(--ink-primary)] shadow-[var(--elevation-1)]"
           >
             <UserCheck className="h-4 w-4 text-[var(--accent-secondary)]" aria-hidden="true" />
-            <span className="max-w-28 truncate">
+            <span className="max-w-16 truncate sm:max-w-28">
               {operator ? operator.fullName : userName}
             </span>
             {operator ? (

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getWaiterBootstrap } from "@/actions/waiter-queries";
 import { WaiterWorkspaceClient } from "@/components/meseros/WaiterWorkspaceClient";
+import { canUseMainMenu } from "@/components/shell/nav-items";
 import { requireTenantContext } from "@/lib/session";
 
 export const metadata: Metadata = {
@@ -24,6 +25,7 @@ export default async function MeserosPage({
   return (
     <WaiterWorkspaceClient
       initialBootstrap={bootstrap}
+      canOpenMenu={canUseMainMenu(ctx.memberRole)}
       initialTableId={resolvedParams.tableId}
     />
   );

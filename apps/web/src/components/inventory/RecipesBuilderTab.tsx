@@ -253,8 +253,8 @@ export function RecipesBuilderTab({
                 onClick={() => selectExistingRecipe(r)}
                 className={
                   selected
-                    ? "spatial-focus-ring flex min-h-11 flex-col gap-1 rounded-[var(--radius-control)] border border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)] p-3 text-left"
-                    : "spatial-focus-ring spatial-hover-surface flex min-h-11 flex-col gap-1 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-input)] p-3 text-left"
+                    ? "spatial-focus-ring flex min-h-11 shrink-0 flex-col gap-1 rounded-[var(--radius-control)] border border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)] p-3 text-left"
+                    : "spatial-focus-ring spatial-hover-surface flex min-h-11 shrink-0 flex-col gap-1 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-input)] p-3 text-left"
                 }
               >
                 <div className="flex items-center justify-between gap-2">

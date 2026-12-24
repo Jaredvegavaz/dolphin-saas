@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getPosWorkspaceBootstrap } from "@/actions/pos-queries";
 import { PosWorkspaceClient } from "@/components/pos/PosWorkspaceClient";
+import { canUseMainMenu } from "@/components/shell/nav-items";
 import { requireTenantContext } from "@/lib/session";
 
 export const metadata: Metadata = { title: "POS · Caja" };
@@ -20,8 +21,10 @@ export default async function PosFullscreenPage({
 
   return (
     <PosWorkspaceClient
+      key={resolvedParams.orderId ?? resolvedParams.tableId ?? "new"}
       bootstrap={bootstrap}
       mode="fullscreen"
+      canOpenMenu={canUseMainMenu(ctx.memberRole)}
       initialTableId={resolvedParams.tableId}
     />
   );

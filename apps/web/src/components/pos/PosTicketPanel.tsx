@@ -1,14 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ChefHat,
-  CreditCard,
   Plus,
-  Receipt,
-  Scissors,
-  Send,
-  TriangleAlert,
 } from "lucide-react";
 import {
   Badge,
@@ -29,10 +24,11 @@ import { sendKitchenDeltaAction } from "@/actions/pos-kitchen";
 import { openOrCreateOrderAction, updateOrderContextAction } from "@/actions/pos-orders";
 import { CheckoutDialog } from "./CheckoutDialog";
 import { PosTicketContextBar, type DraftOrderSettings } from "./PosTicketContextBar";
+import { AllergyControl } from "./AllergyControl";
+import { PosTicketFooter } from "./PosTicketFooter";
 import { PosTicketLines } from "./PosTicketLines";
 import { SplitBillDialog } from "./SplitBillDialog";
 import {
-  formatMxn,
   type FloorPlanTableDto,
   type PosOrderDetailDto,
   type PosPaymentMethodDto,
@@ -74,6 +70,7 @@ export function PosTicketPanel({
   onOrderUpdated: (nextOrder: PosOrderDetailDto | null) => void;
   onOrderSettled: (receiptText: string | null) => void;
 }) {
+  const scrollRef = useRef<HTMLDivElement>(null);
   const [newCourseName, setNewCourseName] = useState("");
   const [addingCourse, setAddingCourse] = useState(false);
   const [sendingKitchen, setSendingKitchen] = useState(false);
@@ -88,6 +85,19 @@ export function PosTicketPanel({
         .length
     : 0;
   const billTotalCents = order ? Math.max(0, order.totalCents - order.tipCents) : 0;
+
+  const orderId = order?.id;
+  const lineCount = order?.lines.length ?? 0;
+  const lastSeen = useRef({ orderId, lineCount });
+
+  // Brings the dish just added into view; other changes leave the scroll alone.
+  useEffect(() => {
+    const grew =
+      lastSeen.current.orderId === orderId && lineCount > lastSeen.current.lineCount;
+    lastSeen.current = { orderId, lineCount };
+    const area = scrollRef.current;
+    if (grew && area) area.scrollTop = area.scrollHeight;
+  }, [orderId, lineCount]);
 
   async function syncContext(patch: Partial<DraftOrderSettings>) {
     const merged = { ...draftSettings, ...patch };
@@ -188,7 +198,7 @@ export function PosTicketPanel({
       <GlassPanel
         plane={3}
         radius="sheet"
-        className="flex h-full min-h-[540px] flex-col gap-3 p-4"
+        className="flex flex-col gap-3 p-4 lg:h-full"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
           <div>
@@ -210,129 +220,79 @@ export function PosTicketPanel({
           {taxZone === "BORDER_8" ? <Badge variant="warning">Frontera 8%</Badge> : null}
         </div>
 
-        <PosTicketContextBar
-          mode={mode}
-          tables={tables}
-          pricelists={pricelists}
-          order={order}
-          draftSettings={draftSettings}
-          onDraftSettingsChange={onDraftSettingsChange}
-          onSyncContext={(patch) => void syncContext(patch)}
-        />
-
-        {order?.hasAllergy ? (
-          <div className="flex items-center gap-2 rounded-[var(--radius-control)] bg-[var(--status-warning-soft)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink-primary)]">
-            <TriangleAlert className="h-4 w-4 shrink-0 text-[var(--status-warning)]" aria-hidden="true" />
-            <span>{order.kitchenNote || "Alerta médica de alergia activa"}</span>
-          </div>
-        ) : null}
-
-        {order ? (
-          <PosTicketLines
+        <div
+          ref={scrollRef}
+          className="flex flex-col gap-3 lg:-mx-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-2 lg:py-1"
+        >
+          <PosTicketContextBar
+            mode={mode}
+            tables={tables}
+            pricelists={pricelists}
             order={order}
-            permissions={permissions}
-            onOrderUpdated={onOrderUpdated}
+            draftSettings={draftSettings}
+            onDraftSettingsChange={onDraftSettingsChange}
+            onSyncContext={(patch) => void syncContext(patch)}
           />
-        ) : (
-          <div className="flex flex-1 flex-col items-center justify-center gap-3 py-8 text-center">
-            <ChefHat className="h-8 w-8 text-[var(--ink-muted)]" aria-hidden="true" />
-            <p className="text-sm text-[var(--ink-secondary)]">
-              Toca un platillo para iniciar la comanda automáticamente.
-            </p>
-            <Button type="button" variant="glass" size="sm" onClick={handleCreateBlankOrder}>
-              Abrir ticket vacío
-            </Button>
-          </div>
-        )}
 
-        {order ? (
-          <form onSubmit={handleAddCourse} className="flex items-center gap-2">
-            <Input
-              value={newCourseName}
-              onChange={(e) => setNewCourseName(e.target.value)}
-              placeholder="Nuevo tiempo (ej. Bebidas)"
-              className="h-9 text-xs"
-            />
-            <Button
-              type="submit"
-              size="sm"
-              variant="glass"
-              disabled={!newCourseName.trim()}
-              loading={addingCourse}
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              Tiempo
-            </Button>
-          </form>
-        ) : null}
-
-        <div className="flex flex-col gap-1.5 border-t border-[var(--border-subtle)] pt-3 text-sm">
-          <div className="flex justify-between text-xs text-[var(--ink-secondary)]">
-            <span>Subtotal</span>
-            <span className="tabular-nums">{formatMxn(order?.subtotalExclCents ?? 0)}</span>
-          </div>
-          {order && order.discountCents > 0 ? (
-            <div className="flex justify-between text-xs text-[var(--status-available)]">
-              <span>Descuento</span>
-              <span className="tabular-nums">-{formatMxn(order.discountCents)}</span>
-            </div>
+          {order ? (
+            <AllergyControl order={order} onOrderUpdated={onOrderUpdated} />
           ) : null}
-          <div className="flex justify-between text-xs text-[var(--ink-secondary)]">
-            <span>Impuestos</span>
-            <span className="tabular-nums">{formatMxn(order?.taxCents ?? 0)}</span>
-          </div>
-          <div className="flex justify-between text-lg font-semibold text-[var(--ink-primary)]">
-            <span>Total</span>
-            <span className="tabular-nums">{formatMxn(billTotalCents)}</span>
-          </div>
+
+          {order ? (
+            <PosTicketLines
+              order={order}
+              permissions={permissions}
+              onOrderUpdated={onOrderUpdated}
+            />
+          ) : (
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 py-8 text-center">
+              <ChefHat className="h-8 w-8 text-[var(--ink-muted)]" aria-hidden="true" />
+              <p className="text-sm text-[var(--ink-secondary)]">
+                Toca un platillo para iniciar la comanda automáticamente.
+              </p>
+              <Button type="button" variant="glass" size="sm" onClick={handleCreateBlankOrder}>
+                Abrir ticket vacío
+              </Button>
+            </div>
+          )}
+
+          {order ? (
+            <form onSubmit={handleAddCourse} className="flex items-center gap-2">
+              <Input
+                value={newCourseName}
+                onChange={(e) => setNewCourseName(e.target.value)}
+                placeholder="Nuevo tiempo (ej. Bebidas)"
+                className="h-9 text-xs"
+              />
+              <Button
+                type="submit"
+                size="sm"
+                variant="glass"
+                disabled={!newCourseName.trim()}
+                loading={addingCourse}
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Tiempo
+              </Button>
+            </form>
+          ) : null}
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
-          <Button
-            type="button"
-            variant="brand"
-            disabled={!order || unsentDeltaCount === 0}
-            loading={sendingKitchen}
-            onClick={handleSendKitchen}
-          >
-            <Send className="h-4 w-4" aria-hidden="true" />
-            Cocina {unsentDeltaCount > 0 ? `(${unsentDeltaCount})` : ""}
-          </Button>
-
-          <Button
-            type="button"
-            variant="glass"
-            disabled={!order || billTotalCents <= 0}
-            loading={requestingPreBill}
-            onClick={handleRequestPreBill}
-          >
-            <Receipt className="h-4 w-4" aria-hidden="true" />
-            Pre-cuenta
-          </Button>
-
-          <Button
-            type="button"
-            variant="glass"
-            disabled={!order || billTotalCents <= 0}
-            onClick={() => setSplitOpen(true)}
-          >
-            <Scissors className="h-4 w-4" aria-hidden="true" />
-            Dividir
-          </Button>
-
-          <Button
-            type="button"
-            variant="primary"
-            disabled={!order || billTotalCents <= 0 || !permissions.canSettlePayments}
-            onClick={() => {
-              setPresetCheckoutAmount(null);
-              setCheckoutOpen(true);
-            }}
-          >
-            <CreditCard className="h-4 w-4" aria-hidden="true" />
-            Cobrar
-          </Button>
-        </div>
+        <PosTicketFooter
+          order={order}
+          billTotalCents={billTotalCents}
+          unsentDeltaCount={unsentDeltaCount}
+          canSettlePayments={permissions.canSettlePayments}
+          sendingKitchen={sendingKitchen}
+          requestingPreBill={requestingPreBill}
+          onSendKitchen={handleSendKitchen}
+          onRequestPreBill={handleRequestPreBill}
+          onSplit={() => setSplitOpen(true)}
+          onCheckout={() => {
+            setPresetCheckoutAmount(null);
+            setCheckoutOpen(true);
+          }}
+        />
       </GlassPanel>
 
       {order ? (

@@ -1,18 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Search } from "lucide-react";
 import {
-  ArrowLeft,
-  Maximize2,
-  Moon,
-  Search,
-  Sun,
-  UserCheck,
-} from "lucide-react";
-import {
-  Badge,
   Button,
   Dialog,
   DialogContent,
@@ -21,11 +12,10 @@ import {
   DialogTitle,
   DishCard,
   EmptyState,
-  GlassPanel,
   Input,
   PillBar,
   SpatialCanvas,
-  StatusPill,
+  cn,
   toast,
 } from "@dolphin/ui";
 import { addOrderItemAction } from "@/actions/pos-order-items";
@@ -33,6 +23,8 @@ import { openOrCreateOrderAction } from "@/actions/pos-orders";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import type { AddOrderItemInput } from "@/schemas/pos";
 import { ItemCustomizerSheet } from "./ItemCustomizerSheet";
+import { PosMobileAccountBar } from "./PosMobileAccountBar";
+import { PosWorkspaceHeader } from "./PosWorkspaceHeader";
 import { PosTicketPanel, type DraftOrderSettings } from "./PosTicketPanel";
 import {
   formatMxn,
@@ -45,13 +37,16 @@ export function PosWorkspaceClient({
   bootstrap,
   mode,
   initialTableId,
+  canOpenMenu = true,
 }: {
   bootstrap: PosWorkspaceBootstrap;
   mode: "table" | "fullscreen";
   initialTableId?: string;
+  canOpenMenu?: boolean;
 }) {
   const router = useRouter();
-  const { theme, toggleTheme } = useTheme();
+  const { theme } = useTheme();
+  const ticketRef = useRef<HTMLDivElement>(null);
   const [selectedCategoryId, setSelectedCategoryId] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [activeOrder, setActiveOrder] = useState<PosOrderDetailDto | null>(
@@ -155,87 +150,25 @@ export function PosWorkspaceClient({
   }
 
   const workspaceContent = (
-    <div className="flex flex-col gap-4">
-      <GlassPanel
-        plane={2}
-        radius="sheet"
-        className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
-      >
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button asChild variant="glass" size="sm">
-            <Link href="/app/mesas">
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Mesas
-            </Link>
-          </Button>
-          <div>
-            <h1 className="text-base font-semibold text-[var(--ink-primary)]">
-              {mode === "table" && initialTable
-                ? `${initialTable.name} · ${bootstrap.locationName}`
-                : `Terminal POS · ${bootstrap.locationName}`}
-            </h1>
-            <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--ink-secondary)]">
-              {bootstrap.activeOperatorName ? (
-                <Badge variant="available">
-                  <UserCheck className="h-3 w-3" aria-hidden="true" />
-                  {bootstrap.activeOperatorName}
-                </Badge>
-              ) : null}
-              <StatusPill variant={bootstrap.activeSession ? "available" : "warning"}>
-                {bootstrap.activeSession
-                  ? `Turno ${bootstrap.activeSession.code}`
-                  : "Sin turno de caja"}
-              </StatusPill>
-            </div>
-          </div>
-        </div>
+    <div
+      className={cn(
+        "flex flex-col gap-4 lg:min-h-[480px]",
+        mode === "fullscreen"
+          ? "lg:h-[calc(100dvh-2.5rem)]"
+          : "lg:h-[calc(100dvh-8.5rem)]",
+        activeOrder && "pb-20 lg:pb-0",
+      )}
+    >
+      <PosWorkspaceHeader
+        bootstrap={bootstrap}
+        mode={mode}
+        tableName={mode === "table" ? (initialTable?.name ?? null) : null}
+        activeOrderId={activeOrder?.id ?? null}
+        canOpenMenu={canOpenMenu}
+      />
 
-        <div className="flex flex-wrap items-center gap-2">
-          {mode === "fullscreen" && bootstrap.openOrders.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-1.5">
-              {bootstrap.openOrders.slice(0, 4).map((openOrd) => (
-                <Button
-                  key={openOrd.id}
-                  type="button"
-                  size="sm"
-                  variant={activeOrder?.id === openOrd.id ? "brand" : "glass"}
-                  onClick={() => router.push(`/pos?orderId=${openOrd.id}`)}
-                >
-                  {openOrd.tableName ?? openOrd.orderNumber}
-                </Button>
-              ))}
-            </div>
-          ) : null}
-
-          {mode === "table" && activeOrder ? (
-            <Button asChild variant="glass" size="sm">
-              <Link href={`/pos?orderId=${activeOrder.id}`}>
-                <Maximize2 className="h-4 w-4" aria-hidden="true" />
-                POS completo
-              </Link>
-            </Button>
-          ) : null}
-
-          {mode === "fullscreen" ? (
-            <Button
-              type="button"
-              variant="glass"
-              size="icon"
-              aria-label="Cambiar tema"
-              onClick={toggleTheme}
-            >
-              {theme === "spatial-dark" ? (
-                <Sun className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Moon className="h-4 w-4" aria-hidden="true" />
-              )}
-            </Button>
-          ) : null}
-        </div>
-      </GlassPanel>
-
-      <div className="grid gap-4 lg:grid-cols-[1fr_410px] xl:grid-cols-[1fr_430px]">
-        <div className="flex min-w-0 flex-col gap-3">
+      <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[1fr_410px] xl:grid-cols-[1fr_430px]">
+        <div className="flex min-w-0 flex-col gap-3 lg:min-h-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <PillBar
               ariaLabel="Categorías del menú"
@@ -271,7 +204,7 @@ export function PosWorkspaceClient({
               description="Prueba otra categoría o limpia la búsqueda actual."
             />
           ) : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:min-h-0 lg:auto-rows-max lg:overflow-y-auto lg:p-1 xl:grid-cols-4">
               {filteredItems.map((item) => {
                 const complex = isComplexItem(item);
                 const badgeText =
@@ -307,7 +240,7 @@ export function PosWorkspaceClient({
           )}
         </div>
 
-        <div className="lg:sticky lg:top-4 lg:self-start">
+        <div ref={ticketRef} className="scroll-mt-3 lg:min-h-0">
           <PosTicketPanel
             mode={mode}
             taxZone={bootstrap.taxZone}
@@ -330,6 +263,14 @@ export function PosWorkspaceClient({
           />
         </div>
       </div>
+
+      {activeOrder ? (
+        <PosMobileAccountBar
+          order={activeOrder}
+          ticketRef={ticketRef}
+          aboveAppNav={mode === "table"}
+        />
+      ) : null}
 
       <ItemCustomizerSheet
         item={customizingItem}

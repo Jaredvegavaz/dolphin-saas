@@ -54,10 +54,12 @@ function getServerOnlineSnapshot(): boolean {
 export interface WaiterWorkspaceClientProps {
   initialBootstrap: WaiterBootstrapDto;
   initialTableId?: string;
+  canOpenMenu: boolean;
 }
 
 export function WaiterWorkspaceClient({
   initialBootstrap,
+  canOpenMenu,
 }: WaiterWorkspaceClientProps) {
   const { theme, toggleTheme } = useTheme();
   const isOnline = useSyncExternalStore(
@@ -252,6 +254,7 @@ export function WaiterWorkspaceClient({
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-3 pt-3 sm:px-6">
       <WaiterHeaderBar
+        canOpenMenu={canOpenMenu}
         locationName={initialBootstrap.locationName}
         operator={snapshot.operator}
         userName={snapshot.userName}

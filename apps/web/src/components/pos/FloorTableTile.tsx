@@ -189,7 +189,7 @@ function OptionsMenu({
           type="button"
           aria-label={`Opciones para ${table.name}`}
           className={cn(
-            "spatial-focus-ring pointer-events-auto relative z-10 inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-pill)] text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)]",
+            "spatial-focus-ring pointer-events-auto relative z-10 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-pill)] text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)]",
             className,
           )}
         >

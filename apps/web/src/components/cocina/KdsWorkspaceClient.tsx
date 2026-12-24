@@ -36,8 +36,10 @@ import { useKdsLiveSync } from "./useKdsLiveSync";
 
 export function KdsWorkspaceClient({
   initialData,
+  canOpenMenu,
 }: {
   initialData: KdsBoardBootstrap;
+  canOpenMenu: boolean;
 }) {
   const {
     board,
@@ -198,6 +200,7 @@ export function KdsWorkspaceClient({
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[1680px] flex-col gap-4 px-4 py-4">
       <KdsHudBar
+        canOpenMenu={canOpenMenu}
         locationName={board.locationName}
         operator={board.operator}
         stations={stationPillItems}

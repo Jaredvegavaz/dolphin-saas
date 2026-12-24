@@ -1,6 +1,7 @@
 import { canAccessKds, getKdsBoardBootstrap } from "@/actions/kds-queries";
 import { KdsAccessGate } from "@/components/cocina/KdsAccessGate";
 import { KdsWorkspaceClient } from "@/components/cocina/KdsWorkspaceClient";
+import { canUseMainMenu } from "@/components/shell/nav-items";
 import { MEMBER_ROLE_LABELS, POS_ROLE_LABELS } from "@/lib/i18n";
 import { requireTenantContext } from "@/lib/session";
 
@@ -24,5 +25,10 @@ export default async function CocinaPage() {
   }
 
   const bootstrap = await getKdsBoardBootstrap(ctx);
-  return <KdsWorkspaceClient initialData={bootstrap} />;
+  return (
+    <KdsWorkspaceClient
+      initialData={bootstrap}
+      canOpenMenu={canUseMainMenu(ctx.memberRole)}
+    />
+  );
 }

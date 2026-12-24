@@ -230,7 +230,7 @@ export function PosTicketLines({
   );
 
   return (
-    <div className="flex flex-1 flex-col gap-3 overflow-y-auto pr-1">
+    <div className="flex shrink-0 flex-col gap-3">
       {courseGroups.map(({ course, lines }) =>
         lines.length > 0 ? (
           <div key={course.id} className="flex flex-col gap-1">

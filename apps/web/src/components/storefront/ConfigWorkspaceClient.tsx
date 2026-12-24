@@ -69,10 +69,10 @@ export function ConfigWorkspaceClient({
           </Badge>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <GlassPanel plane={1} radius="card" className="p-4">
             <span className="text-xs text-[var(--ink-secondary)]">Tienda activa</span>
-            <p className="mt-1 font-mono text-sm font-semibold text-[var(--ink-primary)]">
+            <p className="mt-1 break-all font-mono text-sm font-semibold text-[var(--ink-primary)]">
               /r/{storefront.slug}
             </p>
           </GlassPanel>
@@ -84,13 +84,13 @@ export function ConfigWorkspaceClient({
           </GlassPanel>
           <GlassPanel plane={1} radius="card" className="p-4">
             <span className="text-xs text-[var(--ink-secondary)]">Razón social</span>
-            <p className="mt-1 truncate text-sm font-semibold text-[var(--ink-primary)]">
+            <p className="mt-1 break-words text-sm font-semibold text-[var(--ink-primary)]">
               {bootstrap.organization.legalName ?? "Pendiente de capturar"}
             </p>
           </GlassPanel>
         </div>
 
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {bootstrap.locations.map((loc) => (
             <GlassPanel
               key={loc.id}
