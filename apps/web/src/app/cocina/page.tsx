@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { canAccessKds, getKdsBoardBootstrap } from "@/actions/kds-queries";
 import { KdsAccessGate } from "@/components/cocina/KdsAccessGate";
-import { STATION_COOKIE, resolveStationId } from "@/components/cocina/kds-station-view";
+import { ASK_STATION, STATION_COOKIE, resolveStationId } from "@/components/cocina/kds-station-view";
 import { KdsWorkspaceClient } from "@/components/cocina/KdsWorkspaceClient";
 import { canUseMainMenu } from "@/components/shell/nav-items";
 import { MEMBER_ROLE_LABELS, POS_ROLE_LABELS } from "@/lib/i18n";
@@ -41,6 +41,7 @@ export default async function CocinaPage({
     <KdsWorkspaceClient
       initialData={bootstrap}
       initialStationId={resolveStationId(fromLink ?? remembered, bootstrap.stations)}
+      askStation={!fromLink && remembered === ASK_STATION}
       canOpenMenu={canUseMainMenu(ctx.memberRole)}
     />
   );

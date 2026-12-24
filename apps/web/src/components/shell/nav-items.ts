@@ -166,6 +166,7 @@ export const APP_NAV_ITEMS: readonly AppNavItemConfig[] = [
       "checador",
       "turnos",
       "horarios",
+      "alineacion",
       "nomina",
     ],
   },
@@ -276,7 +277,9 @@ export function getMobilePrimaryNavItems(
 
 export function resolveActiveNavId(pathname: string): AppNavIconKey {
   if (pathname === "/app") return "dashboard";
-  if (pathname.startsWith("/app/asistencia")) return "staff";
+  if (pathname.startsWith("/app/asistencia") || pathname.startsWith("/app/alineacion")) {
+    return "staff";
+  }
   const matched = APP_NAV_ITEMS.find(
     (item) => item.href !== "/app" && pathname.startsWith(item.href),
   );

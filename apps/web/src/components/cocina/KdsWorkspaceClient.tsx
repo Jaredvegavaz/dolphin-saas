@@ -38,15 +38,19 @@ import {
   viewTicketFromStation,
 } from "./kds-station-view";
 import type { KdsBoardBootstrap, KdsHistoryEventDto, KdsTicketLineDto } from "./types";
+import { KdsStationChooser } from "./KdsStationChooser";
 import { useKdsLiveSync } from "./useKdsLiveSync";
 
 export function KdsWorkspaceClient({
   initialData,
   initialStationId,
+  askStation,
   canOpenMenu,
 }: {
   initialData: KdsBoardBootstrap;
   initialStationId: string;
+  /** The cook who signed in has no kitchen assigned today and has to pick one. */
+  askStation: boolean;
   canOpenMenu: boolean;
 }) {
   const [requestedStationId, setRequestedStationId] = useState(initialStationId);
@@ -76,6 +80,7 @@ export function KdsWorkspaceClient({
   const [historyEvents, setHistoryEvents] = useState<KdsHistoryEventDto[]>([]);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [pinDialogOpen, setPinDialogOpen] = useState(false);
+  const [choosingStation, setChoosingStation] = useState(askStation);
 
   const mergedTickets = useMemo(
     () => applyOptimisticQueueToTickets(board.tickets, queuedMutations),
@@ -372,6 +377,19 @@ export function KdsWorkspaceClient({
         locationId={board.locationId}
         locationName={board.locationName}
         activeOperator={board.operator}
+        onSwitched={({ stationId: assignedId, mustChoose }) => {
+          if (assignedId) handleSelectStation(assignedId);
+          setChoosingStation(mustChoose);
+        }}
+      />
+
+      <KdsStationChooser
+        open={choosingStation && board.stations.length > 1}
+        stations={board.stations}
+        onChoose={(nextId) => {
+          handleSelectStation(nextId);
+          setChoosingStation(false);
+        }}
       />
     </div>
   );

@@ -83,6 +83,7 @@ export const enMessages: Messages = {
     posShort: "Sell",
     backToMenu: "Menu",
     staffTeam: "Team",
+    lineup: "Lineup",
     allSections: "All sections",
     more: "More",
     groups: {

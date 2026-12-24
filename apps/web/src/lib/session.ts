@@ -63,6 +63,7 @@ export interface TenantSessionContext {
 const WAITER_RESTRICTED_APP_PREFIXES = [
   "/app/equipo",
   "/app/asistencia",
+  "/app/alineacion",
   "/app/inventario",
   "/app/clientes",
   "/app/finanzas",

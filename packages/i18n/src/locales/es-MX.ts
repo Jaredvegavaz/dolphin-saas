@@ -82,6 +82,7 @@ export const esMxMessages = {
     posShort: "Vender",
     backToMenu: "Menú",
     staffTeam: "Equipo",
+    lineup: "Alineación",
     allSections: "Todas las secciones",
     more: "Más",
     groups: {

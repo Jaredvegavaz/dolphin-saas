@@ -38,6 +38,7 @@ describe("main menu sections", () => {
   it("marks Personal as active on both staff screens", () => {
     expect(resolveActiveNavId("/app/equipo")).toBe("staff");
     expect(resolveActiveNavId("/app/asistencia")).toBe("staff");
+    expect(resolveActiveNavId("/app/alineacion")).toBe("staff");
   });
 
   it("keeps four direct links on phones", () => {

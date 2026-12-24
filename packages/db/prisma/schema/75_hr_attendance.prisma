@@ -63,6 +63,9 @@ model ShiftAssignment {
   employee           Employee              @relation(fields: [employeeId], references: [id], onDelete: Cascade)
   scheduleId         String?
   schedule           ShiftSchedule?        @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
+  /// Kitchen this person works in during the shift; their PIN opens its screen.
+  kitchenStationId   String?
+  kitchenStation     KitchenStation?       @relation(fields: [kitchenStationId], references: [id], onDelete: SetNull)
   shiftDate          DateTime
   startsAt           DateTime
   endsAt             DateTime
@@ -76,6 +79,7 @@ model ShiftAssignment {
   @@index([organizationId, locationId, shiftDate])
   @@index([employeeId, shiftDate])
   @@index([scheduleId])
+  @@index([kitchenStationId])
 }
 
 model AttendanceRecord {

@@ -4,11 +4,13 @@ import { headers } from "next/headers";
 import {
   createId,
   DEMO_ORGANIZATION_SLUG,
+  getTenantDb,
   prisma,
   withTenantTransaction,
 } from "@dolphin/db";
 import { auth } from "@/lib/auth";
 import { ensureDemoStaffPins } from "@/lib/demo-auth";
+import { openKitchenOfTheDay } from "@/lib/kitchen-of-the-day";
 import { setOperatorCookie, verifyEmployeePin } from "@/lib/operator-pin";
 import { getServerSession } from "@/lib/session";
 import {
@@ -138,6 +140,14 @@ export async function loginWithEmployeePinAction(
   });
 
   const memberRole = mapPosRoleToMemberRole(employee.posRole);
+  await openKitchenOfTheDay(
+    getTenantDb({
+      organizationId: employee.organizationId,
+      locationId: employee.locationId,
+      role: memberRole,
+    }),
+    { employeeId: employee.id, posRole: employee.posRole, locationId: employee.locationId },
+  );
   await withTenantTransaction(
     {
       organizationId: employee.organizationId,

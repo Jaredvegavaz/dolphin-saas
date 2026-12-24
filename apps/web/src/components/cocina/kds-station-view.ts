@@ -8,6 +8,9 @@ export const ALL_STATIONS = "ALL";
 /** Remembers, per device, which kitchen this screen belongs to. */
 export const STATION_COOKIE = "dolphin_kds_station";
 
+/** Cookie value while a cook without an assigned kitchen has not picked one. */
+export const ASK_STATION = "ASK";
+
 export interface KdsStationTicket {
   /** The whole order, used for the allergy and the order's state. */
   ticket: KdsTicketDto;

@@ -25,6 +25,7 @@ import {
 } from "@dolphin/ui";
 import { clearOperatorAction, switchOperatorByPinAction } from "@/actions/operator";
 import { esMxMessages, POS_ROLE_LABELS } from "@/lib/i18n";
+import type { KitchenOfTheDay } from "@/lib/kitchen-of-the-day";
 import type { ActiveOperator } from "@/lib/operator-pin";
 import type { KdsHistoryEventDto, KdsShiftSummaryDto } from "./types";
 
@@ -230,6 +231,8 @@ export interface KdsPinSwitchDialogProps {
   locationId: string;
   locationName: string;
   activeOperator: ActiveOperator | null;
+  /** Opens the kitchen this person has today. */
+  onSwitched: (kitchen: KitchenOfTheDay) => void;
 }
 
 export function KdsPinSwitchDialog({
@@ -238,6 +241,7 @@ export function KdsPinSwitchDialog({
   locationId,
   locationName,
   activeOperator,
+  onSwitched,
 }: KdsPinSwitchDialogProps) {
   const router = useRouter();
   const [pin, setPin] = useState("");
@@ -264,6 +268,7 @@ export function KdsPinSwitchDialog({
       );
       setPin("");
       onOpenChange(false);
+      onSwitched(result.kitchen);
       router.refresh();
     } catch {
       setError("No pudimos validar el PIN. Intenta de nuevo.");

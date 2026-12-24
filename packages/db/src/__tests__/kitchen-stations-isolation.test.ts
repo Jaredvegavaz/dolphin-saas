@@ -102,4 +102,23 @@ describe("Kitchen stations isolation (KitchenStation, KitchenStationRoute)", () 
     ).rejects.toThrow();
     await expect(client.kitchenStationRoute.create({ data: base })).rejects.toThrow();
   });
+
+  it("keeps the shift when its kitchen is deleted", async () => {
+    const base = { organizationId: a.orgId, locationId: a.locationId };
+    const station = await client.kitchenStation.create({ data: { ...base, name: "Temporal" } });
+    const employee = await client.employee.create({ data: { ...base, fullName: "Elena" } });
+    const shift = await client.shiftAssignment.create({
+      data: {
+        ...base,
+        employeeId: employee.id,
+        kitchenStationId: station.id,
+        shiftDate: new Date("2026-12-24T00:00:00Z"),
+        startsAt: new Date("2026-12-24T14:00:00Z"),
+        endsAt: new Date("2026-12-24T22:00:00Z"),
+      },
+    });
+    await client.kitchenStation.delete({ where: { id: station.id } });
+    const kept = await client.shiftAssignment.findUniqueOrThrow({ where: { id: shift.id } });
+    expect(kept.kitchenStationId).toBeNull();
+  });
 });

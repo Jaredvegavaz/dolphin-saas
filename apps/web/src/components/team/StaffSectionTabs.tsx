@@ -4,6 +4,7 @@ import { esMxMessages } from "@dolphin/i18n";
 
 const SECTIONS = [
   { id: "team", href: "/app/equipo", label: esMxMessages.navigation.staffTeam },
+  { id: "lineup", href: "/app/alineacion", label: esMxMessages.navigation.lineup },
   { id: "attendance", href: "/app/asistencia", label: esMxMessages.navigation.hr },
 ] as const;
 

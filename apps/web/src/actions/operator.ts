@@ -13,6 +13,7 @@ import {
   verifyEmployeePin,
   type ActiveOperator,
 } from "@/lib/operator-pin";
+import { openKitchenOfTheDay, type KitchenOfTheDay } from "@/lib/kitchen-of-the-day";
 import { requireTenantContext } from "@/lib/session";
 import {
   switchOperatorPinSchema,
@@ -20,7 +21,7 @@ import {
 } from "@/schemas/employee";
 
 export type OperatorActionResult =
-  | { ok: true; operator: ActiveOperator }
+  | { ok: true; operator: ActiveOperator; kitchen: KitchenOfTheDay }
   | { ok: false; error: string };
 
 export async function switchOperatorByPinAction(
@@ -87,6 +88,12 @@ export async function switchOperatorByPinAction(
     posRole: matched.posRole,
   });
 
+  const kitchen = await openKitchenOfTheDay(db, {
+    employeeId: matched.id,
+    posRole: matched.posRole,
+    locationId: targetLocationId,
+  });
+
   await withTenantTransaction(ctx.tenantCtx, async (tx) => {
     await tx.auditLog.create({
       data: {
@@ -109,6 +116,7 @@ export async function switchOperatorByPinAction(
   revalidatePath("/app", "layout");
   return {
     ok: true,
+    kitchen,
     operator: {
       employeeId: matched.id,
       fullName: matched.fullName,
