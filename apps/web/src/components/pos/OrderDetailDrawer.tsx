@@ -144,7 +144,7 @@ export function OrderDetailDrawer({
                 </StatusPill>
               </div>
               <SheetDescription>
-                Folio #{order.dailyFolio} · Código CFDI: {order.ticketCode}
+                Folio #{order.dailyFolio} · Código de ticket: {order.ticketCode}
                 {order.tableName ? ` · ${order.tableName}` : ""}
               </SheetDescription>
             </SheetHeader>

@@ -12,7 +12,7 @@ import { getServerSession } from "@/lib/session";
 export const metadata: Metadata = {
   title: "dolphin: operación espacial para restaurantes en México",
   description:
-    "Plataforma multi-sucursal para México con punto de venta, cocina KDS, meseros offline, inventario, tienda propia y CFDI 4.0.",
+    "Plataforma multi-sucursal para México con punto de venta, cocina KDS, meseros offline, inventario y tienda propia.",
 };
 
 export default async function HomePage() {
@@ -33,12 +33,12 @@ export default async function HomePage() {
               id="hero-titulo"
               className="min-w-0 break-words font-sans text-4xl font-medium leading-[1.08] tracking-[-0.025em] text-[var(--ink-primary)] text-balance sm:text-5xl"
             >
-              Opera mesas, cocina, inventario y CFDI 4.0
+              Opera mesas, cocina, inventario y caja
             </h1>
 
             <p className="max-w-[44ch] text-base leading-relaxed text-[var(--ink-secondary)] sm:text-lg">
               Plataforma multi-sucursal para México con meseros offline,
-              escandallos, tienda propia y autofacturación.
+              escandallos y tienda propia. Facturación CFDI 4.0: próximamente.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">

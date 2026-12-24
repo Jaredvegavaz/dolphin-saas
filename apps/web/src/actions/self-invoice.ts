@@ -16,6 +16,7 @@ import type {
   SelfInvoiceOrderPreviewDto,
   SelfInvoiceStampedDto,
 } from "@/components/self-invoice/types";
+import { CFDI_UNAVAILABLE_ERROR, isCfdiAvailable } from "@/lib/cfdi-availability";
 import {
   claimSelfInvoiceSchema,
   lookupSelfInvoiceSchema,
@@ -37,6 +38,10 @@ import {
 export async function lookupSelfInvoiceTicketAction(
   rawInput: LookupSelfInvoiceInput,
 ): Promise<SelfInvoiceActionResult<SelfInvoiceOrderPreviewDto>> {
+  if (!isCfdiAvailable()) {
+    return { ok: false, error: CFDI_UNAVAILABLE_ERROR };
+  }
+
   const parsed = lookupSelfInvoiceSchema.safeParse(rawInput);
   if (!parsed.success) {
     return {
@@ -127,6 +132,10 @@ export async function lookupSelfInvoiceTicketAction(
 export async function claimSelfInvoiceAction(
   rawInput: ClaimSelfInvoiceInput,
 ): Promise<SelfInvoiceActionResult<SelfInvoiceStampedDto>> {
+  if (!isCfdiAvailable()) {
+    return { ok: false, error: CFDI_UNAVAILABLE_ERROR };
+  }
+
   const parsed = claimSelfInvoiceSchema.safeParse(rawInput);
   if (!parsed.success) {
     return {

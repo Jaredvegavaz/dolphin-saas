@@ -91,6 +91,12 @@ export const financeEsMx = {
 export const cfdiEsMx = {
   title: "Facturación CFDI 4.0",
   subtitle: "Configuración fiscal, factura global y timbrado ante el SAT",
+  comingSoon: {
+    badge: "Próximamente",
+    title: "La facturación CFDI 4.0 estará disponible próximamente",
+    description:
+      "dolphin todavía no emite facturas. Mientras tanto, factura tus ventas con tu proveedor actual.",
+  },
   issuer: {
     title: "Datos fiscales del emisor",
     rfc: "RFC del emisor",
@@ -163,6 +169,12 @@ export const cfdiEsMx = {
 export const selfInvoiceEsMx = {
   title: "Autofacturación",
   subtitle: "Genera tu factura CFDI 4.0 a partir de tu ticket de consumo",
+  comingSoon: {
+    badge: "Próximamente",
+    title: "La autofacturación estará disponible próximamente",
+    description:
+      "Por ahora, solicita tu factura directamente en el restaurante donde hiciste tu consumo.",
+  },
   lookup: {
     prompt: "Ingresa el código y PIN de tu ticket",
     ticketCode: "Código del ticket",

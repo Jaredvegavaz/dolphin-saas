@@ -113,15 +113,9 @@ export default async function PrivacidadPage() {
             cocina KDS, inventario, escandallos, compras y caja.
           </li>
           <li>
-            Generar, timbrar, consultar y cancelar comprobantes fiscales
-            digitales por internet (CFDI 4.0) y gestionar el portal público de{" "}
-            <Link
-              href="/factura"
-              className="spatial-focus-ring rounded-[var(--radius-control)] underline decoration-[var(--border-subtle)] underline-offset-4 hover:text-[var(--ink-primary)]"
-            >
-              autofacturación
-            </Link>
-            .
+            Cuando la función esté disponible, generar, timbrar, consultar y
+            cancelar comprobantes fiscales digitales por internet (CFDI 4.0) y
+            gestionar el portal público de autofacturación.
           </li>
           <li>
             Procesar pedidos realizados en la tienda en línea del restaurante y

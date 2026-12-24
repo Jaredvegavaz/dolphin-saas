@@ -138,40 +138,20 @@ test.describe("Public Storefront (/r/casa-marea-roma)", () => {
 });
 
 test.describe("Public Self-Invoicing (/factura)", () => {
-  test("loads portal and cleanly rejects wrong ticket/PIN without leaking tenant data", async ({
+  test("announces invoicing as coming soon and offers no invoice form", async ({
     page,
   }) => {
     const { consoleErrors, pageErrors } = attachErrorCollectors(page);
 
-    const response = await page.goto("/factura", {
+    const response = await page.goto("/factura?ticket=CM001&pin=9999", {
       waitUntil: "domcontentloaded",
     });
     expect(response?.status()).toBe(200);
 
     await expect(
-      page.getByRole("heading", { name: /Ingresa el código y PIN/i }),
+      page.getByRole("heading", { name: /autofacturación estará disponible próximamente/i }),
     ).toBeVisible();
-
-    await page.locator('input[name="ticketCode"]').fill("CM001");
-    await page.locator('input[name="pinCode"]').fill("9999");
-    await page.locator('input[name="totalPesos"]').fill("123.45");
-    await page.getByRole("button", { name: "Buscar ticket" }).click();
-
-    const alert = page
-      .locator("main")
-      .getByRole("alert")
-      .filter({ hasText: /No encontramos un ticket/i });
-    await expect(alert).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: "Datos fiscales del receptor" }),
-    ).toHaveCount(0);
-
-    const html = await page.content();
-    assertNoLeakedSecrets(html, [
-      "Casa Marea",
-      "Roma Norte",
-      "Operadora Gastronómica",
-    ]);
+    await expect(page.locator('input[name="ticketCode"]')).toHaveCount(0);
 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);

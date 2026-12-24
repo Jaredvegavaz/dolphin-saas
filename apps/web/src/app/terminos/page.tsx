@@ -6,7 +6,7 @@ import { getServerSession } from "@/lib/session";
 export const metadata: Metadata = {
   title: "Términos y condiciones",
   description:
-    "Términos y Condiciones de Uso de la plataforma SaaS dolphin para operación de restaurantes y facturación CFDI 4.0 en México.",
+    "Términos y Condiciones de Uso de la plataforma SaaS dolphin para operación de restaurantes en México.",
 };
 
 export default async function TerminosPage() {
@@ -16,7 +16,7 @@ export default async function TerminosPage() {
     <LegalPageShell
       title="Términos y condiciones de uso"
       updatedAt="diciembre de 2026"
-      lead="El presente instrumento regula el acceso y utilización de la plataforma SaaS dolphin para la gestión operativa de restaurantes en México, su tienda pública por sucursal y el portal de autofacturación."
+      lead="El presente instrumento regula el acceso y utilización de la plataforma SaaS dolphin para la gestión operativa de restaurantes en México y su tienda pública por sucursal."
       isAuthenticated={Boolean(session)}
     >
       <section aria-labelledby="term-objeto" className="flex flex-col gap-2">
@@ -44,7 +44,8 @@ export default async function TerminosPage() {
           La plataforma integra módulos de punto de venta, plano de mesas,
           cocina KDS, meseros con respaldo local sin conexión, inventario,
           recetas y escandallos, compras, tienda pública en línea, reloj
-          checador, contabilidad operativa y timbrado CFDI 4.0.
+          checador y contabilidad operativa. El timbrado CFDI 4.0 se ofrecerá
+          próximamente y hoy no forma parte del servicio.
         </p>
       </section>
 
@@ -107,6 +108,12 @@ export default async function TerminosPage() {
         >
           4. Responsabilidad fiscal del emisor ante el SAT (CFDI 4.0)
         </h2>
+        <p>
+          dolphin todavía no emite ni cancela comprobantes fiscales. Mientras
+          esta función no esté disponible, el restaurante debe facturar sus
+          ventas por sus propios medios. Lo siguiente aplicará cuando se
+          habilite.
+        </p>
         <p>
           El restaurante o contribuyente dado de alta como emisor fiscal es el
           único responsable frente al Servicio de Administración Tributaria

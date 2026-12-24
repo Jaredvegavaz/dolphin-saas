@@ -93,6 +93,12 @@ export const financeEn: Messages["finance"] = {
 export const cfdiEn: Messages["cfdi"] = {
   title: "CFDI 4.0 Invoicing",
   subtitle: "Tax configuration, global invoicing, and SAT stamping",
+  comingSoon: {
+    badge: "Coming soon",
+    title: "CFDI 4.0 invoicing is coming soon",
+    description:
+      "dolphin does not issue invoices yet. In the meantime, invoice your sales with your current provider.",
+  },
   issuer: {
     title: "Issuer tax settings",
     rfc: "Issuer RFC",
@@ -165,6 +171,12 @@ export const cfdiEn: Messages["cfdi"] = {
 export const selfInvoiceEn: Messages["selfInvoice"] = {
   title: "Self-Invoicing",
   subtitle: "Generate your CFDI 4.0 invoice from your receipt",
+  comingSoon: {
+    badge: "Coming soon",
+    title: "Self-invoicing is coming soon",
+    description:
+      "For now, request your invoice directly from the restaurant where you made your purchase.",
+  },
   lookup: {
     prompt: "Enter your receipt code and PIN",
     ticketCode: "Receipt code",

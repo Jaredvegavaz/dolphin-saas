@@ -17,6 +17,7 @@ import {
   toast,
 } from "@dolphin/ui";
 import { upsertFiscalConfigAction } from "@/actions/finance-fiscal-config";
+import { isCfdiAvailable } from "@/lib/cfdi-availability";
 import { esMxMessages } from "@/lib/i18n";
 import {
   SAT_REGIMEN_FISCAL_LABELS,
@@ -172,24 +173,26 @@ export function FiscalConfigCard({
         </FormField>
 
         <div className="grid grid-cols-2 gap-3">
-          <FormField label={esMxMessages.cfdi.issuer.pacProvider} required>
-            <Select
-              value={pacProvider}
-              onValueChange={(v) => setPacProvider(v as CfdiPacProviderValue)}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="SANDBOX">
-                  {esMxMessages.cfdi.issuer.pacSandbox}
-                </SelectItem>
-                <SelectItem value="FACTURAMA">
-                  {esMxMessages.cfdi.issuer.pacFacturama}
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </FormField>
+          {isCfdiAvailable() ? (
+            <FormField label={esMxMessages.cfdi.issuer.pacProvider} required>
+              <Select
+                value={pacProvider}
+                onValueChange={(v) => setPacProvider(v as CfdiPacProviderValue)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="SANDBOX">
+                    {esMxMessages.cfdi.issuer.pacSandbox}
+                  </SelectItem>
+                  <SelectItem value="FACTURAMA">
+                    {esMxMessages.cfdi.issuer.pacFacturama}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </FormField>
+          ) : null}
 
           <FormField label={esMxMessages.cfdi.issuer.series} required>
             <Input
