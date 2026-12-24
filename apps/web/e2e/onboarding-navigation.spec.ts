@@ -83,6 +83,13 @@ test.describe("SaaS Signup -> Onboarding -> App Shell -> Modules", () => {
       await expect(page.locator("main").first()).toBeVisible();
     }
 
+    await page.goto("/app/finanzas", { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: "Reporte de ventas" }).click();
+    await page.getByRole("button", { name: "Descargar reporte" }).click();
+    await expect(
+      page.getByText("No hay ventas cobradas en ese periodo"),
+    ).toBeVisible();
+
     expect(pageErrors).toEqual([]);
   });
 });
