@@ -129,8 +129,8 @@ export function CheckoutDialog({
 
   function handleAddTender() {
     if (!currentMethod || currentAmountCents <= 0) return;
-    if (isCash && !activeSession) {
-      toast.error("Debes abrir un turno de caja antes de recibir efectivo");
+    if (!activeSession) {
+      toast.error("Abre la caja antes de cobrar");
       return;
     }
     if (isCash && !cashChange.isValid) {
@@ -169,8 +169,8 @@ export function CheckoutDialog({
       toast.error("Agrega al menos una forma de pago");
       return;
     }
-    if (finalPayments.some((p) => p.bucket === "CASH") && !activeSession) {
-      toast.error("Abre un turno en Caja antes de cobrar efectivo");
+    if (!activeSession) {
+      toast.error("Abre la caja antes de cobrar");
       return;
     }
 
@@ -226,7 +226,7 @@ export function CheckoutDialog({
   const chargeTotalCents =
     tenders.reduce((sum, t) => sum + t.amountCents + t.tipCents, 0) +
     (remainingTargetCents > 0 && currentAmountCents > 0 ? currentAmountCents + currentTipCents : 0);
-  const cashBlocked = isCash && !activeSession;
+  const noShift = !activeSession;
 
   return (
     <Dialog
@@ -271,10 +271,22 @@ export function CheckoutDialog({
               onSelect={setSelectedMethodId}
             />
 
-            {cashBlocked ? (
-              <div className="flex items-center gap-2 rounded-[var(--radius-control)] bg-[var(--status-danger-soft)] p-2.5 text-xs text-[var(--ink-primary)]">
-                <TriangleAlert className="h-4 w-4 shrink-0 text-[var(--status-danger)]" aria-hidden="true" />
-                <span>No hay un turno de caja abierto para aceptar pagos en efectivo.</span>
+            {noShift ? (
+              <div className="flex flex-col gap-2 rounded-[var(--radius-control)] bg-[var(--status-danger-soft)] p-2.5 text-xs text-[var(--ink-primary)]">
+                <div className="flex items-center gap-2">
+                  <TriangleAlert className="h-4 w-4 shrink-0 text-[var(--status-danger)]" aria-hidden="true" />
+                  <span>
+                    No hay caja abierta. Ábrela para empezar a cobrar; así el cobro entra en el corte.
+                  </span>
+                </div>
+                <Button
+                  type="button"
+                  variant="glass"
+                  className="self-start"
+                  onClick={() => router.push("/app/caja")}
+                >
+                  Abrir caja
+                </Button>
               </div>
             ) : null}
 
@@ -301,7 +313,7 @@ export function CheckoutDialog({
                 <Button
                   type="button"
                   variant="glass"
-                  disabled={remainingTargetCents <= 0 || currentAmountCents <= 0 || cashBlocked}
+                  disabled={remainingTargetCents <= 0 || currentAmountCents <= 0 || noShift}
                   onClick={handleAddTender}
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
@@ -337,7 +349,7 @@ export function CheckoutDialog({
             type="button"
             variant="primary"
             loading={submitting}
-            disabled={cashBlocked || (isCash && !cashChange.isValid)}
+            disabled={noShift || (isCash && !cashChange.isValid)}
             onClick={handleConfirmCheckout}
           >
             Cobrar {formatMxn(chargeTotalCents)}

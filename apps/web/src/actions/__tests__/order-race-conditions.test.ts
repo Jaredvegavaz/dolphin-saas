@@ -288,7 +288,7 @@ describe("order, table and shift race conditions", () => {
       expect(tickets).toBe(1);
     });
 
-    it("does not add a later card charge to a closed shift", async () => {
+    it("refuses any charge once there is no open shift", async () => {
       const order = await createDraftOrder(sessionId);
       await prisma.posSession.update({ where: { id: sessionId }, data: { state: "CLOSED" } });
       const result = await settleOrderAction({
@@ -296,8 +296,14 @@ describe("order, table and shift race conditions", () => {
         allowPartial: false,
         payments: [{ paymentMethodId: cardId, amountCents: ORDER_CENTS, tipCents: 0 }],
       });
-      expect(result.ok).toBe(true);
-      expect(await prisma.orderPayment.count({ where: { sessionId } })).toBe(0);
+      // No open shift: the charge is rejected outright, not just kept out of the cut.
+      expect(result.ok).toBe(false);
+      expect(await prisma.orderPayment.count({ where: { orderId: order.id } })).toBe(0);
+      const stillOpen = await prisma.posOrder.findUnique({
+        where: { id: order.id },
+        select: { state: true },
+      });
+      expect(stillOpen?.state).toBe("DRAFT");
     });
   });
 });

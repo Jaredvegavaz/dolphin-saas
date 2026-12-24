@@ -169,9 +169,10 @@ export async function settleOrderAction(
         batchTipCents += entry.tipCents;
       }
 
-      if (hasCashPayment && !activeSession) {
+      if (!activeSession) {
+        // Every charge must land in an open shift so it shows up in the cut.
         return {
-          error: "Debes abrir un turno de caja activo antes de registrar pagos en efectivo" as const,
+          error: "Abre la caja antes de cobrar. Así el cobro entra en el corte." as const,
         };
       }
 
