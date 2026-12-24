@@ -1,13 +1,14 @@
 "use client";
 
-import { getWakeLockSupport, useWakeLockSupported } from "./wake-lock";
 import {
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
+import { getWakeLockSupport, useWakeLockSupported } from "./wake-lock";
 import {
   OfflineMutationQueue,
   type KdsOfflineActionType,
@@ -106,7 +107,11 @@ export function useKdsLiveSync(initialData: KdsBoardBootstrap) {
       : "inactive";
   const wakeLockSentinelRef = useRef<WakeLockSentinel | null>(null);
 
-  const isOnline = useWakeLockSupported();
+  const isOnline = useSyncExternalStore(
+    subscribeOnlineStatus,
+    getOnlineSnapshot,
+    getServerOnlineSnapshot,
+  );
 
   const offlineQueue = useMemo(
     () =>
