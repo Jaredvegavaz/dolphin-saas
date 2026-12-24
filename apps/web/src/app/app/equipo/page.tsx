@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { getTenantDb, hasMemberPermission } from "@dolphin/db";
 import { TeamManagerClient } from "@/components/team/TeamManagerClient";
+import { StaffSectionTabs } from "@/components/team/StaffSectionTabs";
 import type { EmployeeRow } from "@/components/team/EmployeeDialogs";
 import { enforceAppRoleGuard, requireTenantContext } from "@/lib/session";
 
 export const metadata: Metadata = {
-  title: "Equipo",
+  title: "Personal",
 };
 
 export const dynamic = "force-dynamic";
@@ -40,12 +41,15 @@ export default async function TeamPage() {
   const canManageTeam = hasMemberPermission(ctx.memberRole, "canManageTeam");
 
   return (
-    <TeamManagerClient
-      organizationSlug={ctx.organization.slug}
-      employees={rows}
-      locations={ctx.locations}
-      activeLocationId={ctx.location.id}
-      canManageTeam={canManageTeam}
-    />
+    <div className="flex flex-col gap-4">
+      <StaffSectionTabs active="team" />
+      <TeamManagerClient
+        organizationSlug={ctx.organization.slug}
+        employees={rows}
+        locations={ctx.locations}
+        activeLocationId={ctx.location.id}
+        canManageTeam={canManageTeam}
+      />
+    </div>
   );
 }

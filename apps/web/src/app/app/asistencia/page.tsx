@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { loadHrWorkspaceBootstrap } from "@/actions/hr-queries";
 import { HrWorkspaceClient } from "@/components/hr/HrWorkspaceClient";
-import { requireTenantContext } from "@/lib/session";
+import { StaffSectionTabs } from "@/components/team/StaffSectionTabs";
+import { enforceAppRoleGuard, requireTenantContext } from "@/lib/session";
 
 export const metadata: Metadata = {
   title: "Asistencia y turnos",
@@ -11,7 +12,13 @@ export const dynamic = "force-dynamic";
 
 export default async function AsistenciaPage() {
   const ctx = await requireTenantContext();
+  enforceAppRoleGuard(ctx.memberRole, "/app/asistencia");
   const initialData = await loadHrWorkspaceBootstrap(ctx);
 
-  return <HrWorkspaceClient initialData={initialData} />;
+  return (
+    <div className="flex flex-col gap-4">
+      <StaffSectionTabs active="attendance" />
+      <HrWorkspaceClient initialData={initialData} />
+    </div>
+  );
 }

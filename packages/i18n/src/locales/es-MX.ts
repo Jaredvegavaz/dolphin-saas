@@ -80,6 +80,8 @@ export const esMxMessages = {
   },
   navigation: {
     posShort: "Vender",
+    backToMenu: "Menú",
+    staffTeam: "Equipo",
     allSections: "Todas las secciones",
     more: "Más",
     groups: {
@@ -102,7 +104,7 @@ export const esMxMessages = {
     purchasing: "Compras",
     customers: "Clientes",
     finance: "Finanzas",
-    hr: "Asistencia",
+    hr: "Asistencia y horarios",
     staff: "Personal",
     settings: "Configuración",
     collapseDock: "Contraer barra",

@@ -247,8 +247,8 @@ describe("@dolphin/i18n", () => {
         "Connection verified (200 OK)"
       );
 
-      expect(es.t("navigation.hr")).toBe("Asistencia");
-      expect(en.t("navigation.hr")).toBe("Attendance");
+      expect(es.t("navigation.hr")).toBe("Asistencia y horarios");
+      expect(en.t("navigation.hr")).toBe("Attendance and schedules");
 
       expect(es.t("finance.title")).toBe("Finanzas y contabilidad");
       expect(en.t("finance.title")).toBe("Finance & Accounting");

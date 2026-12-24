@@ -2,7 +2,6 @@ import {
   BookOpen,
   ChefHat,
   ClipboardList,
-  Clock,
   ConciergeBell,
   CreditCard,
   LayoutDashboard,
@@ -35,7 +34,6 @@ export type AppNavIconKey =
   | "finance"
   | "printers"
   | "staff"
-  | "hr"
   | "settings";
 
 export interface AppNavItemConfig {
@@ -145,17 +143,22 @@ export const APP_NAV_ITEMS: readonly AppNavItemConfig[] = [
   },
   {
     id: "staff",
-    label: "Equipo",
+    label: esMxMessages.navigation.staff,
     href: "/app/equipo",
     icon: Users,
-    keywords: ["personal", "empleados", "pin", "roles"],
-  },
-  {
-    id: "hr",
-    label: esMxMessages.navigation.hr,
-    href: "/app/asistencia",
-    icon: Clock,
-    keywords: ["asistencia", "reloj", "checador", "turnos", "horarios", "nomina", "pin"],
+    keywords: [
+      "personal",
+      "equipo",
+      "empleados",
+      "pin",
+      "roles",
+      "asistencia",
+      "reloj",
+      "checador",
+      "turnos",
+      "horarios",
+      "nomina",
+    ],
   },
   {
     id: "settings",
@@ -187,7 +190,7 @@ export const APP_NAV_GROUPS: readonly AppNavGroupConfig[] = [
   {
     id: "business",
     label: esMxMessages.navigation.groups.business,
-    itemIds: ["customers", "finance", "staff", "hr"],
+    itemIds: ["customers", "finance", "staff"],
   },
   {
     id: "setup",
@@ -198,10 +201,17 @@ export const APP_NAV_GROUPS: readonly AppNavGroupConfig[] = [
 
 const WAITER_HIDDEN_NAV_IDS = new Set<AppNavIconKey>([
   "cash",
+  "inventory",
+  "customers",
   "finance",
   "staff",
   "settings",
 ]);
+
+/** Kitchen accounts live in /cocina; the main menu would send them back there. */
+export function canUseMainMenu(memberRole: MemberRole): boolean {
+  return memberRole !== "kitchen";
+}
 
 export function getVisibleAppNavItems(
   memberRole: MemberRole,
@@ -253,6 +263,7 @@ export function getMobilePrimaryNavItems(
 
 export function resolveActiveNavId(pathname: string): AppNavIconKey {
   if (pathname === "/app") return "dashboard";
+  if (pathname.startsWith("/app/asistencia")) return "staff";
   const matched = APP_NAV_ITEMS.find(
     (item) => item.href !== "/app" && pathname.startsWith(item.href),
   );

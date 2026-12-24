@@ -81,6 +81,8 @@ export const enMessages: Messages = {
   },
   navigation: {
     posShort: "Sell",
+    backToMenu: "Menu",
+    staffTeam: "Team",
     allSections: "All sections",
     more: "More",
     groups: {
@@ -103,7 +105,7 @@ export const enMessages: Messages = {
     purchasing: "Purchasing",
     customers: "Customers",
     finance: "Finance",
-    hr: "Attendance",
+    hr: "Attendance and schedules",
     staff: "Staff",
     settings: "Settings",
     collapseDock: "Collapse dock",

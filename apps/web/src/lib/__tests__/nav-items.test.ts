@@ -4,6 +4,7 @@ import {
   APP_NAV_ITEMS,
   getMobilePrimaryNavItems,
   getVisibleAppNavGroups,
+  resolveActiveNavId,
 } from "@/components/shell/nav-items";
 
 describe("main menu sections", () => {
@@ -25,10 +26,18 @@ describe("main menu sections", () => {
       group.items.map((item) => item.id),
     );
     expect(ids).not.toContain("finance");
-    expect(ids).not.toContain("cash");
+    for (const id of ["cash", "inventory", "customers", "staff"]) {
+      expect(ids).not.toContain(id);
+    }
+    expect(ids).toContain("waiter");
     expect(getVisibleAppNavGroups("kitchen").map((group) => group.id)).toEqual([
       "operation",
     ]);
+  });
+
+  it("marks Personal as active on both staff screens", () => {
+    expect(resolveActiveNavId("/app/equipo")).toBe("staff");
+    expect(resolveActiveNavId("/app/asistencia")).toBe("staff");
   });
 
   it("keeps four direct links on phones", () => {
