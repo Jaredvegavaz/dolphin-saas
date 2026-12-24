@@ -208,7 +208,7 @@ export function OnboardingWizard({ userName }: OnboardingWizardProps) {
           </FormField>
 
           <FormField
-            label="Identificador de ruta"
+            label="Dirección de tu enlace"
             hint={`Vista previa de tienda y QR: /r/${slug || "tu-restaurante"}`}
             error={errors.slug}
             required
@@ -339,7 +339,7 @@ export function OnboardingWizard({ userName }: OnboardingWizardProps) {
         <div className="flex flex-col items-center gap-5">
           <PinPad
             title="Define tu PIN de gerente"
-            subtitle="Elige de 4 a 6 dígitos para desbloquear terminales rápidamente"
+            subtitle="Elige de 4 a 6 dígitos para entrar rápidamente"
             value={managerPin}
             onValueChange={(next) => {
               setManagerPin(next);

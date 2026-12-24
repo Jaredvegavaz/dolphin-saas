@@ -217,7 +217,7 @@ export function InventoryItemForm({
           <Switch checked={isIngredient} onCheckedChange={setIsIngredient} />
         </label>
         <label className="flex min-h-11 items-center justify-between gap-2 text-sm">
-          <span>Sub-receta (lotes)</span>
+          <span>Preparación (salsas, fondos)</span>
           <Switch checked={isPrepBatch} onCheckedChange={setIsPrepBatch} />
         </label>
         <label className="flex min-h-11 items-center justify-between gap-2 text-sm">
@@ -233,7 +233,7 @@ export function InventoryItemForm({
       <GlassPanel plane={1} radius="card" className="flex flex-col gap-3 p-3.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex flex-col">
-            <span className="text-sm font-medium text-[var(--ink-primary)]">Alias entre dimensiones</span>
+            <span className="text-sm font-medium text-[var(--ink-primary)]">Equivalencias entre unidades</span>
             <span className="text-xs text-[var(--ink-secondary)]">Ej. 1 pieza = 180 g</span>
           </div>
           <Switch checked={useAlias} onCheckedChange={setUseAlias} />
@@ -253,7 +253,7 @@ export function InventoryItemForm({
             <FormField label={`1 ${aliasUomSymbol || "u"} = (${stockUomSymbol})`}>
               <Input tabularNums inputMode="decimal" value={aliasFactor} onChange={(e) => setAliasFactor(e.target.value)} />
             </FormField>
-            <FormField label="Código de alias">
+            <FormField label="Nombre de la unidad">
               <Input value={aliasBarcode} onChange={(e) => setAliasBarcode(e.target.value)} placeholder="Opcional" />
             </FormField>
           </div>
@@ -299,7 +299,7 @@ export function InventoryItemForm({
               </SelectContent>
             </Select>
           </FormField>
-          <FormField label={`Stock inicial (${stockUomSymbol})`}>
+          <FormField label={`Existencia inicial (${stockUomSymbol})`}>
             <Input tabularNums inputMode="decimal" value={initQty} onChange={(e) => setInitQty(e.target.value)} />
           </FormField>
           <FormField label={`Costo MXN / ${stockUomSymbol}`}>

@@ -135,7 +135,7 @@ export function WaiterWorkspaceClient({
         await refreshSnapshot();
       }
       if (drainRes.conflicts.length > 0) {
-        toast.error(drainRes.conflicts[0]?.message ?? "Conflicto al sincronizar ronda offline");
+        toast.error(drainRes.conflicts[0]?.message ?? "No pudimos enviar una ronda guardada sin conexión");
       }
     } finally {
       setSyncingOffline(false);

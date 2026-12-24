@@ -150,7 +150,7 @@ export function StampedResultStep({
       <div className="mt-5 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--glass-plane-1)] p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-secondary)]">
           <span>
-            Ticket {stamped.ticketCode} · Orden {stamped.orderNumber}
+            Ticket {stamped.ticketCode} · Pedido {stamped.orderNumber}
           </span>
           <span>Timbrado: {formatMxDateTime(stamped.stampedAtIso)}</span>
         </div>

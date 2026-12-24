@@ -3,7 +3,7 @@ export const cashEsMx = {
   session: {
     openShift: "Abrir turno",
     closeShift: "Cerrar turno",
-    blindCount: "Corte de caja ciego",
+    blindCount: "Cerrar caja",
     statusOpen: "Turno abierto",
     statusClosed: "Turno cerrado",
     noActiveShift: "No hay un turno de caja abierto",
@@ -62,10 +62,10 @@ export const cashEsMx = {
     explanationPlaceholder: "Justifica cualquier sobrante o faltante",
   },
   zReport: {
-    title: "Corte Z",
-    xReport: "Corte X (parcial)",
-    generate: "Generar corte Z",
-    print: "Imprimir corte Z",
+    title: "Corte de caja",
+    xReport: "Corte parcial",
+    generate: "Generar corte de caja",
+    print: "Imprimir corte de caja",
     shiftSummary: "Resumen de turno",
     paymentBreakdown: "Desglose por método de pago",
     folio: "Folio de corte",

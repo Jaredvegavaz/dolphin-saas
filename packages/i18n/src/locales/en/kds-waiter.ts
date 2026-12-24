@@ -1,7 +1,7 @@
 import type { Messages } from "../../types";
 
 export const kdsEn: Messages["kds"] = {
-  title: "Kitchen KDS",
+  title: "Kitchen",
   stations: {
     all: "All stations",
     kitchen: "Kitchen",

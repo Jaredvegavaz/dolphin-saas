@@ -132,7 +132,7 @@ export function FinanceLedgerTab({
                 </h2>
               </div>
               <p className="text-xs text-[var(--ink-secondary)]">
-                Genera automáticamente pólizas de ventas (401.01.01 + IVA 208.01.01), cobro en caja/bancos y diferencia de arqueo.
+                Genera automáticamente pólizas de ventas (401.01.01 + IVA 208.01.01), cobro en caja/bancos y diferencia de efectivo.
               </p>
             </div>
             <Button

@@ -12,6 +12,7 @@ import {
 } from "@/actions/inventory-shared";
 import type { TenantSessionContext } from "@/lib/session";
 import { computeLiveStockValuationCents } from "@/schemas/inventory";
+import { displayRecipeName } from "./recipe-name";
 import type { InventoryWorkspaceData } from "./types";
 
 export async function loadInventoryWorkspaceData(
@@ -302,7 +303,8 @@ export async function loadInventoryWorkspaceData(
     })),
     recipes: rawRecipes.map((r) => ({
       id: r.id,
-      name: r.name,
+      // Recipes saved with the old default name still carry this prefix.
+      name: displayRecipeName(r.name),
       mode: r.mode,
       menuItemId: r.menuItemId,
       menuItemName: r.menuItem?.name ?? null,
@@ -333,7 +335,7 @@ export async function loadInventoryWorkspaceData(
       reference: b.reference,
       state: b.state,
       recipeId: b.recipeId,
-      recipeName: b.recipe.name,
+      recipeName: displayRecipeName(b.recipe.name),
       outputItemId: b.outputItemId,
       outputItemName: b.outputItem.name,
       plannedQty: b.plannedQty.toString(),

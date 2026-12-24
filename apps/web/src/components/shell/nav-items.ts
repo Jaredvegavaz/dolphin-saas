@@ -62,7 +62,7 @@ export const APP_NAV_ITEMS: readonly AppNavItemConfig[] = [
     shortLabel: esMxMessages.navigation.posShort,
     href: "/pos",
     icon: MonitorSmartphone,
-    keywords: ["pos", "punto de venta", "cobrar", "orden", "caja"],
+    keywords: ["vender", "pos", "punto de venta", "cobrar", "orden", "caja"],
   },
   {
     id: "kds",
@@ -111,7 +111,7 @@ export const APP_NAV_ITEMS: readonly AppNavItemConfig[] = [
     label: esMxMessages.navigation.inventory,
     href: "/app/inventario",
     icon: Package,
-    keywords: ["insumos", "recetas", "stock", "existencias"],
+    keywords: ["insumos", "recetas", "stock", "existencias", "kardex", "escandallo", "costos"],
   },
   {
     id: "purchasing",

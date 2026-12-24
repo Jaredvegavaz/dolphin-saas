@@ -212,7 +212,7 @@ export function PosTicketLines({
     return (
       <div className="flex flex-1 flex-col items-center justify-center py-10 text-center">
         <p className="text-sm font-medium text-[var(--ink-secondary)]">
-          Comanda vacía
+          Cuenta vacía
         </p>
         <p className="mt-1 text-xs text-[var(--ink-muted)]">
           Toca cualquier platillo del menú para agregarlo en 1 paso.

@@ -111,7 +111,7 @@ export function BlindCloseDialog({
       }
 
       setReport(res.data);
-      toast.success(`Corte Z ${res.data.code} cerrado correctamente`);
+      toast.success(`Corte de caja ${res.data.code} cerrado correctamente`);
       router.refresh();
     });
   }
@@ -124,7 +124,7 @@ export function BlindCloseDialog({
         <DialogHeader>
           <DialogTitle>
             {report
-              ? `Corte Z ${report.code} completado`
+              ? `Corte de caja ${report.code} completado`
               : esMxMessages.cash.session.blindCount}
           </DialogTitle>
           <DialogDescription>
@@ -210,7 +210,7 @@ export function BlindCloseDialog({
               <Button asChild variant="glass">
                 <Link href="/app/impresoras">
                   <Printer className="h-4 w-4" aria-hidden="true" />
-                  <span>Cola de impresión</span>
+                  <span>Impresiones</span>
                 </Link>
               </Button>
               <Button
@@ -237,7 +237,7 @@ export function BlindCloseDialog({
                       Esperado: {formatCentsToMxn(liveManagerSummary.expectedCashCents)}
                     </Badge>
                   ) : (
-                    <span>Conteo ciego activo</span>
+                    <span>Cuenta el efectivo antes de ver el esperado</span>
                   )}
                 </div>
                 <Button
@@ -261,7 +261,7 @@ export function BlindCloseDialog({
               </div>
             ) : (
               <GlassPanel plane={1} radius="card" className="px-3.5 py-2.5 text-xs text-[var(--ink-secondary)]">
-                Cuenta primero el efectivo físico en caja. El esperado y la diferencia se revelan al emitir el corte Z.
+                Cuenta primero el efectivo físico en caja. El esperado y la diferencia se revelan al cerrar la caja.
               </GlassPanel>
             )}
 
@@ -333,7 +333,7 @@ export function BlindCloseDialog({
                     className="h-4 w-4 text-[var(--status-warning)]"
                     aria-hidden="true"
                   />
-                  <span>Órdenes abiertas bloqueando el corte (409)</span>
+                  <span>Cobra estas cuentas antes de cerrar la caja</span>
                 </div>
                 <ul className="flex flex-col gap-1 text-xs text-[var(--ink-secondary)]">
                   {draftBlockers.map((ord) => (
@@ -353,7 +353,7 @@ export function BlindCloseDialog({
                 </ul>
                 <div className="pt-1">
                   <Button asChild variant="glass" size="sm">
-                    <Link href="/pos">Ir a Punto de venta</Link>
+                    <Link href="/pos">Ir a Vender</Link>
                   </Button>
                 </div>
               </GlassPanel>

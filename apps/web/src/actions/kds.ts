@@ -29,7 +29,7 @@ export async function kdsStartPrepAction(
   if (!parsed.success) {
     return {
       ok: false,
-      error: parsed.error.issues[0]?.message ?? "Orden inválida",
+      error: parsed.error.issues[0]?.message ?? "Pedido inválido",
     };
   }
 
@@ -52,7 +52,7 @@ export async function kdsStartPrepAction(
           prepStartedAt: true,
         },
       });
-      if (!order) return { error: "Comanda no encontrada" as const };
+      if (!order) return { error: "Pedido no encontrado" as const };
 
       const now = new Date();
       await tx.posOrder.update({
@@ -79,7 +79,7 @@ export async function kdsStartPrepAction(
       });
 
       const ticket = await loadKdsTicketDto(tx, ctx, order.id);
-      if (!ticket) return { error: "No pudimos cargar la comanda" as const };
+      if (!ticket) return { error: "No pudimos cargar el pedido" as const };
       return { ticket };
     });
 
@@ -121,7 +121,7 @@ export async function kdsUpdateItemProgressAction(
           prepStartedAt: true,
         },
       });
-      if (!order) return { error: "Comanda no encontrada" as const };
+      if (!order) return { error: "Pedido no encontrado" as const };
 
       const line = await tx.posOrderLine.findFirst({
         where: { id: parsed.data.orderLineId, orderId: order.id },
@@ -133,7 +133,7 @@ export async function kdsUpdateItemProgressAction(
         },
       });
       if (!line)
-        return { error: "Platillo no encontrado en la comanda" as const };
+        return { error: "Platillo no encontrado en el pedido" as const };
 
       const totalQty = Math.max(1, Math.round(Number(line.qty)));
       const currentDone = Math.max(0, Math.round(Number(line.completedQty)));
@@ -183,7 +183,7 @@ export async function kdsUpdateItemProgressAction(
       });
 
       const ticket = await loadKdsTicketDto(tx, ctx, order.id);
-      if (!ticket) return { error: "No pudimos cargar la comanda" as const };
+      if (!ticket) return { error: "No pudimos cargar el pedido" as const };
       return { ticket };
     });
 
@@ -202,7 +202,7 @@ export async function kdsAckAllergyAction(
   if (!parsed.success) {
     return {
       ok: false,
-      error: parsed.error.issues[0]?.message ?? "Orden inválida",
+      error: parsed.error.issues[0]?.message ?? "Pedido inválido",
     };
   }
 
@@ -220,7 +220,7 @@ export async function kdsAckAllergyAction(
         },
         select: { id: true, orderNumber: true, allergyAckAt: true },
       });
-      if (!order) return { error: "Comanda no encontrada" as const };
+      if (!order) return { error: "Pedido no encontrado" as const };
 
       const now = new Date();
       await tx.posOrder.update({
@@ -246,7 +246,7 @@ export async function kdsAckAllergyAction(
       });
 
       const ticket = await loadKdsTicketDto(tx, ctx, order.id);
-      if (!ticket) return { error: "No pudimos cargar la comanda" as const };
+      if (!ticket) return { error: "No pudimos cargar el pedido" as const };
       return { ticket };
     });
 
@@ -265,7 +265,7 @@ export async function kdsBumpReadyAction(
   if (!parsed.success) {
     return {
       ok: false,
-      error: parsed.error.issues[0]?.message ?? "Orden inválida",
+      error: parsed.error.issues[0]?.message ?? "Pedido inválido",
     };
   }
 
@@ -295,7 +295,7 @@ export async function kdsBumpReadyAction(
           },
         },
       });
-      if (!order) return { error: "Comanda no encontrada" as const };
+      if (!order) return { error: "Pedido no encontrado" as const };
 
       if (hasEffectiveMedicalAllergy(order) && !order.allergyAckAt) {
         return {
@@ -348,7 +348,7 @@ export async function kdsBumpReadyAction(
       );
 
       const ticket = await loadKdsTicketDto(tx, ctx, order.id);
-      if (!ticket) return { error: "No pudimos cargar la comanda" as const };
+      if (!ticket) return { error: "No pudimos cargar el pedido" as const };
       return { ticket };
     });
 
@@ -356,6 +356,6 @@ export async function kdsBumpReadyAction(
     revalidateKdsPaths();
     return { ok: true, data: { ticket: res.ticket } };
   } catch {
-    return { ok: false, error: "No pudimos marcar la comanda como lista" };
+    return { ok: false, error: "No pudimos marcar el pedido como listo" };
   }
 }

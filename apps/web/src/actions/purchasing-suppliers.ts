@@ -273,7 +273,7 @@ export async function upsertSupplierPriceEntryAction(
       return {
         ok: false,
         error:
-          "La unidad de compra no es convertible a la unidad base del insumo; registra primero un alias UoM.",
+          "La unidad de compra no es convertible a la unidad base del insumo; registra primero la equivalencia entre unidades.",
       };
     }
     if (error instanceof Error) {

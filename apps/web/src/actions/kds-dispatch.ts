@@ -28,7 +28,7 @@ export async function kdsPingWaiterAction(
   if (!parsed.success) {
     return {
       ok: false,
-      error: parsed.error.issues[0]?.message ?? "Orden inválida",
+      error: parsed.error.issues[0]?.message ?? "Pedido inválido",
     };
   }
 
@@ -51,7 +51,7 @@ export async function kdsPingWaiterAction(
           table: { select: { name: true } },
         },
       });
-      if (!order) return { error: "Comanda no encontrada" as const };
+      if (!order) return { error: "Pedido no encontrado" as const };
 
       const notice =
         parsed.data.message ??
@@ -80,7 +80,7 @@ export async function kdsPingWaiterAction(
       );
 
       const ticket = await loadKdsTicketDto(tx, ctx, order.id);
-      if (!ticket) return { error: "No pudimos cargar la comanda" as const };
+      if (!ticket) return { error: "No pudimos cargar el pedido" as const };
       return { ticket };
     });
 
@@ -99,7 +99,7 @@ export async function kdsRecallOrderAction(
   if (!parsed.success) {
     return {
       ok: false,
-      error: parsed.error.issues[0]?.message ?? "Orden inválida",
+      error: parsed.error.issues[0]?.message ?? "Pedido inválido",
     };
   }
 
@@ -117,7 +117,7 @@ export async function kdsRecallOrderAction(
         },
         select: { id: true, orderNumber: true, ticketCode: true },
       });
-      if (!order) return { error: "Comanda no encontrada" as const };
+      if (!order) return { error: "Pedido no encontrado" as const };
 
       await tx.posOrder.update({
         where: { id: order.id },
@@ -156,7 +156,7 @@ export async function kdsRecallOrderAction(
       );
 
       const ticket = await loadKdsTicketDto(tx, ctx, order.id);
-      if (!ticket) return { error: "No pudimos cargar la comanda" as const };
+      if (!ticket) return { error: "No pudimos cargar el pedido" as const };
       return { ticket };
     });
 
@@ -164,7 +164,7 @@ export async function kdsRecallOrderAction(
     revalidateKdsPaths();
     return { ok: true, data: { ticket: res.ticket } };
   } catch {
-    return { ok: false, error: "No pudimos recuperar la comanda" };
+    return { ok: false, error: "No pudimos recuperar el pedido" };
   }
 }
 
@@ -175,7 +175,7 @@ export async function kdsMarkDeliveredAction(
   if (!parsed.success) {
     return {
       ok: false,
-      error: parsed.error.issues[0]?.message ?? "Orden inválida",
+      error: parsed.error.issues[0]?.message ?? "Pedido inválido",
     };
   }
 
@@ -198,7 +198,7 @@ export async function kdsMarkDeliveredAction(
           },
         },
       });
-      if (!order) return { error: "Comanda no encontrada" as const };
+      if (!order) return { error: "Pedido no encontrado" as const };
 
       const now = new Date();
       for (const line of order.lines) {
@@ -237,7 +237,7 @@ export async function kdsMarkDeliveredAction(
       );
 
       const ticket = await loadKdsTicketDto(tx, ctx, order.id);
-      if (!ticket) return { error: "No pudimos cargar la comanda" as const };
+      if (!ticket) return { error: "No pudimos cargar el pedido" as const };
       return { ticket };
     });
 
@@ -245,7 +245,7 @@ export async function kdsMarkDeliveredAction(
     revalidateKdsPaths();
     return { ok: true, data: { ticket: res.ticket } };
   } catch {
-    return { ok: false, error: "No pudimos marcar la comanda como entregada" };
+    return { ok: false, error: "No pudimos marcar el pedido como entregado" };
   }
 }
 

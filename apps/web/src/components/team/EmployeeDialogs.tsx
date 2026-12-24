@@ -169,7 +169,7 @@ export function ToggleEmployeeDialog({
           </DialogTitle>
           <DialogDescription>
             {nextActive
-              ? `${employee.fullName} volverá a poder desbloquear terminales con su PIN.`
+              ? `${employee.fullName} volverá a poder entrar con su PIN.`
               : `${employee.fullName} ya no podrá iniciar sesión con PIN hasta que lo reactives.`}
           </DialogDescription>
         </DialogHeader>

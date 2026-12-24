@@ -67,7 +67,7 @@ export function TablesRadar({
   ];
 
   return (
-    <section aria-label="Radar de mesas" className="flex flex-col gap-4">
+    <section aria-label="Mesas" className="flex flex-col gap-4">
       {readyOrders.length > 0 ? (
         <button
           type="button"
@@ -86,8 +86,8 @@ export function TablesRadar({
               <div className="flex flex-col">
                 <span className="text-sm font-semibold text-[var(--ink-primary)]">
                   {readyOrders.length === 1
-                    ? "1 comanda lista en cocina"
-                    : `${readyOrders.length} comandas listas en cocina`}
+                    ? "1 pedido listo en cocina"
+                    : `${readyOrders.length} pedidos listos en cocina`}
                 </span>
                 <span className="text-xs text-[var(--ink-secondary)]">
                   Toca para recoger y entregar

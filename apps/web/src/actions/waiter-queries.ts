@@ -268,16 +268,16 @@ export async function fetchWaiterOrderDetailAction(
 ): Promise<WaiterActionResult<{ order: PosOrderDetailDto }>> {
   const cleanId = orderId.trim();
   if (!cleanId) {
-    return { ok: false, error: "Orden requerida" };
+    return { ok: false, error: "Falta el pedido" };
   }
   const ctx = await requireTenantContext();
   if (!hasEffectivePosPermission(ctx, "canTakeOrders")) {
-    return { ok: false, error: "No tienes permisos para consultar esta orden" };
+    return { ok: false, error: "No tienes permisos para consultar este pedido" };
   }
   const db = getTenantDb(ctx.tenantCtx);
   const dto = await loadOrderDetailDto(db, ctx, cleanId);
   if (!dto) {
-    return { ok: false, error: "Orden no encontrada en esta sucursal" };
+    return { ok: false, error: "Pedido no encontrado en esta sucursal" };
   }
   return { ok: true, data: { order: dto } };
 }

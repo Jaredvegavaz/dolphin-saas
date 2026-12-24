@@ -174,7 +174,7 @@ export async function insertWaiterRoundLines(
 
     const modResult = validateModifierSelections(modRules, lineInput.selectedModifiers);
     if (!modResult.isValid) {
-      return { ok: false, error: modResult.errors[0] ?? "Modificadores inválidos" };
+      return { ok: false, error: modResult.errors[0] ?? "Opciones inválidas" };
     }
 
     const basePrice = variant ? variant.priceCents : menuItem.basePriceCents;

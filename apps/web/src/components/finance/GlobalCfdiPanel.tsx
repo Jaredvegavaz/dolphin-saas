@@ -211,7 +211,7 @@ export function GlobalCfdiPanel({
             <table className="w-full border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-[var(--border-subtle)] text-[var(--ink-secondary)]">
-                  <th className="py-1.5 pr-3 font-medium">Orden</th>
+                  <th className="py-1.5 pr-3 font-medium">Pedido</th>
                   <th className="py-1.5 pr-3 font-medium">Ticket</th>
                   <th className="py-1.5 pr-3 font-medium">Forma pago SAT</th>
                   <th className="py-1.5 pr-3 text-right font-medium">Subtotal</th>

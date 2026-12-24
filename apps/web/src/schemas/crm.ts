@@ -319,7 +319,7 @@ export const deliveryWebhookPayloadSchema = z.object({
     .nullable()
     .optional()
     .transform((v) => (v && v.length > 0 ? v : null)),
-  items: z.array(deliveryWebhookItemSchema).min(1, "La orden debe incluir al menos un artículo").max(100),
+  items: z.array(deliveryWebhookItemSchema).min(1, "El pedido debe incluir al menos un artículo").max(100),
   isPrepaid: z.boolean(),
 });
 

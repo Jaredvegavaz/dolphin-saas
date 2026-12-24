@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Building2, Globe, MapPin, QrCode, Settings } from "lucide-react";
 import { Badge, GlassPanel, PillBar, StatusPill, type PillBarItem } from "@dolphin/ui";
 import { TAX_ZONE_LABELS } from "@/lib/i18n";
+import { describeCurrencyAndZone } from "@/lib/region-label";
 import { ConfigDeliveryZonesTab } from "./ConfigDeliveryZonesTab";
 import { ConfigQrTablesTab } from "./ConfigQrTablesTab";
 import { ConfigStorefrontTab } from "./ConfigStorefrontTab";
@@ -65,7 +66,10 @@ export function ConfigWorkspaceClient({
           </div>
 
           <Badge variant="occupied" size="md">
-            {bootstrap.organization.currencyCode} · {bootstrap.organization.timezone}
+            {describeCurrencyAndZone(
+              bootstrap.organization.currencyCode,
+              bootstrap.organization.timezone,
+            )}
           </Badge>
         </div>
 

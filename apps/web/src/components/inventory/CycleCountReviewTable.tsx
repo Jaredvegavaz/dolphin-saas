@@ -46,7 +46,7 @@ export function CycleCountReviewTable({
           </div>
         </GlassPanel>
         <GlassPanel plane={2} radius="control" className="p-3">
-          <div className="text-xs text-[var(--ink-secondary)]">Varianza neta</div>
+          <div className="text-xs text-[var(--ink-secondary)]">Diferencia neta</div>
           <div className="tabular-nums text-base font-semibold text-[var(--ink-primary)]">
             {formatCentsToMxn(netCents, { showPlusSign: true })}
           </div>
@@ -97,9 +97,9 @@ export function CycleCountReviewTable({
             <tr className="border-b border-[var(--border-subtle)] text-xs text-[var(--ink-secondary)]">
               <th className="py-2 pr-3 font-medium">Insumo</th>
               <th className="py-2 px-2 font-medium">Zona</th>
-              <th className="py-2 px-2 text-right font-medium">Teórico</th>
+              <th className="py-2 px-2 text-right font-medium">Esperado</th>
               <th className="py-2 px-2 text-right font-medium">Contado</th>
-              <th className="py-2 px-2 text-right font-medium">Varianza</th>
+              <th className="py-2 px-2 text-right font-medium">Diferencia</th>
               <th className="py-2 pl-2 text-right font-medium">Impacto ($)</th>
             </tr>
           </thead>

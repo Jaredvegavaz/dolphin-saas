@@ -165,7 +165,7 @@ export async function recordWasteAction(
     if (error instanceof UomConversionError) {
       return {
         ok: false,
-        error: "La unidad seleccionada requiere un alias de conversión para este insumo",
+        error: "La unidad seleccionada requiere una equivalencia para este insumo",
       };
     }
     if (error instanceof Error) {

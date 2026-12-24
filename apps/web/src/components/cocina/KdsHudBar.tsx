@@ -98,7 +98,7 @@ export function KdsHudBar({
     wakeLockStatus === "active"
       ? "Pantalla activa"
       : wakeLockStatus === "unsupported"
-        ? "Sin bloqueo"
+        ? "La pantalla puede apagarse"
         : "Activar pantalla";
 
   return (
@@ -114,7 +114,7 @@ export function KdsHudBar({
           <div className="h-6 w-px bg-[var(--border-subtle)]" aria-hidden="true" />
           <div className="flex flex-col">
             <span className="text-sm font-semibold leading-tight text-[var(--ink-primary)]">
-              Cocina KDS
+              Cocina
             </span>
             <span className="text-xs text-[var(--ink-muted)]">{locationName}</span>
           </div>
@@ -122,7 +122,7 @@ export function KdsHudBar({
 
         <div
           className="flex flex-wrap items-center gap-2"
-          aria-label="Métricas operativas de cocina"
+          aria-label="Resumen de cocina"
         >
           <div className="flex items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-1.5">
             <span className="text-xs text-[var(--ink-muted)]">Pedidos activos</span>
@@ -210,14 +210,14 @@ export function KdsHudBar({
             size="sm"
             onClick={onToggleTts}
             aria-pressed={ttsEnabled}
-            title="Lectura por voz (es-MX) de comandas nuevas y alergias"
+            title="Lectura en voz alta de pedidos nuevos y alergias"
           >
             {ttsEnabled ? (
               <Volume2 className="h-4 w-4" aria-hidden="true" />
             ) : (
               <VolumeX className="h-4 w-4" aria-hidden="true" />
             )}
-            <span>Voz es-MX</span>
+            <span>Leer en voz alta</span>
           </Button>
 
           <Button

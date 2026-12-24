@@ -21,7 +21,7 @@ export function ClosedHistoryTab({
       <EmptyState
         icon={<History className="h-6 w-6" aria-hidden="true" />}
         title="Aún no hay cortes cerrados"
-        description="Cuando cierres un turno aparecerá aquí con su ticket Z y desglose."
+        description="Cuando cierres un turno aparecerá aquí con su ticket de cierre y desglose."
       />
     );
   }
@@ -74,7 +74,7 @@ export function ClosedHistoryTab({
             onClick={() => onSelectSession(item)}
           >
             <FileText className="h-4 w-4" aria-hidden="true" />
-            <span>Ver ticket Z</span>
+            <span>Ver ticket de cierre</span>
           </Button>
         </GlassPanel>
       ))}

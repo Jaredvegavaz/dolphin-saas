@@ -15,7 +15,7 @@ import type {
 import { requireTenantContext } from "@/lib/session";
 
 export const metadata: Metadata = {
-  title: "Menú y catálogo",
+  title: "Menú",
 };
 
 export const dynamic = "force-dynamic";

@@ -261,7 +261,7 @@ export async function enqueueTestPrintJobAction(
       w.addKeyValue("Fecha:", `${now.date} ${now.time}`);
       w.addDivider("-");
       w.addCenter("12345678901234567890123456789012");
-      w.addWrappedCenter("Cola cloud-safe 2 fases activa");
+      w.addWrappedCenter("Impresión activa");
       w.addDivider("=");
 
       const payloadText = w.lines.join("\n");

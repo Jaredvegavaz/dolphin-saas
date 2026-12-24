@@ -51,7 +51,7 @@ export async function splitBillAction(
           payments: { where: { status: "DONE", isChange: false } },
         },
       });
-      if (!order) return { error: "Orden abierta no encontrada" as const };
+      if (!order) return { error: "Cuenta abierta no encontrada" as const };
 
       const alreadyPaidBill = order.payments.reduce(
         (acc, p) => acc + (p.amountCents - p.tipCents),
@@ -62,7 +62,7 @@ export async function splitBillAction(
       if (parsed.data.mode === "EQUAL") {
         const shares = splitBillEqual(pendingBillCents, parsed.data.parts);
         const dto = await loadOrderDetailDto(tx, ctx, order.id);
-        if (!dto) return { error: "No pudimos cargar la orden" as const };
+        if (!dto) return { error: "No pudimos cargar el pedido" as const };
         return { mode: "EQUAL" as const, sharesCents: shares, parentOrder: dto };
       }
 
@@ -72,7 +72,7 @@ export async function splitBillAction(
           return { error: customRes.error ?? "Los montos personalizados no cuadran" as const };
         }
         const dto = await loadOrderDetailDto(tx, ctx, order.id);
-        if (!dto) return { error: "No pudimos cargar la orden" as const };
+        if (!dto) return { error: "No pudimos cargar el pedido" as const };
         return {
           mode: "CUSTOM" as const,
           sharesCents: customRes.allocations.map((a) => a.amountCents),
@@ -199,7 +199,7 @@ export async function splitBillAction(
       });
 
       const parentDto = await loadOrderDetailDto(tx, ctx, order.id);
-      if (!parentDto) return { error: "No pudimos recargar la orden" as const };
+      if (!parentDto) return { error: "No pudimos recargar el pedido" as const };
       return {
         mode: "BY_ITEMS" as const,
         childOrderId: childOrder.id,

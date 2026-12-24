@@ -175,7 +175,7 @@ export function WasteLoggerTab({
               Registro rápido de merma (10 s)
             </h2>
             <p className="text-sm text-[var(--ink-secondary)]">
-              Selecciona insumo, cantidad y motivo. Descuenta existencias al costo AVCO vigente.
+              Selecciona insumo, cantidad y motivo. Descuenta existencias al costo promedio actual.
             </p>
           </div>
           <Badge variant="danger" dot>Salida directa</Badge>
@@ -326,7 +326,7 @@ export function WasteLoggerTab({
 
           <GlassPanel plane={2} radius="control" className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
             <div>
-              <div className="text-xs text-[var(--ink-secondary)]">Costo estimado de merma (AVCO)</div>
+              <div className="text-xs text-[var(--ink-secondary)]">Costo estimado de la merma</div>
               {estimatedLoss?.error ? (
                 <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--status-danger)]">
                   <AlertCircle className="h-4 w-4" aria-hidden="true" />

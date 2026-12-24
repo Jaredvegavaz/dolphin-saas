@@ -58,7 +58,7 @@ export function KdsShiftSummaryModal({
         <DialogHeader>
           <DialogTitle>Resumen de turno</DialogTitle>
           <DialogDescription>
-            Desempeño operativo de cocina en {locationName}
+            Resumen de cocina en {locationName}
           </DialogDescription>
         </DialogHeader>
 
@@ -66,7 +66,7 @@ export function KdsShiftSummaryModal({
           <div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4">
             <div className="flex items-center gap-2 text-xs text-[var(--ink-muted)]">
               <CheckCircle2 className="h-4 w-4 text-[var(--status-available)]" aria-hidden="true" />
-              <span>Comandas completadas</span>
+              <span>Pedidos completados</span>
             </div>
             <p className="tabular-nums mt-2 text-2xl font-semibold text-[var(--ink-primary)]">
               {summary.completedTickets}

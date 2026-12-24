@@ -54,7 +54,7 @@ export function KitchenReadyBanner({
             {esMxMessages.waiter.tabs.readyToServe}
           </h2>
           <p className="text-xs text-[var(--ink-secondary)]">
-            Comandas terminadas por cocina esperando entrega en mesa
+            Pedidos terminados por cocina esperando entrega en mesa
           </p>
         </div>
         <StatusPill variant={readyOrders.length > 0 ? "available" : "neutral"}>
@@ -67,7 +67,7 @@ export function KitchenReadyBanner({
           <EmptyState
             icon={<HandPlatter className="h-7 w-7" aria-hidden="true" />}
             title={esMxMessages.waiter.messages.readyEmpty}
-            description="Cuando cocina marque un platillo o comanda como lista aparecerá aquí al instante."
+            description="Cuando cocina marque un platillo o pedido como listo aparecerá aquí al instante."
           />
         </GlassPanel>
       ) : (

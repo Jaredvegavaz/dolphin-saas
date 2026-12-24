@@ -172,7 +172,7 @@ export function PrintHubClient({
               {esMxMessages.printers.title}
             </h1>
             <p className="text-sm text-[var(--ink-secondary)]">
-              Sucursal {branchName} · Cola cloud-safe en 2 fases (Navegador / WebUSB / RawBT)
+              Sucursal {branchName} · Impresoras y tickets
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -208,15 +208,15 @@ export function PrintHubClient({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-semibold text-[var(--ink-primary)]">
-                  Estación puente local (2 fases)
+                  Imprimir desde este equipo
                 </span>
                 <StatusPill variant={bridgeActive ? "available" : "neutral"}>
                   {bridgeActive ? "Escuchando cada 4s" : "En pausa"}
                 </StatusPill>
-                <Badge variant="neutral" size="sm">ID: {deviceId}</Badge>
+                <Badge variant="neutral" size="sm">Equipo {deviceId}</Badge>
               </div>
               <p className="text-xs text-[var(--ink-secondary)]">
-                Reclama trabajos PENDING → imprime localmente → confirma PRINTED o FAILED
+                Los tickets nuevos salen por la impresora conectada a este equipo
               </p>
             </div>
           </div>
@@ -225,7 +225,7 @@ export function PrintHubClient({
             <Switch
               checked={bridgeActive}
               onCheckedChange={setBridgeActive}
-              aria-label="Activar puente de impresión local"
+              aria-label="Imprimir desde este equipo"
             />
             <Button
               type="button"
@@ -235,7 +235,7 @@ export function PrintHubClient({
               onClick={() => void runBridgeCycle()}
             >
               <Play className="h-4 w-4" aria-hidden="true" />
-              <span>Procesar cola ahora</span>
+              <span>Imprimir pendientes</span>
             </Button>
           </div>
         </GlassPanel>
@@ -249,7 +249,7 @@ export function PrintHubClient({
             <TabsTrigger value="queue">
               <RefreshCw className="mr-1.5 h-4 w-4" aria-hidden="true" />
               <span>
-                Cola ({pendingCount} pend.{failedCount > 0 ? ` · ${failedCount} err.` : ""})
+                Tickets ({pendingCount} pend.{failedCount > 0 ? ` · ${failedCount} err.` : ""})
               </span>
             </TabsTrigger>
           </TabsList>
@@ -307,7 +307,7 @@ export function PrintHubClient({
                     toast.error(res.error);
                     return;
                   }
-                  toast.success("Trabajo reencolado como PENDING");
+                  toast.success("El ticket se volverá a imprimir");
                   await refreshQueue();
                   router.refresh();
                 });

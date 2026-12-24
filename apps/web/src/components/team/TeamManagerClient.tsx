@@ -136,10 +136,10 @@ export function TeamManagerClient({
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-col gap-1">
             <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
-              Equipo y terminales PIN
+              Equipo
             </h1>
             <p className="text-sm text-[var(--ink-secondary)]">
-              Administra roles operativos y claves PIN cifradas por sucursal.
+              Empleados, su puesto y su PIN en cada sucursal.
             </p>
           </div>
 

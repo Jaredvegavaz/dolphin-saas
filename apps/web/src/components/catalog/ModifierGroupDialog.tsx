@@ -174,7 +174,7 @@ function ModifierGroupForm({
         if (!next[key]) next[key] = issue.message;
       }
       setErrors(next);
-      toast.error(parsed.error.issues[0]?.message ?? "Revisa el grupo de modificadores");
+      toast.error(parsed.error.issues[0]?.message ?? "Revisa el grupo de opciones");
       return;
     }
 
@@ -195,7 +195,7 @@ function ModifierGroupForm({
       onClose();
       router.refresh();
     } catch {
-      toast.error("No pudimos guardar el grupo de modificadores");
+      toast.error("No pudimos guardar el grupo de opciones");
     } finally {
       setSubmitting(false);
     }

@@ -5,7 +5,7 @@ import { getPosWorkspaceBootstrap } from "@/actions/pos-queries";
 import { PosWorkspaceClient } from "@/components/pos/PosWorkspaceClient";
 import { requireTenantContext } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Mesa · POS" };
+export const metadata: Metadata = { title: "Mesa" };
 export const dynamic = "force-dynamic";
 
 export default async function TableWorkspacePage({

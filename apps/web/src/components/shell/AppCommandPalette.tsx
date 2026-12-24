@@ -84,8 +84,8 @@ export function AppCommandPalette({
           id: "action-theme",
           label:
             theme === "spatial-dark"
-              ? "Cambiar a modo claro (Spatial Reef)"
-              : "Cambiar a modo oscuro (Spatial Dark)",
+              ? "Cambiar a modo claro"
+              : "Cambiar a modo oscuro",
           keywords: ["tema", "oscuro", "claro", "kds", "dark"],
           icon:
             theme === "spatial-dark" ? (

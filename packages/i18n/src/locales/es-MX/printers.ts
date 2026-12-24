@@ -10,7 +10,7 @@ export const printersEsMx = {
     coldKitchen: "Cocina fría",
     bar: "Barra",
     cashierTickets: "Caja / Tickets",
-    prepTickets: "Comandas",
+    prepTickets: "Pedidos",
     assignedCategories: "Categorías asignadas",
     empty: "No hay estaciones de impresión configuradas",
   },
@@ -32,7 +32,7 @@ export const printersEsMx = {
     enabled: "Impresora activa",
   },
   queue: {
-    title: "Cola de impresión",
+    title: "Impresiones",
     statusPending: "Pendiente",
     statusPrinting: "En impresión",
     statusPrinted: "Impreso",
@@ -42,7 +42,7 @@ export const printersEsMx = {
     clearCompleted: "Limpiar completados",
     jobNumber: "Trabajo #{id}",
     attempts: "Intentos: {count}",
-    empty: "No hay trabajos en la cola de impresión",
+    empty: "No hay trabajos por imprimir",
   },
   testTicket: {
     title: "Ticket de prueba",

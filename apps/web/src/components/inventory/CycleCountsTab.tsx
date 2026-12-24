@@ -133,10 +133,10 @@ export function CycleCountsTab({
             <label className="flex min-h-11 items-center justify-between gap-2 rounded-[var(--radius-control)] bg-[var(--surface-subtle)] px-3 py-2">
               <div className="flex flex-col">
                 <span className="text-sm font-medium text-[var(--ink-primary)]">
-                  Modo ciego
+                  Contar sin ver la existencia esperada
                 </span>
                 <span className="text-xs text-[var(--ink-secondary)]">
-                  Oculta existencias teóricas mientras capturas
+                  Así el conteo no se copia del sistema
                 </span>
               </div>
               <Switch
@@ -221,7 +221,7 @@ export function CycleCountsTab({
           <EmptyState
             icon={<ClipboardCheck className="h-6 w-6" aria-hidden="true" />}
             title="Selecciona o inicia un conteo físico"
-            description="El modo ciego oculta el inventario teórico durante la captura y muestra varianzas exactas antes de ajustar existencias."
+            description="Quien cuenta no ve cuánto debería haber. Al terminar verás las diferencias antes de ajustar."
           />
         ) : (
           <CycleCountSessionPanel

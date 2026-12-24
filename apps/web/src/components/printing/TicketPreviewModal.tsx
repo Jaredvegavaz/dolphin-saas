@@ -15,7 +15,7 @@ import {
 } from "@dolphin/ui";
 import { esMxMessages } from "@/lib/i18n";
 import { dispatchPrintJobLocally } from "./browser-bridge";
-import type { PrintJobItem } from "./types";
+import { PRINT_JOB_TYPE_LABELS, type PrintJobItem } from "./types";
 
 export interface TicketPreviewModalProps {
   job: PrintJobItem | null;
@@ -52,7 +52,7 @@ export function TicketPreviewModal({ job, onClose }: TicketPreviewModalProps) {
           <DialogTitle>Vista previa de ticket</DialogTitle>
           <DialogDescription>
             {job
-              ? `${job.printerName} · ${job.jobType} · ${job.printerPaperSize === "MM_58" ? "58mm" : "80mm"}`
+              ? `${job.printerName} · ${PRINT_JOB_TYPE_LABELS[job.jobType]} · ${job.printerPaperSize === "MM_58" ? "58mm" : "80mm"}`
               : ""}
           </DialogDescription>
         </DialogHeader>
@@ -70,7 +70,7 @@ export function TicketPreviewModal({ job, onClose }: TicketPreviewModalProps) {
               ) : null}
               {job.escposBase64 ? (
                 <Badge variant="available" size="sm">
-                  ESC/POS listo
+                  Listo para imprimir
                 </Badge>
               ) : null}
             </div>

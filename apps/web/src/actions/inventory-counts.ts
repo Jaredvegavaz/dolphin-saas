@@ -263,7 +263,7 @@ export async function saveStockCountLinesAction(
     return { ok: true, data: res };
   } catch (error) {
     if (error instanceof UomConversionError) {
-      return { ok: false, error: "Una unidad de conteo requiere alias de conversión para ese insumo" };
+      return { ok: false, error: "Una unidad de conteo requiere equivalencia para ese insumo" };
     }
     if (error instanceof Error) {
       if (error.message === "SESSION_NOT_FOUND") return { ok: false, error: "Conteo no encontrado" };

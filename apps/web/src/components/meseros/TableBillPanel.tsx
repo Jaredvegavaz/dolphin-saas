@@ -111,7 +111,7 @@ export function TableBillPanel({
         <GlassPanel plane={2} radius="card">
           <EmptyState
             title="Mesa sin platillos enviados"
-            description="Cambia a 'Agregar ronda' para capturar la primera comanda."
+            description="Cambia a 'Agregar ronda' para capturar el primer pedido."
           />
         </GlassPanel>
       ) : (

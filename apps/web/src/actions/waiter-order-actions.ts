@@ -175,7 +175,7 @@ export async function openWaiterTableAction(
       });
 
       const dto = await loadOrderDetailDto(tx, ctx, created.id);
-      if (!dto) return { error: "No pudimos cargar la orden recién abierta" as const };
+      if (!dto) return { error: "No pudimos cargar la cuenta recién abierta" as const };
       return { order: dto };
     });
 
@@ -219,10 +219,10 @@ export async function fireWaiterCourseAction(
           lines: { where: { orderCourseId: parsed.data.courseId, comboParentLineId: null } },
         },
       });
-      if (!order) return { error: "Orden abierta no encontrada" as const };
+      if (!order) return { error: "Cuenta abierta no encontrada" as const };
 
       const course = order.courses.find((c) => c.id === parsed.data.courseId);
-      if (!course) return { error: "Tiempo no encontrado en esta orden" as const };
+      if (!course) return { error: "Tiempo no encontrado en este pedido" as const };
 
       await tx.orderCourse.update({
         where: { id: course.id },
@@ -275,7 +275,7 @@ export async function fireWaiterCourseAction(
       });
 
       const dto = await loadOrderDetailDto(tx, ctx, order.id);
-      if (!dto) return { error: "No pudimos cargar la orden" as const };
+      if (!dto) return { error: "No pudimos cargar el pedido" as const };
       return { order: dto };
     });
 

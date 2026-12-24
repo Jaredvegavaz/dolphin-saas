@@ -192,7 +192,7 @@ export function PosWorkspaceClient({
               <Input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Buscar platillo o SKU..."
+                placeholder="Buscar platillo o código..."
                 className="pl-9"
               />
             </div>
@@ -307,7 +307,7 @@ export function PosWorkspaceClient({
                 else router.refresh();
               }}
             >
-              {mode === "table" ? "Volver a mesas" : "Nueva orden"}
+              {mode === "table" ? "Volver a mesas" : "Nueva cuenta"}
             </Button>
           </DialogFooter>
         </DialogContent>

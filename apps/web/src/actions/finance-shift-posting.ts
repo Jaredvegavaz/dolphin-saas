@@ -245,7 +245,7 @@ export async function postShiftToLedgerAction(
         return {
           ok: false as const,
           error:
-            "Los cortes pendientes no tienen ventas ni diferencias de arqueo para contabilizar",
+            "Los cortes pendientes no tienen ventas ni diferencias de efectivo para contabilizar",
         };
       }
 

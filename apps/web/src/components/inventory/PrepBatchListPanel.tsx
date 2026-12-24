@@ -52,7 +52,7 @@ export function PrepBatchListPanel({
         return;
       }
       toast.success(
-        `Lote ${batch.reference} completado · Nuevo AVCO ${formatCentsToMxn(res.data.unitOutputCents)}/${batch.uomSymbol}`,
+        `Lote ${batch.reference} completado · Nuevo costo promedio ${formatCentsToMxn(res.data.unitOutputCents)}/${batch.uomSymbol}`,
       );
       router.refresh();
     } finally {
@@ -94,7 +94,7 @@ export function PrepBatchListPanel({
         <EmptyState
           icon={<Flame className="h-6 w-6" aria-hidden="true" />}
           title="No hay órdenes de producción"
-          description="Inicia un lote de salsas, fondos o preparaciones para registrar su rendimiento real y actualizar su costo AVCO."
+          description="Inicia un lote de salsas, fondos o preparaciones para registrar su rendimiento real y actualizar su costo promedio."
         />
       ) : (
         <div className="flex flex-col gap-3">
@@ -210,7 +210,7 @@ export function PrepBatchListPanel({
                     </div>
                     <div>
                       <div className="text-[11px] text-[var(--ink-muted)]">
-                        {batch.state === "DONE" ? "AVCO resultante" : "Varianza"}
+                        {batch.state === "DONE" ? "Costo promedio" : "Diferencia"}
                       </div>
                       <div className="tabular-nums text-xs font-semibold text-[var(--status-available)]">
                         {batch.state === "DONE"

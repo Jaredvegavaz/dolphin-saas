@@ -83,7 +83,7 @@ export function TableVoidDialogs({
           <DialogHeader>
             <DialogTitle>Anular cuenta</DialogTitle>
             <DialogDescription>
-              Esta acción cancela toda la orden de la mesa y notifica a cocina.
+              Esta acción cancela todo el pedido de la mesa y notifica a cocina.
             </DialogDescription>
           </DialogHeader>
           <Input

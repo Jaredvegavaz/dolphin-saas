@@ -36,7 +36,7 @@ export function ZTicketModal({ session, timeZone, onClose }: ZTicketModalProps) 
         toast.error(res.error);
         return;
       }
-      toast.success("Corte Z enviado a la cola de impresión");
+      toast.success("Corte de caja enviado a imprimir");
     });
   }
 
@@ -45,7 +45,7 @@ export function ZTicketModal({ session, timeZone, onClose }: ZTicketModalProps) 
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>
-            {session ? `Corte Z · ${session.code}` : "Corte Z"}
+            {session ? `Corte de caja · ${session.code}` : "Corte de caja"}
           </DialogTitle>
           <DialogDescription>
             {session
@@ -130,7 +130,7 @@ export function ZTicketModal({ session, timeZone, onClose }: ZTicketModalProps) 
                 onClick={handleReprint}
               >
                 <Printer className="h-4 w-4" aria-hidden="true" />
-                <span>Reimprimir corte Z</span>
+                <span>Reimprimir corte de caja</span>
               </Button>
               <Button type="button" variant="primary" onClick={onClose}>
                 <span>{esMxMessages.common.close}</span>

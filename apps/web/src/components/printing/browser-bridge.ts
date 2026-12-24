@@ -108,11 +108,11 @@ async function printViaBrowserFrame(
 
 async function printViaWebUsb(escposBase64: string | null): Promise<void> {
   if (!escposBase64) {
-    throw new Error("El trabajo no contiene payload ESC/POS para WebUSB");
+    throw new Error("Este ticket no se puede imprimir por USB");
   }
   const nav = navigator as NavigatorWithUsb;
   if (!nav.usb) {
-    throw new Error("Este navegador no soporta WebUSB");
+    throw new Error("Este navegador no permite imprimir por USB. Usa Chrome o Edge.");
   }
 
   const devices = await nav.usb.getDevices();
@@ -131,7 +131,7 @@ async function printViaWebUsb(escposBase64: string | null): Promise<void> {
     await device.claimInterface(iface.interfaceNumber);
     const outEp = iface.alternate.endpoints.find((ep) => ep.direction === "out");
     if (!outEp) {
-      throw new Error("No se encontró endpoint de salida USB");
+      throw new Error("No encontramos la impresora USB");
     }
     const payload = decodeBase64ToBytes(escposBase64);
     await device.transferOut(outEp.endpointNumber, payload as BufferSource);

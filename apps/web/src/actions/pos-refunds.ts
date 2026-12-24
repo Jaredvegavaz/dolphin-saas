@@ -31,12 +31,12 @@ export async function fetchOrderDetailAction(
   orderId: string,
 ): Promise<PosActionResult<OrderDetailDrawerDto>> {
   if (!orderId || orderId.trim().length === 0) {
-    return { ok: false, error: "Orden inválida" };
+    return { ok: false, error: "Pedido inválido" };
   }
   const ctx = await requireTenantContext();
   const detail = await getOrderDetailDrawerData(ctx, orderId.trim());
   if (!detail) {
-    return { ok: false, error: "Orden no encontrada en esta sucursal" };
+    return { ok: false, error: "Pedido no encontrado en esta sucursal" };
   }
   return { ok: true, data: detail };
 }
@@ -132,7 +132,7 @@ export async function createRefundOrderAction(
         const origLine = originalLineById.get(reqLine.originalLineId);
         const origQty = origLine ? Number(origLine.qty) : 0;
         if (!origLine || origQty <= 0) {
-          return { error: "Artículo no encontrado en la orden original" as const };
+          return { error: "Artículo no encontrado en el pedido original" as const };
         }
         const remainingCap = caps.get(origLine.id) ?? 0;
         if (reqLine.qty > remainingCap + 0.0001) {

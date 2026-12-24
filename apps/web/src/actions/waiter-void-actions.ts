@@ -51,13 +51,13 @@ export async function voidWaiterOrderLineAction(
         where: { id: parsed.data.orderId, locationId: ctx.location.id, state: "DRAFT" },
         include: { table: { select: { name: true } }, prepOrders: { select: { id: true } } },
       });
-      if (!order) return { ok: false as const, error: "Orden abierta no encontrada" };
+      if (!order) return { ok: false as const, error: "Cuenta abierta no encontrada" };
 
       const line = await tx.posOrderLine.findFirst({
         where: { id: parsed.data.lineId, orderId: order.id },
         include: { prepLines: { select: { deltaQty: true } } },
       });
-      if (!line) return { ok: false as const, error: "Línea no encontrada en la orden" };
+      if (!line) return { ok: false as const, error: "Línea no encontrada en el pedido" };
 
       const sentQty = line.prepLines.reduce((acc, p) => acc + Number(p.deltaQty), 0);
       if (sentQty > 0.0001) {
@@ -143,7 +143,7 @@ export async function voidWaiterOrderLineAction(
       });
 
       const dto = await loadOrderDetailDto(tx, ctx, order.id);
-      if (!dto) return { ok: false as const, error: "No pudimos cargar la orden" };
+      if (!dto) return { ok: false as const, error: "No pudimos cargar el pedido" };
       return { ok: true as const, order: dto };
     });
 
@@ -184,7 +184,7 @@ export async function voidWaiterOrderAccountAction(
         where: { id: parsed.data.orderId, locationId: ctx.location.id, state: "DRAFT" },
         select: { id: true, tableId: true, orderNumber: true },
       });
-      if (!order) return { error: "Orden borrador no encontrada" as const };
+      if (!order) return { error: "Cuenta abierta no encontrada" as const };
 
       await tx.posOrder.update({ where: { id: order.id }, data: { state: "CANCELLED" } });
       await tx.posOrderLine.updateMany({

@@ -38,7 +38,7 @@ export function InventoryItemSheet({
         <SheetHeader>
           <SheetTitle>{item ? "Editar insumo" : "Nuevo insumo"}</SheetTitle>
           <SheetDescription>
-            Configura unidades de almacén y compra, alias entre dimensiones y reglas de reorden.
+            Configura unidades de almacén y compra, equivalencias y cuándo volver a pedir.
           </SheetDescription>
         </SheetHeader>
 

@@ -238,7 +238,7 @@ export function KdsTicketCard({
 
         <ul
           className="flex flex-1 flex-col gap-2"
-          aria-label="Platillos de la comanda"
+          aria-label="Platillos del pedido"
         >
           {visibleLines.map((line) => (
             <KdsTicketLineRow
@@ -284,7 +284,7 @@ export function KdsTicketCard({
               title={
                 allergy.blocked
                   ? "Confirma la alerta médica de alergia antes de marcar listo"
-                  : "Marcar comanda como lista para recoger"
+                  : "Marcar pedido como listo para recoger"
               }
               onClick={() => onBumpReady(ticket.id)}
               className="flex-1"
@@ -303,7 +303,7 @@ export function KdsTicketCard({
             loading={isOrderBusy}
             onClick={() => onPingWaiter(ticket.id)}
             aria-label="Llamar mesero"
-            title="Llamar mesero para esta comanda"
+            title="Llamar mesero para este pedido"
           >
             <BellRing className="h-4 w-4" aria-hidden="true" />
             <span>Llamar mesero</span>
@@ -317,14 +317,14 @@ export function KdsTicketCard({
               loading={isOrderBusy}
               onClick={() => onRecallOrder(ticket.id)}
               aria-label="Recuperar"
-              title="Reiniciar avance de comanda"
+              title="Reiniciar avance del pedido"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
             </Button>
           ) : null}
 
           {ticket.kdsStatus === "PENDING" ? (
-            <span className="sr-only" aria-label="Comanda en espera de inicio">
+            <span className="sr-only" aria-label="Pedido en espera de inicio">
               <ChefHat className="h-4 w-4" aria-hidden="true" />
             </span>
           ) : null}

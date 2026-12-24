@@ -1,5 +1,5 @@
 export const posEsMx = {
-  title: "Punto de venta",
+  title: "Vender",
   orderTypes: {
     dineIn: "Comer aquí",
     takeout: "Para llevar",
@@ -21,13 +21,13 @@ export const posEsMx = {
   kitchen: {
     sendToKitchen: "Enviar a cocina",
     sentToKitchen: "Enviado a cocina",
-    resendTicket: "Reenviar comanda",
+    resendTicket: "Reenviar pedido",
     kitchenNotes: "Notas para cocina",
     kitchenNotesPlaceholder: "Ej. Salsa aparte, bien cocido",
     modifications: "Modificaciones",
     pendingItems: "{count} por enviar",
     noPendingItems: "Todo enviado a cocina",
-    ticketNumber: "Comanda #{number}",
+    ticketNumber: "Pedido #{number}",
   },
   splitBill: {
     title: "Dividir cuenta",
@@ -106,8 +106,8 @@ export const posEsMx = {
     addAllergyNote: "Agregar alerta de alergia",
   },
   cart: {
-    newOrder: "Nueva orden",
-    emptyOrder: "Agrega platillos del menú para comenzar la orden",
+    newOrder: "Nueva cuenta",
+    emptyOrder: "Agrega platillos del menú para comenzar el pedido",
     itemsCount: "{count} artículos",
     removeItem: "Quitar platillo",
     voidItem: "Cancelar partida",

@@ -125,8 +125,8 @@ describe("@dolphin/i18n", () => {
       expect(en.t("navigation.cash")).toBe("Cash & Shifts");
       expect(es.t("navigation.printers")).toBe("Impresoras");
       expect(en.t("navigation.printers")).toBe("Printers");
-      expect(es.t("navigation.kds")).toBe("Cocina KDS");
-      expect(en.t("navigation.kds")).toBe("Kitchen KDS");
+      expect(es.t("navigation.kds")).toBe("Cocina");
+      expect(en.t("navigation.kds")).toBe("Kitchen");
       expect(es.t("navigation.waiter")).toBe("Meseros");
       expect(en.t("navigation.waiter")).toBe("Waiter");
 
@@ -140,13 +140,13 @@ describe("@dolphin/i18n", () => {
       expect(es.t("pos.allergy.allergensList", { allergens: "Nueces" })).toBe(
         "Alérgenos: Nueces"
       );
-      expect(es.t("cash.session.blindCount")).toBe("Corte de caja ciego");
+      expect(es.t("cash.session.blindCount")).toBe("Cerrar caja");
       expect(en.t("cash.variance.title")).toBe("Overage / Shortage");
       expect(es.t("printers.config.paperWidthOption")).toBe("80mm / 58mm");
       expect(es.t("printers.queue.statusPrinting")).toBe("En impresión");
 
-      expect(es.t("kds.title")).toBe("Cocina KDS");
-      expect(en.t("kds.title")).toBe("Kitchen KDS");
+      expect(es.t("kds.title")).toBe("Cocina");
+      expect(en.t("kds.title")).toBe("Kitchen");
       expect(es.t("kds.stations.all")).toBe("Todas las estaciones");
       expect(es.t("kds.columns.readyForPickup")).toBe("Listos sin recoger");
       expect(es.t("kds.actions.confirmAllergy")).toBe("Confirmar alergia");
@@ -155,7 +155,7 @@ describe("@dolphin/i18n", () => {
       );
       expect(es.t("kds.shiftSummary.title")).toBe("Resumen de turno");
       expect(es.t("kds.shiftSummary.minutesValue", { minutes: 12 })).toBe("12 min");
-      expect(es.t("kds.audio.ttsEnabled")).toBe("Lectura por voz (TTS) activa");
+      expect(es.t("kds.audio.ttsEnabled")).toBe("Lectura en voz alta activa");
       expect(es.t("kds.wakeLock.active")).toBe("Pantalla activa");
       expect(es.t("kds.history.completedAt", { time: "14:20" })).toBe(
         "Completado a las 14:20"
@@ -186,9 +186,9 @@ describe("@dolphin/i18n", () => {
 
       expect(es.t("inventory.tabs.balances")).toBe("Existencias");
       expect(es.t("inventory.zones.coldRoom")).toBe("Cámara fría");
-      expect(es.t("inventory.kardex.title")).toBe("Kardex");
+      expect(es.t("inventory.kardex.title")).toBe("Movimientos");
       expect(es.t("inventory.waste.title")).toBe("Registrar merma");
-      expect(es.t("inventory.cycleCount.blindMode")).toBe("Modo ciego");
+      expect(es.t("inventory.cycleCount.blindMode")).toBe("Contar sin ver la existencia esperada");
       expect(es.t("inventory.warnings.lowStockBanner", { count: 4 })).toBe(
         "4 insumos debajo del punto de reorden"
       );
@@ -196,10 +196,10 @@ describe("@dolphin/i18n", () => {
         "1 kg = 1000 g"
       );
 
-      expect(es.t("recipes.title")).toBe("Recetas y escandallos");
+      expect(es.t("recipes.title")).toBe("Recetas y costos");
       expect(es.t("recipes.fields.yieldPercent")).toBe("Rendimiento %");
       expect(es.t("recipes.fields.cookingLoss")).toBe("Merma de cocción");
-      expect(es.t("recipes.costing.foodCostPercent")).toBe("Food Cost %");
+      expect(es.t("recipes.costing.foodCostPercent")).toBe("Costo %");
       expect(es.t("recipes.batches.title")).toBe("Producción en lote");
       expect(en.t("recipes.costing.grossMargin")).toBe("Gross margin");
 

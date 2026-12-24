@@ -157,7 +157,7 @@ export function CreateTableDialog({
         <DialogHeader>
           <DialogTitle>Nueva mesa</DialogTitle>
           <DialogDescription>
-            Configura capacidad y forma antes de ubicarla en el plano espacial.
+            Configura capacidad y forma antes de ubicarla en el plano.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4">

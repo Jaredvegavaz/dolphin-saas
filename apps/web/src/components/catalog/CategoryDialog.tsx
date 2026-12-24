@@ -178,7 +178,7 @@ function CategoryForm({
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField label="Tiempo de servicio (KDS)" error={errors.defaultCourseTemplateId}>
+        <FormField label="Tiempo de servicio" error={errors.defaultCourseTemplateId}>
           <Select
             value={defaultCourseTemplateId}
             onValueChange={setDefaultCourseTemplateId}
@@ -274,7 +274,7 @@ export function CategoryDialog({
               : esMxMessages.catalog.categories.new}
           </DialogTitle>
           <DialogDescription>
-            Define el orden en terminal, horario de servicio (daypart) y tiempo de cocina.
+            Define el orden en Vender, horario de servicio y tiempo de cocina.
           </DialogDescription>
         </DialogHeader>
 

@@ -74,7 +74,7 @@ export function buildKitchenTicket(
     w.addCenter(`[ ${data.stationName.toUpperCase()} ]`);
   }
 
-  let bannerTitle = "*** COMANDA DE COCINA ***";
+  let bannerTitle = "*** PEDIDO A COCINA ***";
   if (data.ticketKind === "CANCELLATION") {
     bannerTitle = "*** CANCELACION COCINA ***";
   } else if (data.ticketKind === "RECALL") {
@@ -151,7 +151,7 @@ export function buildKitchenTicket(
   }
 
   w.addDivider("-");
-  w.addCenter("--- FIN DE COMANDA ---");
+  w.addCenter("--- FIN DEL PEDIDO ---");
   if (data.footerText) {
     w.addWrappedCenter(data.footerText);
   }

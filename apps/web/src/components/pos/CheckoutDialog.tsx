@@ -164,7 +164,7 @@ export function CheckoutDialog({
       return;
     }
     if (finalPayments.some((p) => p.bucket === "CASH") && !activeSession) {
-      toast.error("Abre un turno de caja en Finanzas antes de cobrar efectivo");
+      toast.error("Abre un turno en Caja antes de cobrar efectivo");
       return;
     }
 

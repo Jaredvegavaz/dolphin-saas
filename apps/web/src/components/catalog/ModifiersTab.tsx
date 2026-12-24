@@ -56,7 +56,7 @@ function DeleteModifierGroupDialog({
     <Dialog open={group !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Eliminar grupo de modificadores</DialogTitle>
+          <DialogTitle>Eliminar grupo de opciones</DialogTitle>
           <DialogDescription>
             {group
               ? `Se desvinculará "${group.name}" de los ${group.linkedItemCount} platillos asociados.`
@@ -115,7 +115,7 @@ export function ModifiersTab({
       {modifierGroups.length === 0 ? (
         <EmptyState
           icon={<SlidersHorizontal className="h-6 w-6" aria-hidden="true" />}
-          title="Sin grupos de modificadores"
+          title="Sin grupos de opciones"
           description="Crea grupos de selección única o múltiple para personalizar tus platillos."
           action={
             canManageCatalog ? (

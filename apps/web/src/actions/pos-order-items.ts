@@ -66,7 +66,7 @@ export async function addOrderItemAction(
         where: { id: parsed.data.orderId, locationId: ctx.location.id, state: "DRAFT" },
         include: { courses: { orderBy: [{ index: "asc" }, { createdAt: "asc" }] } },
       });
-      if (!order) return { error: "Orden abierta no encontrada" as const };
+      if (!order) return { error: "Cuenta abierta no encontrada" as const };
 
       const menuItem = await tx.menuItem.findFirst({
         where: {
@@ -181,7 +181,7 @@ export async function addOrderItemAction(
 
         const modResult = validateModifierSelections(modRules, parsed.data.selectedModifiers);
         if (!modResult.isValid) {
-          return { error: modResult.errors[0] ?? "Modificadores inválidos" as const };
+          return { error: modResult.errors[0] ?? "Opciones inválidas" as const };
         }
 
         const basePrice = variant ? variant.priceCents : menuItem.basePriceCents;
@@ -224,7 +224,7 @@ export async function addOrderItemAction(
 
       await recalculateOrderTotals(tx, ctx, order.id);
       const dto = await loadOrderDetailDto(tx, ctx, order.id);
-      if (!dto) return { error: "No pudimos recargar la orden" as const };
+      if (!dto) return { error: "No pudimos recargar el pedido" as const };
       return { order: dto };
     });
 
@@ -261,7 +261,7 @@ export async function updateOrderLineAction(
         where: { id: parsed.data.orderId, locationId: ctx.location.id, state: "DRAFT" },
         select: { id: true, tableId: true },
       });
-      if (!order) return { error: "Orden abierta no encontrada" as const };
+      if (!order) return { error: "Cuenta abierta no encontrada" as const };
 
       const line = await tx.posOrderLine.findFirst({
         where: { id: parsed.data.lineId, orderId: order.id },
@@ -270,7 +270,7 @@ export async function updateOrderLineAction(
           comboChildLines: { select: { id: true } },
         },
       });
-      if (!line) return { error: "Línea no encontrada en la orden" as const };
+      if (!line) return { error: "Línea no encontrada en el pedido" as const };
 
       const sentQty = line.prepLines.reduce((acc, p) => acc + Number(p.deltaQty), 0);
 
@@ -326,7 +326,7 @@ export async function updateOrderLineAction(
 
       await recalculateOrderTotals(tx, ctx, order.id);
       const dto = await loadOrderDetailDto(tx, ctx, order.id);
-      if (!dto) return { error: "No pudimos cargar la orden" as const };
+      if (!dto) return { error: "No pudimos cargar el pedido" as const };
       return { order: dto };
     });
 

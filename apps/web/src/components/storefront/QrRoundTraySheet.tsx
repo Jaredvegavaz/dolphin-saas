@@ -71,7 +71,7 @@ export function QrRoundTraySheet({
             id="qr-guest-name"
             value={customerName}
             onChange={(e) => onCustomerNameChange(e.target.value)}
-            placeholder="Para identificar tu orden en mesa"
+            placeholder="Para identificar tu pedido en mesa"
             maxLength={100}
           />
         </FormField>

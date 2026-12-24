@@ -97,7 +97,7 @@ export const enMessages: Messages = {
     waiters: "Waiters",
     waiter: "Waiter",
     kitchen: "Kitchen",
-    kds: "Kitchen KDS",
+    kds: "Kitchen",
     menu: "Menu",
     cash: "Cash & Shifts",
     printers: "Printers",

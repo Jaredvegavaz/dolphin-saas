@@ -6,7 +6,7 @@ import { requireTenantContext } from "@/lib/session";
 export const metadata: Metadata = {
   title: "Meseros",
   description:
-    "PWA móvil de piso para meseros: radar de mesas, comandas a cocina, listos para entregar y avisos en tiempo real.",
+    "PWA móvil de piso para meseros: radar de mesas, pedidos a cocina, listos para entregar y avisos en tiempo real.",
   appleWebApp: {
     capable: true,
     title: "Dolphin Meseros",

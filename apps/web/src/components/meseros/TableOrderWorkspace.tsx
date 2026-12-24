@@ -146,7 +146,7 @@ export function TableOrderWorkspace({
   }
 
   return (
-    <section aria-label="Orden de mesa" className="flex flex-col gap-3">
+    <section aria-label="Cuenta de la mesa" className="flex flex-col gap-3">
       <GlassPanel
         plane={2}
         radius="card"

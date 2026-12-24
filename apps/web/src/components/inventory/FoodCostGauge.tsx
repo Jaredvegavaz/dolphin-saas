@@ -24,18 +24,18 @@ export function FoodCostGauge({
   const dashOffset = arcLength * (1 - clampedRatio);
 
   const status = !hasMenuPrice
-    ? { variant: "occupied" as const, label: "Sub-receta", stroke: "var(--accent-secondary)" }
+    ? { variant: "occupied" as const, label: "Preparación", stroke: "var(--accent-secondary)" }
     : pct <= targetFoodCostPct
       ? { variant: "available" as const, label: "Saludable", stroke: "var(--status-available)" }
       : pct <= targetFoodCostPct + 5
-        ? { variant: "warning" as const, label: "En vigilancia", stroke: "var(--status-warning)" }
-        : { variant: "danger" as const, label: "Fuera de rango", stroke: "var(--status-danger)" };
+        ? { variant: "warning" as const, label: "Revisar costo", stroke: "var(--status-warning)" }
+        : { variant: "danger" as const, label: "Costo alto", stroke: "var(--status-danger)" };
 
   return (
     <GlassPanel plane={2} radius="card" className="flex flex-col gap-3 p-4">
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-semibold text-[var(--ink-primary)]">
-          Escandallo en vivo
+          Costo de la receta
         </span>
         <StatusPill variant={status.variant}>{status.label}</StatusPill>
       </div>
@@ -51,7 +51,7 @@ export function FoodCostGauge({
               viewBox="0 0 140 82"
               className="h-28 w-44"
               role="img"
-              aria-label={`Food Cost ${pct.toFixed(1)} por ciento`}
+              aria-label={`Costo ${pct.toFixed(1)} por ciento`}
             >
               <path
                 d="M 20 72 A 50 50 0 0 1 120 72"

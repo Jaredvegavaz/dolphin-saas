@@ -77,8 +77,8 @@ function AlertChips({ table }: { table: FloorPlanTableDto }) {
           variant="warning"
           size="sm"
           className="shrink-0 px-1.5"
-          title="Alergia en la orden"
-          aria-label="Alergia en la orden"
+          title="Alergia en el pedido"
+          aria-label="Alergia en el pedido"
         >
           <TriangleAlert className="h-3 w-3" aria-hidden="true" />
         </Badge>
@@ -113,7 +113,7 @@ function SummaryLine({
       </div>
     );
   }
-  let text = "Sin comanda";
+  let text = "Sin pedido";
   let tone = "text-[var(--ink-muted)]";
   if (table.parentTableName) {
     text = `Con ${table.parentTableName}`;
@@ -157,7 +157,7 @@ function CircleSummaryLine({ table }: { table: FloorPlanTableDto }) {
       </span>
     );
   }
-  let text = "Sin comanda";
+  let text = "Sin pedido";
   let tone = "text-[var(--ink-muted)]";
   if (table.parentTableName) {
     text = `Con ${table.parentTableName}`;
@@ -198,7 +198,7 @@ function OptionsMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem onSelect={() => onSelect(table)}>
-          {table.activeOrderId ? "Abrir comanda" : "Ocupar mesa"}
+          {table.activeOrderId ? "Abrir cuenta" : "Ocupar mesa"}
         </DropdownMenuItem>
         {table.status === "FREE" ? (
           <DropdownMenuItem onSelect={() => onMerge(table)}>
@@ -215,7 +215,7 @@ function OptionsMenu({
         {table.activeOrderId ? (
           <DropdownMenuItem onSelect={() => onTransfer(table)}>
             <ArrowRightLeft className="mr-2 h-4 w-4" aria-hidden="true" />
-            Transferir orden
+            Mover cuenta
           </DropdownMenuItem>
         ) : null}
       </DropdownMenuContent>

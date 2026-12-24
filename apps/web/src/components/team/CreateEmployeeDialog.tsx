@@ -97,7 +97,7 @@ export function CreateEmployeeDialog({
         setSubmitting(false);
         return;
       }
-      toast.success(`Empleado "${fullName}" registrado con PIN cifrado`);
+      toast.success(`Empleado "${fullName}" registrado con su PIN`);
       resetForm();
       onOpenChange(false);
       router.refresh();
@@ -114,7 +114,7 @@ export function CreateEmployeeDialog({
         <DialogHeader>
           <DialogTitle>Nuevo integrante del equipo</DialogTitle>
           <DialogDescription>
-            Asigna sucursal, rol en terminal y un PIN de 4 a 6 dígitos.
+            Asigna sucursal, puesto y un PIN de 4 a 6 dígitos.
           </DialogDescription>
         </DialogHeader>
 
@@ -129,7 +129,7 @@ export function CreateEmployeeDialog({
           </FormField>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label="Rol operativo" error={errors.posRole} required>
+            <FormField label="Puesto" error={errors.posRole} required>
               <Select
                 value={posRole}
                 onValueChange={(value) => setPosRole(value as EmployeePosRole)}
@@ -169,7 +169,7 @@ export function CreateEmployeeDialog({
           </div>
 
           <FormField
-            label="PIN de terminal (4 a 6 dígitos)"
+            label="PIN (4 a 6 dígitos)"
             error={errors.pin}
             required
           >

@@ -56,7 +56,7 @@ export function toDomainKdsOrder(ticket: KdsTicketDto): KdsRuleOrderInput {
     hasExplicitFlag && !noteHasMedical && !lineHasMedical
       ? combinedOrderNotes
         ? `Alerta médica de alergia: ${combinedOrderNotes}`
-        : "Alerta médica de alergia declarada en orden"
+        : "Alerta médica de alergia declarada en el pedido"
       : combinedOrderNotes || null;
 
   return {

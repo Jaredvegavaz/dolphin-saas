@@ -4,7 +4,7 @@ const nonEmptyId = (label = "ID requerido") =>
   z.string().trim().min(1, label);
 
 export const kdsOrderActionBaseSchema = z.object({
-  orderId: nonEmptyId("Orden requerida"),
+  orderId: nonEmptyId("Falta el pedido"),
 });
 
 export const kdsStartPrepSchema = kdsOrderActionBaseSchema.extend({
@@ -13,7 +13,7 @@ export const kdsStartPrepSchema = kdsOrderActionBaseSchema.extend({
 
 export const kdsUpdateItemProgressSchema = z
   .object({
-    orderId: nonEmptyId("Orden requerida"),
+    orderId: nonEmptyId("Falta el pedido"),
     orderLineId: nonEmptyId("Platillo requerido"),
     incrementBy: z.number().int().min(1).max(50).optional(),
     targetCompletedQty: z.number().int().min(0).max(500).optional(),

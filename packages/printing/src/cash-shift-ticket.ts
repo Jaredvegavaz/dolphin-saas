@@ -60,7 +60,7 @@ export function buildCashShiftTicket(
   w.addWrappedCenter(data.businessName);
   if (data.branchName) w.addWrappedCenter(data.branchName);
   if (data.terminalName) w.addWrappedCenter(data.terminalName);
-  w.addCenter("*** CORTE DE CAJA / Z ***");
+  w.addCenter("*** CORTE DE CAJA ***");
   w.addDivider("=");
 
   const folio = data.shiftCode ?? data.shiftId.slice(-8).toUpperCase();

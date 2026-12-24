@@ -34,7 +34,7 @@ export async function pollKdsBoardAction(): Promise<
     const data = await getKdsBoardBootstrap(ctx);
     return { ok: true, data };
   } catch {
-    return { ok: false, error: "No pudimos actualizar las comandas" };
+    return { ok: false, error: "No pudimos actualizar los pedidos" };
   }
 }
 

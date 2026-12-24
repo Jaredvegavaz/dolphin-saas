@@ -72,13 +72,13 @@ export function InventoryWorkspaceClient({
     () => [
       {
         id: "stock",
-        label: "Existencias y Kardex",
+        label: "Existencias",
         icon: <Package className="h-4 w-4" aria-hidden="true" />,
         count: data.items.length,
       },
       {
         id: "recipes",
-        label: "Recetas y Escandallos",
+        label: "Recetas y costos",
         icon: <ChefHat className="h-4 w-4" aria-hidden="true" />,
         count: data.recipes.length,
       },
@@ -96,7 +96,7 @@ export function InventoryWorkspaceClient({
       },
       {
         id: "prep",
-        label: "Producción (Sub-recetas)",
+        label: "Preparaciones",
         icon: <Flame className="h-4 w-4" aria-hidden="true" />,
         count: summary.openBatches || undefined,
       },
@@ -120,10 +120,10 @@ export function InventoryWorkspaceClient({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex flex-col gap-1">
             <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
-              Inventario y Escandallos
+              Inventario
             </h1>
             <p className="text-sm text-[var(--ink-secondary)]">
-              Valuación AVCO, kardex en tiempo real, mermas, conteos ciegos y producción para{" "}
+              Existencias, recetas, mermas, conteos y preparaciones de{" "}
               <span className="font-medium text-[var(--ink-primary)]">
                 {data.branchName}
               </span>
@@ -133,14 +133,14 @@ export function InventoryWorkspaceClient({
 
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="available" size="md" dot>
-              Valuación {formatCentsToMxn(summary.totalValuationCents)}
+              Valor del inventario {formatCentsToMxn(summary.totalValuationCents)}
             </Badge>
             <Badge
               variant={summary.lowCount > 0 ? "warning" : "neutral"}
               size="md"
               dot
             >
-              {summary.lowCount} stock bajo
+              {summary.lowCount} por acabarse
             </Badge>
             {summary.negativeCount > 0 ? (
               <Badge variant="danger" size="md" dot>
@@ -162,7 +162,7 @@ export function InventoryWorkspaceClient({
             />
             <span>
               {data.canOperateFloor
-                ? "Modo operativo: puedes registrar mermas, capturar conteos ciegos y completar lotes de producción. La edición de insumos, escandallos y aprobación de conteos requiere rol Gerente."
+                ? "Puedes registrar mermas, contar existencias y completar preparaciones. Para editar insumos y recetas o aprobar conteos necesitas ser gerente."
                 : "Vista de solo lectura. Solicita permisos de cocina, caja o gerencia para operar el inventario."}
             </span>
           </GlassPanel>

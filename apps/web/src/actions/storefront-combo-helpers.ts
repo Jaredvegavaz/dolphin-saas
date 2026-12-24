@@ -159,7 +159,7 @@ export function prepareComboOrderLines(params: {
     if (!modRes.isValid) {
       return {
         ok: false,
-        error: modRes.errors[0] ?? "Modificadores de combo inválidos",
+        error: modRes.errors[0] ?? "Opciones de combo inválidas",
       };
     }
     modsByIdx.set(i, modRes.validatedModifiers);

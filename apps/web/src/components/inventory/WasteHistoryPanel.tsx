@@ -34,7 +34,7 @@ export function WasteHistoryPanel({
         <EmptyState
           icon={<Trash2 className="h-6 w-6" aria-hidden="true" />}
           title="Sin mermas registradas"
-          description="Cada registro aparecerá aquí con su impacto económico AVCO y registro de auditoría."
+          description="Cada registro aparecerá aquí con su costo y quién la registró."
         />
       ) : (
         <div className="flex max-h-[600px] flex-col gap-2.5 overflow-y-auto pr-1">

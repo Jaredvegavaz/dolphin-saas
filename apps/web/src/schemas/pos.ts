@@ -63,7 +63,7 @@ export const unmergeTableSchema = z.object({
 });
 
 export const transferTableOrderSchema = z.object({
-  orderId: nonEmptyId("Orden requerida"),
+  orderId: nonEmptyId("Falta el pedido"),
   targetTableId: nonEmptyId("Mesa destino requerida"),
 });
 
@@ -93,7 +93,7 @@ export const openOrCreateOrderSchema = z
 
 export const updateOrderContextSchema = z
   .object({
-    orderId: nonEmptyId("Orden requerida"),
+    orderId: nonEmptyId("Falta el pedido"),
     serviceType: posServiceTypeSchema.optional(),
     tableId: z.string().trim().nullable().optional(),
     guestCount: z.number().int().min(1).max(100).optional(),
@@ -115,8 +115,8 @@ export const updateOrderContextSchema = z
   );
 
 export const modifierSelectionSchema = z.object({
-  groupId: nonEmptyId("Grupo de modificadores requerido"),
-  optionId: nonEmptyId("Opción de modificador requerida"),
+  groupId: nonEmptyId("Grupo de opciones requerido"),
+  optionId: nonEmptyId("Elige una opción"),
   customText: z.string().trim().max(120).optional(),
 });
 
@@ -128,7 +128,7 @@ export const comboSelectionSchema = z.object({
 });
 
 export const addOrderItemSchema = z.object({
-  orderId: nonEmptyId("Orden requerida"),
+  orderId: nonEmptyId("Falta el pedido"),
   menuItemId: nonEmptyId("Platillo requerido"),
   variantId: nonEmptyId("Variante inválida").nullable().optional(),
   orderCourseId: nonEmptyId("Tiempo inválido").nullable().optional(),
@@ -142,7 +142,7 @@ export const addOrderItemSchema = z.object({
 });
 
 export const updateOrderLineSchema = z.object({
-  orderId: nonEmptyId("Orden requerida"),
+  orderId: nonEmptyId("Falta el pedido"),
   lineId: nonEmptyId("Línea requerida"),
   qty: z.number().finite().min(0).max(999).optional(),
   kitchenNote: z.string().trim().max(240).nullable().optional(),
@@ -151,7 +151,7 @@ export const updateOrderLineSchema = z.object({
 });
 
 export const createOrderCourseSchema = z.object({
-  orderId: nonEmptyId("Orden requerida"),
+  orderId: nonEmptyId("Falta el pedido"),
   name: z
     .string()
     .trim()
@@ -160,35 +160,35 @@ export const createOrderCourseSchema = z.object({
 });
 
 export const fireCourseSchema = z.object({
-  orderId: nonEmptyId("Orden requerida"),
+  orderId: nonEmptyId("Falta el pedido"),
   courseId: nonEmptyId("Tiempo requerido"),
 });
 
 export const sendKitchenDeltaSchema = z.object({
-  orderId: nonEmptyId("Orden requerida"),
+  orderId: nonEmptyId("Falta el pedido"),
 });
 
 export const requestPreBillSchema = z.object({
-  orderId: nonEmptyId("Orden requerida"),
+  orderId: nonEmptyId("Falta el pedido"),
 });
 
 // 3. Split, Checkout & Refund schemas
 
 export const splitBillEqualSchema = z.object({
   mode: z.literal("EQUAL"),
-  orderId: nonEmptyId("Orden requerida"),
+  orderId: nonEmptyId("Falta el pedido"),
   parts: z.number().int().min(2).max(20),
 });
 
 export const splitBillByItemsSchema = z.object({
   mode: z.literal("BY_ITEMS"),
-  orderId: nonEmptyId("Orden requerida"),
+  orderId: nonEmptyId("Falta el pedido"),
   selectedLineIds: z.array(nonEmptyId("Línea inválida")).min(1),
 });
 
 export const splitBillCustomSchema = z.object({
   mode: z.literal("CUSTOM"),
-  orderId: nonEmptyId("Orden requerida"),
+  orderId: nonEmptyId("Falta el pedido"),
   allocations: z
     .array(
       z.object({
@@ -214,7 +214,7 @@ export const checkoutPaymentEntrySchema = z.object({
 });
 
 export const settleOrderSchema = z.object({
-  orderId: nonEmptyId("Orden requerida"),
+  orderId: nonEmptyId("Falta el pedido"),
   payments: z.array(checkoutPaymentEntrySchema).min(1),
   allowPartial: z.boolean().default(false),
 });
@@ -225,7 +225,7 @@ export const refundLineInputSchema = z.object({
 });
 
 export const createRefundOrderSchema = z.object({
-  originalOrderId: nonEmptyId("Orden original requerida"),
+  originalOrderId: nonEmptyId("Falta el pedido original"),
   paymentMethodId: nonEmptyId("Método de pago requerido"),
   reason: z
     .string()

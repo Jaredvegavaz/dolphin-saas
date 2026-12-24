@@ -183,11 +183,11 @@ export function RecipeEditorPanel({
       setEditingRecipeId(res.data.recipeId);
       onSavedRecipeId(res.data.recipeId);
       toast.success(
-        `Escandallo guardado · Costo unitario ${formatCentsToMxn(res.data.unitCostCents)}`,
+        `Receta guardada · Costo unitario ${formatCentsToMxn(res.data.unitCostCents)}`,
       );
       router.refresh();
     } catch {
-      toast.error("No pudimos guardar el escandallo");
+      toast.error("No pudimos guardar la receta");
     } finally {
       setSaving(false);
     }
@@ -208,13 +208,13 @@ export function RecipeEditorPanel({
         <EmptyState
           icon={<ChefHat className="h-6 w-6" aria-hidden="true" />}
           title="Registra insumos primero"
-          description="Necesitas al menos un insumo en Existencias para armar escandallos y calcular Food Cost %."
+          description="Necesitas al menos un insumo en Existencias para armar recetas y calcular su costo."
         />
       ) : (
         <GlassPanel plane={1} radius="card" className="p-4 sm:p-5">
           <form onSubmit={handleSave} className="flex flex-col gap-4">
             <div className="grid gap-3 sm:grid-cols-2">
-              <FormField label="Nombre del escandallo" required>
+              <FormField label="Nombre de la receta" required>
                 <Input
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -231,8 +231,8 @@ export function RecipeEditorPanel({
                 >
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="BACKFLUSH_ON_SALE">Descuento automático en venta POS</SelectItem>
-                    <SelectItem value="BATCH_PREP">Sub-receta / Producción en lote</SelectItem>
+                    <SelectItem value="BACKFLUSH_ON_SALE">Se descuenta al vender</SelectItem>
+                    <SelectItem value="BATCH_PREP">Preparación (salsas, fondos)</SelectItem>
                   </SelectContent>
                 </Select>
               </FormField>
@@ -253,13 +253,13 @@ export function RecipeEditorPanel({
                   </Select>
                 </FormField>
               ) : (
-                <FormField label="Insumo sub-receta producido" className="sm:col-span-2" required>
+                <FormField label="Preparación que se produce" className="sm:col-span-2" required>
                   <Select
                     value={outputInventoryItemId}
                     onValueChange={setOutputInventoryItemId}
                     disabled={!canManageInventory}
                   >
-                    <SelectTrigger><SelectValue placeholder="Selecciona sub-receta" /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder="Selecciona preparación" /></SelectTrigger>
                     <SelectContent>
                       {prepItems.map((p) => (
                         <SelectItem key={p.id} value={p.id}>
@@ -351,7 +351,7 @@ export function RecipeEditorPanel({
               <div className="flex justify-end">
                 <Button type="submit" variant="primary" loading={saving}>
                   <Save className="h-4 w-4" aria-hidden="true" />
-                  <span>Guardar escandallo</span>
+                  <span>Guardar receta</span>
                 </Button>
               </div>
             ) : null}

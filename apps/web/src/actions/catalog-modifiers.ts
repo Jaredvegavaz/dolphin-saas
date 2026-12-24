@@ -19,10 +19,10 @@ export async function upsertModifierGroupAction(
 ): Promise<CatalogActionResult<{ modifierGroupId: string }>> {
   const parsed = upsertModifierGroupSchema.safeParse(rawInput);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Revisa los modificadores" };
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Revisa las opciones" };
   }
 
-  const auth = await authorizeCatalogAction("manage", "No tienes permisos para administrar modificadores");
+  const auth = await authorizeCatalogAction("manage", "No tienes permisos para administrar opciones");
   if (!auth.ok) return auth;
   const { ctx } = auth;
 
@@ -117,7 +117,7 @@ export async function upsertModifierGroupAction(
     revalidateCatalogPaths();
     return { ok: true, data: { modifierGroupId: saved.id } };
   } catch {
-    return { ok: false, error: "No pudimos guardar el grupo de modificadores" };
+    return { ok: false, error: "No pudimos guardar el grupo de opciones" };
   }
 }
 
@@ -129,7 +129,7 @@ export async function deleteModifierGroupAction(
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Grupo requerido" };
   }
 
-  const auth = await authorizeCatalogAction("manage", "No tienes permisos para eliminar modificadores");
+  const auth = await authorizeCatalogAction("manage", "No tienes permisos para eliminar opciones");
   if (!auth.ok) return auth;
   const { ctx } = auth;
 
@@ -152,6 +152,6 @@ export async function deleteModifierGroupAction(
     revalidateCatalogPaths();
     return { ok: true, data: { modifierGroupId } };
   } catch {
-    return { ok: false, error: "No pudimos eliminar el grupo de modificadores" };
+    return { ok: false, error: "No pudimos eliminar el grupo de opciones" };
   }
 }

@@ -33,7 +33,7 @@ export async function requestPreBillAction(
 ): Promise<PosActionResult<{ order: PosOrderDetailDto; receiptText: string }>> {
   const parsed = requestPreBillSchema.safeParse(rawInput);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Orden inválida" };
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Pedido inválido" };
   }
 
   const ctx = await requireTenantContext();
@@ -52,7 +52,7 @@ export async function requestPreBillAction(
         where: { id: parsed.data.orderId, locationId: ctx.location.id, state: "DRAFT" },
         select: { id: true, totalCents: true, tableId: true },
       });
-      if (!order) return { error: "Orden abierta no encontrada" as const };
+      if (!order) return { error: "Cuenta abierta no encontrada" as const };
       if (order.totalCents <= 0) {
         return { error: "Agrega al menos un platillo antes de solicitar pre-cuenta" as const };
       }
@@ -64,7 +64,7 @@ export async function requestPreBillAction(
       });
 
       const dto = await loadOrderDetailDto(tx, ctx, order.id);
-      if (!dto) return { error: "No pudimos cargar la orden" as const };
+      if (!dto) return { error: "No pudimos cargar el pedido" as const };
 
       const receiptText = await enqueueOrderReceiptPrintJob(tx, ctx, dto, "PRE_BILL", {
         tipPresetBps: terminal?.tipPresetBps,
@@ -115,7 +115,7 @@ export async function settleOrderAction(
           payments: { where: { status: "DONE", isChange: false } },
         },
       });
-      if (!order) return { error: "Orden abierta no encontrada" as const };
+      if (!order) return { error: "Cuenta abierta no encontrada" as const };
 
       const methods = await tx.paymentMethodConfig.findMany({
         where: { locationId: ctx.location.id, isActive: true },
@@ -178,13 +178,13 @@ export async function settleOrderAction(
 
       const totalBatchBillCents = nonCashBillCents + cashBillCents;
       if (totalBatchBillCents > rounded.roundedOrderTotalCents) {
-        return { error: "El monto de pago excede el saldo pendiente de la orden" as const };
+        return { error: "El monto de pago excede el saldo pendiente de la cuenta" as const };
       }
 
       const remainingAfterBatch = rounded.roundedOrderTotalCents - totalBatchBillCents;
       if (!parsed.data.allowPartial && remainingAfterBatch > 0) {
         return {
-          error: "El monto total ingresado no cubre el saldo completo de la orden" as const,
+          error: "El monto total ingresado no cubre el saldo completo de la cuenta" as const,
         };
       }
 
@@ -262,7 +262,7 @@ export async function settleOrderAction(
       });
 
       const dto = await loadOrderDetailDto(tx, ctx, order.id);
-      if (!dto) return { error: "No pudimos cargar la orden actualizada" as const };
+      if (!dto) return { error: "No pudimos cargar el pedido actualizado" as const };
 
       let receiptText: string | null = null;
       if (isSettled) {

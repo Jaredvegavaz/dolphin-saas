@@ -344,7 +344,7 @@ export function ReceivePoSheet({
             className="tabular-nums flex items-center justify-between p-3.5"
           >
             <span className="text-sm text-[var(--ink-secondary)]">
-              Valor total de entrada a inventario (AVCO)
+              Valor total de la mercancía recibida
             </span>
             <span className="text-lg font-semibold text-[var(--ink-primary)]">
               {formatCentsToMxn(totalReceivingCents)}

@@ -78,7 +78,7 @@ export function CategoriesTab({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-medium text-[var(--ink-secondary)]">
-            Tiempos KDS:
+            Tiempos de servicio:
           </span>
           {courseTemplates.length === 0 ? (
             <span className="text-xs text-[var(--ink-muted)]">Sin tiempos creados</span>

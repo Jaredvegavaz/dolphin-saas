@@ -118,7 +118,7 @@ export function FinanceWorkspaceClient({
   const tabItems: PillBarItem[] = [
     {
       id: "summary",
-      label: "Resumen y P&L",
+      label: "Resumen",
       icon: <BarChart3 className="h-4 w-4" aria-hidden="true" />,
     },
     {
@@ -177,12 +177,12 @@ export function FinanceWorkspaceClient({
               size="md"
             >
               <span className="tabular-nums">
-                {formatNumber(pendingShifts.length)} cortes sin póliza
+                {formatNumber(pendingShifts.length)} cortes por contabilizar
               </span>
             </Badge>
             <Badge variant="occupied" size="md">
               <span className="tabular-nums">
-                {formatNumber(eligibleGlobalOrders.length)} tickets p/ Global
+                {formatNumber(eligibleGlobalOrders.length)} ventas por incluir en factura global
               </span>
             </Badge>
             <Button

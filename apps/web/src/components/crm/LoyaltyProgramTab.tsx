@@ -31,7 +31,7 @@ export function LoyaltyProgramTab({
   onSaved,
 }: LoyaltyProgramTabProps) {
   const router = useRouter();
-  const [name, setName] = useState(program?.name ?? "Programa de Lealtad");
+  const [name, setName] = useState(program?.name ?? "Programa de lealtad");
   const [earnPesos, setEarnPesos] = useState(
     formatCentsToInput(program?.earnCentsPerPoint ?? 1000),
   );

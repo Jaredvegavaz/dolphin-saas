@@ -3,7 +3,7 @@
 import { Edit3, Printer, Trash2 } from "lucide-react";
 import { Badge, Button, EmptyState, GlassPanel, Switch } from "@dolphin/ui";
 import { esMxMessages } from "@/lib/i18n";
-import type { KitchenPrinterItem } from "./types";
+import { PRINTER_DRIVER_LABELS, type KitchenPrinterItem } from "./types";
 
 export interface PrinterStationsTabProps {
   printers: KitchenPrinterItem[];
@@ -58,7 +58,7 @@ export function PrinterStationsTab({
                 </Badge>
               </div>
               <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--ink-secondary)]">
-                <span>Driver: {printer.driverType}</span>
+                <span>{PRINTER_DRIVER_LABELS[printer.driverType]}</span>
                 <span>·</span>
                 <span>{printer.paperSize === "MM_58" ? "58mm" : "80mm"}</span>
                 {printer.openCashDrawer ? (

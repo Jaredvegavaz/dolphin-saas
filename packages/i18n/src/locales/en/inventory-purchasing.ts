@@ -83,7 +83,7 @@ export const inventoryEn: Messages["inventory"] = {
   cycleCount: {
     title: "Cycle count",
     newCount: "New count",
-    blindMode: "Blind mode",
+    blindMode: "Count without seeing expected stock",
     blindModeHint: "Hides system stock while entering physical counts",
     zoneFilter: "Zone to count",
     systemQty: "System qty",
@@ -117,7 +117,7 @@ export const recipesEn: Messages["recipes"] = {
   title: "Recipes & Costing",
   tabs: {
     recipes: "Recipes",
-    subRecipes: "Sub-recipes / Prep",
+    subRecipes: "Preps",
     batches: "Prep batches",
   },
   actions: {
@@ -133,7 +133,7 @@ export const recipesEn: Messages["recipes"] = {
     cookingLoss: "Cooking loss",
     portionSize: "Portion size",
     portionsProduced: "Portions produced",
-    isSubRecipe: "Sub-recipe / Prep",
+    isSubRecipe: "Prep (sauces, stocks)",
     grossQty: "Gross qty",
     netQty: "Net qty",
     lineCost: "Line cost",

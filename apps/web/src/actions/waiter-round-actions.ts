@@ -120,7 +120,7 @@ export async function submitWaiterRoundAction(
       });
 
       const dto = await loadOrderDetailDto(tx, ctx, order.id);
-      if (!dto) return { ok: false as const, error: "No pudimos cargar la orden actualizada" };
+      if (!dto) return { ok: false as const, error: "No pudimos cargar el pedido actualizado" };
       return {
         ok: true as const,
         order: dto,

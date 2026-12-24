@@ -73,7 +73,7 @@ export function CashDeskClient({
               {esMxMessages.cash.title}
             </h1>
             <p className="text-sm text-[var(--ink-secondary)]">
-              Sucursal {branchName} · Apertura, movimientos y corte ciego Z
+              Sucursal {branchName} · Apertura, movimientos y cierre
             </p>
           </div>
 
@@ -81,7 +81,7 @@ export function CashDeskClient({
             <Button asChild variant="glass" size="sm">
               <Link href="/pos">
                 <Store className="h-4 w-4" aria-hidden="true" />
-                <span>Punto de venta</span>
+                <span>Vender</span>
               </Link>
             </Button>
             <Button asChild variant="glass" size="sm">
@@ -113,7 +113,7 @@ export function CashDeskClient({
         {terminals.length === 0 ? (
           <EmptyState
             icon={<Banknote className="h-6 w-6" aria-hidden="true" />}
-            title="Sin terminales POS configuradas"
+            title="Sin cajas configuradas"
             description="Configura una caja o terminal en esta sucursal para iniciar turnos."
           />
         ) : (
@@ -137,12 +137,9 @@ export function CashDeskClient({
                       <p className="truncate text-sm font-semibold text-[var(--ink-primary)]">
                         {term.name}
                       </p>
-                      <p className="text-xs text-[var(--ink-secondary)]">
-                        Modo {term.mode}
-                      </p>
                     </div>
                     <StatusPill variant={isOpen ? "available" : "neutral"}>
-                      {isOpen ? "OPENED" : "Sin turno abierto"}
+                      {isOpen ? "Abierta" : "Sin turno abierto"}
                     </StatusPill>
                   </div>
                   <p className="tabular-nums mt-2 text-xs text-[var(--ink-muted)]">

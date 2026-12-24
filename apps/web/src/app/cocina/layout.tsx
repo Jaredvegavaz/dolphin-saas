@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { SpatialCanvas } from "@dolphin/ui";
 
 export const metadata: Metadata = {
-  title: "Cocina KDS",
+  title: "Cocina",
   description: "Pantalla industrial de cocina en tiempo real — dolphin",
   appleWebApp: {
     capable: true,

@@ -39,7 +39,7 @@ export async function claimReadyOrderAction(
 ): Promise<WaiterActionResult<{ orderId: string; deliveredAtIso: string }>> {
   const parsed = claimReadyOrderSchema.safeParse(rawInput);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Orden inválida" };
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Pedido inválido" };
   }
 
   const ctx = await requireTenantContext();
@@ -61,13 +61,13 @@ export async function claimReadyOrderAction(
         include: { table: { select: { name: true } } },
       });
       if (!order) {
-        return { error: "Comanda no encontrada en esta sucursal" as const };
+        return { error: "Pedido no encontrado en esta sucursal" as const };
       }
       if (order.kdsStatus === "DELIVERED") {
-        return { error: "Esta comanda ya fue recogida y entregada" as const };
+        return { error: "Este pedido ya fue recogido y entregado" as const };
       }
       if (order.kdsStatus !== "READY") {
-        return { error: "Esta comanda aún no está lista en cocina" as const };
+        return { error: "Este pedido aún no está listo en cocina" as const };
       }
 
       const now = new Date();
@@ -166,7 +166,7 @@ export async function claimReadyOrderAction(
       data: { orderId: res.orderId, deliveredAtIso: res.deliveredAtIso },
     };
   } catch {
-    return { ok: false, error: "No pudimos registrar la entrega de la comanda" };
+    return { ok: false, error: "No pudimos registrar la entrega del pedido" };
   }
 }
 
@@ -175,7 +175,7 @@ export async function requestWaiterBillAction(
 ): Promise<WaiterActionResult<{ order: PosOrderDetailDto; receiptText: string }>> {
   const parsed = requestWaiterBillSchema.safeParse(rawInput);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Orden inválida" };
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Pedido inválido" };
   }
 
   const ctx = await requireTenantContext();
@@ -196,7 +196,7 @@ export async function requestWaiterBillAction(
         where: { id: parsed.data.orderId, locationId: ctx.location.id, state: "DRAFT" },
         select: { id: true, totalCents: true, tableId: true },
       });
-      if (!order) return { error: "Orden abierta no encontrada" as const };
+      if (!order) return { error: "Cuenta abierta no encontrada" as const };
       if (order.totalCents <= 0) {
         return { error: "Agrega al menos un platillo antes de solicitar la cuenta" as const };
       }
@@ -208,7 +208,7 @@ export async function requestWaiterBillAction(
       });
 
       const dto = await loadOrderDetailDto(tx, ctx, order.id);
-      if (!dto) return { error: "No pudimos cargar la orden" as const };
+      if (!dto) return { error: "No pudimos cargar el pedido" as const };
 
       const receiptText = await enqueueOrderReceiptPrintJob(tx, ctx, dto, "PRE_BILL", {
         tipPresetBps: terminal?.tipPresetBps,
@@ -278,7 +278,7 @@ export async function sendKitchenMessageAction(
           where: { id: parsed.data.orderId, locationId: ctx.location.id },
           include: { table: { select: { name: true } } },
         });
-        if (!ord) return { error: "Orden no encontrada en esta sucursal" as const };
+        if (!ord) return { error: "Pedido no encontrado en esta sucursal" as const };
         if (!resolvedTableName) {
           resolvedTableName = ord.table?.name ?? null;
         }

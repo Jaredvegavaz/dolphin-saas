@@ -37,7 +37,7 @@ export async function executeOpenCashSession(
       ok: false,
       code: "FORBIDDEN",
       statusCode: 403,
-      error: "Tu rol operativo no tiene permisos para abrir turnos de caja",
+      error: "Tu puesto no tiene permisos para abrir turnos de caja",
     };
   }
 
@@ -172,7 +172,7 @@ export async function executeRegisterCashMovement(
       ok: false,
       code: "FORBIDDEN",
       statusCode: 403,
-      error: "Tu rol operativo no tiene permisos para registrar movimientos de caja",
+      error: "Tu puesto no tiene permisos para registrar movimientos de caja",
     };
   }
 
@@ -286,7 +286,7 @@ export async function executeReprintShiftZ(
         actualCashCents: session.closingCashCents,
         differenceCents: session.closingDiffCents,
         notes: session.closingNotes,
-        footerText: "REIMPRESION DE CORTE Z",
+        footerText: "REIMPRESION DE CORTE DE CAJA",
       }),
       paper,
     );

@@ -288,7 +288,7 @@ export async function prepareSelfOrderCartLines(
     if (!modResult.isValid) {
       return {
         ok: false,
-        error: modResult.errors[0] ?? "Modificadores inválidos",
+        error: modResult.errors[0] ?? "Opciones inválidas",
       };
     }
 

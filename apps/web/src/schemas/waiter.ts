@@ -10,8 +10,8 @@ import {
 const nonEmptyId = (label = "ID requerido") => z.string().trim().min(1, label);
 
 export const waiterModifierSelectionSchema = z.object({
-  groupId: nonEmptyId("Grupo de modificadores requerido"),
-  optionId: nonEmptyId("Opción de modificador requerida"),
+  groupId: nonEmptyId("Grupo de opciones requerido"),
+  optionId: nonEmptyId("Elige una opción"),
   customText: z.string().trim().max(120).optional(),
 });
 
@@ -51,7 +51,7 @@ export const waiterRoundLineSchema = z.object({
 
 export const submitWaiterRoundSchema = z.object({
   clientRoundUuid: nonEmptyId("UUID de ronda requerido"),
-  orderId: nonEmptyId("Orden requerida"),
+  orderId: nonEmptyId("Falta el pedido"),
   lines: z
     .array(waiterRoundLineSchema)
     .min(1, "Agrega al menos un platillo antes de enviar a cocina")
@@ -61,20 +61,20 @@ export const submitWaiterRoundSchema = z.object({
 });
 
 export const fireWaiterCourseSchema = z.object({
-  orderId: nonEmptyId("Orden requerida"),
+  orderId: nonEmptyId("Falta el pedido"),
   courseId: nonEmptyId("Tiempo requerido"),
 });
 
 export const claimReadyOrderSchema = z.object({
-  orderId: nonEmptyId("Orden requerida"),
+  orderId: nonEmptyId("Falta el pedido"),
 });
 
 export const requestWaiterBillSchema = z.object({
-  orderId: nonEmptyId("Orden requerida"),
+  orderId: nonEmptyId("Falta el pedido"),
 });
 
 export const sendKitchenMessageSchema = z.object({
-  orderId: nonEmptyId("Orden inválida").nullable().optional(),
+  orderId: nonEmptyId("Pedido inválido").nullable().optional(),
   tableName: z.string().trim().max(60).nullable().optional(),
   message: z
     .string()
@@ -84,13 +84,13 @@ export const sendKitchenMessageSchema = z.object({
 });
 
 export const voidWaiterOrderLineSchema = z.object({
-  orderId: nonEmptyId("Orden requerida"),
+  orderId: nonEmptyId("Falta el pedido"),
   lineId: nonEmptyId("Línea requerida"),
   reason: z.string().trim().max(200).optional(),
 });
 
 export const voidWaiterOrderAccountSchema = z.object({
-  orderId: nonEmptyId("Orden requerida"),
+  orderId: nonEmptyId("Falta el pedido"),
   reason: z
     .string()
     .trim()
@@ -138,7 +138,7 @@ export function evaluateWaiterPermission(
   if (!permissions.canTakeOrders) {
     return {
       allowed: false,
-      reason: "Tu rol actual no tiene permisos para operar mesas ni tomar órdenes.",
+      reason: "Tu rol actual no tiene permisos para operar mesas ni tomar pedidos.",
     };
   }
 

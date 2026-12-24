@@ -5,7 +5,7 @@ export const cashEn: Messages["cash"] = {
   session: {
     openShift: "Open shift",
     closeShift: "Close shift",
-    blindCount: "Blind cash close",
+    blindCount: "Close register",
     statusOpen: "Shift open",
     statusClosed: "Shift closed",
     noActiveShift: "No active cash shift",

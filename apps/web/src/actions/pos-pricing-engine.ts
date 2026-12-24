@@ -194,7 +194,7 @@ export async function recalculateOrderTotals(
       },
     },
   });
-  if (!order) throw new Error("Orden no encontrada");
+  if (!order) throw new Error("Pedido no encontrado");
 
   const { terminal } = await resolveTerminalAndSession(tx, ctx);
   const { taxCatalog, fiscalPosition, fiscalPositionId } =

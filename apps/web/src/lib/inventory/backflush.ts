@@ -248,7 +248,7 @@ async function executeBackflushTx(
         totalValueCents,
         originType: "PosOrder",
         originId: order.id,
-        notes: `Venta POS ${order.orderNumber}`,
+        notes: `Venta ${order.orderNumber}`,
         doneAt: now,
         createdByUserId: ctx.userId ?? null,
       },

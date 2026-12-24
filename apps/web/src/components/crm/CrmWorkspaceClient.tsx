@@ -53,7 +53,7 @@ export function CrmWorkspaceClient({ data }: { data: CrmWorkspaceData }) {
     },
     {
       id: "loyalty",
-      label: "Programa de Lealtad",
+      label: "Programa de lealtad",
       icon: <Award className="h-4 w-4" aria-hidden="true" />,
     },
     {
@@ -130,7 +130,7 @@ export function CrmWorkspaceClient({ data }: { data: CrmWorkspaceData }) {
           items={tabItems}
           value={activeTab}
           onValueChange={(value) => setActiveTab(value as CrmTabKey)}
-          ariaLabel="Módulos de CRM y lealtad"
+          ariaLabel="Secciones de clientes"
         />
 
         {activeTab === "customers" ? (

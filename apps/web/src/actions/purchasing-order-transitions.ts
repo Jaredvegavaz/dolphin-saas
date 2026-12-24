@@ -225,7 +225,7 @@ export async function confirmPurchaseOrderAction(
     if (error instanceof UomConversionError) {
       return {
         ok: false,
-        error: "Error de conversión UoM al confirmar la orden",
+        error: "Error de conversión de unidades al confirmar la orden",
       };
     }
     if (error instanceof Error && error.message === "PO_NOT_FOUND") {

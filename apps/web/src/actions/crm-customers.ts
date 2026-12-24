@@ -198,7 +198,7 @@ export async function adjustCustomerPointsAction(
           data: {
             id: createId(),
             organizationId: ctx.organization.id,
-            name: "Programa de Lealtad",
+            name: "Programa de lealtad",
             earnCentsPerPoint: 1000,
             redeemCentsPerPoint: 100,
             minRedeemPoints: 50,

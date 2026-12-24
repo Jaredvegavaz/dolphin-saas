@@ -37,7 +37,7 @@ const KIND_FILTER_OPTIONS: ReadonlyArray<{
 }> = [
   { id: "ALL", label: "Todos" },
   { id: "RECEIPT", label: "Compras" },
-  { id: "POS_BACKFLUSH", label: "Venta POS" },
+  { id: "POS_BACKFLUSH", label: "Venta" },
   { id: "WASTE", label: "Mermas" },
   { id: "COUNT_ADJUST", label: "Conteos" },
   { id: "PREP_CONSUME", label: "Consumo lote" },
@@ -84,10 +84,10 @@ export function KardexDrawer({
       <SheetContent side="right" className="max-w-2xl">
         <SheetHeader>
           <SheetTitle>
-            {item ? `Kardex · ${item.name}` : "Kardex de sucursal"}
+            {item ? `Movimientos · ${item.name}` : "Movimientos de la sucursal"}
           </SheetTitle>
           <SheetDescription>
-            Historial de entradas, salidas POS, mermas, ajustes de conteo y producción en lote.
+            Historial de entradas, ventas, mermas, ajustes de conteo y producción en lote.
           </SheetDescription>
         </SheetHeader>
 
@@ -110,7 +110,7 @@ export function KardexDrawer({
             <EmptyState
               icon={<History className="h-6 w-6" aria-hidden="true" />}
               title="Sin movimientos registrados"
-              description="Los movimientos aparecerán aquí al registrar compras, ventas POS, mermas, conteos o lotes."
+              description="Los movimientos aparecerán aquí al registrar compras, ventas, mermas, conteos o lotes."
             />
           ) : (
             filteredMoves.map((move) => {

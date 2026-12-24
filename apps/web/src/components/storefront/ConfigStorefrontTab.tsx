@@ -159,9 +159,9 @@ export function ConfigStorefrontTab({
 
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField
-            label="Identificador (slug)"
+            label="Dirección de tu tienda"
             htmlFor="cfg-slug"
-            hint="Ruta pública: /r/{identificador}"
+            hint="Así termina el enlace de tu tienda: /r/tu-restaurante"
           >
             <Input
               id="cfg-slug"

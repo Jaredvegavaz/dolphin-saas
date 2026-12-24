@@ -44,7 +44,7 @@ export function KdsAccessGate({
         result.operator.posRole !== "MANAGER"
       ) {
         setError(
-          `El operador ${result.operator.fullName} (${POS_ROLE_LABELS[result.operator.posRole]}) no tiene acceso a Cocina KDS.`,
+          `El operador ${result.operator.fullName} (${POS_ROLE_LABELS[result.operator.posRole]}) no tiene acceso a Cocina.`,
         );
         setPin("");
         return;
@@ -76,7 +76,7 @@ export function KdsAccessGate({
           </h1>
           <p className="text-sm text-[var(--ink-secondary)]">
             {locationName} · Perfil actual: {currentRoleLabel}. Ingresa el PIN de
-            cocina o gerencia para operar la pantalla KDS.
+            cocina o gerencia para operar la pantalla de cocina.
           </p>
         </div>
 

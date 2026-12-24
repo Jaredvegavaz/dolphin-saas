@@ -237,7 +237,7 @@ export function FinanceSummaryTab({
         <GlassPanel plane={1} radius="card" className="flex flex-col gap-3 p-4">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-semibold text-[var(--ink-primary)]">
-              Resumen de ventas POS del periodo
+              Resumen de ventas del periodo
             </h2>
             <Badge variant="neutral" size="sm">
               <span className="tabular-nums">
@@ -253,7 +253,7 @@ export function FinanceSummaryTab({
               </p>
             </div>
             <div>
-              <p className="text-xs text-[var(--ink-secondary)]">IVA POS</p>
+              <p className="text-xs text-[var(--ink-secondary)]">IVA de ventas</p>
               <p className="tabular-nums text-sm font-semibold text-[var(--ink-primary)]">
                 {formatCurrency(posSummary.taxCents)}
               </p>

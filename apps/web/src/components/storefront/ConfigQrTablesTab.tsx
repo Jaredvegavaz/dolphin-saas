@@ -95,7 +95,7 @@ export function ConfigQrTablesTab({
                 key={tbl.id}
                 plane={1}
                 radius="card"
-                className="flex flex-col justify-between gap-3 p-4 print:break-inside-avoid"
+                className="flex min-w-0 flex-col justify-between gap-3 p-4 print:break-inside-avoid"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>

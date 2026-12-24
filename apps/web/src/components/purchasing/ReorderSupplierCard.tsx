@@ -27,7 +27,7 @@ const URGENCY_BADGE_MAP: Record<
   { variant: "danger" | "warning" | "occupied"; label: string }
 > = {
   STOCKOUT: { variant: "danger", label: "Sin existencias" },
-  BELOW_MIN: { variant: "warning", label: "Stock bajo" },
+  BELOW_MIN: { variant: "warning", label: "Por acabarse" },
   LEAD_RISK: { variant: "occupied", label: "Riesgo por entrega" },
 };
 

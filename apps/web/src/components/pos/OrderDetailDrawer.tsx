@@ -152,7 +152,7 @@ export function OrderDetailDrawer({
             {order.hasAllergy ? (
               <div className="flex items-center gap-2 rounded-[var(--radius-control)] bg-[var(--status-warning-soft)] px-3 py-2 text-xs font-medium text-[var(--ink-primary)]">
                 <TriangleAlert className="h-4 w-4 text-[var(--status-warning)]" aria-hidden="true" />
-                <span>{order.kitchenNote || "Orden marcada con alerta de alergia"}</span>
+                <span>{order.kitchenNote || "Pedido marcado con alerta de alergia"}</span>
               </div>
             ) : null}
 
@@ -222,7 +222,7 @@ export function OrderDetailDrawer({
                   }
                 >
                   <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                  Abrir en terminal POS
+                  Abrir en Vender
                 </Link>
               </Button>
             ) : null}

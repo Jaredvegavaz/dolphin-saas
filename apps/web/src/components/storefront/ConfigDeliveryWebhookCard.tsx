@@ -48,7 +48,7 @@ export function ConfigDeliveryWebhookCard({
         deliveryWebhookSecret: res.data.deliveryWebhookSecret,
       });
       setRevealedSecret(true);
-      toast.success("Secreto HMAC rotado correctamente");
+      toast.success("Clave secreta cambiada");
     });
   }
 
@@ -63,7 +63,8 @@ export function ConfigDeliveryWebhookCard({
             Integración de apps de entrega (Rappi · DiDi · Uber)
           </h3>
           <p className="text-xs text-[var(--ink-secondary)]">
-            Envía POST con headers <code className="font-mono">x-dolphin-storefront-slug: {config.slug}</code> y <code className="font-mono">x-dolphin-signature</code>.
+            Pásale estos datos a quien conecte tus apps de entrega. Envío por POST con los encabezados{" "}
+            <code className="break-all font-mono">x-dolphin-storefront-slug: {config.slug}</code> y <code className="break-all font-mono">x-dolphin-signature</code>.
           </p>
         </div>
       </div>
@@ -75,7 +76,7 @@ export function ConfigDeliveryWebhookCard({
       >
         <div className="min-w-0">
           <span className="text-xs text-[var(--ink-secondary)]">
-            URL del webhook
+            Dirección para recibir pedidos
           </span>
           <p className="truncate font-mono text-xs font-semibold text-[var(--ink-primary)]">
             {webhookUrl}
@@ -84,7 +85,7 @@ export function ConfigDeliveryWebhookCard({
         <Button
           variant="glass"
           size="sm"
-          onClick={() => copyText("webhook-url", webhookUrl, "URL de webhook")}
+          onClick={() => copyText("webhook-url", webhookUrl, "Dirección")}
         >
           {copiedKey === "webhook-url" ? (
             <Check
@@ -94,7 +95,7 @@ export function ConfigDeliveryWebhookCard({
           ) : (
             <Copy className="h-4 w-4" aria-hidden="true" />
           )}
-          <span>Copiar URL</span>
+          <span>Copiar dirección</span>
         </Button>
       </GlassPanel>
 
@@ -103,7 +104,7 @@ export function ConfigDeliveryWebhookCard({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <span className="text-xs text-[var(--ink-secondary)]">
-            Secreto HMAC
+            Clave secreta
           </span>
           <p className="font-mono text-sm font-semibold text-[var(--ink-primary)]">
             {!config.hasWebhookSecret
@@ -137,7 +138,7 @@ export function ConfigDeliveryWebhookCard({
                     copyText(
                       "hmac-secret",
                       config.deliveryWebhookSecret ?? "",
-                      "Secreto HMAC",
+                      "Clave secreta",
                     )
                   }
                 >
@@ -155,7 +156,7 @@ export function ConfigDeliveryWebhookCard({
               onClick={handleRotateSecret}
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              <span>Rotar secreto</span>
+              <span>Cambiar clave</span>
             </Button>
           </div>
         ) : null}

@@ -42,7 +42,7 @@ export async function executeCloseCashSession(
       ok: false,
       code: "FORBIDDEN",
       statusCode: 403,
-      error: "Tu rol operativo no tiene permisos para realizar el corte Z",
+      error: "Tu puesto no tiene permisos para realizar el corte de caja",
     };
   }
 
@@ -205,7 +205,7 @@ export async function executeCloseCashSession(
             createdByUserId: ctx.actorUserId,
             type: CashMovementType.CLOSING_DIFF,
             amountCents: discrepancy.differenceCents,
-            reason: `${discrepancy.label} en corte Z (${session.code})`,
+            reason: `${discrepancy.label} en corte de caja (${session.code})`,
           },
         });
       }
@@ -279,7 +279,7 @@ export async function executeCloseCashSession(
         code: "DRAFT_ORDERS_OPEN",
         statusCode: 409,
         draftOrders: closedResult.blockedByDrafts,
-        error: `No puedes cerrar el turno: hay ${closedResult.blockedByDrafts.length} orden(es) abiertas sin cobrar.`,
+        error: `No puedes cerrar el turno: hay ${closedResult.blockedByDrafts.length} cuenta(s) sin cobrar.`,
       };
     }
 

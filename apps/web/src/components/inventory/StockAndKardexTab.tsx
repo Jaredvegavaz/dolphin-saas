@@ -130,8 +130,8 @@ export function StockAndKardexTab({
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Buscar insumo, SKU o categoría..."
-            aria-label="Buscar insumo, SKU o categoría"
+            placeholder="Buscar insumo, código o categoría..."
+            aria-label="Buscar insumo, código o categoría"
             className="pl-10 pr-10"
           />
           {searchQuery ? (
@@ -150,9 +150,9 @@ export function StockAndKardexTab({
           {(
             [
               { id: "all", label: "Todos" },
-              { id: "low", label: `Stock bajo (${lowCount})` },
+              { id: "low", label: `Por acabarse (${lowCount})` },
               { id: "negative", label: `Negativos (${negativeCount})` },
-              { id: "prep", label: "Sub-recetas" },
+              { id: "prep", label: "Preparaciones" },
             ] as const
           ).map((f) => (
             <Button
@@ -173,7 +173,7 @@ export function StockAndKardexTab({
             onClick={() => onOpenKardex(null)}
           >
             <History className="h-4 w-4" aria-hidden="true" />
-            <span>Kardex global</span>
+            <span>Todos los movimientos</span>
           </Button>
 
           {canManageInventory ? (
@@ -195,7 +195,7 @@ export function StockAndKardexTab({
       <div className="grid gap-3 sm:grid-cols-3">
         <GlassPanel plane={1} radius="card" className="flex flex-col gap-1 p-4">
           <span className="text-xs font-medium text-[var(--ink-secondary)]">
-            Valuación {zoneFilter === "all" ? "total de sucursal" : "de zona"}
+            Valor {zoneFilter === "all" ? "total de sucursal" : "de zona"}
           </span>
           <span className="tabular-nums text-2xl font-semibold text-[var(--ink-primary)]">
             {formatCentsToMxn(totalFilteredValuationCents)}
@@ -232,7 +232,7 @@ export function StockAndKardexTab({
         <EmptyState
           icon={<Package className="h-6 w-6" aria-hidden="true" />}
           title="No hay insumos en esta vista"
-          description="Ajusta los filtros o registra un nuevo insumo para comenzar a controlar existencias y costos AVCO."
+          description="Ajusta los filtros o registra un nuevo insumo para comenzar a controlar existencias y costos."
           action={
             canManageInventory ? (
               <Button type="button" variant="primary" onClick={onOpenCreateItem}>
@@ -273,12 +273,12 @@ export function StockAndKardexTab({
                     </div>
                     <div className="flex shrink-0 flex-wrap gap-1">
                       {item.isPrepBatch ? (
-                        <Badge variant="occupied">Sub-receta</Badge>
+                        <Badge variant="occupied">Preparación</Badge>
                       ) : null}
                       {isNeg ? (
                         <StatusPill variant="danger">Negativo</StatusPill>
                       ) : item.isLowStock ? (
-                        <StatusPill variant="warning">Stock bajo</StatusPill>
+                        <StatusPill variant="warning">Por acabarse</StatusPill>
                       ) : (
                         <StatusPill variant="available">Óptimo</StatusPill>
                       )}
@@ -299,13 +299,13 @@ export function StockAndKardexTab({
                       </div>
                     </div>
                     <div>
-                      <div className="text-[11px] text-[var(--ink-muted)]">AVCO</div>
+                      <div className="text-[11px] text-[var(--ink-muted)]">Costo promedio</div>
                       <div className="tabular-nums text-sm font-semibold text-[var(--ink-primary)]">
                         {formatAvcoUnitCost(item.avgUnitCostCents, item.avgCostSubCents)}/{item.stockUomSymbol}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[11px] text-[var(--ink-muted)]">Valuación</div>
+                      <div className="text-[11px] text-[var(--ink-muted)]">Valor</div>
                       <div className="tabular-nums text-sm font-semibold text-[var(--ink-primary)]">
                         {formatCentsToMxn(displayValuationCents)}
                       </div>
@@ -348,7 +348,7 @@ export function StockAndKardexTab({
                     onClick={() => onOpenKardex(item)}
                   >
                     <History className="h-4 w-4" aria-hidden="true" />
-                    <span>Kardex</span>
+                    <span>Movimientos</span>
                   </Button>
                   {canOperateFloor ? (
                     <Button

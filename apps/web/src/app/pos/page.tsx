@@ -4,7 +4,7 @@ import { PosWorkspaceClient } from "@/components/pos/PosWorkspaceClient";
 import { canUseMainMenu } from "@/components/shell/nav-items";
 import { requireTenantContext } from "@/lib/session";
 
-export const metadata: Metadata = { title: "POS · Caja" };
+export const metadata: Metadata = { title: "Vender" };
 export const dynamic = "force-dynamic";
 
 export default async function PosFullscreenPage({

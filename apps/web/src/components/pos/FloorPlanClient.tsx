@@ -176,7 +176,7 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
       >
         <div className="flex flex-col gap-0.5">
           <h1 className="text-xl font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
-            Plano espacial de mesas · {data.locationName}
+            Mesas · {data.locationName}
           </h1>
           <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--ink-secondary)]">
             <StatusPill variant="available">{freeCount} libres</StatusPill>
@@ -191,7 +191,7 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
           <Button asChild variant="primary" size="sm">
             <Link href="/pos">
               <Store className="h-4 w-4" aria-hidden="true" />
-              POS Mostrador
+              Vender
             </Link>
           </Button>
           {data.permissions.canManageLayout ? (
@@ -248,7 +248,7 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
         <EmptyState
           icon={<LayoutGrid className="h-6 w-6" aria-hidden="true" />}
           title="Sin salones configurados en esta sucursal"
-          description="Crea tu primer salón y agrega mesas para operar el mapa espacial."
+          description="Crea tu primer salón y agrega mesas para operar el plano de mesas."
           action={
             data.permissions.canManageLayout ? (
               <Button type="button" variant="primary" onClick={() => setFloorDialogOpen(true)}>
@@ -261,7 +261,7 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
         <EmptyState
           icon={<LayoutGrid className="h-6 w-6" aria-hidden="true" />}
           title={`El salón ${activeFloor?.name ?? ""} aún no tiene mesas`}
-          description="Agrega mesas para comenzar a asignar comensales y comandas."
+          description="Agrega mesas para comenzar a asignar comensales y pedidos."
           action={
             data.permissions.canManageLayout ? (
               <Button type="button" variant="primary" onClick={() => setTableDialogOpen(true)}>

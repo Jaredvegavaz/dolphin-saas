@@ -1,5 +1,5 @@
 export const catalogEsMx = {
-  title: "Catálogo y menú",
+  title: "Menú",
   categories: {
     title: "Categorías",
     new: "Nueva categoría",
@@ -50,9 +50,9 @@ export const catalogEsMx = {
     empty: "Sin variantes configuradas",
   },
   modifiers: {
-    title: "Modificadores y extras",
-    groups: "Grupos de modificadores",
-    newGroup: "Nuevo grupo de modificadores",
+    title: "Opciones y extras",
+    groups: "Grupos de opciones",
+    newGroup: "Nuevo grupo de opciones",
     editGroup: "Editar grupo",
     groupName: "Nombre del grupo",
     groupNamePlaceholder: "Ej. Término de carne o Salsas",
@@ -114,7 +114,7 @@ export const catalogEsMx = {
   snooze: {
     title: "Agotado temporalmente",
     badge: "Agotado",
-    markSnoozed: "Marcar como agotado (86)",
+    markSnoozed: "Marcar como agotado",
     unsnooze: "Rehabilitar platillo",
     available: "Disponible",
     reason: "Motivo",

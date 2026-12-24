@@ -43,3 +43,16 @@ export interface PrintJobItem {
   errorMessage: string | null;
   createdAt: string;
 }
+
+export const PRINT_JOB_TYPE_LABELS: Record<PrintJobType, string> = {
+  KITCHEN_DELTA: "Pedido a cocina",
+  PRE_BILL: "Pre-cuenta",
+  CUSTOMER_RECEIPT: "Ticket de cliente",
+  SHIFT_CLOSE: "Corte de caja",
+};
+
+export const PRINTER_DRIVER_LABELS: Record<PrinterDriverType, string> = {
+  BROWSER: "Impresora de este equipo",
+  WEB_USB: "Impresora térmica por USB",
+  RAWBT: "Android con RawBT (Bluetooth o USB)",
+};

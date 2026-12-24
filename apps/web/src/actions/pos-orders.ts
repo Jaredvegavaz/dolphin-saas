@@ -37,7 +37,7 @@ export async function openOrCreateOrderAction(
 ): Promise<PosActionResult<{ order: PosOrderDetailDto }>> {
   const parsed = openOrCreateOrderSchema.safeParse(rawInput);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Datos de orden inválidos" };
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Datos del pedido inválidos" };
   }
 
   const ctx = await requireTenantContext();
@@ -153,7 +153,7 @@ export async function openOrCreateOrderAction(
       });
 
       const dto = await loadOrderDetailDto(tx, ctx, created.id);
-      if (!dto) return { error: "No pudimos cargar la orden recién creada" as const };
+      if (!dto) return { error: "No pudimos cargar el pedido recién creado" as const };
       return { order: dto };
     });
 
@@ -162,7 +162,7 @@ export async function openOrCreateOrderAction(
     revalidateOrderPaths(res.order.tableId);
     return { ok: true, data: { order: res.order } };
   } catch {
-    return { ok: false, error: "No pudimos abrir la orden" };
+    return { ok: false, error: "No pudimos abrir el pedido" };
   }
 }
 
@@ -197,7 +197,7 @@ export async function updateOrderContextAction(
           },
         },
       });
-      if (!order) return { error: "Orden borrador no encontrada" as const };
+      if (!order) return { error: "Cuenta abierta no encontrada" as const };
 
       const nextServiceType = parsed.data.serviceType ?? order.serviceType;
       let nextTableId = parsed.data.tableId !== undefined ? parsed.data.tableId : order.tableId;
@@ -210,7 +210,7 @@ export async function updateOrderContextAction(
         });
         if (!tbl) return { error: "Mesa no encontrada" as const };
         if (tbl.parentTableId !== null) {
-          return { error: "Elige la mesa principal para asignar esta orden" as const };
+          return { error: "Elige la mesa principal para asignar este pedido" as const };
         }
         const conflict = await tx.posOrder.findFirst({
           where: {
@@ -223,7 +223,7 @@ export async function updateOrderContextAction(
           select: { id: true },
         });
         if (conflict) {
-          return { error: `La mesa ${tbl.name} ya tiene una orden activa` as const };
+          return { error: `La mesa ${tbl.name} ya tiene una cuenta abierta` as const };
         }
       } else {
         return { error: "Selecciona una mesa para servicio en comedor" as const };
@@ -288,7 +288,7 @@ export async function updateOrderContextAction(
       }
 
       const dto = await loadOrderDetailDto(tx, ctx, order.id);
-      if (!dto) return { error: "No pudimos cargar la orden" as const };
+      if (!dto) return { error: "No pudimos cargar el pedido" as const };
       return { order: dto, prevTableId: order.tableId };
     });
 
@@ -298,6 +298,6 @@ export async function updateOrderContextAction(
     revalidateOrderPaths(res.order.tableId);
     return { ok: true, data: { order: res.order } };
   } catch {
-    return { ok: false, error: "No pudimos actualizar la orden" };
+    return { ok: false, error: "No pudimos actualizar el pedido" };
   }
 }

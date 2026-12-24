@@ -149,7 +149,7 @@ export function PosTicketPanel({
         toast.error(res.error);
         return;
       }
-      toast.success(`Comanda enviada a cocina (${res.data.sentDeltaCount} cambio(s))`);
+      toast.success(`Pedido enviado a cocina (${res.data.sentDeltaCount} cambio(s))`);
       onOrderUpdated(res.data.order);
     } finally {
       setSendingKitchen(false);
@@ -204,7 +204,7 @@ export function PosTicketPanel({
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-base font-semibold text-[var(--ink-primary)]">
-                {order ? order.orderNumber : "Nueva orden"}
+                {order ? order.orderNumber : "Nueva cuenta"}
               </h2>
               {order?.billRequested ? (
                 <StatusPill variant="warning">Pre-cuenta</StatusPill>
@@ -248,7 +248,7 @@ export function PosTicketPanel({
             <div className="flex flex-1 flex-col items-center justify-center gap-3 py-8 text-center">
               <ChefHat className="h-8 w-8 text-[var(--ink-muted)]" aria-hidden="true" />
               <p className="text-sm text-[var(--ink-secondary)]">
-                Toca un platillo para iniciar la comanda automáticamente.
+                Toca un platillo para abrir la cuenta.
               </p>
               <Button type="button" variant="glass" size="sm" onClick={handleCreateBlankOrder}>
                 Abrir ticket vacío

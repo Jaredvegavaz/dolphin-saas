@@ -166,3 +166,9 @@ export interface HrWorkspaceBootstrap {
   payrollPreview: PayrollPreviewSummaryDto;
   payrollBatches: PayrollBatchHistoryDto[];
 }
+
+export const PAYROLL_STATUS_LABELS: Record<PayrollExportStatus, string> = {
+  DRAFT: "Borrador",
+  LOCKED: "Cerrada",
+  EXPORTED: "Descargada",
+};

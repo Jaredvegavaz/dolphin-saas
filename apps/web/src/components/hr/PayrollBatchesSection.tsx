@@ -3,7 +3,7 @@
 import { formatCurrency, formatDateTime } from "@dolphin/i18n";
 import { GlassPanel, StatusPill } from "@dolphin/ui";
 import { formatMinutesAsHours } from "@/schemas/hr";
-import type { PayrollBatchHistoryDto } from "./types";
+import { PAYROLL_STATUS_LABELS, type PayrollBatchHistoryDto } from "./types";
 
 export function PayrollBatchesSection({
   batches,
@@ -29,7 +29,7 @@ export function PayrollBatchesSection({
               className="flex flex-wrap items-center justify-between gap-3 p-3.5 text-xs"
             >
               <div className="flex flex-wrap items-center gap-2">
-                <StatusPill variant="available">{batch.status}</StatusPill>
+                <StatusPill variant="available">{PAYROLL_STATUS_LABELS[batch.status]}</StatusPill>
                 <span className="tabular-nums font-semibold text-[var(--ink-primary)]">
                   {batch.periodStartIso.slice(0, 10)} →{" "}
                   {batch.periodEndIso.slice(0, 10)}

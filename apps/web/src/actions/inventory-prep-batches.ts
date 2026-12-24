@@ -108,7 +108,7 @@ export async function createPrepBatchOrderAction(
   } catch (error) {
     if (error instanceof Error) {
       if (error.message === "INVALID_PREP_RECIPE") {
-        return { ok: false, error: "La receta debe estar vinculada a una sub-receta de inventario" };
+        return { ok: false, error: "La receta debe estar vinculada a una preparación de inventario" };
       }
       if (error.message === "INVALID_ZONE") {
         return { ok: false, error: "Las zonas seleccionadas no pertenecen a esta sucursal" };
@@ -345,12 +345,12 @@ export async function completePrepBatchOrderAction(
     return { ok: true, data: res };
   } catch (error) {
     if (error instanceof UomConversionError) {
-      return { ok: false, error: "Hay unidades incompatibles en la sub-receta sin alias de conversión" };
+      return { ok: false, error: "Hay unidades incompatibles en la preparación sin equivalencia" };
     }
     if (error instanceof Error) {
       if (error.message === "BATCH_NOT_FOUND") return { ok: false, error: "Lote no encontrado" };
       if (error.message === "BATCH_LOCKED") return { ok: false, error: "Este lote ya fue cerrado" };
-      if (error.message === "RECIPE_NOT_ACTIVE") return { ok: false, error: "La sub-receta no está activa" };
+      if (error.message === "RECIPE_NOT_ACTIVE") return { ok: false, error: "La preparación no está activa" };
     }
     return { ok: false, error: "No pudimos completar el lote de producción" };
   }

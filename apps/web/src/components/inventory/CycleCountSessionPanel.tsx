@@ -150,7 +150,7 @@ export function CycleCountSessionPanel({
         toast.error(res.error);
         return;
       }
-      toast.success("Conteo enviado a revisión de varianzas");
+      toast.success("Conteo enviado a revisión");
       router.refresh();
     } finally {
       setBusyAction(null);
@@ -210,7 +210,7 @@ export function CycleCountSessionPanel({
             {session.blindMode ? (
               <Badge variant="occupied">
                 <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Modo ciego</span>
+                <span>Contar sin ver la existencia esperada</span>
               </Badge>
             ) : null}
             <StatusPill variant={stateVariant}>
@@ -307,7 +307,7 @@ export function CycleCountSessionPanel({
                       <span>{line.zoneName}</span>
                       {!session.blindMode && line.theoreticalQty !== null ? (
                         <span className="tabular-nums">
-                          · Teórico: {formatQty(line.theoreticalQty, 2)} {line.stockUomSymbol}
+                          · Esperado: {formatQty(line.theoreticalQty, 2)} {line.stockUomSymbol}
                         </span>
                       ) : null}
                     </div>

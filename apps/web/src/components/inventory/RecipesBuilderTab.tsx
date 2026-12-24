@@ -73,7 +73,7 @@ export function RecipesBuilderTab({
     const firstComp = activeItems[0];
     return {
       mode: "BACKFLUSH_ON_SALE",
-      name: menuItems[0] ? `Escandallo ${menuItems[0].name}` : "Nuevo escandallo",
+      name: menuItems[0] ? `Receta de ${menuItems[0].name}` : "Nueva receta",
       menuItemId: menuItems[0]?.id ?? "",
       outputInventoryItemId: prepItems[0]?.id ?? "",
       outputQty: "1",
@@ -144,7 +144,7 @@ export function RecipesBuilderTab({
     setSelectionKey(`dish:${dish.id}`);
     setEditorSeed({
       mode: "BACKFLUSH_ON_SALE",
-      name: `Escandallo ${dish.name}`,
+      name: `Receta de ${dish.name}`,
       menuItemId: dish.id,
       outputInventoryItemId: "",
       outputQty: "1",
@@ -178,7 +178,7 @@ export function RecipesBuilderTab({
     setSelectionKey(`prep:${prepItem.id}`);
     setEditorSeed({
       mode: "BATCH_PREP",
-      name: `Sub-receta ${prepItem.name}`,
+      name: `Preparación ${prepItem.name}`,
       menuItemId: "",
       outputInventoryItemId: prepItem.id,
       outputQty: "1",
@@ -225,7 +225,7 @@ export function RecipesBuilderTab({
             className="flex-1"
             onClick={() => setTargetFilter("BATCH_PREP")}
           >
-            Sub-recetas
+            Preparaciones
           </Button>
         </div>
 
@@ -273,7 +273,7 @@ export function RecipesBuilderTab({
           {targetFilter === "BACKFLUSH_ON_SALE" && unlinkedDishes.length > 0 ? (
             <div className="mt-2 flex flex-col gap-1.5">
               <span className="text-xs font-semibold text-[var(--ink-muted)]">
-                Platillos sin escandallo ({unlinkedDishes.length})
+                Platillos sin receta ({unlinkedDishes.length})
               </span>
               {unlinkedDishes.slice(0, 12).map((dish) => (
                 <button
@@ -294,7 +294,7 @@ export function RecipesBuilderTab({
           {targetFilter === "BATCH_PREP" && unlinkedPreps.length > 0 ? (
             <div className="mt-2 flex flex-col gap-1.5">
               <span className="text-xs font-semibold text-[var(--ink-muted)]">
-                Sub-recetas sin fórmula ({unlinkedPreps.length})
+                Preparaciones sin receta ({unlinkedPreps.length})
               </span>
               {unlinkedPreps.map((prep) => (
                 <button

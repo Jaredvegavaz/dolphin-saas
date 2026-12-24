@@ -30,7 +30,7 @@ export const crmEsMx = {
   visitHistory: {
     title: "Historial de visitas",
     empty: "Este cliente aún no tiene visitas registradas",
-    orderLabel: "Orden #{number}",
+    orderLabel: "Pedido #{number}",
     pointsEarned: "+{points} pts",
     pointsRedeemed: "-{points} pts",
   },
@@ -177,7 +177,7 @@ export const storefrontEsMx = {
 
 export const deliveryAppsEsMx = {
   title: "Apps de entrega — Rappi, DiDi, Uber",
-  subtitle: "Conecta tus plataformas de reparto para recibir órdenes en el POS",
+  subtitle: "Conecta tus plataformas de reparto para recibir pedidos en Dolphin",
   platforms: {
     rappi: "Rappi",
     didi: "DiDi Food",

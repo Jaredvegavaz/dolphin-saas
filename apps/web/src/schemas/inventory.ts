@@ -119,7 +119,7 @@ const percentageSchema = (label: string, maxPct = 100) =>
     });
 
 export const itemUomAliasInputSchema = z.object({
-  uomId: z.string().trim().min(1, "Selecciona la unidad del alias"),
+  uomId: z.string().trim().min(1, "Selecciona la unidad de la equivalencia"),
   customToStock: positiveFactorSchema("La equivalencia en unidad base"),
   barcode: optionalTrimmed(48),
 });
@@ -127,8 +127,8 @@ export const itemUomAliasInputSchema = z.object({
 export const reorderRuleInputSchema = z
   .object({
     zoneId: z.string().trim().min(1, "Selecciona la zona de reorden"),
-    minQty: nonNegativeQtySchema("El stock mínimo"),
-    maxQty: nonNegativeQtySchema("El stock máximo"),
+    minQty: nonNegativeQtySchema("La existencia mínima"),
+    maxQty: nonNegativeQtySchema("La existencia máxima"),
     safetyDays: z.number().int().min(0).max(90).default(2),
   })
   .superRefine((rule, ctx) => {
@@ -136,7 +136,7 @@ export const reorderRuleInputSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["maxQty"],
-        message: "El máximo debe ser mayor o igual al stock mínimo",
+        message: "El máximo debe ser mayor o igual a la existencia mínima",
       });
     }
   });
@@ -229,21 +229,21 @@ export const upsertRecipeSchema = z
     prepMinutes: z.number().int().min(0).max(1440).default(0),
     notes: optionalTrimmed(500),
     isActive: z.boolean().default(true),
-    lines: z.array(recipeLineInputSchema).min(1, "Agrega al menos un ingrediente al escandallo"),
+    lines: z.array(recipeLineInputSchema).min(1, "Agrega al menos un ingrediente a la receta"),
   })
   .superRefine((recipe, ctx) => {
     if (!recipe.menuItemId && !recipe.outputInventoryItemId) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["menuItemId"],
-        message: "Vincula un platillo de menú o una sub-receta de inventario",
+        message: "Vincula un platillo de menú o una preparación de inventario",
       });
     }
     if (recipe.mode === "BATCH_PREP" && !recipe.outputInventoryItemId) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["outputInventoryItemId"],
-        message: "Una sub-receta de producción requiere un insumo de salida",
+        message: "La preparación requiere un insumo de salida",
       });
     }
     if (
@@ -253,13 +253,13 @@ export const upsertRecipeSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["lines"],
-        message: "Una sub-receta no puede incluirse a sí misma como ingrediente",
+        message: "Una preparación no puede incluirse a sí misma como ingrediente",
       });
     }
   });
 
 export const createPrepBatchOrderSchema = z.object({
-  recipeId: z.string().trim().min(1, "Selecciona una sub-receta"),
+  recipeId: z.string().trim().min(1, "Selecciona una preparación"),
   plannedQty: positiveQtySchema("La cantidad planeada"),
   srcZoneId: z.string().trim().min(1, "Selecciona la zona de insumos"),
   destZoneId: z.string().trim().min(1, "Selecciona la zona destino"),

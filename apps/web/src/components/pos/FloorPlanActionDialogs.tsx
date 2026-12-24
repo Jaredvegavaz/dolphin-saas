@@ -60,7 +60,7 @@ export function OpenTableDialog({
         <DialogHeader>
           <DialogTitle>Abrir {table?.name}</DialogTitle>
           <DialogDescription>
-            Indica el número de comensales para iniciar la comanda en mesa.
+            Indica el número de comensales para abrir la cuenta.
           </DialogDescription>
         </DialogHeader>
         <div className="mt-4 flex flex-col items-center gap-3 py-2">
@@ -132,7 +132,7 @@ export function MergeOrTransferDialog({
           toast.error(res.error);
           return;
         }
-        toast.success("Orden transferida de mesa");
+        toast.success("Cuenta movida de mesa");
       }
       setTargetTableId("");
       onClose();
@@ -157,12 +157,12 @@ export function MergeOrTransferDialog({
           <DialogTitle>
             {mode === "merge"
               ? `Unir ${sourceTable?.name ?? "mesa"} con mesa principal`
-              : `Transferir orden de ${sourceTable?.name ?? "mesa"}`}
+              : `Mover cuenta de ${sourceTable?.name ?? "mesa"}`}
           </DialogTitle>
           <DialogDescription>
             {mode === "merge"
               ? "La mesa secundaria quedará acoplada a la mesa principal elegida."
-              : "Mueve todos los platillos y comandas a otra mesa libre."}
+              : "Mueve todos los platillos a otra mesa libre."}
           </DialogDescription>
         </DialogHeader>
 

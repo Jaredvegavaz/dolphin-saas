@@ -10,7 +10,7 @@ import type { AttendanceRowDto } from "./types";
 
 const OUT_MODE_LABELS: Record<NonNullable<AttendanceRowDto["outMode"]>, string> = {
   KIOSK_PIN: "Reloj PIN",
-  POS_TERMINAL: "Terminal POS",
+  POS_TERMINAL: "Caja",
   MANUAL: "Manual",
   AUTO_CHECKOUT: "Cierre automático",
 };

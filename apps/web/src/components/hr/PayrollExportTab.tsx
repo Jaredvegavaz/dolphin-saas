@@ -261,7 +261,7 @@ export function PayrollExportTab({
             </label>
             <label className="flex cursor-pointer items-center gap-2.5 text-sm text-[var(--ink-primary)]">
               <Switch checked={includeBom} onCheckedChange={setIncludeBom} />
-              <span>BOM UTF-8 (Excel / CONTPAQi)</span>
+              <span>Compatible con Excel y CONTPAQi</span>
             </label>
           </div>
 

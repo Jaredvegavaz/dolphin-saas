@@ -4,7 +4,7 @@ import { PIN_REGEX } from "./onboarding";
 export const EmployeePosRoleInputSchema = z.enum(
   ["MANAGER", "CASHIER", "RESTRICTIVE", "SUPERVISED", "KITCHEN"],
   {
-    message: "Selecciona un rol operativo válido",
+    message: "Selecciona un puesto válido",
   },
 );
 

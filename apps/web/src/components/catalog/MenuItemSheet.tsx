@@ -374,7 +374,7 @@ export function MenuItemSheet({
             {item ? esMxMessages.catalog.items.edit : esMxMessages.catalog.items.new}
           </SheetTitle>
           <SheetDescription>
-            Configura precio en MXN, claves SAT, impuestos, modificadores, variantes o grupos de combo.
+            Configura precio en MXN, claves SAT, impuestos, opciones, variantes o grupos de combo.
           </SheetDescription>
         </SheetHeader>
 

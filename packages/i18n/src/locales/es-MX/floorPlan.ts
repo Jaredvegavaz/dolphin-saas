@@ -58,13 +58,13 @@ export const floorPlanEsMx = {
   },
   transfer: {
     title: "Transferir mesa",
-    moveOrder: "Mover orden a otra mesa",
+    moveOrder: "Mover cuenta a otra mesa",
     changeWaiter: "Cambiar mesero",
     sourceTable: "Mesa origen",
     destinationTable: "Mesa destino",
     selectDestination: "Selecciona una mesa libre",
-    confirmTransfer: "Transferir orden",
-    success: "Orden transferida a {table}",
+    confirmTransfer: "Mover cuenta",
+    success: "Cuenta movida a {table}",
   },
   layout: {
     editMode: "Editar plano",

@@ -231,7 +231,7 @@ export async function upsertInventoryItemAction(
     if (error instanceof Error) {
       if (error.message === "INVALID_UOM") return { ok: false, error: "Unidad de medida inválida" };
       if (error.message === "ALIAS_SAME_AS_STOCK") {
-        return { ok: false, error: "El alias debe usar una unidad distinta a la unidad de almacén" };
+        return { ok: false, error: "La equivalencia debe usar una unidad distinta a la unidad de almacén" };
       }
       if (error.message === "INVALID_ZONE") {
         return { ok: false, error: "La zona seleccionada no pertenece a esta sucursal" };

@@ -4,7 +4,7 @@ import { ArrowDownCircle, ArrowUpCircle, Lock } from "lucide-react";
 import { formatCentsToMxn, formatDateInTimezone } from "@dolphin/domain";
 import { Badge, Button, GlassPanel, StatusPill } from "@dolphin/ui";
 import { esMxMessages } from "@/lib/i18n";
-import type { ActiveCashSessionItem } from "./types";
+import { CASH_MOVEMENT_LABELS, type ActiveCashSessionItem } from "./types";
 
 export interface ActiveSessionPanelProps {
   session: ActiveCashSessionItem;
@@ -40,7 +40,7 @@ export function ActiveSessionPanel({
             </StatusPill>
             {session.draftOrdersCount > 0 ? (
               <Badge variant="warning" size="sm">
-                {session.draftOrdersCount} orden(es) abiertas
+                {session.draftOrdersCount} cuenta(s) abiertas
               </Badge>
             ) : null}
           </div>
@@ -92,12 +92,12 @@ export function ActiveSessionPanel({
           <p className="text-xs text-[var(--ink-secondary)]">
             {isManager && session.managerLiveSummary
               ? "Esperado en caja (Gerente)"
-              : "Control de arqueo"}
+              : "Efectivo en caja"}
           </p>
           <p className="tabular-nums mt-1 text-xl font-semibold text-[var(--ink-primary)]">
             {isManager && session.managerLiveSummary
               ? formatCentsToMxn(session.managerLiveSummary.expectedCashCents)
-              : "Conteo ciego activo"}
+              : "Cuenta el efectivo antes de ver el esperado"}
           </p>
         </GlassPanel>
       </div>
@@ -136,7 +136,7 @@ export function ActiveSessionPanel({
                         {mov.reason}
                       </p>
                       <p className="text-[11px] text-[var(--ink-muted)]">
-                        {mov.type} ·{" "}
+                        {CASH_MOVEMENT_LABELS[mov.type]} ·{" "}
                         {formatDateInTimezone(mov.createdAt, timeZone, {
                           timeStyle: "short",
                         })}

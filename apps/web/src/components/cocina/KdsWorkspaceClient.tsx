@@ -240,7 +240,7 @@ export function KdsWorkspaceClient({
           <EmptyState
             icon={<ChefHat className="h-7 w-7" aria-hidden="true" />}
             title="Cocina al corriente"
-            description="No hay comandas pendientes o en preparación en esta estación."
+            description="No hay pedidos pendientes o en preparación en esta estación."
           />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -307,7 +307,7 @@ export function KdsWorkspaceClient({
                     "kds_recall",
                     { orderId },
                     () => kdsRecallOrderAction({ orderId }),
-                    "Comanda recuperada",
+                    "Pedido recuperado",
                   )
                 }
               />
@@ -339,7 +339,7 @@ export function KdsWorkspaceClient({
             "kds_recall",
             { orderId },
             () => kdsRecallOrderAction({ orderId }),
-            "Comanda devuelta a preparación",
+            "Pedido devuelto a preparación",
           )
         }
         onPingWaiter={(orderId) => void handlePingWaiter(orderId)}
@@ -366,7 +366,7 @@ export function KdsWorkspaceClient({
             "kds_recall",
             { orderId },
             () => kdsRecallOrderAction({ orderId }),
-            "Comanda devuelta a preparación",
+            "Pedido devuelto a preparación",
           );
         }}
       />

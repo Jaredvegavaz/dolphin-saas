@@ -128,31 +128,31 @@ export function PrepBatchesTab({
             Nueva producción en lote
           </h2>
           <p className="text-sm text-[var(--ink-secondary)]">
-            Consume insumos crudos, produce una sub-receta en almacén y recalcula su costo AVCO.
+            Consume insumos crudos, produce una preparación en almacén y recalcula su costo promedio.
           </p>
         </div>
 
         {prepRecipes.length === 0 ? (
           <EmptyState
             icon={<Flame className="h-6 w-6" aria-hidden="true" />}
-            title="Sin sub-recetas configuradas"
-            description="Crea un insumo marcado como Sub-receta y configura su fórmula en Recetas y Escandallos."
+            title="Sin preparaciones configuradas"
+            description="Crea un insumo marcado como Preparación y agrega sus ingredientes en Recetas y costos."
             action={
               <Button type="button" variant="brand" onClick={onGoToRecipes}>
                 <Plus className="h-4 w-4" aria-hidden="true" />
-                <span>Ir a Recetas y Escandallos</span>
+                <span>Ir a Recetas y costos</span>
               </Button>
             }
           />
         ) : (
           <form onSubmit={handleStartBatch} className="flex flex-col gap-3.5">
-            <FormField label="Sub-receta a producir" required>
+            <FormField label="Preparación a producir" required>
               <Select
                 value={selectedRecipe?.id ?? ""}
                 onValueChange={setRecipeId}
                 disabled={!canOperateFloor}
               >
-                <SelectTrigger><SelectValue placeholder="Selecciona sub-receta" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="Selecciona preparación" /></SelectTrigger>
                 <SelectContent>
                   {prepRecipes.map((r) => (
                     <SelectItem key={r.id} value={r.id}>
@@ -189,7 +189,7 @@ export function PrepBatchesTab({
                 </Select>
               </FormField>
 
-              <FormField label="Zona destino sub-receta">
+              <FormField label="Dónde se guarda la preparación">
                 <Select value={destZoneId} onValueChange={setDestZoneId} disabled={!canOperateFloor}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>

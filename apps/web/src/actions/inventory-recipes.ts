@@ -32,7 +32,7 @@ export async function upsertRecipeAction(
   if (!parsed.success) {
     return {
       ok: false,
-      error: parsed.error.issues[0]?.message ?? "Revisa los datos del escandallo",
+      error: parsed.error.issues[0]?.message ?? "Revisa los datos de la receta",
     };
   }
 
@@ -159,17 +159,17 @@ export async function upsertRecipeAction(
     return { ok: true, data: res };
   } catch (error) {
     if (error instanceof CircularRecipeError) {
-      return { ok: false, error: "Se detectó una referencia circular entre sub-recetas" };
+      return { ok: false, error: "Se detectó una referencia circular entre preparaciones" };
     }
     if (error instanceof UomConversionError) {
-      return { ok: false, error: "Algún ingrediente usa una unidad incompatible sin alias de conversión" };
+      return { ok: false, error: "Algún ingrediente usa una unidad incompatible sin equivalencia" };
     }
     if (error instanceof Error) {
       if (error.message === "COMPONENT_NOT_FOUND") return { ok: false, error: "Uno de los ingredientes no existe o está inactivo" };
       if (error.message === "MENU_ITEM_NOT_FOUND") return { ok: false, error: "El platillo seleccionado no existe" };
-      if (error.message === "OUTPUT_ITEM_NOT_FOUND") return { ok: false, error: "La sub-receta de salida no existe" };
+      if (error.message === "OUTPUT_ITEM_NOT_FOUND") return { ok: false, error: "La preparación de salida no existe" };
     }
-    return { ok: false, error: "No pudimos guardar el escandallo" };
+    return { ok: false, error: "No pudimos guardar la receta" };
   }
 }
 

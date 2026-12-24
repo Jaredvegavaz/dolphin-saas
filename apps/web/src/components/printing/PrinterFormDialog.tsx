@@ -22,7 +22,7 @@ import {
 } from "@dolphin/ui";
 import { upsertKitchenPrinterAction } from "@/actions/printing";
 import { esMxMessages } from "@/lib/i18n";
-import type { KitchenPrinterItem, MenuCategoryOption } from "./types";
+import { PRINTER_DRIVER_LABELS, type KitchenPrinterItem, type MenuCategoryOption } from "./types";
 
 export interface PrinterFormDialogProps {
   open: boolean;
@@ -124,7 +124,7 @@ export function PrinterFormDialog({
               : esMxMessages.printers.stations.new}
           </DialogTitle>
           <DialogDescription>
-            Configura estaciones cloud-safe sin sockets TCP de servidor
+            Elige qué imprime y cómo se conecta
           </DialogDescription>
         </DialogHeader>
 
@@ -159,7 +159,7 @@ export function PrinterFormDialog({
                     {esMxMessages.printers.stations.prepTickets} (Cocina / Barra)
                   </SelectItem>
                   <SelectItem value="RECEIPT">
-                    {esMxMessages.printers.stations.cashierTickets} (Cobro / Corte Z)
+                    {esMxMessages.printers.stations.cashierTickets} (Cobro / Corte de caja)
                   </SelectItem>
                 </SelectContent>
               </Select>
@@ -182,9 +182,9 @@ export function PrinterFormDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="BROWSER">Navegador (PDF / Térmica)</SelectItem>
-                  <SelectItem value="WEB_USB">WebUSB (ESC/POS directo)</SelectItem>
-                  <SelectItem value="RAWBT">RawBT (Android Bluetooth/USB)</SelectItem>
+                  <SelectItem value="BROWSER">{PRINTER_DRIVER_LABELS.BROWSER}</SelectItem>
+                  <SelectItem value="WEB_USB">{PRINTER_DRIVER_LABELS.WEB_USB}</SelectItem>
+                  <SelectItem value="RAWBT">{PRINTER_DRIVER_LABELS.RAWBT}</SelectItem>
                 </SelectContent>
               </Select>
             </FormField>

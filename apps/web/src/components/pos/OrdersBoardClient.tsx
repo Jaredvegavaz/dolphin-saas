@@ -88,10 +88,10 @@ export function OrdersBoardClient({ data }: { data: OrdersBoardBootstrap }) {
       <GlassPanel plane={2} radius="sheet" className="flex flex-wrap items-center justify-between gap-3 p-4">
         <div>
           <h1 className="text-xl font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
-            Pedidos en vivo y devoluciones · {data.locationName}
+            Pedidos · {data.locationName}
           </h1>
           <p className="text-xs text-[var(--ink-secondary)]">
-            Supervisa comandas activas, tickets cobrados del día, reimpresión y devoluciones.
+            Supervisa pedidos activos, cuentas cobradas del día, reimpresión y devoluciones.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -104,7 +104,7 @@ export function OrdersBoardClient({ data }: { data: OrdersBoardBootstrap }) {
           <Button asChild variant="primary" size="sm">
             <Link href="/pos">
               <Store className="h-4 w-4" aria-hidden="true" />
-              Abrir POS
+              Vender
             </Link>
           </Button>
         </div>
@@ -167,7 +167,7 @@ export function OrdersBoardClient({ data }: { data: OrdersBoardBootstrap }) {
         <EmptyState
           icon={<ChefHat className="h-6 w-6" aria-hidden="true" />}
           title="No hay pedidos en este filtro"
-          description="Abre una orden desde Mesas o desde el POS de mostrador para verla aquí."
+          description="Abre una cuenta desde Mesas o desde Vender para verla aquí."
         />
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

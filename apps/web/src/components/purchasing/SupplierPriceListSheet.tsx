@@ -160,8 +160,7 @@ export function SupplierPriceListSheet({
         <SheetHeader>
           <SheetTitle>Lista de precios · {supplier.name}</SheetTitle>
           <SheetDescription>
-            Vincula insumos con su unidad de compra, precio acordado, SKU del
-            proveedor y prioridad.
+            Vincula insumos con su unidad de compra, precio acordado, código del proveedor y prioridad.
           </SheetDescription>
         </SheetHeader>
 
@@ -275,7 +274,7 @@ export function SupplierPriceListSheet({
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
-                <FormField label="SKU proveedor">
+                <FormField label="Código del proveedor">
                   <Input
                     value={vendorSku}
                     onChange={(e) => setVendorSku(e.target.value)}
@@ -349,7 +348,7 @@ export function SupplierPriceListSheet({
                       {pe.purchaseUomSymbol} · Mín:{" "}
                       {formatQty(pe.minQty, pe.purchaseUomSymbol)} · Entrega{" "}
                       {pe.leadDays}d
-                      {pe.vendorSku ? ` · SKU: ${pe.vendorSku}` : ""}
+                      {pe.vendorSku ? ` · Código: ${pe.vendorSku}` : ""}
                     </p>
                   </div>
 

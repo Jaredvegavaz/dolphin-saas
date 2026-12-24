@@ -24,7 +24,7 @@ export async function sendKitchenDeltaAction(
 ): Promise<PosActionResult<{ order: PosOrderDetailDto; sentDeltaCount: number }>> {
   const parsed = sendKitchenDeltaSchema.safeParse(rawInput);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Orden inválida" };
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Pedido inválido" };
   }
 
   const ctx = await requireTenantContext();
@@ -32,7 +32,7 @@ export async function sendKitchenDeltaAction(
     assertEffectivePosPermission(ctx, "canTakeOrders");
   } catch (err) {
     if (err instanceof PermissionDeniedError) {
-      return { ok: false, error: "No tienes permisos para enviar comandas a cocina" };
+      return { ok: false, error: "No tienes permisos para enviar pedidos a cocina" };
     }
     throw err;
   }
@@ -53,7 +53,7 @@ export async function sendKitchenDeltaAction(
           },
         },
       });
-      if (!order) return { error: "Orden abierta no encontrada" as const };
+      if (!order) return { error: "Cuenta abierta no encontrada" as const };
 
       const sentMap = new Map<string, number>();
       const categoryByLineId = new Map<string, string | null>();
@@ -207,7 +207,7 @@ export async function sendKitchenDeltaAction(
       });
 
       const dto = await loadOrderDetailDto(tx, ctx, order.id);
-      if (!dto) return { error: "No pudimos cargar la orden" as const };
+      if (!dto) return { error: "No pudimos cargar el pedido" as const };
       return { order: dto, sentDeltaCount: deltaRes.deltas.length };
     });
 
@@ -222,6 +222,6 @@ export async function sendKitchenDeltaAction(
       data: { order: res.order, sentDeltaCount: res.sentDeltaCount },
     };
   } catch {
-    return { ok: false, error: "No pudimos enviar la comanda a cocina" };
+    return { ok: false, error: "No pudimos enviar el pedido a cocina" };
   }
 }

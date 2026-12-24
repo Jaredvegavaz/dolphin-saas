@@ -139,7 +139,7 @@ export function OpenTableSheet({
             onClick={handleConfirm}
             className="min-h-12 flex-[2]"
           >
-            Abrir mesa y tomar orden
+            Abrir mesa y tomar pedido
           </Button>
         </SheetFooter>
       </SheetContent>

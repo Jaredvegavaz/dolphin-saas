@@ -29,8 +29,8 @@ import type {
 
 export const MOVE_KIND_LABELS: Record<StockMoveKind, string> = {
   RECEIPT: "Entrada por compra",
-  POS_BACKFLUSH: "Salida por venta POS",
-  POS_RETURN: "Devolución POS",
+  POS_BACKFLUSH: "Venta",
+  POS_RETURN: "Devolución",
   PREP_CONSUME: "Consumo producción",
   PREP_PRODUCE: "Producción en lote",
   COUNT_ADJUST: "Ajuste de conteo",

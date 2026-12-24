@@ -77,7 +77,7 @@ function speakEsMxTicketAnnouncement(ticket: KdsTicketDto): void {
       ticket.tableName ?? ticket.customerName ?? `pedido ${ticket.dailyFolio}`;
     const allergyPrefix = ticket.hasAllergy ? "Alerta médica de alergia. " : "";
     const utterance = new SpeechSynthesisUtterance(
-      `${allergyPrefix}Nueva comanda, ${target}.`,
+      `${allergyPrefix}Nuevo pedido, ${target}.`,
     );
     utterance.lang = "es-MX";
     utterance.rate = 1.02;
@@ -195,10 +195,10 @@ export function useKdsLiveSync(initialData: KdsBoardBootstrap) {
               res = await kdsMarkDeliveredAction({ orderId: mutation.entityId });
               break;
             default:
-              return { status: 400, errorMessage: "Acción KDS no soportada" };
+              return { status: 400, errorMessage: "Acción no disponible" };
           }
           if (res.ok) return { status: 200 };
-          return { status: 409, errorMessage: res.error ?? "Conflicto KDS" };
+          return { status: 409, errorMessage: res.error ?? "Otro equipo ya cambió este pedido" };
         } catch {
           return { status: 503 };
         }

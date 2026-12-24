@@ -174,8 +174,8 @@ export function ItemsCatalogTab({
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Buscar platillo, combo o SKU..."
-            aria-label="Buscar platillo, combo o SKU"
+            placeholder="Buscar platillo, combo o código..."
+            aria-label="Buscar platillo, combo o código"
             className="pl-10 pr-10"
           />
           {searchQuery ? (
@@ -329,7 +329,7 @@ export function ItemsCatalogTab({
                           onClick={() => setSnoozeTarget(item)}
                         >
                           <Ban className="h-4 w-4 text-[var(--status-warning)]" aria-hidden="true" />
-                          <span>86</span>
+                          <span>Agotar</span>
                         </Button>
                       )
                     ) : null}

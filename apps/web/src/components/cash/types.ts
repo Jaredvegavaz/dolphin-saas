@@ -100,3 +100,10 @@ export interface PosTerminalItem {
   suggestedFloatCents: number;
   activeSession: ActiveCashSessionItem | null;
 }
+
+export const CASH_MOVEMENT_LABELS: Record<CashMovementType, string> = {
+  CASH_IN: "Entrada de efectivo",
+  CASH_OUT: "Salida de efectivo",
+  OPENING_DIFF: "Diferencia al abrir",
+  CLOSING_DIFF: "Diferencia al cerrar",
+};

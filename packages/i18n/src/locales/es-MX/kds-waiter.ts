@@ -1,5 +1,5 @@
 export const kdsEsMx = {
-  title: "Cocina KDS",
+  title: "Cocina",
   stations: {
     all: "Todas las estaciones",
     kitchen: "Cocina",
@@ -29,13 +29,13 @@ export const kdsEsMx = {
     averageTime: "Tiempo promedio",
     onTime: "A tiempo",
     delayed: "Retrasados",
-    completedTickets: "Comandas completadas",
+    completedTickets: "Pedidos completados",
     minutesValue: "{minutes} min",
   },
   history: {
     title: "Historial",
-    subtitle: "Comandas recientes y entregas del turno",
-    empty: "Aún no hay comandas completadas en este turno",
+    subtitle: "Pedidos recientes y entregas del turno",
+    empty: "Aún no hay pedidos completados en este turno",
     completedAt: "Completado a las {time}",
     recalledBadge: "Recuperada",
   },
@@ -43,7 +43,7 @@ export const kdsEsMx = {
     label: "Audio y voz",
     soundEnabled: "Alertas sonoras activas",
     soundMuted: "Alertas sonoras silenciadas",
-    ttsEnabled: "Lectura por voz (TTS) activa",
+    ttsEnabled: "Lectura en voz alta activa",
     ttsDisabled: "Lectura por voz (TTS) desactivada",
     toggleSound: "Alternar sonido",
     toggleTts: "Alternar lectura por voz",
@@ -58,7 +58,7 @@ export const kdsEsMx = {
     tableLabel: "Mesa {table}",
     waiterLabel: "Mesero: {name}",
     itemsCount: "{count} platillos",
-    emptyColumn: "Sin comandas en esta columna",
+    emptyColumn: "Sin pedidos en esta columna",
     notePrefix: "Nota: {note}",
   },
 } as const;
@@ -72,7 +72,7 @@ export const waiterEsMx = {
   },
   actions: {
     openTable: "Abrir mesa",
-    takeOrder: "Tomar orden",
+    takeOrder: "Tomar pedido",
     sendToKitchen: "Enviar a cocina",
     requestCheck: "Solicitar cuenta",
     pickupDishes: "Recoger platillos",
@@ -91,7 +91,7 @@ export const waiterEsMx = {
   roleRestriction: {
     title: "Acceso exclusivo para meseros",
     description:
-      "Esta vista está optimizada para meseros, capitanes y gerentes en piso. Cambia de usuario o solicita permisos si necesitas tomar órdenes.",
+      "Esta vista está optimizada para meseros, capitanes y gerentes en piso. Cambia de usuario o solicita permisos si necesitas tomar pedidos.",
     switchUser: "Cambiar de empleado",
   },
 } as const;

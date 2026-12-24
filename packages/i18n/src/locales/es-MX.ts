@@ -73,7 +73,7 @@ export const esMxMessages = {
     seedSampleMenu: "Cargar menú de ejemplo",
     seedSampleMenuDescription:
       "Incluye categorías y platillos de prueba para explorar el punto de venta de inmediato",
-    creatingWorkspace: "Preparando tu espacio de trabajo...",
+    creatingWorkspace: "Preparando tu restaurante...",
     finishSetup: "Finalizar configuración",
     stepProgress: "Paso {current} de {total}",
     skipForNow: "Omitir por ahora",
@@ -91,12 +91,12 @@ export const esMxMessages = {
       setup: "Ajustes",
     },
     dashboard: "Inicio",
-    pos: "Punto de venta",
+    pos: "Vender",
     tables: "Mesas",
     waiters: "Meseros",
     waiter: "Meseros",
     kitchen: "Cocina",
-    kds: "Cocina KDS",
+    kds: "Cocina",
     menu: "Menú",
     cash: "Caja y turnos",
     printers: "Impresoras",
@@ -131,7 +131,7 @@ export const esMxMessages = {
       staff: "Personal",
     },
     actions: {
-      newOrder: "Nueva orden",
+      newOrder: "Nueva cuenta",
       lockScreen: "Bloquear pantalla",
       switchBranch: "Cambiar sucursal",
       toggleTheme: "Cambiar tema",
@@ -192,7 +192,7 @@ export const esMxMessages = {
     genericDescription: "Cuando agregues información aparecerá aquí.",
     orders: {
       title: "Sin órdenes activas",
-      description: "Las nuevas comandas y cuentas abiertas aparecerán en esta vista.",
+      description: "Los nuevos pedidos y cuentas abiertas aparecerán en esta vista.",
     },
     tables: {
       title: "Aún no hay mesas configuradas",
@@ -212,7 +212,7 @@ export const esMxMessages = {
     },
     staff: {
       title: "Sin personal registrado",
-      description: "Invita a tu equipo y asigna roles o PIN de terminal.",
+      description: "Invita a tu equipo y asigna roles o PIN.",
     },
     branches: {
       title: "Sin sucursales adicionales",

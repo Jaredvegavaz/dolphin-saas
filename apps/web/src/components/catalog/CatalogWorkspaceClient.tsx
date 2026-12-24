@@ -48,7 +48,7 @@ export function CatalogWorkspaceClient({ data }: { data: CatalogWorkspaceData })
               {esMxMessages.catalog.title}
             </h1>
             <p className="text-sm text-[var(--ink-secondary)]">
-              Platillos, combos, categorías por horario, modificadores, impuestos SAT y disponibilidad 86 para{" "}
+              Platillos, combos, categorías por horario, opciones, impuestos y agotados de{" "}
               <span className="font-medium text-[var(--ink-primary)]">
                 {data.activeLocation.name}
               </span>
@@ -64,7 +64,7 @@ export function CatalogWorkspaceClient({ data }: { data: CatalogWorkspaceData })
               {stats.combos} combos
             </Badge>
             <Badge variant={stats.snoozed > 0 ? "danger" : "neutral"} size="md" dot>
-              {stats.snoozed} agotados (86)
+              {stats.snoozed} agotados
             </Badge>
           </div>
         </div>
@@ -81,7 +81,7 @@ export function CatalogWorkspaceClient({ data }: { data: CatalogWorkspaceData })
             />
             <span>
               {data.canToggleSnooze
-                ? "Puedes marcar o rehabilitar platillos agotados (86) en esta sucursal. La edición de precios e impuestos requiere rol Gerente o superior."
+                ? "Puedes marcar o rehabilitar platillos agotados en esta sucursal. La edición de precios e impuestos requiere rol Gerente o superior."
                 : "Vista de solo lectura. Solo gerentes o propietarios pueden modificar el catálogo."}
             </span>
           </GlassPanel>
@@ -103,7 +103,7 @@ export function CatalogWorkspaceClient({ data }: { data: CatalogWorkspaceData })
             </TabsTrigger>
             <TabsTrigger value="modifiers" className="gap-2">
               <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-              <span>Modificadores</span>
+              <span>Opciones y extras</span>
             </TabsTrigger>
             <TabsTrigger value="pricing" className="gap-2">
               <Percent className="h-4 w-4" aria-hidden="true" />

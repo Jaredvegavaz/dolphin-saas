@@ -5,7 +5,7 @@ import { formatDateInTimezone } from "@dolphin/domain";
 import { Badge, Button, EmptyState, GlassPanel, StatusPill } from "@dolphin/ui";
 import type { PrintJobStatus } from "@dolphin/db";
 import { esMxMessages } from "@/lib/i18n";
-import type { PrintJobItem } from "./types";
+import { PRINT_JOB_TYPE_LABELS, type PrintJobItem } from "./types";
 
 export interface PrintQueueTabProps {
   jobs: PrintJobItem[];
@@ -73,7 +73,7 @@ export function PrintQueueTab({
         <EmptyState
           icon={<Printer className="h-6 w-6" aria-hidden="true" />}
           title={esMxMessages.printers.queue.empty}
-          description="Los tickets de cocina, cobro y corte Z aparecerán aquí."
+          description="Los tickets de cocina, cobro y corte de caja aparecerán aquí."
         />
       ) : (
         <div className="flex flex-col gap-2.5">
@@ -92,7 +92,7 @@ export function PrintQueueTab({
                       {job.printerName}
                     </span>
                     <Badge variant="neutral" size="sm">
-                      {job.jobType}
+                      {PRINT_JOB_TYPE_LABELS[job.jobType]}
                     </Badge>
                     <StatusPill variant={statusMeta.variant}>
                       {statusMeta.label}

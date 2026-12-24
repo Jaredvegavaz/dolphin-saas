@@ -70,7 +70,7 @@ export async function mergeTablesAction(
       });
       if (childDraft) {
         return {
-          error: "La mesa secundaria tiene una orden abierta; transfiérela o cóbrala primero" as const,
+          error: "La mesa secundaria tiene una cuenta abierta; muévela o cóbrala primero" as const,
         };
       }
 
@@ -174,7 +174,7 @@ export async function transferTableOrderAction(
         where: { id: orderId, locationId: ctx.location.id, state: "DRAFT" },
         select: { id: true, tableId: true },
       });
-      if (!order) return { error: "Orden activa no encontrada" as const };
+      if (!order) return { error: "Cuenta abierta no encontrada" as const };
 
       const target = await tx.restaurantTable.findFirst({
         where: { id: targetTableId, locationId: ctx.location.id, isActive: true },
@@ -195,7 +195,7 @@ export async function transferTableOrderAction(
         select: { id: true },
       });
       if (targetBusy) {
-        return { error: `La mesa ${target.name} ya tiene una orden abierta` as const };
+        return { error: `La mesa ${target.name} ya tiene una cuenta abierta` as const };
       }
 
       await tx.posOrder.update({
@@ -220,6 +220,6 @@ export async function transferTableOrderAction(
     revalidatePath(`/app/mesas/${targetTableId}`);
     return { ok: true, data: { orderId, targetTableId } };
   } catch {
-    return { ok: false, error: "No pudimos transferir la orden" };
+    return { ok: false, error: "No pudimos mover la cuenta" };
   }
 }

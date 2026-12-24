@@ -141,7 +141,7 @@ export type StorefrontPaymentPreference = z.infer<
 export const createStorefrontOrderSchema = z
   .object({
     slug: storefrontSlugSchema,
-    clientOrderUuid: nonEmptyId("UUID de orden requerido"),
+    clientOrderUuid: nonEmptyId("Falta el pedido"),
     serviceType: z.enum(["TAKEOUT", "DELIVERY"], {
       message: "Selecciona recoger en sucursal o entrega a domicilio",
     }),

@@ -219,7 +219,7 @@ export async function stampGlobalCfdiAction(
     if (err instanceof CfdiValidationError) {
       return { ok: false, error: err.message };
     }
-    return { ok: false, error: "No pudimos timbrar la Factura Global ante el PAC" };
+    return { ok: false, error: "No pudimos timbrar la Factura Global ante el SAT" };
   }
 }
 
@@ -330,6 +330,6 @@ export async function cancelCfdiAction(
     if (err instanceof CfdiValidationError) {
       return { ok: false, error: err.message };
     }
-    return { ok: false, error: "No pudimos cancelar el CFDI ante el PAC" };
+    return { ok: false, error: "No pudimos cancelar el CFDI ante el SAT" };
   }
 }
