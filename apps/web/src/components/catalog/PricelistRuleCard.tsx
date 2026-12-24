@@ -53,7 +53,7 @@ export function PricelistRuleCard({
     <GlassPanel plane={1} radius="control" className="flex flex-col gap-3 p-3">
       <div className="grid gap-3 sm:grid-cols-12">
         <div className="sm:col-span-4">
-          <FormField label="Alcance">
+          <FormField label="Aplica a">
             <Select
               value={rule.scope}
               onValueChange={(val) => {
@@ -81,7 +81,7 @@ export function PricelistRuleCard({
 
         {rule.scope !== "ALL" ? (
           <div className="sm:col-span-5">
-            <FormField label="Objetivo" required>
+            <FormField label="Cuál" required>
               <Select
                 value={rule.targetId}
                 onValueChange={(val) => onUpdate({ targetId: val })}
@@ -103,7 +103,7 @@ export function PricelistRuleCard({
         ) : null}
 
         <div className={rule.scope === "ALL" ? "sm:col-span-4" : "sm:col-span-3"}>
-          <FormField label="Cant. mínima">
+          <FormField label="Desde (piezas)">
             <Input
               tabularNums
               type="number"
@@ -142,7 +142,7 @@ export function PricelistRuleCard({
 
         <div className="sm:col-span-3">
           {rule.computeType === "FIXED" ? (
-            <FormField label="Precio fijo (MXN)">
+            <FormField label="Precio fijo">
               <Input
                 tabularNums
                 inputMode="decimal"

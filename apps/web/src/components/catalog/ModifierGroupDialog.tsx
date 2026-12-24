@@ -23,6 +23,7 @@ import {
   toast,
 } from "@dolphin/ui";
 import { upsertModifierGroupAction } from "@/actions/catalog-modifiers";
+import { MoreOptions } from "@/components/screen/MoreOptions";
 import { esMxMessages } from "@/lib/i18n";
 import {
   formatCentsToInput,
@@ -71,7 +72,9 @@ function ModifierGroupForm({
   const [selectionType, setSelectionType] = useState<ModifierSelectionType>(
     group?.selectionType ?? "SINGLE",
   );
-  const [isRequired, setIsRequired] = useState(group?.isRequired ?? false);
+  const [isRequired, setIsRequired] = useState(
+    group ? group.isRequired || group.minSelect > 0 : false,
+  );
   const [minSelect, setMinSelect] = useState(String(group?.minSelect ?? 0));
   const [maxSelect, setMaxSelect] = useState(String(group?.maxSelect ?? 1));
   const [sequence, setSequence] = useState(String(group?.sequence ?? 10));
@@ -237,55 +240,49 @@ function ModifierGroupForm({
         </FormField>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <FormField label={esMxMessages.catalog.modifiers.minSelections} error={errors.minSelect}>
-          <Input
-            tabularNums
-            type="number"
-            min={0}
-            max={20}
-            value={minSelect}
-            onChange={(e) => setMinSelect(e.target.value)}
-            disabled={submitting}
-          />
-        </FormField>
-        <FormField label={esMxMessages.catalog.modifiers.maxSelections} error={errors.maxSelect}>
-          <Input
-            tabularNums
-            type="number"
-            min={1}
-            max={20}
-            value={maxSelect}
-            onChange={(e) => setMaxSelect(e.target.value)}
-            disabled={submitting || selectionType === "SINGLE"}
-          />
-        </FormField>
-        <FormField label="Orden">
-          <Input
-            tabularNums
-            type="number"
-            min={0}
-            max={9999}
-            value={sequence}
-            onChange={(e) => setSequence(e.target.value)}
-            disabled={submitting}
-          />
-        </FormField>
-      </div>
-
       <label className="flex min-h-11 cursor-pointer items-center justify-between rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2 text-sm text-[var(--ink-primary)]">
-        <span>{esMxMessages.catalog.modifiers.required} al ordenar</span>
+        <span>El cliente tiene que elegir</span>
         <Switch
           checked={isRequired}
           onCheckedChange={(checked) => {
             setIsRequired(checked);
-            if (checked && (Number.parseInt(minSelect, 10) || 0) < 1) {
-              setMinSelect("1");
-            }
+            const min = Number.parseInt(minSelect, 10) || 0;
+            if (checked && min < 1) setMinSelect("1");
+            if (!checked) setMinSelect("0");
           }}
           disabled={submitting}
         />
       </label>
+
+      {selectionType === "MULTI" ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField label={esMxMessages.catalog.modifiers.minSelections} error={errors.minSelect}>
+            <Input
+              tabularNums
+              type="number"
+              min={0}
+              max={20}
+              value={minSelect}
+              onChange={(e) => {
+                  setMinSelect(e.target.value);
+                  setIsRequired((Number.parseInt(e.target.value, 10) || 0) > 0);
+                }}
+              disabled={submitting}
+            />
+          </FormField>
+          <FormField label={esMxMessages.catalog.modifiers.maxSelections} error={errors.maxSelect}>
+            <Input
+              tabularNums
+              type="number"
+              min={1}
+              max={20}
+              value={maxSelect}
+              onChange={(e) => setMaxSelect(e.target.value)}
+              disabled={submitting}
+            />
+          </FormField>
+        </div>
+      ) : null}
 
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center justify-between">
@@ -313,6 +310,20 @@ function ModifierGroupForm({
           <p role="alert" className="text-xs font-medium text-[var(--status-danger)]">{errors.options}</p>
         ) : null}
       </div>
+
+      <MoreOptions hint="Orden en que aparece" hasErrors={Boolean(errors.sequence)}>
+        <FormField label="Orden en la lista" error={errors.sequence}>
+          <Input
+            tabularNums
+            type="number"
+            min={0}
+            max={9999}
+            value={sequence}
+            onChange={(e) => setSequence(e.target.value)}
+            disabled={submitting}
+          />
+        </FormField>
+      </MoreOptions>
 
       <DialogFooter>
         <Button type="button" variant="glass" disabled={submitting} onClick={onClose}>
@@ -343,7 +354,7 @@ export function ModifierGroupDialog({
             {group ? esMxMessages.catalog.modifiers.editGroup : esMxMessages.catalog.modifiers.newGroup}
           </DialogTitle>
           <DialogDescription>
-            Configura reglas de selección, precios extra y exclusiones mutuas entre opciones.
+            Úsalo en todos los platillos que lleven estas opciones.
           </DialogDescription>
         </DialogHeader>
         {open ? (

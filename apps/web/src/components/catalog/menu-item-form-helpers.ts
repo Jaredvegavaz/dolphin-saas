@@ -53,7 +53,7 @@ export function createInitialMenuItemDraft(
       barcode: "",
       imageUrl: "",
       itemType: "CONSUMABLE",
-      basePricePesos: "0.00",
+      basePricePesos: "",
       costPesos: "0.00",
       prepTimeMinutes: "8",
       sequence: "10",
@@ -132,8 +132,8 @@ export function buildMenuItemPayload(
   if (basePriceCents === null) {
     return {
       ok: false,
-      errors: { basePriceCents: "Ingresa un precio válido en pesos (ej. 185.00)" },
-      message: "Revisa el precio base en MXN",
+      errors: { basePriceCents: "Escribe el precio en pesos, por ejemplo 185.00" },
+      message: "Escribe el precio del platillo",
     };
   }
   if (costCents === null) {
@@ -150,8 +150,8 @@ export function buildMenuItemPayload(
     if (priceCents === null) {
       return {
         ok: false,
-        errors: { variants: `Precio inválido en la variante "${v.name || "sin nombre"}"` },
-        message: "Revisa los precios de las variantes",
+        errors: { variants: `Precio inválido en el tamaño "${v.name || "sin nombre"}"` },
+        message: "Revisa los precios de los tamaños",
       };
     }
     variants.push({

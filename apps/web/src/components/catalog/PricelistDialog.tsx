@@ -263,14 +263,14 @@ function PricelistForm({
       </div>
 
       <label className="flex min-h-11 cursor-pointer items-center justify-between rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2 text-sm text-[var(--ink-primary)]">
-        <span>Lista de precios activa</span>
+        <span>Lista activa</span>
         <Switch checked={isActive} onCheckedChange={setIsActive} disabled={submitting} />
       </label>
 
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center justify-between">
           <span className="text-sm font-semibold text-[var(--ink-primary)]">
-            Reglas de precio y vigencia
+            Qué cambia de precio
           </span>
           <Button type="button" variant="glass" size="sm" shape="control" disabled={submitting} onClick={addRule}>
             <Plus className="h-4 w-4" aria-hidden="true" />
@@ -344,7 +344,7 @@ export function PricelistDialog({
             {pricelist ? esMxMessages.catalog.pricelists.edit : esMxMessages.catalog.pricelists.new}
           </DialogTitle>
           <DialogDescription>
-            Aplica descuentos por horario (Happy Hour), sucursal, categoría, platillo o cantidad mínima.
+            Cambia precios por fecha, sucursal, categoría, platillo o cantidad.
           </DialogDescription>
         </DialogHeader>
         {open ? (

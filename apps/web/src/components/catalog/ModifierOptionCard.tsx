@@ -52,7 +52,7 @@ export function ModifierOptionCard({
           </FormField>
         </div>
         <div className="sm:col-span-4">
-          <FormField label={`${esMxMessages.catalog.modifiers.extraPrice} (MXN)`}>
+          <FormField label={esMxMessages.catalog.modifiers.extraPrice}>
             <Input
               tabularNums
               inputMode="decimal"
@@ -85,11 +85,11 @@ export function ModifierOptionCard({
 
       {siblings.length > 0 ? (
         <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-2">
-          <span className="text-xs text-[var(--ink-muted)]">Incompatible con:</span>
+          <span className="text-xs text-[var(--ink-secondary)]">No va con:</span>
           {siblings.map((other) => (
             <label
               key={other.clientKey}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--surface-input)] px-2.5 py-1 text-xs text-[var(--ink-primary)]"
+              className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--surface-input)] px-3 text-xs text-[var(--ink-primary)]"
             >
               <Checkbox
                 checked={option.excludedKeys.includes(other.clientKey)}

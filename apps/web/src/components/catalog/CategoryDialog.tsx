@@ -25,14 +25,24 @@ import {
   deleteCategoryAction,
   upsertCategoryAction,
 } from "@/actions/catalog-categories";
+import { MoreOptions } from "@/components/screen/MoreOptions";
 import { esMxMessages } from "@/lib/i18n";
 import { upsertCategorySchema } from "@/schemas/catalog";
 import { CATEGORY_COLOR_OPTIONS } from "./catalog-utils";
+import { HourSelect } from "./HourSelect";
 import { KitchenSelect } from "./KitchenSelect";
 import type { CatalogCategoryDto, CatalogCourseTemplateDto, CatalogKitchenDto } from "./types";
 
 const NO_COURSE_SENTINEL = "__no_course__";
 const NO_PARENT_SENTINEL = "__no_parent__";
+const MORE_FIELDS = [
+  "description",
+  "availableFromHour",
+  "availableUntilHour",
+  "defaultCourseTemplateId",
+  "sequence",
+  "parentId",
+] as const;
 
 function CategoryForm({
   category,
@@ -133,77 +143,14 @@ function CategoryForm({
         />
       </FormField>
 
-      <FormField label={esMxMessages.catalog.items.description} error={errors.description}>
-        <Textarea
-          rows={2}
-          placeholder="Descripción breve para tu equipo o menú QR"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          disabled={submitting}
-        />
-      </FormField>
-
-      <div className="grid gap-4 sm:grid-cols-3">
-        <FormField label={esMxMessages.catalog.categories.sortOrder} error={errors.sequence}>
-          <Input
-            tabularNums
-            type="number"
-            min={0}
-            max={9999}
-            value={sequence}
-            onChange={(e) => setSequence(e.target.value)}
-            disabled={submitting}
-          />
-        </FormField>
-
-        <FormField label="Hora inicio (0–23.5)" error={errors.availableFromHour}>
-          <Input
-            tabularNums
-            type="number"
-            step="0.5"
-            min={0}
-            max={23.5}
-            value={availableFromHour}
-            onChange={(e) => setAvailableFromHour(e.target.value)}
-            disabled={submitting}
-          />
-        </FormField>
-
-        <FormField label="Hora fin (0.5–24)" error={errors.availableUntilHour}>
-          <Input
-            tabularNums
-            type="number"
-            step="0.5"
-            min={0.5}
-            max={24}
-            value={availableUntilHour}
-            onChange={(e) => setAvailableUntilHour(e.target.value)}
-            disabled={submitting}
-          />
-        </FormField>
-      </div>
-
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField label="Tiempo de servicio" error={errors.defaultCourseTemplateId}>
-          <Select
-            value={defaultCourseTemplateId}
-            onValueChange={setDefaultCourseTemplateId}
-            disabled={submitting}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="Sin tiempo asignado" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={NO_COURSE_SENTINEL}>Sin tiempo asignado</SelectItem>
-              {courseTemplates.map((ct) => (
-                <SelectItem key={ct.id} value={ct.id}>
-                  {ct.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </FormField>
-
+        <KitchenSelect
+          kitchens={kitchens}
+          value={kitchenStationId}
+          defaultLabel="Todas las cocinas"
+          disabled={submitting}
+          onChange={setKitchenStationId}
+        />
         <FormField label={esMxMessages.catalog.categories.color} error={errors.colorToken}>
           <Select value={colorToken} onValueChange={setColorToken} disabled={submitting}>
             <SelectTrigger>
@@ -220,38 +167,84 @@ function CategoryForm({
         </FormField>
       </div>
 
-      <KitchenSelect
-        kitchens={kitchens}
-        value={kitchenStationId}
-        defaultLabel="Todas las cocinas"
-        disabled={submitting}
-        onChange={setKitchenStationId}
-      />
-
-      <FormField label={esMxMessages.catalog.categories.parent} error={errors.parentId}>
-        <Select value={parentId} onValueChange={setParentId} disabled={submitting}>
-          <SelectTrigger>
-            <SelectValue placeholder={esMxMessages.catalog.categories.noParent} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={NO_PARENT_SENTINEL}>
-              {esMxMessages.catalog.categories.noParent}
-            </SelectItem>
-            {categories
-              .filter((c) => c.id !== category?.id)
-              .map((c) => (
-                <SelectItem key={c.id} value={c.id}>
-                  {c.name}
-                </SelectItem>
-              ))}
-          </SelectContent>
-        </Select>
-      </FormField>
-
       <label className="flex min-h-11 cursor-pointer items-center justify-between rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2 text-sm text-[var(--ink-primary)]">
         <span>Categoría activa</span>
         <Switch checked={isActive} onCheckedChange={setIsActive} disabled={submitting} />
       </label>
+
+      <MoreOptions
+        hint="Descripción, horario, orden y tiempo de servicio"
+        hasErrors={MORE_FIELDS.some((field) => Boolean(errors[field]))}
+      >
+        <FormField label={esMxMessages.catalog.items.description} error={errors.description}>
+          <Textarea
+            rows={2}
+            placeholder="Descripción breve para tu equipo o menú QR"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            disabled={submitting}
+          />
+        </FormField>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField label="Se vende desde" error={errors.availableFromHour}>
+            <HourSelect value={availableFromHour} from={0} to={23.5} disabled={submitting} onChange={setAvailableFromHour} />
+          </FormField>
+          <FormField label="Hasta" error={errors.availableUntilHour}>
+            <HourSelect value={availableUntilHour} from={0.5} to={24} disabled={submitting} onChange={setAvailableUntilHour} />
+          </FormField>
+          <FormField label="Tiempo de servicio" error={errors.defaultCourseTemplateId}>
+            <Select
+              value={defaultCourseTemplateId}
+              onValueChange={setDefaultCourseTemplateId}
+              disabled={submitting}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Sin tiempo asignado" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_COURSE_SENTINEL}>Sin tiempo asignado</SelectItem>
+                {courseTemplates.map((ct) => (
+                  <SelectItem key={ct.id} value={ct.id}>
+                    {ct.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FormField>
+          <FormField label={esMxMessages.catalog.categories.sortOrder} error={errors.sequence}>
+            <Input
+              tabularNums
+              type="number"
+              min={0}
+              max={9999}
+              value={sequence}
+              onChange={(e) => setSequence(e.target.value)}
+              disabled={submitting}
+            />
+          </FormField>
+        </div>
+
+        <FormField label={esMxMessages.catalog.categories.parent} error={errors.parentId}>
+          <Select value={parentId} onValueChange={setParentId} disabled={submitting}>
+            <SelectTrigger>
+              <SelectValue placeholder={esMxMessages.catalog.categories.noParent} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={NO_PARENT_SENTINEL}>
+                {esMxMessages.catalog.categories.noParent}
+              </SelectItem>
+              {categories
+                .filter((c) => c.id !== category?.id)
+                .map((c) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.name}
+                  </SelectItem>
+                ))}
+            </SelectContent>
+          </Select>
+        </FormField>
+      </MoreOptions>
 
       <DialogFooter>
         <Button type="button" variant="glass" disabled={submitting} onClick={onClose}>
@@ -290,7 +283,7 @@ export function CategoryDialog({
               : esMxMessages.catalog.categories.new}
           </DialogTitle>
           <DialogDescription>
-            Define el orden en Vender, horario de servicio y tiempo de cocina.
+            Agrupa platillos parecidos para encontrarlos rápido al vender.
           </DialogDescription>
         </DialogHeader>
 

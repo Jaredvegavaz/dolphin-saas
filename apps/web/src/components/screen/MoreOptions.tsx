@@ -5,8 +5,18 @@ import { ChevronDown } from "lucide-react";
 import { cn } from "@dolphin/ui";
 
 /** Collapsed area for advanced fields. Fields stay mounted, so their values are always sent. */
-export function MoreOptions({ hint, children }: { hint: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+export function MoreOptions({
+  hint,
+  hasErrors = false,
+  children,
+}: {
+  hint: string;
+  /** Keeps the area open while one of its fields needs a correction. */
+  hasErrors?: boolean;
+  children: ReactNode;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const open = expanded || hasErrors;
   const contentId = useId();
 
   return (
@@ -15,7 +25,7 @@ export function MoreOptions({ hint, children }: { hint: string; children: ReactN
         type="button"
         aria-expanded={open}
         aria-controls={contentId}
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => setExpanded(!open)}
         className="spatial-focus-ring flex min-h-11 items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] px-3.5 py-2 text-left"
       >
         <span className="flex flex-col">

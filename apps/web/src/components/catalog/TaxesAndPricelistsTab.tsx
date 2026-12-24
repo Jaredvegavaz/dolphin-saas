@@ -2,69 +2,41 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Pencil, Percent, Plus, Sparkles, Tag } from "lucide-react";
-import { formatCentsToMxn, formatDateInTimezone } from "@dolphin/domain";
-import {
-  Badge,
-  Button,
-  EmptyState,
-  GlassPanel,
-  StatusPill,
-  Switch,
-  toast,
-} from "@dolphin/ui";
+import { Pencil, Percent, Tag } from "lucide-react";
+import { formatDateInTimezone } from "@dolphin/domain";
+import { Badge, Button, EmptyState, GlassPanel, Switch, toast } from "@dolphin/ui";
 import { togglePricelistActiveAction } from "@/actions/catalog-pricelists";
-import {
-  seedDefaultMexicanTaxesAction,
-  toggleTaxActiveAction,
-} from "@/actions/catalog-taxes";
+import { seedDefaultMexicanTaxesAction, toggleTaxActiveAction } from "@/actions/catalog-taxes";
 import { esMxMessages } from "@/lib/i18n";
-import type { LocationSummary } from "@/lib/session";
 import {
+  describeRuleEffect,
   formatPercentFromBps,
   PRICELIST_SCOPE_LABELS,
-  TAX_CATEGORY_LABELS,
 } from "./catalog-utils";
-import { PricelistDialog } from "./PricelistDialog";
-import { TaxDialog } from "./TaxDialog";
-import type {
-  CatalogCategoryDto,
-  CatalogMenuItemDto,
-  CatalogPricelistDto,
-  CatalogTaxDto,
-} from "./types";
+import type { CatalogPricelistRuleDto, CatalogWorkspaceData } from "./types";
+
+type ToggleResult = { ok: true; data: { isActive: boolean } } | { ok: false; error: string };
 
 export function TaxesAndPricelistsTab({
-  taxes,
-  pricelists,
-  locations,
-  activeLocation,
-  categories,
-  items,
-  canManageCatalog,
+  data,
+  onEditTax,
+  onEditPricelist,
 }: {
-  taxes: CatalogTaxDto[];
-  pricelists: CatalogPricelistDto[];
-  locations: LocationSummary[];
-  activeLocation: LocationSummary;
-  categories: CatalogCategoryDto[];
-  items: CatalogMenuItemDto[];
-  canManageCatalog: boolean;
+  data: CatalogWorkspaceData;
+  onEditTax: (taxId: string) => void;
+  onEditPricelist: (pricelistId: string) => void;
 }) {
+  const { taxes, pricelists, activeLocation, categories, items, canManageCatalog } = data;
   const router = useRouter();
-  const [taxDialogOpen, setTaxDialogOpen] = useState(false);
-  const [editingTax, setEditingTax] = useState<CatalogTaxDto | null>(null);
-  const [pricelistDialogOpen, setPricelistDialogOpen] = useState(false);
-  const [editingPricelist, setEditingPricelist] = useState<CatalogPricelistDto | null>(null);
   const [seedingTaxes, setSeedingTaxes] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const targetNameMap = useMemo(() => {
+  const targetNames = useMemo(() => {
     const map = new Map<string, string>();
-    for (const c of categories) map.set(c.id, c.name);
-    for (const it of items) {
-      map.set(it.id, it.name);
-      for (const v of it.variants) map.set(v.id, `${it.name} · ${v.name}`);
+    for (const category of categories) map.set(category.id, category.name);
+    for (const item of items) {
+      map.set(item.id, item.name);
+      for (const v of item.variants) map.set(v.id, `${item.name} · ${v.name}`);
     }
     return map;
   }, [categories, items]);
@@ -79,95 +51,174 @@ export function TaxesAndPricelistsTab({
       }
       toast.success(
         res.data.createdCount > 0
-          ? `Se agregaron ${res.data.createdCount} impuestos predeterminados de México`
-          : "Los impuestos base ya están registrados",
+          ? `Se agregaron ${res.data.createdCount} impuestos de México`
+          : "Los impuestos de México ya están registrados",
       );
       router.refresh();
     } catch {
-      toast.error("No pudimos cargar los impuestos predeterminados");
+      toast.error("No pudimos cargar los impuestos de México");
     } finally {
       setSeedingTaxes(false);
     }
   }
 
-  async function handleToggleTax(tax: CatalogTaxDto) {
-    setBusyId(tax.id);
+  async function handleToggle(
+    row: { id: string; name: string },
+    action: () => Promise<ToggleResult>,
+  ) {
+    setBusyId(row.id);
     try {
-      const res = await toggleTaxActiveAction({ taxId: tax.id, isActive: !tax.isActive });
+      const res = await action();
       if (!res.ok) {
         toast.error(res.error);
         return;
       }
-      toast.success(res.data.isActive ? `"${tax.name}" activado` : `"${tax.name}" desactivado`);
+      toast.success(`${row.name}: ${res.data.isActive ? "activo" : "inactivo"}`);
       router.refresh();
     } catch {
-      toast.error("No pudimos actualizar el impuesto");
+      toast.error("No pudimos guardar el cambio");
     } finally {
       setBusyId(null);
     }
   }
 
-  async function handleTogglePricelist(pl: CatalogPricelistDto) {
-    setBusyId(pl.id);
-    try {
-      const res = await togglePricelistActiveAction({
-        pricelistId: pl.id,
-        isActive: !pl.isActive,
-      });
-      if (!res.ok) {
-        toast.error(res.error);
-        return;
-      }
-      toast.success(res.data.isActive ? `"${pl.name}" activada` : `"${pl.name}" desactivada`);
-      router.refresh();
-    } catch {
-      toast.error("No pudimos actualizar la lista de precios");
-    } finally {
-      setBusyId(null);
+  function formatWindow(rule: CatalogPricelistRuleDto): string {
+    const format = (iso: string) =>
+      formatDateInTimezone(iso, activeLocation.timezone, { dateStyle: "short", timeStyle: "short" });
+    return [
+      rule.startsAt ? `desde ${format(rule.startsAt)}` : null,
+      rule.endsAt ? `hasta ${format(rule.endsAt)}` : null,
+    ]
+      .filter(Boolean)
+      .join(" ");
+  }
+
+  /** On/off and edit for managers; everyone else only sees what is turned off. */
+  function renderControls(
+    row: { id: string; name: string; isActive: boolean },
+    action: () => Promise<ToggleResult>,
+    onEdit: () => void,
+  ) {
+    if (!canManageCatalog) {
+      return row.isActive ? null : (
+        <Badge variant="neutral" size="sm" dot>
+          {esMxMessages.common.inactive}
+        </Badge>
+      );
     }
+    return (
+      <div className="flex shrink-0 items-center gap-1">
+        <Switch
+          checked={row.isActive}
+          disabled={busyId === row.id}
+          onCheckedChange={() => handleToggle(row, action)}
+          aria-label={`${row.name}: activo`}
+        />
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          shape="control"
+          onClick={onEdit}
+          aria-label={`Editar ${row.name}`}
+        >
+          <Pencil className="h-4 w-4 text-[var(--ink-secondary)]" aria-hidden="true" />
+        </Button>
+      </div>
+    );
   }
 
   return (
     <div className="flex flex-col gap-6">
-      <section className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold text-[var(--ink-primary)]">
-              {esMxMessages.catalog.taxes.title}
-            </h2>
-            <p className="text-xs text-[var(--ink-secondary)]">
-              IVA 16%, zona fronteriza 8%, IEPS en cascada y claves SAT para CFDI 4.0.
-            </p>
-          </div>
+      <section className="flex flex-col gap-3" aria-labelledby="menu-pricelists">
+        <div>
+          <h2 id="menu-pricelists" className="text-base font-semibold text-[var(--ink-primary)]">
+            {esMxMessages.catalog.pricelists.title}
+          </h2>
+          <p className="text-sm text-[var(--ink-secondary)]">
+            Descuentos y precios especiales por fecha, sucursal o cantidad.
+          </p>
+        </div>
 
-          {canManageCatalog ? (
-            <div className="flex flex-wrap items-center gap-2">
-              {taxes.length < 4 ? (
-                <Button
-                  type="button"
-                  variant="glass"
-                  size="sm"
-                  shape="control"
-                  loading={seedingTaxes}
-                  onClick={handleSeedMexicanTaxes}
-                >
-                  <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  <span>Cargar presets México</span>
-                </Button>
-              ) : null}
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                onClick={() => {
-                  setEditingTax(null);
-                  setTaxDialogOpen(true);
-                }}
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                <span>{esMxMessages.catalog.taxes.new}</span>
-              </Button>
-            </div>
+        {pricelists.length === 0 ? (
+          <EmptyState
+            icon={<Tag className="h-6 w-6" aria-hidden="true" />}
+            title="Sin listas de precios"
+            description="Todo se vende al precio de cada platillo."
+          />
+        ) : (
+          <ul className="grid gap-3 md:grid-cols-2">
+            {pricelists.map((list) => (
+              <li key={list.id}>
+                <GlassPanel plane={1} radius="card" className="flex h-full flex-col gap-2 py-3 pr-2 pl-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <h3 className="text-base font-semibold text-[var(--ink-primary)]">
+                        {list.name}
+                      </h3>
+                      <p className="text-sm text-[var(--ink-secondary)]">
+                        {list.locationName ?? esMxMessages.branchSwitcher.allBranches}
+                      </p>
+                    </div>
+                    {renderControls(
+                      list,
+                      () =>
+                        togglePricelistActiveAction({
+                          pricelistId: list.id,
+                          isActive: !list.isActive,
+                        }),
+                      () => onEditPricelist(list.id),
+                    )}
+                  </div>
+
+                  <ul className="flex flex-col gap-1 border-t border-[var(--border-subtle)] pt-2 pr-2">
+                    {list.rules.length === 0 ? (
+                      <li className="text-sm text-[var(--ink-secondary)]">
+                        Sin reglas: no cambia ningún precio.
+                      </li>
+                    ) : null}
+                    {list.rules.map((rule) => {
+                      const target = rule.targetId
+                        ? (targetNames.get(rule.targetId) ?? PRICELIST_SCOPE_LABELS[rule.scope])
+                        : PRICELIST_SCOPE_LABELS[rule.scope];
+                      const conditions = [
+                        rule.minQty > 1 ? `desde ${rule.minQty} piezas` : null,
+                        formatWindow(rule) || null,
+                      ].filter(Boolean);
+                      return (
+                        <li key={rule.id} className="tabular-nums text-sm text-[var(--ink-primary)]">
+                          {target}: <span className="font-medium">{describeRuleEffect(rule)}</span>
+                          {conditions.length > 0 ? (
+                            <span className="text-[var(--ink-secondary)]">
+                              , {conditions.join(", ")}
+                            </span>
+                          ) : null}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </GlassPanel>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-3" aria-labelledby="menu-taxes">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="menu-taxes" className="text-base font-semibold text-[var(--ink-primary)]">
+            {esMxMessages.catalog.taxes.title}
+          </h2>
+          {canManageCatalog && taxes.length < 4 ? (
+            <Button
+              type="button"
+              variant="glass"
+              size="sm"
+              loading={seedingTaxes}
+              onClick={handleSeedMexicanTaxes}
+            >
+              Cargar impuestos de México
+            </Button>
           ) : null}
         </div>
 
@@ -175,206 +226,42 @@ export function TaxesAndPricelistsTab({
           <EmptyState
             icon={<Percent className="h-6 w-6" aria-hidden="true" />}
             title="Sin impuestos registrados"
-            description="Carga los presets fiscales de México o crea tus tasas personalizadas."
+            description="Carga los de México o crea los tuyos. Sin impuestos no puedes facturar bien."
           />
         ) : (
-          <div className="grid gap-3 md:grid-cols-2">
+          <ul className="grid gap-3 md:grid-cols-2">
             {taxes.map((tax) => (
-              <GlassPanel key={tax.id} plane={1} radius="card" className="flex flex-col gap-3 p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex flex-col gap-0.5">
-                    <div className="flex items-center gap-2">
-                      <span className="text-base font-semibold text-[var(--ink-primary)]">
-                        {tax.name}
-                      </span>
-                      <Badge variant="occupied" size="sm">
-                        {formatPercentFromBps(tax.rateBps)}
-                      </Badge>
-                    </div>
-                    <span className="text-xs text-[var(--ink-secondary)]">
-                      {tax.code} · {TAX_CATEGORY_LABELS[tax.taxCategory]} · SAT {tax.satTaxCode} ({tax.satFactorType})
-                    </span>
+              <li key={tax.id}>
+                <GlassPanel
+                  plane={1}
+                  radius="card"
+                  className="flex h-full items-center justify-between gap-3 py-3 pr-2 pl-4"
+                >
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <h3 className="text-base font-semibold text-[var(--ink-primary)]">{tax.name}</h3>
+                    <p className="tabular-nums text-sm text-[var(--ink-secondary)]">
+                      {[
+                        tax.name.includes(formatPercentFromBps(tax.rateBps))
+                          ? null
+                          : formatPercentFromBps(tax.rateBps),
+                        tax.priceInclude ? "Incluido en el precio" : "Se suma al precio",
+                        `${tax.linkedItemCount} ${tax.linkedItemCount === 1 ? "platillo" : "platillos"}`,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
                   </div>
-
-                  <StatusPill variant={tax.isActive ? "available" : "neutral"}>
-                    {tax.isActive ? esMxMessages.common.active : esMxMessages.common.inactive}
-                  </StatusPill>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <Badge variant="neutral" size="sm">
-                      {tax.priceInclude
-                        ? esMxMessages.catalog.taxes.priceIncludesTax
-                        : esMxMessages.catalog.taxes.pricePlusTax}
-                    </Badge>
-                    {tax.includeBaseAmount ? (
-                      <Badge variant="warning" size="sm">
-                        Cascada en base
-                      </Badge>
-                    ) : null}
-                    <Badge variant="neutral" size="sm">
-                      {tax.linkedItemCount} platillos
-                    </Badge>
-                  </div>
-
-                  {canManageCatalog ? (
-                    <div className="flex items-center gap-2">
-                      <Switch
-                        checked={tax.isActive}
-                        disabled={busyId === tax.id}
-                        onCheckedChange={() => handleToggleTax(tax)}
-                        aria-label={`Activar o desactivar ${tax.name}`}
-                      />
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        shape="control"
-                        onClick={() => {
-                          setEditingTax(tax);
-                          setTaxDialogOpen(true);
-                        }}
-                        aria-label={`Editar ${tax.name}`}
-                      >
-                        <Pencil className="h-4 w-4" aria-hidden="true" />
-                      </Button>
-                    </div>
-                  ) : null}
-                </div>
-              </GlassPanel>
+                  {renderControls(
+                    tax,
+                    () => toggleTaxActiveAction({ taxId: tax.id, isActive: !tax.isActive }),
+                    () => onEditTax(tax.id),
+                  )}
+                </GlassPanel>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </section>
-
-      <section className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold text-[var(--ink-primary)]">
-              {esMxMessages.catalog.pricelists.title}
-            </h2>
-            <p className="text-xs text-[var(--ink-secondary)]">
-              Tarifas por sucursal, Happy Hour con vigencia horaria y precios fijos por cantidad.
-            </p>
-          </div>
-
-          {canManageCatalog ? (
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              onClick={() => {
-                setEditingPricelist(null);
-                setPricelistDialogOpen(true);
-              }}
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>{esMxMessages.catalog.pricelists.new}</span>
-            </Button>
-          ) : null}
-        </div>
-
-        {pricelists.length === 0 ? (
-          <EmptyState
-            icon={<Tag className="h-6 w-6" aria-hidden="true" />}
-            title="Sin listas de precios"
-            description="Crea promociones temporales, precios por sucursal o descuentos por volumen."
-          />
-        ) : (
-          <div className="grid gap-3 md:grid-cols-2">
-            {pricelists.map((pl) => (
-              <GlassPanel key={pl.id} plane={1} radius="card" className="flex flex-col gap-3 p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex flex-col gap-0.5">
-                    <span className="text-base font-semibold text-[var(--ink-primary)]">
-                      {pl.name}
-                    </span>
-                    <span className="text-xs text-[var(--ink-secondary)]">
-                      {pl.locationName ?? esMxMessages.branchSwitcher.allBranches}
-                    </span>
-                  </div>
-                  <StatusPill variant={pl.isActive ? "available" : "neutral"}>
-                    {pl.isActive ? esMxMessages.common.active : esMxMessages.common.inactive}
-                  </StatusPill>
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  {pl.rules.map((rule) => {
-                    const targetLabel = rule.targetId
-                      ? targetNameMap.get(rule.targetId) ?? "Elemento"
-                      : PRICELIST_SCOPE_LABELS[rule.scope];
-                    const effectLabel =
-                      rule.computeType === "FIXED" && rule.fixedPriceCents !== null
-                        ? `Precio fijo ${formatCentsToMxn(rule.fixedPriceCents)}`
-                        : `-${formatPercentFromBps(rule.discountBps ?? 0)}`;
-                    const timeWindow =
-                      rule.startsAt || rule.endsAt
-                        ? ` · ${rule.startsAt ? formatDateInTimezone(rule.startsAt, activeLocation.timezone, { dateStyle: "short", timeStyle: "short" }) : "Ahora"} – ${rule.endsAt ? formatDateInTimezone(rule.endsAt, activeLocation.timezone, { dateStyle: "short", timeStyle: "short" }) : "Sin fin"}`
-                        : "";
-
-                    return (
-                      <div
-                        key={rule.id}
-                        className="tabular-nums rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-1.5 text-xs text-[var(--ink-primary)]"
-                      >
-                        <span className="font-medium">{PRICELIST_SCOPE_LABELS[rule.scope]}:</span>{" "}
-                        <span>{targetLabel}</span> ·{" "}
-                        <span className="font-semibold text-[var(--accent-secondary)]">{effectLabel}</span>
-                        {rule.minQty > 1 ? ` (mín. ${rule.minQty})` : ""}
-                        <span className="text-[var(--ink-secondary)]">{timeWindow}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {canManageCatalog ? (
-                  <div className="flex items-center justify-end gap-2 border-t border-[var(--border-subtle)] pt-2.5">
-                    <Switch
-                      checked={pl.isActive}
-                      disabled={busyId === pl.id}
-                      onCheckedChange={() => handleTogglePricelist(pl)}
-                      aria-label={`Activar o desactivar ${pl.name}`}
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      shape="control"
-                      onClick={() => {
-                        setEditingPricelist(pl);
-                        setPricelistDialogOpen(true);
-                      }}
-                      aria-label={`Editar ${pl.name}`}
-                    >
-                      <Pencil className="h-4 w-4" aria-hidden="true" />
-                    </Button>
-                  </div>
-                ) : null}
-              </GlassPanel>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {canManageCatalog ? (
-        <>
-          <TaxDialog
-            open={taxDialogOpen}
-            onOpenChange={setTaxDialogOpen}
-            tax={editingTax}
-          />
-          <PricelistDialog
-            open={pricelistDialogOpen}
-            onOpenChange={setPricelistDialogOpen}
-            pricelist={editingPricelist}
-            locations={locations}
-            defaultTimezone={activeLocation.timezone}
-            categories={categories}
-            items={items}
-          />
-        </>
-      ) : null}
     </div>
   );
 }

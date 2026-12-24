@@ -154,7 +154,7 @@ export function SnoozeItemDialog({
           <DialogTitle>{esMxMessages.catalog.snooze.markSnoozed}</DialogTitle>
           <DialogDescription>
             {item
-              ? `Bloquea temporalmente "${item.name}" en la sucursal ${locationName}.`
+              ? `Nadie podrá pedir "${item.name}" en ${locationName} hasta que vuelva a haber.`
               : ""}
           </DialogDescription>
         </DialogHeader>

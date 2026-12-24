@@ -1,5 +1,11 @@
 import type { MenuItemType, PricelistScope, TaxCategory } from "@dolphin/db";
-import { formatDateInTimezone } from "@dolphin/domain";
+import { formatCentsToMxn, formatDateInTimezone } from "@dolphin/domain";
+import type {
+  CatalogCategoryDto,
+  CatalogMenuItemDto,
+  CatalogModifierGroupDto,
+  CatalogPricelistRuleDto,
+} from "./types";
 
 export const ITEM_TYPE_LABELS: Record<MenuItemType, string> = {
   CONSUMABLE: "Platillo / Bebida",
@@ -18,7 +24,7 @@ export const PRICELIST_SCOPE_LABELS: Record<PricelistScope, string> = {
   ALL: "Todo el menú",
   CATEGORY: "Categoría",
   ITEM: "Platillo",
-  VARIANT: "Variante",
+  VARIANT: "Tamaño",
 };
 
 export const CATEGORY_COLOR_DOT_CLASSES: Record<string, string> = {
@@ -81,4 +87,73 @@ export function formatDateTimeLocalInput(
 
 export function formatPercentFromBps(rateBps: number): string {
   return `${(rateBps / 100).toFixed(rateBps % 100 === 0 ? 0 : 2)}%`;
+}
+
+/** "De 07:00 a 13:00", or null when it is sold all day. */
+export function formatServiceHours(
+  category: Pick<CatalogCategoryDto, "availableFromHour" | "availableUntilHour">,
+): string | null {
+  const { availableFromHour: from, availableUntilHour: until } = category;
+  if (from <= 0 && until >= 24) return null;
+  return `De ${formatHourNumber(from)} a ${formatHourNumber(until)}`;
+}
+
+/** How many options the guest picks, in plain words. */
+export function describeGroupRule(
+  group: Pick<CatalogModifierGroupDto, "selectionType" | "minSelect" | "maxSelect" | "isRequired">,
+): string {
+  const min = group.isRequired ? Math.max(1, group.minSelect) : group.minSelect;
+  if (group.selectionType === "SINGLE") return min > 0 ? "Obligatorio, elige 1" : "Opcional, elige 1";
+  if (min === 0) return `Opcional, hasta ${group.maxSelect}`;
+  return min === group.maxSelect
+    ? `Obligatorio, elige ${min}`
+    : `Obligatorio, de ${min} a ${group.maxSelect}`;
+}
+
+export function describeRuleEffect(
+  rule: Pick<CatalogPricelistRuleDto, "computeType" | "fixedPriceCents" | "discountBps">,
+): string {
+  if (rule.computeType === "FIXED" && rule.fixedPriceCents !== null) {
+    return `Precio fijo ${formatCentsToMxn(rule.fixedPriceCents)}`;
+  }
+  return rule.discountBps
+    ? `${formatPercentFromBps(rule.discountBps)} de descuento`
+    : "Precio normal";
+}
+
+/** Sizes replace the base price when selling, so the list shows the lowest one. */
+export function formatMenuPrice(
+  item: Pick<CatalogMenuItemDto, "basePriceCents" | "variants">,
+): string {
+  const prices = item.variants.filter((v) => v.isActive).map((v) => v.priceCents);
+  if (prices.length === 0) return formatCentsToMxn(item.basePriceCents);
+  const lowest = Math.min(...prices);
+  const label = formatCentsToMxn(lowest);
+  return prices.some((price) => price !== lowest) ? `Desde ${label}` : label;
+}
+
+export interface MenuSection {
+  id: string;
+  name: string;
+  items: CatalogMenuItemDto[];
+}
+
+/** Dishes under their category, in menu order; the ones without category go last. */
+export function groupByCategory(
+  items: readonly CatalogMenuItemDto[],
+  categories: readonly CatalogCategoryDto[],
+): MenuSection[] {
+  const known = new Set(categories.map((category) => category.id));
+  return [
+    ...categories.map((category) => ({
+      id: category.id,
+      name: category.name,
+      items: items.filter((item) => item.categoryId === category.id),
+    })),
+    {
+      id: "__none__",
+      name: "Sin categoría",
+      items: items.filter((item) => !item.categoryId || !known.has(item.categoryId)),
+    },
+  ].filter((section) => section.items.length > 0);
 }

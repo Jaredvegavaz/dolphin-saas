@@ -71,7 +71,7 @@ export function MenuItemVariantsAndModifiers({
               {esMxMessages.catalog.variants.title}
             </h3>
             <p className="text-xs text-[var(--ink-secondary)]">
-              Tamaños o presentaciones con precio independiente en MXN.
+              Por ejemplo media orden y orden completa, cada una con su precio.
             </p>
           </div>
           <Button
@@ -87,11 +87,7 @@ export function MenuItemVariantsAndModifiers({
           </Button>
         </div>
 
-        {variants.length === 0 ? (
-          <p className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2.5 text-xs text-[var(--ink-secondary)]">
-            {esMxMessages.catalog.variants.empty}
-          </p>
-        ) : (
+        {variants.length === 0 ? null : (
           <div className="flex flex-col gap-2.5">
             {variants.map((variant) => (
               <GlassPanel
@@ -112,7 +108,7 @@ export function MenuItemVariantsAndModifiers({
                     </FormField>
                   </div>
                   <div className="sm:col-span-4">
-                    <FormField label={`${esMxMessages.catalog.variants.price} (MXN)`} required>
+                    <FormField label={esMxMessages.catalog.variants.price} required>
                       <Input
                         tabularNums
                         inputMode="decimal"
@@ -126,7 +122,7 @@ export function MenuItemVariantsAndModifiers({
                     </FormField>
                   </div>
                   <div className="sm:col-span-3">
-                    <FormField label="SKU">
+                    <FormField label="Código">
                       <Input
                         placeholder="Opcional"
                         value={variant.sku}
@@ -155,7 +151,7 @@ export function MenuItemVariantsAndModifiers({
                     shape="control"
                     disabled={disabled}
                     onClick={() => removeVariant(variant.key)}
-                    aria-label={`Eliminar variante ${variant.name || "sin nombre"}`}
+                    aria-label={`Eliminar tamaño ${variant.name || "sin nombre"}`}
                   >
                     <Trash2 className="h-4 w-4 text-[var(--status-danger)]" aria-hidden="true" />
                   </Button>
@@ -169,16 +165,16 @@ export function MenuItemVariantsAndModifiers({
       <div className="flex flex-col gap-2.5">
         <div>
           <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
-            {esMxMessages.catalog.modifiers.groups}
+            {esMxMessages.catalog.modifiers.title}
           </h3>
           <p className="text-xs text-[var(--ink-secondary)]">
-            Vincula opciones disponibles al capturar este platillo en Vender.
+            Lo que el cliente puede elegir al pedirlo.
           </p>
         </div>
 
         {modifierGroups.length === 0 ? (
           <p className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2.5 text-xs text-[var(--ink-secondary)]">
-            Aún no hay grupos de opciones configurados.
+            Crea grupos en la pestaña “Opciones y extras”.
           </p>
         ) : (
           <div className="grid gap-2 sm:grid-cols-2">
@@ -198,7 +194,7 @@ export function MenuItemVariantsAndModifiers({
                     <span className="truncate font-medium">{group.name}</span>
                   </span>
                   <Badge variant={group.isRequired ? "warning" : "neutral"} size="sm">
-                    {group.options.length} opc.
+                    {group.options.length} {group.options.length === 1 ? "opción" : "opciones"}
                   </Badge>
                 </label>
               );

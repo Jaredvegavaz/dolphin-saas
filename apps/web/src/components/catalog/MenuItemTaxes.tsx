@@ -20,7 +20,7 @@ export function MenuItemTaxes({
       </h3>
       {taxes.length === 0 ? (
         <p className="text-xs text-[var(--ink-secondary)]">
-          No hay impuestos configurados. Agrega impuestos en la pestaña &ldquo;Impuestos y Listas de Precios&rdquo;.
+          Aún no hay impuestos. Agrégalos en la pestaña &ldquo;Precios e impuestos&rdquo;.
         </p>
       ) : (
         <div className="grid gap-2 sm:grid-cols-2">

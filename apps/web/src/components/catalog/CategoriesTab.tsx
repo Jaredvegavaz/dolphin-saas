@@ -2,20 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Clock, FolderTree, Layers, Pencil, Plus, Trash2 } from "lucide-react";
-import {
-  Badge,
-  Button,
-  cn,
-  EmptyState,
-  GlassPanel,
-  StatusPill,
-  toast,
-} from "@dolphin/ui";
+import { FolderTree, Pencil, Trash2 } from "lucide-react";
+import { Badge, Button, cn, EmptyState, GlassPanel, toast } from "@dolphin/ui";
 import { ensureDefaultCourseTemplatesAction } from "@/actions/catalog-categories";
 import { esMxMessages } from "@/lib/i18n";
-import { CATEGORY_COLOR_DOT_CLASSES, formatHourNumber } from "./catalog-utils";
-import { CategoryDialog, DeleteCategoryDialog } from "./CategoryDialog";
+import { CATEGORY_COLOR_DOT_CLASSES, formatServiceHours } from "./catalog-utils";
+import { DeleteCategoryDialog } from "./CategoryDialog";
 import type { CatalogCategoryDto, CatalogCourseTemplateDto, CatalogKitchenDto } from "./types";
 
 export function CategoriesTab({
@@ -23,26 +15,26 @@ export function CategoriesTab({
   kitchens,
   courseTemplates,
   canManageCatalog,
+  onEdit,
 }: {
   categories: CatalogCategoryDto[];
   kitchens: CatalogKitchenDto[];
   courseTemplates: CatalogCourseTemplateDto[];
   canManageCatalog: boolean;
+  onEdit: (categoryId: string) => void;
 }) {
   const router = useRouter();
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingCategory, setEditingCategory] = useState<CatalogCategoryDto | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<CatalogCategoryDto | null>(null);
   const [seedingCourses, setSeedingCourses] = useState(false);
 
-  const courseNameMap = useMemo(
-    () => new Map(courseTemplates.map((ct) => [ct.id, ct.name])),
-    [courseTemplates],
+  const names = useMemo(
+    () =>
+      new Map(
+        [...courseTemplates, ...categories, ...kitchens].map((row) => [row.id, row.name] as const),
+      ),
+    [categories, courseTemplates, kitchens],
   );
-  const categoryNameMap = useMemo(
-    () => new Map(categories.map((c) => [c.id, c.name])),
-    [categories],
-  );
+  const nameOf = (id: string | null) => (id ? (names.get(id) ?? null) : null);
 
   async function handleSeedCourses() {
     setSeedingCourses(true);
@@ -54,197 +46,118 @@ export function CategoriesTab({
       }
       toast.success(
         res.data.createdCount > 0
-          ? "Tiempos de servicio creados (Entradas, Platos Fuertes, Postres)"
-          : "Los tiempos base ya están configurados",
+          ? "Tiempos de servicio creados: Entradas, Platos Fuertes y Postres"
+          : "Los tiempos de servicio ya existen",
       );
       router.refresh();
     } catch {
-      toast.error("No pudimos crear los tiempos base");
+      toast.error("No pudimos crear los tiempos de servicio");
     } finally {
       setSeedingCourses(false);
     }
   }
 
-  function openCreate() {
-    setEditingCategory(null);
-    setDialogOpen(true);
-  }
-
-  function openEdit(cat: CatalogCategoryDto) {
-    setEditingCategory(cat);
-    setDialogOpen(true);
-  }
-
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium text-[var(--ink-secondary)]">
-            Tiempos de servicio:
-          </span>
-          {courseTemplates.length === 0 ? (
-            <span className="text-xs text-[var(--ink-muted)]">Sin tiempos creados</span>
-          ) : (
-            courseTemplates.map((ct) => (
-              <Badge key={ct.id} variant="occupied" size="sm">
-                <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{ct.name}</span>
-              </Badge>
-            ))
-          )}
-          {canManageCatalog && courseTemplates.length === 0 ? (
-            <Button
-              type="button"
-              variant="glass"
-              size="sm"
-              shape="control"
-              loading={seedingCourses}
-              onClick={handleSeedCourses}
-            >
-              Crear tiempos base
-            </Button>
-          ) : null}
-        </div>
-
-        {canManageCatalog ? (
-          <Button type="button" variant="primary" size="sm" onClick={openCreate}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>{esMxMessages.catalog.categories.new}</span>
+      {canManageCatalog && courseTemplates.length === 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-[var(--ink-secondary)]">
+            Los tiempos de servicio separan entradas, platos fuertes y postres.
+          </p>
+          <Button
+            type="button"
+            variant="glass"
+            size="sm"
+            loading={seedingCourses}
+            onClick={handleSeedCourses}
+          >
+            Crear tiempos de servicio
           </Button>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
 
       {categories.length === 0 ? (
         <EmptyState
           icon={<FolderTree className="h-6 w-6" aria-hidden="true" />}
           title={esMxMessages.catalog.categories.empty}
-          description="Organiza tus platillos por categorías, horarios del día y tiempos de cocina."
-          action={
-            canManageCatalog ? (
-              <Button type="button" variant="primary" onClick={openCreate}>
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                <span>{esMxMessages.catalog.categories.new}</span>
-              </Button>
-            ) : undefined
-          }
+          description="Las categorías ordenan los platillos en Vender, en Meseros y en tu menú público."
         />
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
-          {categories.map((cat) => {
-            const courseName = cat.defaultCourseTemplateId
-              ? courseNameMap.get(cat.defaultCourseTemplateId)
-              : undefined;
-            const parentName = cat.parentId ? categoryNameMap.get(cat.parentId) : undefined;
-            const dotClass =
-              CATEGORY_COLOR_DOT_CLASSES[cat.colorToken ?? "teal"] ??
-              "bg-[var(--accent-secondary)]";
+        <ul className="grid gap-3 md:grid-cols-2">
+          {categories.map((category) => {
+            const parentName = nameOf(category.parentId);
+            const details = [
+              `${category.itemCount} ${category.itemCount === 1 ? "platillo" : "platillos"}`,
+              kitchens.length > 1 ? nameOf(category.kitchenStationId) : null,
+              nameOf(category.defaultCourseTemplateId),
+              formatServiceHours(category),
+              parentName ? `Dentro de ${parentName}` : null,
+            ].filter(Boolean);
 
             return (
-              <GlassPanel
-                key={cat.id}
-                plane={1}
-                radius="card"
-                className="flex flex-col justify-between gap-3 p-4"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex min-w-0 items-start gap-3">
-                    <span
-                      aria-hidden="true"
-                      className={cn("mt-1.5 h-3 w-3 shrink-0 rounded-[var(--radius-pill)]", dotClass)}
-                    />
-                    <div className="flex min-w-0 flex-col gap-0.5">
-                      <span className="truncate text-base font-semibold text-[var(--ink-primary)]">
-                        {cat.name}
-                      </span>
-                      {cat.description ? (
-                        <p className="line-clamp-1 text-xs text-[var(--ink-secondary)]">
-                          {cat.description}
-                        </p>
-                      ) : null}
-                      {parentName ? (
-                        <span className="text-xs text-[var(--ink-muted)]">
-                          Subcategoría de {parentName}
-                        </span>
+              <li key={category.id}>
+                <GlassPanel
+                  plane={1}
+                  radius="card"
+                  className="flex h-full items-center gap-3 py-3 pr-2 pl-4"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "h-3 w-3 shrink-0 rounded-[var(--radius-pill)]",
+                      CATEGORY_COLOR_DOT_CLASSES[category.colorToken ?? "teal"] ??
+                        "bg-[var(--accent-secondary)]",
+                    )}
+                  />
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-base font-semibold text-[var(--ink-primary)]">
+                        {category.name}
+                      </h2>
+                      {!category.isActive ? (
+                        <Badge variant="neutral" size="sm" dot>
+                          Inactiva
+                        </Badge>
                       ) : null}
                     </div>
-                  </div>
-
-                  <StatusPill variant={cat.isActive ? "available" : "neutral"}>
-                    {cat.isActive ? esMxMessages.common.active : esMxMessages.common.inactive}
-                  </StatusPill>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <Badge variant="neutral" size="sm">
-                      Orden {cat.sequence}
-                    </Badge>
-                    <Badge variant="neutral" size="sm">
-                      {esMxMessages.catalog.categories.itemCount.replace(
-                        "{count}",
-                        String(cat.itemCount),
-                      )}
-                    </Badge>
-                    <Badge variant="neutral" size="sm">
-                      <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>
-                        {formatHourNumber(cat.availableFromHour)}–
-                        {formatHourNumber(cat.availableUntilHour)}
-                      </span>
-                    </Badge>
-                    {courseName ? (
-                      <Badge variant="occupied" size="sm">
-                        {courseName}
-                      </Badge>
-                    ) : null}
+                    <p className="tabular-nums text-sm text-[var(--ink-secondary)]">
+                      {details.join(" · ")}
+                    </p>
                   </div>
 
                   {canManageCatalog ? (
-                    <div className="flex items-center gap-1">
+                    <div className="flex shrink-0 items-center">
                       <Button
                         type="button"
                         variant="ghost"
                         size="icon"
                         shape="control"
-                        onClick={() => openEdit(cat)}
-                        aria-label={`Editar ${cat.name}`}
+                        onClick={() => onEdit(category.id)}
+                        aria-label={`Editar ${category.name}`}
                       >
-                        <Pencil className="h-4 w-4" aria-hidden="true" />
+                        <Pencil className="h-4 w-4 text-[var(--ink-secondary)]" aria-hidden="true" />
                       </Button>
                       <Button
                         type="button"
                         variant="ghost"
                         size="icon"
                         shape="control"
-                        onClick={() => setDeleteTarget(cat)}
-                        aria-label={`Eliminar ${cat.name}`}
+                        onClick={() => setDeleteTarget(category)}
+                        aria-label={`Eliminar ${category.name}`}
                       >
-                        <Trash2 className="h-4 w-4 text-[var(--status-danger)]" aria-hidden="true" />
+                        <Trash2 className="h-4 w-4 text-[var(--ink-secondary)]" aria-hidden="true" />
                       </Button>
                     </div>
                   ) : null}
-                </div>
-              </GlassPanel>
+                </GlassPanel>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
 
       {canManageCatalog ? (
-        <>
-          <CategoryDialog
-            open={dialogOpen}
-            onOpenChange={setDialogOpen}
-            category={editingCategory}
-            categories={categories}
-            courseTemplates={courseTemplates}
-            kitchens={kitchens}
-          />
-          <DeleteCategoryDialog
-            category={deleteTarget}
-            onClose={() => setDeleteTarget(null)}
-          />
-        </>
+        <DeleteCategoryDialog category={deleteTarget} onClose={() => setDeleteTarget(null)} />
       ) : null}
     </div>
   );

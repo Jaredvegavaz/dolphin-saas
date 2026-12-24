@@ -23,6 +23,7 @@ import {
   toast,
 } from "@dolphin/ui";
 import { upsertTaxAction } from "@/actions/catalog-taxes";
+import { MoreOptions } from "@/components/screen/MoreOptions";
 import { esMxMessages } from "@/lib/i18n";
 import { upsertTaxSchema } from "@/schemas/catalog";
 import { TAX_CATEGORY_LABELS } from "./catalog-utils";
@@ -86,6 +87,19 @@ const QUICK_TAX_PRESETS = [
   },
 ] as const;
 
+const MORE_FIELDS = ["receiptLabel", "code", "satTaxCode", "satFactorType", "sequence"] as const;
+
+/** "IVA 16%" becomes "IVA_16". */
+function codeFromName(name: string): string {
+  return name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 32);
+}
+
 function TaxForm({ tax, onClose }: { tax: CatalogTaxDto | null; onClose: () => void }) {
   const router = useRouter();
   const [code, setCode] = useState(tax?.code ?? "");
@@ -138,9 +152,9 @@ function TaxForm({ tax, onClose }: { tax: CatalogTaxDto | null; onClose: () => v
 
     const parsed = upsertTaxSchema.safeParse({
       id: tax?.id,
-      code,
+      code: code.trim() || codeFromName(name),
       name,
-      receiptLabel,
+      receiptLabel: receiptLabel.trim() || name.trim().slice(0, 32),
       taxCategory,
       rateBps,
       priceInclude,
@@ -187,7 +201,7 @@ function TaxForm({ tax, onClose }: { tax: CatalogTaxDto | null; onClose: () => v
     <form onSubmit={handleSubmit} noValidate className="mt-4 flex flex-col gap-4">
       {!tax ? (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs font-medium text-[var(--ink-secondary)]">Plantillas:</span>
+          <span className="text-xs font-medium text-[var(--ink-secondary)]">Usar uno común:</span>
           {QUICK_TAX_PRESETS.map((preset) => (
             <Button
               key={preset.code}
@@ -204,15 +218,7 @@ function TaxForm({ tax, onClose }: { tax: CatalogTaxDto | null; onClose: () => v
         </div>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <FormField label="Código interno" error={errors.code} required>
-          <Input
-            placeholder="IVA_16"
-            value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase())}
-            disabled={submitting}
-          />
-        </FormField>
+      <div className="grid gap-4 sm:grid-cols-3">
         <FormField label={esMxMessages.catalog.taxes.name} error={errors.name} required>
           <Input
             placeholder="IVA 16%"
@@ -221,19 +227,17 @@ function TaxForm({ tax, onClose }: { tax: CatalogTaxDto | null; onClose: () => v
             disabled={submitting}
           />
         </FormField>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-3">
-        <FormField label="Etiqueta en ticket" error={errors.receiptLabel} required>
+        <FormField label={esMxMessages.catalog.taxes.rateBps} error={errors.rateBps} required>
           <Input
-            placeholder="IVA 16%"
-            value={receiptLabel}
-            onChange={(e) => setReceiptLabel(e.target.value)}
+            tabularNums
+            inputMode="decimal"
+            placeholder="16"
+            value={ratePercent}
+            onChange={(e) => setRatePercent(e.target.value)}
             disabled={submitting}
           />
         </FormField>
-
-        <FormField label="Categoría">
+        <FormField label="Tipo">
           <Select value={taxCategory} onValueChange={(v) => setTaxCategory(v as TaxCategory)} disabled={submitting}>
             <SelectTrigger>
               <SelectValue />
@@ -247,76 +251,86 @@ function TaxForm({ tax, onClose }: { tax: CatalogTaxDto | null; onClose: () => v
             </SelectContent>
           </Select>
         </FormField>
-
-        <FormField label={esMxMessages.catalog.taxes.rateBps} error={errors.rateBps} required>
-          <Input
-            tabularNums
-            inputMode="decimal"
-            placeholder="16"
-            value={ratePercent}
-            onChange={(e) => setRatePercent(e.target.value)}
-            disabled={submitting}
-          />
-        </FormField>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <FormField label="Clave SAT (002/003)" error={errors.satTaxCode}>
-          <Input
-            tabularNums
-            maxLength={3}
-            value={satTaxCode}
-            onChange={(e) => setSatTaxCode(e.target.value)}
-            disabled={submitting}
-          />
-        </FormField>
-
-        <FormField label="Tipo factor SAT">
-          <Select value={satFactorType} onValueChange={setSatFactorType} disabled={submitting}>
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {SAT_FACTORS.map((factor) => (
-                <SelectItem key={factor} value={factor}>
-                  {factor}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </FormField>
-
-        <FormField label="Orden de cálculo">
-          <Input
-            tabularNums
-            type="number"
-            min={0}
-            max={9999}
-            value={sequence}
-            onChange={(e) => setSequence(e.target.value)}
-            disabled={submitting}
-          />
-        </FormField>
-      </div>
-
-      <div className="grid gap-2.5 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5">
+      <div className="grid gap-1">
         <label className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm text-[var(--ink-primary)]">
           <span>{esMxMessages.catalog.taxes.priceIncludesTax}</span>
           <Switch checked={priceInclude} onCheckedChange={setPriceInclude} disabled={submitting} />
-        </label>
-        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm text-[var(--ink-primary)]">
-          <span>Cascada: incluir en base de siguientes impuestos (ej. IEPS)</span>
-          <Switch checked={includeBaseAmount} onCheckedChange={setIncludeBaseAmount} disabled={submitting} />
-        </label>
-        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm text-[var(--ink-primary)]">
-          <span>Base afectada por impuestos previos (ej. IVA sobre IEPS)</span>
-          <Switch checked={isBaseAffected} onCheckedChange={setIsBaseAffected} disabled={submitting} />
         </label>
         <label className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm text-[var(--ink-primary)]">
           <span>Impuesto activo</span>
           <Switch checked={isActive} onCheckedChange={setIsActive} disabled={submitting} />
         </label>
       </div>
+
+      <MoreOptions
+        hint="Ticket, claves del SAT y orden de cálculo"
+        hasErrors={MORE_FIELDS.some((field) => Boolean(errors[field]))}
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField label="Etiqueta en ticket" error={errors.receiptLabel}>
+            <Input
+              placeholder="Igual que el nombre"
+              value={receiptLabel}
+              onChange={(e) => setReceiptLabel(e.target.value)}
+              disabled={submitting}
+            />
+          </FormField>
+          <FormField label="Código interno" error={errors.code} hint="Se llena solo con el nombre">
+            <Input
+              placeholder="IVA_16"
+              value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase())}
+              disabled={submitting}
+            />
+          </FormField>
+          <FormField label="Clave SAT (002/003)" error={errors.satTaxCode}>
+            <Input
+              tabularNums
+              maxLength={3}
+              value={satTaxCode}
+              onChange={(e) => setSatTaxCode(e.target.value)}
+              disabled={submitting}
+            />
+          </FormField>
+          <FormField label="Tipo factor SAT">
+            <Select value={satFactorType} onValueChange={setSatFactorType} disabled={submitting}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {SAT_FACTORS.map((factor) => (
+                  <SelectItem key={factor} value={factor}>
+                    {factor}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FormField>
+          <FormField label="Orden de cálculo">
+            <Input
+              tabularNums
+              type="number"
+              min={0}
+              max={9999}
+              value={sequence}
+              onChange={(e) => setSequence(e.target.value)}
+              disabled={submitting}
+            />
+          </FormField>
+        </div>
+        <div className="grid gap-1">
+          <label className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm text-[var(--ink-primary)]">
+            <span>Los siguientes impuestos se calculan también sobre este (IEPS)</span>
+            <Switch checked={includeBaseAmount} onCheckedChange={setIncludeBaseAmount} disabled={submitting} />
+          </label>
+          <label className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm text-[var(--ink-primary)]">
+            <span>Se calcula también sobre los impuestos anteriores (IVA sobre IEPS)</span>
+            <Switch checked={isBaseAffected} onCheckedChange={setIsBaseAffected} disabled={submitting} />
+          </label>
+        </div>
+      </MoreOptions>
 
       <DialogFooter>
         <Button type="button" variant="glass" disabled={submitting} onClick={onClose}>
@@ -347,7 +361,7 @@ export function TaxDialog({
             {tax ? "Editar impuesto" : esMxMessages.catalog.taxes.new}
           </DialogTitle>
           <DialogDescription>
-            Configura tasas IVA, frontera 8%, IEPS en cascada y claves fiscales SAT.
+            Aplícalo después a cada platillo, en sus opciones.
           </DialogDescription>
         </DialogHeader>
         {open ? <TaxForm key={tax?.id ?? "new"} tax={tax} onClose={() => onOpenChange(false)} /> : null}

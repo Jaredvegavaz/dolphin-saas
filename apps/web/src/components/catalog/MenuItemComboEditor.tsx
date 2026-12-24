@@ -133,7 +133,7 @@ export function MenuItemComboEditor({
             {esMxMessages.catalog.combos.components}
           </h3>
           <p className="text-xs text-[var(--ink-secondary)]">
-            Configura los tiempos o grupos de elección del paquete y sus cargos extra.
+            Un grupo por cada cosa que se elige, por ejemplo la bebida.
           </p>
         </div>
         <Button
@@ -164,7 +164,7 @@ export function MenuItemComboEditor({
         >
           <div className="grid gap-3 sm:grid-cols-12">
             <div className="sm:col-span-5">
-              <FormField label="Nombre del espacio" required>
+              <FormField label="Nombre del grupo" required>
                 <Input
                   placeholder="Ej. Elige tu bebida"
                   value={group.name}
@@ -174,7 +174,7 @@ export function MenuItemComboEditor({
               </FormField>
             </div>
             <div className="sm:col-span-3">
-              <FormField label="Valor base (MXN)">
+              <FormField label="Valor base">
                 <Input
                   tabularNums
                   inputMode="decimal"
