@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { getTenantDb, hasMemberPermission } from "@dolphin/db";
+import { hasMemberPermission } from "@dolphin/db";
 import { BranchOverviewClient } from "@/components/dashboard/BranchOverviewClient";
+import { getBranchNowSummary } from "@/lib/branch-now";
 import { requireTenantContext } from "@/lib/session";
 
 export const metadata: Metadata = {
@@ -11,21 +12,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AppHomePage() {
   const ctx = await requireTenantContext();
-  const db = getTenantDb(ctx.tenantCtx);
-
-  const [activeEmployeesInBranch, totalEmployeesInOrg] = await Promise.all([
-    db.employee.count({
-      where: {
-        locationId: ctx.location.id,
-        isActive: true,
-      },
-    }),
-    db.employee.count({
-      where: {
-        isActive: true,
-      },
-    }),
-  ]);
+  const now = await getBranchNowSummary(ctx);
 
   const canToggleBranch = hasMemberPermission(
     ctx.memberRole,
@@ -36,10 +23,8 @@ export default async function AppHomePage() {
     <BranchOverviewClient
       organization={ctx.organization}
       location={ctx.location}
-      locationsCount={ctx.locations.length}
-      activeEmployeesInBranch={activeEmployeesInBranch}
-      totalEmployeesInOrg={totalEmployeesInOrg}
-      operator={ctx.operator}
+      memberRole={ctx.memberRole}
+      now={now}
       canToggleBranch={canToggleBranch}
     />
   );

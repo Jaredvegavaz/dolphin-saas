@@ -79,6 +79,15 @@ export const esMxMessages = {
     skipForNow: "Omitir por ahora",
   },
   navigation: {
+    posShort: "Vender",
+    allSections: "Todas las secciones",
+    more: "Más",
+    groups: {
+      operation: "Operación",
+      products: "Productos",
+      business: "Negocio",
+      setup: "Ajustes",
+    },
     dashboard: "Inicio",
     pos: "Punto de venta",
     tables: "Mesas",

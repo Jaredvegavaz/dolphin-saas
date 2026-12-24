@@ -2,27 +2,13 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
-  ChefHat,
-  Clock,
-  ConciergeBell,
-  CreditCard,
   KeyRound,
-  LayoutDashboard,
   LogOut,
-  MonitorSmartphone,
   Moon,
-  Package,
-  Printer,
   Search,
-  Settings,
   Sun,
-  Truck,
-  UserCheck,
-  Users,
-  UtensilsCrossed,
-  Wallet,
 } from "lucide-react";
 import {
   Avatar,
@@ -36,10 +22,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  FloatingDock,
   GlassPanel,
   SpatialCanvas,
-  type FloatingDockItem,
 } from "@dolphin/ui";
 import type { MemberRole } from "@dolphin/db";
 import { signOutAction } from "@/actions/auth";
@@ -58,11 +42,9 @@ import type {
 } from "@/lib/session";
 import { AppCommandPalette } from "./AppCommandPalette";
 import { BranchSwitcher } from "./BranchSwitcher";
-import {
-  getVisibleAppNavItems,
-  resolveActiveNavId,
-  type AppNavIconKey,
-} from "./nav-items";
+import { AppSidebar } from "./AppSidebar";
+import { MobileNav } from "./MobileNav";
+import { getVisibleAppNavGroups, resolveActiveNavId } from "./nav-items";
 import { OperatorPinModal } from "./OperatorPinModal";
 
 export interface AppShellProps {
@@ -76,43 +58,6 @@ export interface AppShellProps {
   children: ReactNode;
 }
 
-function renderNavIcon(key: AppNavIconKey) {
-  switch (key) {
-    case "dashboard":
-      return <LayoutDashboard className="h-5 w-5" aria-hidden="true" />;
-    case "pos":
-      return <MonitorSmartphone className="h-5 w-5" aria-hidden="true" />;
-    case "kds":
-      return <ChefHat className="h-5 w-5" aria-hidden="true" />;
-    case "waiter":
-      return <ConciergeBell className="h-5 w-5" aria-hidden="true" />;
-    case "tables":
-      return <UtensilsCrossed className="h-5 w-5" aria-hidden="true" />;
-    case "orders":
-      return <ChefHat className="h-5 w-5" aria-hidden="true" />;
-    case "menu":
-      return <UtensilsCrossed className="h-5 w-5" aria-hidden="true" />;
-    case "cash":
-      return <Wallet className="h-5 w-5" aria-hidden="true" />;
-    case "inventory":
-      return <Package className="h-5 w-5" aria-hidden="true" />;
-    case "purchasing":
-      return <Truck className="h-5 w-5" aria-hidden="true" />;
-    case "customers":
-      return <UserCheck className="h-5 w-5" aria-hidden="true" />;
-    case "finance":
-      return <CreditCard className="h-5 w-5" aria-hidden="true" />;
-    case "printers":
-      return <Printer className="h-5 w-5" aria-hidden="true" />;
-    case "staff":
-      return <Users className="h-5 w-5" aria-hidden="true" />;
-    case "hr":
-      return <Clock className="h-5 w-5" aria-hidden="true" />;
-    case "settings":
-      return <Settings className="h-5 w-5" aria-hidden="true" />;
-  }
-}
-
 export function AppShell({
   organization,
   memberRole,
@@ -124,39 +69,19 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const { theme, toggleTheme } = useTheme();
   const [commandOpen, setCommandOpen] = useState(false);
   const [pinModalOpen, setPinModalOpen] = useState(false);
 
   const activeNavId = resolveActiveNavId(pathname);
-  const visibleNavItems = getVisibleAppNavItems(memberRole);
-
-  const dockItems: FloatingDockItem[] = visibleNavItems.map((item) => ({
-    id: item.id,
-    label: item.label,
-    icon: renderNavIcon(item.id),
-    onSelect: () => router.push(item.href),
-  }));
+  const navGroups = getVisibleAppNavGroups(memberRole);
 
   return (
     <SpatialCanvas theme={theme} className="min-h-screen px-3 py-3 sm:px-5 sm:py-4">
-      <div className="mx-auto flex w-full max-w-[1440px] gap-4 pb-20 md:pb-4">
-        <aside className="hidden shrink-0 md:block">
+      <div className="mx-auto flex w-full max-w-[1440px] gap-4 pb-20 lg:pb-4">
+        <aside className="hidden shrink-0 lg:block">
           <div className="sticky top-4">
-            <FloatingDock
-              items={dockItems}
-              activeId={activeNavId}
-              header={
-                <Link
-                  href="/app"
-                  aria-label="Inicio"
-                  className="spatial-focus-ring rounded-[var(--radius-card)] p-1"
-                >
-                  <DolphinLogo variant="markOnly" size="sm" />
-                </Link>
-              }
-            />
+            <AppSidebar groups={navGroups} activeId={activeNavId} />
           </div>
         </aside>
 
@@ -172,7 +97,7 @@ export function AppShell({
                   href="/app"
                   className="spatial-focus-ring inline-flex items-center gap-2 rounded-[var(--radius-control)] pr-1"
                 >
-                  <DolphinLogo size="sm" className="md:hidden" />
+                  <DolphinLogo size="sm" className="lg:hidden" />
                   <span className="truncate text-sm font-semibold tracking-[-0.015em] text-[var(--ink-primary)]">
                     {organization.name}
                   </span>
@@ -299,35 +224,11 @@ export function AppShell({
         </div>
       </div>
 
-      <nav
-        aria-label="Navegación móvil"
-        className="fixed inset-x-3 bottom-3 z-40 md:hidden"
-      >
-        <GlassPanel
-          plane={3}
-          radius="pill"
-          className="flex items-center justify-around gap-1 overflow-x-auto px-2 py-1.5"
-        >
-          {visibleNavItems.slice(0, 5).map((item) => {
-            const active = item.id === activeNavId;
-            return (
-              <Link
-                key={item.id}
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={`spatial-focus-ring flex min-h-11 min-w-12 flex-col items-center justify-center gap-0.5 rounded-[var(--radius-pill)] px-2 text-[10px] font-medium ${
-                  active
-                    ? "bg-[var(--accent-secondary-soft)] text-[var(--accent-secondary)] font-semibold"
-                    : "text-[var(--ink-secondary)]"
-                }`}
-              >
-                {renderNavIcon(item.id)}
-                <span className="truncate">{item.label}</span>
-              </Link>
-            );
-          })}
-        </GlassPanel>
-      </nav>
+      <MobileNav
+        groups={navGroups}
+        activeId={activeNavId}
+        memberRole={memberRole}
+      />
 
       <AppCommandPalette
         open={commandOpen}

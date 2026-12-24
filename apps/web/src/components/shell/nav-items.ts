@@ -1,9 +1,12 @@
 import {
+  BookOpen,
   ChefHat,
+  ClipboardList,
   Clock,
   ConciergeBell,
   CreditCard,
   LayoutDashboard,
+  LayoutGrid,
   MonitorSmartphone,
   Package,
   Printer,
@@ -11,7 +14,6 @@ import {
   Truck,
   UserCheck,
   Users,
-  UtensilsCrossed,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -39,22 +41,27 @@ export type AppNavIconKey =
 export interface AppNavItemConfig {
   id: AppNavIconKey;
   label: string;
+  /** Used where the label would be cut, such as the phone bar. */
+  shortLabel?: string;
   href: string;
   icon: LucideIcon;
   keywords: string[];
 }
 
+export const APP_HOME_NAV_ITEM: AppNavItemConfig = {
+  id: "dashboard",
+  label: esMxMessages.navigation.dashboard,
+  href: "/app",
+  icon: LayoutDashboard,
+  keywords: ["inicio", "resumen", "sucursal", "panel"],
+};
+
 export const APP_NAV_ITEMS: readonly AppNavItemConfig[] = [
-  {
-    id: "dashboard",
-    label: esMxMessages.navigation.dashboard,
-    href: "/app",
-    icon: LayoutDashboard,
-    keywords: ["inicio", "resumen", "sucursal", "panel"],
-  },
+  APP_HOME_NAV_ITEM,
   {
     id: "pos",
     label: esMxMessages.navigation.pos,
+    shortLabel: esMxMessages.navigation.posShort,
     href: "/pos",
     icon: MonitorSmartphone,
     keywords: ["pos", "punto de venta", "cobrar", "orden", "caja"],
@@ -77,21 +84,21 @@ export const APP_NAV_ITEMS: readonly AppNavItemConfig[] = [
     id: "tables",
     label: esMxMessages.navigation.tables,
     href: "/app/mesas",
-    icon: UtensilsCrossed,
+    icon: LayoutGrid,
     keywords: ["salon", "plano", "mesas", "comensales"],
   },
   {
     id: "orders",
     label: "Pedidos",
     href: "/app/pedidos",
-    icon: ChefHat,
+    icon: ClipboardList,
     keywords: ["comandas", "ordenes", "pos", "cocina"],
   },
   {
     id: "menu",
     label: esMxMessages.navigation.menu,
     href: "/app/menu",
-    icon: UtensilsCrossed,
+    icon: BookOpen,
     keywords: ["platillos", "productos", "categorias", "combos"],
   },
   {
@@ -159,6 +166,36 @@ export const APP_NAV_ITEMS: readonly AppNavItemConfig[] = [
   },
 ];
 
+export interface AppNavGroupConfig {
+  id: "operation" | "products" | "business" | "setup";
+  label: string;
+  itemIds: readonly AppNavIconKey[];
+}
+
+/** Sections of the main menu, by the job people do. "Inicio" stays above them. */
+export const APP_NAV_GROUPS: readonly AppNavGroupConfig[] = [
+  {
+    id: "operation",
+    label: esMxMessages.navigation.groups.operation,
+    itemIds: ["pos", "tables", "orders", "kds", "waiter", "cash"],
+  },
+  {
+    id: "products",
+    label: esMxMessages.navigation.groups.products,
+    itemIds: ["menu", "inventory", "purchasing"],
+  },
+  {
+    id: "business",
+    label: esMxMessages.navigation.groups.business,
+    itemIds: ["customers", "finance", "staff", "hr"],
+  },
+  {
+    id: "setup",
+    label: esMxMessages.navigation.groups.setup,
+    itemIds: ["printers", "settings"],
+  },
+];
+
 const WAITER_HIDDEN_NAV_IDS = new Set<AppNavIconKey>([
   "cash",
   "finance",
@@ -176,6 +213,42 @@ export function getVisibleAppNavItems(
     return APP_NAV_ITEMS.filter((item) => !WAITER_HIDDEN_NAV_IDS.has(item.id));
   }
   return APP_NAV_ITEMS;
+}
+
+export interface VisibleNavGroup {
+  id: AppNavGroupConfig["id"];
+  label: string;
+  items: readonly AppNavItemConfig[];
+}
+
+/** Menu sections for a role, without the ones that would be empty. */
+export function getVisibleAppNavGroups(
+  memberRole: MemberRole,
+): readonly VisibleNavGroup[] {
+  const visibleById = new Map(
+    getVisibleAppNavItems(memberRole).map((item) => [item.id, item]),
+  );
+  return APP_NAV_GROUPS.map((group) => ({
+    id: group.id,
+    label: group.label,
+    items: group.itemIds.flatMap((id) => visibleById.get(id) ?? []),
+  })).filter((group) => group.items.length > 0);
+}
+
+const MOBILE_PRIMARY_NAV_IDS: readonly AppNavIconKey[] = [
+  "dashboard",
+  "pos",
+  "tables",
+  "orders",
+];
+
+/** The phone bar's direct links; everything else is under "Más". */
+export function getMobilePrimaryNavItems(
+  memberRole: MemberRole,
+): readonly AppNavItemConfig[] {
+  return getVisibleAppNavItems(memberRole).filter((item) =>
+    MOBILE_PRIMARY_NAV_IDS.includes(item.id),
+  );
 }
 
 export function resolveActiveNavId(pathname: string): AppNavIconKey {

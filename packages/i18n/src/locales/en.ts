@@ -80,6 +80,15 @@ export const enMessages: Messages = {
     skipForNow: "Skip for now",
   },
   navigation: {
+    posShort: "Sell",
+    allSections: "All sections",
+    more: "More",
+    groups: {
+      operation: "Operations",
+      products: "Products",
+      business: "Business",
+      setup: "Setup",
+    },
     dashboard: "Dashboard",
     pos: "Point of Sale",
     tables: "Tables",

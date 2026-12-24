@@ -1,4 +1,4 @@
-import { getTenantDb, PermissionDeniedError } from "@dolphin/db";
+import { getTenantDb, PermissionDeniedError, type Prisma } from "@dolphin/db";
 import {
   getEffectivePrepTimeMinutes,
   getTodayDateString,
@@ -44,6 +44,24 @@ export function assertCanOperateKds(ctx: TenantSessionContext): void {
   }
 }
 
+/** Orders the kitchen board shows: sent to prepare and not yet delivered. */
+export function kdsActiveOrderWhere(locationId: string) {
+  return {
+    locationId,
+    state: { not: "CANCELLED" },
+    isRefund: false,
+    kdsStatus: { in: ["PENDING", "IN_PREP", "READY"] },
+    lines: { some: { qty: { gt: 0 } } },
+    OR: [
+      { kdsStatus: { in: ["IN_PREP", "READY"] } },
+      { prepOrders: { some: {} } },
+      { courses: { some: { fired: true } } },
+      { state: { in: ["PAID", "POSTED"] } },
+      { source: { in: ["MOBILE_QR", "STOREFRONT", "DELIVERY_APP"] } },
+    ],
+  } satisfies Prisma.PosOrderWhereInput;
+}
+
 export async function getKdsBoardBootstrap(
   ctx: TenantSessionContext,
 ): Promise<KdsBoardBootstrap> {
@@ -66,20 +84,7 @@ export async function getKdsBoardBootstrap(
         select: { id: true, name: true, routedCategoryIds: true },
       }),
       db.posOrder.findMany({
-        where: {
-          locationId: ctx.location.id,
-          state: { not: "CANCELLED" },
-          isRefund: false,
-          kdsStatus: { in: ["PENDING", "IN_PREP", "READY"] },
-          lines: { some: { qty: { gt: 0 } } },
-          OR: [
-            { kdsStatus: { in: ["IN_PREP", "READY"] } },
-            { prepOrders: { some: {} } },
-            { courses: { some: { fired: true } } },
-            { state: { in: ["PAID", "POSTED"] } },
-            { source: { in: ["MOBILE_QR", "STOREFRONT", "DELIVERY_APP"] } },
-          ],
-        },
+        where: kdsActiveOrderWhere(ctx.location.id),
         orderBy: [{ createdAt: "asc" }],
         take: 120,
         select: kdsOrderSelect,

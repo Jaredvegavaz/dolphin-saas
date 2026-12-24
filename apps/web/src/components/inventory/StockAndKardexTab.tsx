@@ -338,10 +338,11 @@ export function StockAndKardexTab({
                   ) : null}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-end gap-1.5 border-t border-[var(--border-subtle)] pt-2.5">
+                <div className="flex flex-wrap items-center justify-end gap-1 border-t border-[var(--border-subtle)] pt-2.5">
                   <Button
                     type="button"
                     size="sm"
+                    className="px-2.5"
                     variant="ghost"
                     shape="control"
                     onClick={() => onOpenKardex(item)}
@@ -353,6 +354,7 @@ export function StockAndKardexTab({
                     <Button
                       type="button"
                       size="sm"
+                      className="px-2.5"
                       variant="ghost"
                       shape="control"
                       onClick={() => onQuickWaste(item)}
@@ -365,6 +367,7 @@ export function StockAndKardexTab({
                     <Button
                       type="button"
                       size="sm"
+                      className="px-2.5"
                       variant="glass"
                       shape="control"
                       onClick={() => onOpenEditItem(item)}

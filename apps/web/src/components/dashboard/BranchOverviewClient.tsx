@@ -4,119 +4,91 @@ import { useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowRight,
-  Building2,
-  ChefHat,
-  CreditCard,
-  KeyRound,
-  Package,
-  Receipt,
-  Settings,
-  UserCheck,
-  Users,
-  UtensilsCrossed,
-} from "lucide-react";
-import {
   Badge,
-  Button,
   GlassPanel,
   StatusPill,
   Switch,
   toast,
 } from "@dolphin/ui";
 import { toggleBranchOpenAction } from "@/actions/branch";
-import { POS_ROLE_LABELS, TAX_ZONE_LABELS } from "@/lib/i18n";
-import type { ActiveOperator } from "@/lib/operator-pin";
+import { TAX_ZONE_LABELS } from "@/lib/i18n";
+import { NavRow } from "@/components/shell/AppSidebar";
+import {
+  getVisibleAppNavGroups,
+  getVisibleAppNavItems,
+  type AppNavIconKey,
+} from "@/components/shell/nav-items";
+import type { MemberRole } from "@dolphin/db";
+import type { BranchNowSummary } from "@/lib/branch-now";
 import type { LocationSummary, OrganizationSummary } from "@/lib/session";
 
 export interface BranchOverviewClientProps {
   organization: OrganizationSummary;
   location: LocationSummary;
-  locationsCount: number;
-  activeEmployeesInBranch: number;
-  totalEmployeesInOrg: number;
-  operator: ActiveOperator | null;
+  memberRole: MemberRole;
+  now: BranchNowSummary;
   canToggleBranch: boolean;
 }
 
-const MODULE_SHORTCUTS = [
-  {
-    href: "/app/equipo",
-    title: "Equipo y PINs",
-    description: "Gestiona personal, roles POS y claves de acceso",
-    icon: Users,
-    badge: "Activo",
-    variant: "available" as const,
-  },
-  {
-    href: "/app/mesas",
-    title: "Mesas",
-    description: "Plano de salón y zonas de servicio",
-    icon: UtensilsCrossed,
-    badge: "Fase F1",
-    variant: "neutral" as const,
-  },
-  {
-    href: "/app/pedidos",
-    title: "Pedidos y Cocina",
-    description: "Comandas en tiempo real y KDS",
-    icon: ChefHat,
-    badge: "Fase F1–F2",
-    variant: "neutral" as const,
-  },
-  {
-    href: "/app/menu",
-    title: "Menú y Precios",
-    description: "Platillos, modificadores e impuestos MX",
-    icon: Receipt,
-    badge: "Fase F1",
-    variant: "neutral" as const,
-  },
-  {
-    href: "/app/inventario",
-    title: "Inventario",
-    description: "Insumos, recetas y existencias",
-    icon: Package,
-    badge: "Fase F3",
-    variant: "neutral" as const,
-  },
-  {
-    href: "/app/clientes",
-    title: "Clientes y Tienda",
-    description: "Directorio CRM, lealtad y pedidos QR",
-    icon: UserCheck,
-    badge: "Fase F4",
-    variant: "neutral" as const,
-  },
-  {
-    href: "/app/finanzas",
-    title: "Finanzas y CFDI",
-    description: "Cortes de caja, pólizas y facturación",
-    icon: CreditCard,
-    badge: "Fase F5",
-    variant: "neutral" as const,
-  },
-  {
-    href: "/app/configuracion",
-    title: "Configuración",
-    description: "Datos fiscales, sucursales e impresoras",
-    icon: Settings,
-    badge: "Sistema",
-    variant: "occupied" as const,
-  },
-] as const;
+const SECTION_HEADING =
+  "px-1 text-base font-semibold tracking-[-0.01em] text-[var(--ink-primary)]";
+
+interface NowCard {
+  navId: AppNavIconKey;
+  label: string;
+  value: string;
+  detail: string;
+}
+
+function buildNowCards(now: BranchNowSummary, timezone: string): NowCard[] {
+  return [
+    {
+      navId: "orders",
+      label: "Cuentas abiertas",
+      value: String(now.openOrders),
+      detail: "Pedidos sin cobrar",
+    },
+    {
+      navId: "tables",
+      label: "Mesas ocupadas",
+      value: `${now.occupiedTables} de ${now.totalTables}`,
+      detail: "En todos los salones",
+    },
+    {
+      navId: "kds",
+      label: "En cocina",
+      value: String(now.kitchenOrders),
+      detail: "Pedidos sin entregar",
+    },
+    {
+      navId: "cash",
+      label: "Turno de caja",
+      value: now.shift ? "Abierto" : "Cerrado",
+      detail: now.shift
+        ? `Desde ${new Intl.DateTimeFormat("es-MX", {
+            dateStyle: "medium",
+            timeStyle: "short",
+            timeZone: timezone,
+          }).format(new Date(now.shift.openedAtIso))}`
+        : "Ábrelo para cobrar en efectivo",
+    },
+  ];
+}
 
 export function BranchOverviewClient({
   organization,
   location,
-  locationsCount,
-  activeEmployeesInBranch,
-  totalEmployeesInOrg,
-  operator,
+  memberRole,
+  now,
   canToggleBranch,
 }: BranchOverviewClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const navGroups = getVisibleAppNavGroups(memberRole);
+  const visibleItems = new Map(
+    getVisibleAppNavItems(memberRole).map((item) => [item.id, item]),
+  );
+  const nowCards = buildNowCards(now, location.timezone);
 
   function handleToggleBranch(nextOpen: boolean) {
     startTransition(async () => {
@@ -179,116 +151,73 @@ export function BranchOverviewClient({
             </span>
           </div>
         </div>
-
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <GlassPanel plane={1} radius="card" className="flex flex-col gap-1.5 p-4">
-            <div className="flex items-center justify-between text-xs text-[var(--ink-secondary)]">
-              <span>Zona fiscal</span>
-              <Receipt className="h-4 w-4 text-[var(--accent-secondary)]" aria-hidden="true" />
-            </div>
-            <p className="tabular-nums text-lg font-semibold text-[var(--ink-primary)]">
-              {location.taxZone === "BORDER_8" ? "Frontera 8%" : "General 16%"}
-            </p>
-            <p className="text-xs text-[var(--ink-muted)]">
-              Zona horaria: {location.timezone}
-            </p>
-          </GlassPanel>
-
-          <GlassPanel plane={1} radius="card" className="flex flex-col gap-1.5 p-4">
-            <div className="flex items-center justify-between text-xs text-[var(--ink-secondary)]">
-              <span>Sucursales activas</span>
-              <Building2 className="h-4 w-4 text-[var(--accent-secondary)]" aria-hidden="true" />
-            </div>
-            <p className="tabular-nums text-lg font-semibold text-[var(--ink-primary)]">
-              {locationsCount}
-            </p>
-            <p className="text-xs text-[var(--ink-muted)]">
-              Tienda pública: /r/{organization.slug}
-            </p>
-          </GlassPanel>
-
-          <GlassPanel plane={1} radius="card" className="flex flex-col gap-1.5 p-4">
-            <div className="flex items-center justify-between text-xs text-[var(--ink-secondary)]">
-              <span>Personal activo</span>
-              <Users className="h-4 w-4 text-[var(--accent-secondary)]" aria-hidden="true" />
-            </div>
-            <p className="tabular-nums text-lg font-semibold text-[var(--ink-primary)]">
-              {activeEmployeesInBranch} en sucursal
-            </p>
-            <p className="tabular-nums text-xs text-[var(--ink-muted)]">
-              {totalEmployeesInOrg} en todo el restaurante
-            </p>
-          </GlassPanel>
-
-          <GlassPanel plane={1} radius="card" className="flex flex-col gap-1.5 p-4">
-            <div className="flex items-center justify-between text-xs text-[var(--ink-secondary)]">
-              <span>Operador en turno</span>
-              <KeyRound className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
-            </div>
-            <p className="truncate text-lg font-semibold text-[var(--ink-primary)]">
-              {operator ? operator.fullName : "Sin asignar"}
-            </p>
-            <p className="text-xs text-[var(--ink-muted)]">
-              {operator
-                ? POS_ROLE_LABELS[operator.posRole]
-                : "Usa el botón Operador · PIN arriba"}
-            </p>
-          </GlassPanel>
-        </div>
       </GlassPanel>
 
-      <section aria-labelledby="shortcuts-heading" className="flex flex-col gap-3">
-        <div className="flex items-center justify-between px-1">
-          <h2
-            id="shortcuts-heading"
-            className="text-base font-semibold tracking-[-0.01em] text-[var(--ink-primary)]"
-          >
-            Módulos operativos
-          </h2>
-          <Button asChild variant="glass" size="sm">
-            <Link href="/app/equipo">
-              <span>Administrar equipo</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          </Button>
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {MODULE_SHORTCUTS.map((item) => {
+      <section aria-labelledby="now-heading" className="flex flex-col gap-3">
+        <h2 id="now-heading" className={SECTION_HEADING}>
+          Ahora mismo
+        </h2>
+        <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {nowCards.map((card) => {
+            const item = visibleItems.get(card.navId);
+            if (!item) return null;
             const Icon = item.icon;
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="spatial-focus-ring group block rounded-[var(--radius-card)]"
-              >
-                <GlassPanel
-                  plane={1}
-                  radius="card"
-                  className="spatial-hover-glass flex h-full flex-col justify-between gap-3 p-4 transition-transform duration-150 group-active:scale-[0.98]"
+              <li key={card.navId}>
+                <Link
+                  href={item.href}
+                  className="spatial-focus-ring block h-full rounded-[var(--radius-card)]"
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-[var(--radius-control)] bg-[var(--accent-secondary-soft)] text-[var(--accent-secondary)]">
-                      <Icon className="h-5 w-5" aria-hidden="true" />
-                    </div>
-                    <Badge variant={item.variant} size="sm">
-                      {item.badge}
-                    </Badge>
-                  </div>
-
-                  <div className="flex flex-col gap-1">
-                    <span className="text-sm font-semibold text-[var(--ink-primary)]">
-                      {item.title}
+                  <GlassPanel
+                    plane={1}
+                    radius="card"
+                    className="spatial-hover-glass flex h-full flex-col gap-1.5 p-4"
+                  >
+                    <span className="flex items-center justify-between gap-2 text-sm text-[var(--ink-secondary)]">
+                      {card.label}
+                      <Icon
+                        className="h-4 w-4 shrink-0 text-[var(--accent-secondary)]"
+                        aria-hidden="true"
+                      />
                     </span>
-                    <span className="text-xs leading-relaxed text-[var(--ink-secondary)]">
-                      {item.description}
+                    <span className="tabular-nums text-xl font-semibold text-[var(--ink-primary)]">
+                      {card.value}
                     </span>
-                  </div>
-                </GlassPanel>
-              </Link>
+                    <span className="text-xs text-[var(--ink-secondary)]">
+                      {card.detail}
+                    </span>
+                  </GlassPanel>
+                </Link>
+              </li>
             );
           })}
-        </div>
+        </ul>
+      </section>
+
+      <section aria-labelledby="sections-heading" className="flex flex-col gap-3">
+        <h2 id="sections-heading" className={SECTION_HEADING}>
+          Todo Dolphin
+        </h2>
+        <GlassPanel
+          plane={1}
+          radius="sheet"
+          className="grid gap-x-4 gap-y-6 p-4 sm:grid-cols-2 lg:grid-cols-4"
+        >
+          {navGroups.map((group) => (
+            <div key={group.id}>
+              <h3 className="px-3 pb-1 text-sm font-semibold text-[var(--ink-secondary)]">
+                {group.label}
+              </h3>
+              <ul>
+                {group.items.map((item) => (
+                  <li key={item.id}>
+                    <NavRow item={item} active={false} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </GlassPanel>
       </section>
     </div>
   );

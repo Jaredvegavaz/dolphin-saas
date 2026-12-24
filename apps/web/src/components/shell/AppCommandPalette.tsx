@@ -4,23 +4,9 @@ import { useMemo, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   Building2,
-  ChefHat,
-  Clock,
-  ConciergeBell,
-  CreditCard,
   KeyRound,
-  LayoutDashboard,
-  MonitorSmartphone,
   Moon,
-  Package,
-  Printer,
-  Settings,
   Sun,
-  Truck,
-  Users,
-  UtensilsCrossed,
-  UserCheck,
-  Wallet,
 } from "lucide-react";
 import {
   CommandPalette,
@@ -32,7 +18,12 @@ import { switchBranchAction } from "@/actions/branch";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import { esMxMessages } from "@/lib/i18n";
 import type { LocationSummary } from "@/lib/session";
-import { getVisibleAppNavItems, type AppNavIconKey } from "./nav-items";
+import {
+  APP_HOME_NAV_ITEM,
+  getVisibleAppNavGroups,
+  getVisibleAppNavItems,
+  type AppNavItemConfig,
+} from "./nav-items";
 
 export interface AppCommandPaletteProps {
   open: boolean;
@@ -42,25 +33,6 @@ export interface AppCommandPaletteProps {
   activeLocationId: string;
   onOpenOperatorModal: () => void;
 }
-
-const NAV_ICON_MAP: Record<AppNavIconKey, React.ReactNode> = {
-  dashboard: <LayoutDashboard className="h-4 w-4" aria-hidden="true" />,
-  pos: <MonitorSmartphone className="h-4 w-4" aria-hidden="true" />,
-  kds: <ChefHat className="h-4 w-4" aria-hidden="true" />,
-  waiter: <ConciergeBell className="h-4 w-4" aria-hidden="true" />,
-  tables: <UtensilsCrossed className="h-4 w-4" aria-hidden="true" />,
-  orders: <ChefHat className="h-4 w-4" aria-hidden="true" />,
-  menu: <UtensilsCrossed className="h-4 w-4" aria-hidden="true" />,
-  cash: <Wallet className="h-4 w-4" aria-hidden="true" />,
-  inventory: <Package className="h-4 w-4" aria-hidden="true" />,
-  purchasing: <Truck className="h-4 w-4" aria-hidden="true" />,
-  customers: <UserCheck className="h-4 w-4" aria-hidden="true" />,
-  finance: <CreditCard className="h-4 w-4" aria-hidden="true" />,
-  printers: <Printer className="h-4 w-4" aria-hidden="true" />,
-  staff: <Users className="h-4 w-4" aria-hidden="true" />,
-  hr: <Clock className="h-4 w-4" aria-hidden="true" />,
-  settings: <Settings className="h-4 w-4" aria-hidden="true" />,
-};
 
 export function AppCommandPalette({
   open,
@@ -75,17 +47,27 @@ export function AppCommandPalette({
   const [, startTransition] = useTransition();
 
   const groups = useMemo<CommandPaletteGroup[]>(() => {
-    const visibleItems = getVisibleAppNavItems(memberRole);
-    const navigationGroup: CommandPaletteGroup = {
-      heading: esMxMessages.commandPalette.groups.navigation,
-      items: visibleItems.map((item) => ({
+    const toPaletteItem = (item: AppNavItemConfig) => {
+      const Icon = item.icon;
+      return {
         id: `nav-${item.id}`,
         label: item.label,
         keywords: item.keywords,
-        icon: NAV_ICON_MAP[item.id],
+        icon: <Icon className="h-4 w-4" aria-hidden="true" />,
         onSelect: () => router.push(item.href),
-      })),
+      };
     };
+    const homeItems = getVisibleAppNavItems(memberRole).filter(
+      (item) => item.id === APP_HOME_NAV_ITEM.id,
+    );
+    const navigationGroups: CommandPaletteGroup[] = getVisibleAppNavGroups(
+      memberRole,
+    ).map((group, index) => ({
+      heading: group.label,
+      items: [...(index === 0 ? homeItems : []), ...group.items].map(
+        toPaletteItem,
+      ),
+    }));
 
     const quickActionsGroup: CommandPaletteGroup = {
       heading: esMxMessages.commandPalette.groups.quickActions,
@@ -141,7 +123,7 @@ export function AppCommandPalette({
       })),
     };
 
-    return [navigationGroup, quickActionsGroup, branchesGroup];
+    return [...navigationGroups, quickActionsGroup, branchesGroup];
   }, [
     activeLocationId,
     locations,
