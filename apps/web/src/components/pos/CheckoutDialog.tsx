@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, TriangleAlert } from "lucide-react";
 import { applyOrderCashRounding, calculateCashChange } from "@dolphin/domain";
@@ -18,6 +18,7 @@ import {
   toast,
 } from "@dolphin/ui";
 import { settleOrderAction } from "@/actions/pos-checkout";
+import { createClientUuid } from "@/lib/client-uuid";
 import { MoreOptions } from "@/components/screen/MoreOptions";
 import { CheckoutMethodPicker, CheckoutTipPicker } from "./CheckoutOptions";
 import { getOrderTitleWithFolio } from "./order-title";
@@ -30,6 +31,8 @@ import {
   type PosSessionSummaryDto,
   type PosTerminalSummaryDto,
 } from "./types";
+
+const CHECKOUT_TOAST_ID = "checkout-result";
 
 export function CheckoutDialog({
   open,
@@ -58,6 +61,7 @@ export function CheckoutDialog({
   const [cashTenderRaw, setCashTenderRaw] = useState("");
   const [tenders, setTenders] = useState<PendingTender[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const attemptRef = useRef<{ content: string; uuids: string[] } | null>(null);
 
   const alreadyPaidBill = order.payments
     .filter((p) => p.status === "DONE" && !p.isChange)
@@ -170,17 +174,25 @@ export function CheckoutDialog({
       return;
     }
 
+    const payments = finalPayments.map((p) => ({
+      paymentMethodId: p.paymentMethodId,
+      amountCents: p.amountCents,
+      tipCents: p.tipCents,
+      tenderedCents: p.tenderedCents,
+    }));
+    // Retrying the same charge keeps its identifiers, so the server registers it once.
+    const content = JSON.stringify([order.id, payments]);
+    if (attemptRef.current?.content !== content) {
+      attemptRef.current = { content, uuids: payments.map(() => createClientUuid()) };
+    }
+    const { uuids } = attemptRef.current;
+
     setSubmitting(true);
     try {
       const res = await settleOrderAction({
         orderId: order.id,
         allowPartial,
-        payments: finalPayments.map((p) => ({
-          paymentMethodId: p.paymentMethodId,
-          amountCents: p.amountCents,
-          tipCents: p.tipCents,
-          tenderedCents: p.tenderedCents,
-        })),
+        payments: payments.map((p, i) => ({ ...p, clientPaymentUuid: uuids[i] })),
       });
       if (!res.ok) {
         toast.error(res.error);
@@ -190,12 +202,21 @@ export function CheckoutDialog({
         res.data.settled
           ? `Cuenta cobrada · Ticket ${res.data.order.ticketCode}`
           : "Pago parcial registrado",
+        // Replaces the pending warning; Sonner would otherwise keep its description.
+        { id: CHECKOUT_TOAST_ID, description: null, duration: 4_000 },
       );
+      attemptRef.current = null;
       setTenders([]);
       resetFields();
       onOpenChange(false);
       onSettled(res.data.order, res.data.settled, res.data.receiptText);
       router.refresh();
+    } catch {
+      toast.error("No pudimos confirmar el cobro", {
+        description: "Toca Cobrar otra vez, sin volver a pasar la tarjeta. Se registra una sola vez.",
+        id: CHECKOUT_TOAST_ID,
+        duration: 12_000,
+      });
     } finally {
       setSubmitting(false);
     }

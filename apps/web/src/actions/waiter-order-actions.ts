@@ -6,6 +6,7 @@ import { createId, withTenantTransaction } from "@dolphin/db";
 import type { PosOrderDetailDto } from "@/components/pos/types";
 import type { WaiterActionResult } from "@/components/meseros/types";
 import { dispatchToKitchens, kitchenScopeFromSession } from "@/lib/kitchen-dispatch";
+import { lockTable } from "@/lib/order-locks";
 import { requireTenantContext } from "@/lib/session";
 import {
   evaluateWaiterPermission,
@@ -66,12 +67,12 @@ export async function openWaiterTableAction(
         }
       }
 
+      const rootTableId = await lockTable(tx, parsed.data.tableId);
       const table = await tx.restaurantTable.findFirst({
         where: { id: parsed.data.tableId, locationId: ctx.location.id, isActive: true },
-        select: { id: true, name: true, parentTableId: true },
+        select: { id: true, name: true },
       });
       if (!table) return { error: "Mesa no encontrada en esta sucursal" as const };
-      const rootTableId = table.parentTableId ?? table.id;
 
       const existing = await tx.posOrder.findFirst({
         where: {

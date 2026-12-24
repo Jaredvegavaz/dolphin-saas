@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createId, PermissionDeniedError, withTenantTransaction } from "@dolphin/db";
 import type { PosActionResult, PosOrderDetailDto } from "@/components/pos/types";
-import { lockOrder } from "@/lib/order-locks";
+import { lockOrder, lockTable } from "@/lib/order-locks";
 import { requireTenantContext } from "@/lib/session";
 import {
   openOrCreateOrderSchema,
@@ -55,12 +55,13 @@ export async function openOrCreateOrderAction(
     const res = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
       let resolvedTableId: string | null = null;
       if (parsed.data.serviceType === "DINE_IN" && parsed.data.tableId) {
+        const mainTableId = await lockTable(tx, parsed.data.tableId);
         const table = await tx.restaurantTable.findFirst({
           where: { id: parsed.data.tableId, locationId: ctx.location.id, isActive: true },
-          select: { id: true, parentTableId: true },
+          select: { id: true },
         });
         if (!table) return { error: "Mesa no encontrada en esta sucursal" as const };
-        resolvedTableId = table.parentTableId ?? table.id;
+        resolvedTableId = mainTableId;
 
         const existing = await tx.posOrder.findFirst({
           where: {
@@ -187,6 +188,7 @@ export async function updateOrderContextAction(
 
   try {
     const res = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
+      if (parsed.data.tableId) await lockTable(tx, parsed.data.tableId);
       await lockOrder(tx, parsed.data.orderId);
       const order = await tx.posOrder.findFirst({
         where: { id: parsed.data.orderId, locationId: ctx.location.id, state: "DRAFT" },

@@ -5,7 +5,7 @@ import { createId, PermissionDeniedError, withTenantTransaction } from "@dolphin
 import { applyOrderCashRounding, calculateCashChange } from "@dolphin/domain";
 import type { PosActionResult, PosOrderDetailDto } from "@/components/pos/types";
 import { runPosSaleBackflush } from "@/lib/inventory/backflush";
-import { lockOrder } from "@/lib/order-locks";
+import { lockOpenShifts, lockOrder } from "@/lib/order-locks";
 import { requireTenantContext } from "@/lib/session";
 import {
   requestPreBillSchema,
@@ -110,7 +110,29 @@ export async function settleOrderAction(
 
   try {
     const res = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
+      await lockOpenShifts(tx, ctx.location.id);
       await lockOrder(tx, parsed.data.orderId);
+
+      const paymentUuids = parsed.data.payments.flatMap((p) => p.clientPaymentUuid ?? []);
+      if (new Set(paymentUuids).size !== paymentUuids.length) {
+        return { error: "El mismo pago viene repetido" as const };
+      }
+      const registered = paymentUuids.length
+        ? await tx.orderPayment.count({
+            where: { uuid: { in: paymentUuids }, orderId: parsed.data.orderId },
+          })
+        : 0;
+      if (registered > 0) {
+        if (registered < parsed.data.payments.length) {
+          return {
+            error: "Parte de este cobro ya quedó registrada. Revisa la cuenta antes de continuar" as const,
+          };
+        }
+        const dto = await loadOrderDetailDto(tx, ctx, parsed.data.orderId);
+        if (!dto) return { error: "No pudimos cargar el pedido actualizado" as const };
+        return { order: dto, settled: dto.state !== "DRAFT", receiptText: null, repeated: true };
+      }
+
       const order = await tx.posOrder.findFirst({
         where: { id: parsed.data.orderId, locationId: ctx.location.id, state: "DRAFT" },
         include: {
@@ -214,9 +236,9 @@ export async function settleOrderAction(
             organizationId: ctx.organization.id,
             locationId: ctx.location.id,
             orderId: order.id,
-            sessionId: activeSession?.id ?? order.sessionId ?? null,
+            sessionId: activeSession?.id ?? null,
             paymentMethodId: method.id,
-            uuid: createId(),
+            uuid: entry.clientPaymentUuid ?? createId(),
             amountCents: totalEntryCharge,
             tipCents: entry.tipCents,
             isChange: false,
@@ -251,7 +273,8 @@ export async function settleOrderAction(
       await tx.posOrder.update({
         where: { id: order.id },
         data: {
-          sessionId: order.sessionId ?? activeSession?.id ?? null,
+          // The bill belongs to the shift that charges it, not to the one that opened it.
+          sessionId: activeSession?.id ?? null,
           tipCents: newTipCents,
           roundingDiffCents: newRoundingDiffCents,
           totalCents: newTotalCents,
@@ -287,11 +310,11 @@ export async function settleOrderAction(
       });
 
       const finalDto = await loadOrderDetailDto(tx, ctx, order.id);
-      return { order: finalDto ?? dto, settled: isSettled, receiptText };
+      return { order: finalDto ?? dto, settled: isSettled, receiptText, repeated: false };
     });
 
     if (!res.order) return { ok: false, error: res.error ?? "No pudimos registrar el pago" };
-    if (res.settled) {
+    if (res.settled && !res.repeated) {
       try {
         const backflushResult = await runPosSaleBackflush(ctx.tenantCtx, res.order.id);
         if (!backflushResult.ok) {

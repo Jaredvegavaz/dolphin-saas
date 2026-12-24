@@ -211,6 +211,8 @@ export const checkoutPaymentEntrySchema = z.object({
   tipCents: z.number().int().min(0).default(0),
   tenderedCents: z.number().int().min(0).nullable().optional(),
   reference: z.string().trim().max(80).nullable().optional(),
+  /** Same value on every retry of one payment, so it is registered only once. */
+  clientPaymentUuid: z.string().trim().min(8).max(80).optional(),
 });
 
 export const settleOrderSchema = z.object({

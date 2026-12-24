@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { PermissionDeniedError, withTenantTransaction } from "@dolphin/db";
 import type { PosActionResult } from "@/components/pos/types";
+import { lockTable } from "@/lib/order-locks";
 import { requireTenantContext } from "@/lib/session";
 import {
   detectTableMergeCycle,
@@ -43,6 +44,8 @@ export async function mergeTablesAction(
 
   try {
     const result = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
+      await lockTable(tx, childTableId);
+      await lockTable(tx, parentTableId);
       const tables = await tx.restaurantTable.findMany({
         where: { locationId: ctx.location.id, isActive: true },
         select: { id: true, name: true, parentTableId: true },

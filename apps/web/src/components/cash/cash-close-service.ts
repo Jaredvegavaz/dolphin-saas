@@ -21,6 +21,7 @@ import {
   buildCashShiftTicket,
   generateEscPosBuffer,
 } from "@dolphin/printing";
+import { lockOpenShifts } from "@/lib/order-locks";
 import type { TenantSessionContext } from "@/lib/session";
 import type { CloseCashSessionInput } from "@/schemas/cash";
 import {
@@ -50,6 +51,7 @@ export async function executeCloseCashSession(
 
   try {
     const closedResult = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
+      await lockOpenShifts(tx, ctx.location.id);
       const session = await tx.posSession.findFirst({
         where: { id: sessionId, locationId: ctx.location.id },
         include: {

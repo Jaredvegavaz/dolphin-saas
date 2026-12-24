@@ -1,6 +1,6 @@
 import { createId, type TenantTxClient } from "@dolphin/db";
 import { hasMedicalAllergy } from "@dolphin/domain";
-import { lockOpenTableOrders } from "@/lib/order-locks";
+import { lockOpenTableOrders, lockTable } from "@/lib/order-locks";
 import type { PublicQrActiveOrderSummaryDto } from "@/components/storefront/types";
 import type { SubmitQrTableOrderInput } from "@/schemas/storefront";
 import type { KitchenDispatchLine } from "@/lib/kitchen-dispatch";
@@ -37,12 +37,12 @@ export async function executeSubmitQrTableOrder(
       locationId: scope.locationId,
       isActive: true,
     },
-    select: { id: true, name: true, parentTableId: true },
+    select: { id: true, name: true },
   });
   if (!table) {
     return { error: "Mesa QR no encontrada en esta sucursal" };
   }
-  const effectiveTableId = table.parentTableId ?? table.id;
+  const effectiveTableId = await lockTable(tx, table.id);
 
   const existingRound = await tx.prepOrder.findFirst({
     where: { uuid: input.clientRoundUuid, locationId: scope.locationId },

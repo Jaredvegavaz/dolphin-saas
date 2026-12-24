@@ -15,6 +15,7 @@ import {
   resolveRequiredActorUserId,
   type TenantSessionContext,
 } from "@/lib/session";
+import { lockOpenShifts } from "@/lib/order-locks";
 import type {
   CreateCashMovementInput,
   OpenCashSessionInput,
@@ -184,6 +185,7 @@ export async function executeRegisterCashMovement(
 
   try {
     const result = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
+      await lockOpenShifts(tx, ctx.location.id);
       const session = await tx.posSession.findFirst({
         where: { id: sessionId, locationId: ctx.location.id, state: PosSessionState.OPENED },
         select: { id: true, openingCashCents: true },

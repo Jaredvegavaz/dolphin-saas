@@ -8,7 +8,7 @@ import {
   withTenantTransaction,
 } from "@dolphin/db";
 import type { OrderDetailDrawerDto, PosActionResult } from "@/components/pos/types";
-import { lockOrder } from "@/lib/order-locks";
+import { lockOpenShifts, lockOrder } from "@/lib/order-locks";
 import { requireTenantContext } from "@/lib/session";
 import { computeOrderRefundCaps, createRefundOrderSchema, type CreateRefundOrderInput } from "@/schemas/pos";
 import { getOrderDetailDrawerData } from "./pos-board-query";
@@ -65,6 +65,7 @@ export async function createRefundOrderAction(
 
   try {
     const res = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
+      await lockOpenShifts(tx, ctx.location.id);
       await lockOrder(tx, parsed.data.originalOrderId);
       const original = await tx.posOrder.findFirst({
         where: {
@@ -176,7 +177,7 @@ export async function createRefundOrderAction(
           organizationId: ctx.organization.id,
           locationId: ctx.location.id,
           uuid: createId(),
-          sessionId: activeSession?.id ?? original.sessionId,
+          sessionId: activeSession?.id ?? null,
           terminalConfigId: terminal?.id ?? original.terminalConfigId,
           orderNumber: folioMeta.orderNumber,
           dailyFolio: folioMeta.dailyFolio,
@@ -243,7 +244,7 @@ export async function createRefundOrderAction(
           organizationId: ctx.organization.id,
           locationId: ctx.location.id,
           orderId: refundOrder.id,
-          sessionId: activeSession?.id ?? original.sessionId,
+          sessionId: activeSession?.id ?? null,
           paymentMethodId: method.id,
           uuid: createId(),
           amountCents: totalRefundIncl,

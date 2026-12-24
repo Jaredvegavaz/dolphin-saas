@@ -11,7 +11,7 @@ import {
   type TaxableOrderLineInput,
   type TaxDefinition,
 } from "@dolphin/domain";
-import { lockBranchFolios } from "@/lib/order-locks";
+import { lockBranchFolios, lockOpenShifts } from "@/lib/order-locks";
 import {
   buildDeliveryOrderUuid,
   type DeliveryWebhookPayload,
@@ -100,6 +100,7 @@ export async function ingestDeliveryWebhookOrder(
     return { ok: true, idempotent: true, order: existing };
   }
 
+  if (payload.isPrepaid) await lockOpenShifts(tx, target.locationId);
   const [terminal, activeSession, menuItems, prepaidMethod] =
     await Promise.all([
       tx.posTerminalConfig.findFirst({
