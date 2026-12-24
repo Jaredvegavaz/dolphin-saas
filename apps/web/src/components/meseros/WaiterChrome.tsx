@@ -68,12 +68,16 @@ export function WaiterHeaderBar({
           )}
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-[var(--ink-primary)]">
-              {locationName}
+              {esMxMessages.navigation.waiter}
+              <span className="hidden font-normal text-[var(--ink-secondary)] sm:inline">
+                {" "}
+                · {locationName}
+              </span>
             </p>
             <button
               type="button"
               onClick={onSyncOffline}
-              className="spatial-focus-ring inline-flex cursor-pointer items-center gap-1 rounded-[var(--radius-pill)] text-[11px] font-medium text-[var(--ink-secondary)]"
+              className="spatial-focus-ring inline-flex cursor-pointer items-center gap-1 rounded-[var(--radius-pill)] text-xs font-medium text-[var(--ink-secondary)]"
             >
               {syncingOffline ? (
                 <RefreshCw
@@ -206,7 +210,7 @@ export function WaiterBottomDock({
               <Icon className="relative z-10 h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="relative z-10 truncate">{item.label}</span>
               {item.badge !== undefined ? (
-                <span className="tabular-nums relative z-10 inline-flex h-5 min-w-5 items-center justify-center rounded-[var(--radius-pill)] bg-[var(--accent-primary)] px-1.5 text-[11px] font-semibold text-[var(--accent-primary-foreground)]">
+                <span className="tabular-nums relative z-10 inline-flex h-5 min-w-5 items-center justify-center rounded-[var(--radius-pill)] bg-[var(--accent-primary)] px-1.5 text-xs font-semibold text-[var(--accent-primary-foreground)]">
                   {item.badge}
                 </span>
               ) : null}

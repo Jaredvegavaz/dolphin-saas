@@ -1,20 +1,18 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LayoutGrid, Plus, Store } from "lucide-react";
+import { Check, LayoutGrid, Plus } from "lucide-react";
 import {
-  Badge,
   Button,
   EmptyState,
   GlassPanel,
   PillBar,
-  StatusPill,
   toast,
 } from "@dolphin/ui";
 import { updateTableLayoutAction } from "@/actions/pos-floor";
 import { unmergeTableAction } from "@/actions/pos-table-transfer";
+import { ScreenHeader, type ScreenAction } from "@/components/screen/ScreenHeader";
 import { MergeOrTransferDialog, OpenTableDialog } from "./FloorPlanActionDialogs";
 import { CreateFloorDialog, CreateTableDialog } from "./FloorPlanDialogs";
 import { FloorTableTile } from "./FloorTableTile";
@@ -99,10 +97,39 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
   );
   const nextTableNumber =
     data.tables.reduce((max, t) => Math.max(max, t.tableNumber), 0) + 1;
-  const freeCount = data.tables.filter((t) => t.status === "FREE").length;
-  const occupiedCount = data.tables.filter(
+  const freeCount = floorTables.filter((t) => t.status === "FREE").length;
+  const occupiedCount = floorTables.filter(
     (t) => t.status === "OCCUPIED" || t.status === "BILL_REQUESTED",
   ).length;
+
+  const planIcon = <LayoutGrid className="h-4 w-4" aria-hidden="true" />;
+  const plusIcon = <Plus className="h-4 w-4" aria-hidden="true" />;
+  let headerActions: ScreenAction[] = [];
+  if (data.permissions.canManageLayout && data.floors.length > 0) {
+    headerActions = editMode
+      ? [
+          {
+            id: "table",
+            label: "Nueva mesa",
+            icon: plusIcon,
+            onSelect: () => setTableDialogOpen(true),
+          },
+          {
+            id: "floor",
+            label: "Nuevo salón",
+            icon: plusIcon,
+            onSelect: () => setFloorDialogOpen(true),
+          },
+        ]
+      : [
+          {
+            id: "edit",
+            label: "Editar plano",
+            icon: planIcon,
+            onSelect: () => setEditMode(true),
+          },
+        ];
+  }
 
   function handleSelectTable(table: FloorPlanTableDto) {
     if (editMode) return;
@@ -168,79 +195,34 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <GlassPanel
-        plane={2}
-        radius="sheet"
-        className="flex flex-wrap items-center justify-between gap-3 p-4"
-      >
-        <div className="flex flex-col gap-0.5">
-          <h1 className="text-xl font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
-            Mesas · {data.locationName}
-          </h1>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--ink-secondary)]">
-            <StatusPill variant="available">{freeCount} libres</StatusPill>
-            <StatusPill variant="occupied">{occupiedCount} ocupadas</StatusPill>
-            {data.taxZone === "BORDER_8" ? (
-              <Badge variant="warning">Frontera 8% activa</Badge>
-            ) : null}
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="primary" size="sm">
-            <Link href="/pos">
-              <Store className="h-4 w-4" aria-hidden="true" />
-              Vender
-            </Link>
-          </Button>
-          {data.permissions.canManageLayout ? (
-            <>
-              <Button
-                type="button"
-                variant={editMode ? "brand" : "glass"}
-                size="sm"
-                onClick={() => setEditMode((v) => !v)}
-              >
-                <LayoutGrid className="h-4 w-4" aria-hidden="true" />
-                {editMode ? "Listo" : "Editar diseño"}
-              </Button>
-              <Button
-                type="button"
-                variant="glass"
-                size="sm"
-                onClick={() => setTableDialogOpen(true)}
-                disabled={data.floors.length === 0}
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Nueva mesa
-              </Button>
-              <Button
-                type="button"
-                variant="glass"
-                size="sm"
-                onClick={() => setFloorDialogOpen(true)}
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Nuevo salón
-              </Button>
-            </>
-          ) : null}
-        </div>
-      </GlassPanel>
+    <GlassPanel plane={2} radius="window" className="flex flex-col gap-4 p-4 sm:p-6">
+      <ScreenHeader
+        title={editMode ? "Editar plano" : "Mesas"}
+        actions={headerActions}
+        primary={
+          editMode
+            ? {
+                label: "Listo",
+                icon: <Check className="h-4 w-4" aria-hidden="true" />,
+                onSelect: () => setEditMode(false),
+              }
+            : null
+        }
+      />
 
       {data.floors.length > 0 ? (
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <PillBar
             ariaLabel="Salones del restaurante"
             value={activeFloor?.id ?? ""}
             onValueChange={setSelectedFloorId}
-            items={data.floors.map((fl) => ({
-              id: fl.id,
-              label: fl.name,
-              count: data.tables.filter((t) => t.floorId === fl.id).length,
-            }))}
+            items={data.floors.map((fl) => ({ id: fl.id, label: fl.name }))}
           />
+          <p className="tabular-nums text-sm text-[var(--ink-secondary)]">
+            {editMode
+              ? "Usa las flechas para mover cada mesa"
+              : `${freeCount} libres · ${occupiedCount} ocupadas`}
+          </p>
         </div>
       ) : null}
 
@@ -333,7 +315,7 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
             </div>
           </GlassPanel>
 
-          <div className="grid grid-cols-1 gap-3 min-[520px]:grid-cols-2 md:hidden">
+          <div className="grid grid-cols-2 gap-3 md:hidden">
             {listTables.map((tbl) => (
               <FloorTableTile
                 key={tbl.id}
@@ -368,6 +350,6 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
         tables={data.tables}
         onClose={() => setActionModal(null)}
       />
-    </div>
+    </GlassPanel>
   );
 }

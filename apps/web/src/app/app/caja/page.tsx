@@ -203,7 +203,6 @@ export default async function CashPage() {
 
   return (
     <CashDeskClient
-      branchName={ctx.location.name}
       timeZone={ctx.location.timezone}
       terminals={terminalItems}
       closedHistory={closedHistory}

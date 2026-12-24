@@ -175,12 +175,8 @@ export function PosWorkspaceClient({
               value={selectedCategoryId}
               onValueChange={setSelectedCategoryId}
               items={[
-                { id: "ALL", label: "Todos", count: bootstrap.items.length },
-                ...bootstrap.categories.map((c) => ({
-                  id: c.id,
-                  label: c.name,
-                  count: bootstrap.items.filter((i) => i.categoryId === c.id).length,
-                })),
+                { id: "ALL", label: "Todos" },
+                ...bootstrap.categories.map((c) => ({ id: c.id, label: c.name })),
               ]}
             />
 
@@ -192,7 +188,8 @@ export function PosWorkspaceClient({
               <Input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Buscar platillo o código..."
+                placeholder="Buscar platillo"
+                aria-label="Buscar platillo o código"
                 className="pl-9"
               />
             </div>
@@ -221,7 +218,6 @@ export function PosWorkspaceClient({
                     key={item.id}
                     title={item.name}
                     price={formatMxn(item.basePriceCents)}
-                    subtitle={item.effectiveTaxRateLabel}
                     imageUrl={item.imageUrl}
                     allergens={item.allergenTags}
                     hasAllergens={item.hasMedicalAllergyWarning}

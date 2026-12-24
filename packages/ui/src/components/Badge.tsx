@@ -64,7 +64,7 @@ export function Badge({
           )}
         />
       ) : null}
-      <span>{children}</span>
+      <span className="inline-flex items-center gap-1">{children}</span>
     </span>
   );
 }

@@ -83,11 +83,6 @@ export function KdsBanners({
             </p>
           </div>
         </div>
-        {whatToCookNow.isLate ? (
-          <Badge variant="danger" dot>
-            Atención prioritaria
-          </Badge>
-        ) : null}
       </GlassPanel>
     </>
   );

@@ -101,11 +101,6 @@ export function KdsWorkspaceClient({
     [activeQueueTickets, nowMs],
   );
 
-  const alertsByOrderId = useMemo(
-    () => new Map(whatToCookNow.alerts.map((a) => [a.orderId, a])),
-    [whatToCookNow.alerts],
-  );
-
   const orderedActiveTickets = useMemo(() => {
     const rank = new Map(
       whatToCookNow.alerts.map((alert, idx) => [alert.orderId, idx]),
@@ -207,7 +202,6 @@ export function KdsWorkspaceClient({
         selectedStationId={selectedStationId}
         onSelectStation={setSelectedStationId}
         metrics={{
-          activeCount: activeQueueTickets.length,
           inPrepCount: activeQueueTickets.filter(
             (t) => t.kdsStatus === "IN_PREP",
           ).length,
@@ -250,7 +244,6 @@ export function KdsWorkspaceClient({
                 ticket={ticket}
                 nowMs={nowMs}
                 isTopPriority={whatToCookNow.priorityOrderId === ticket.id}
-                priorityAlert={alertsByOrderId.get(ticket.id)}
                 pendingActionKey={pendingActionKey}
                 onStartPrep={(orderId) =>
                   void queueOrRun(orderId, "kds_start_prep", { orderId }, () =>

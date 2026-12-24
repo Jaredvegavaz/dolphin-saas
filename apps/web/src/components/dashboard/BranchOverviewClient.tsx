@@ -3,15 +3,13 @@
 import { useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ChevronRight, CircleCheck } from "lucide-react";
 import {
-  Badge,
   GlassPanel,
-  StatusPill,
   Switch,
   toast,
 } from "@dolphin/ui";
 import { toggleBranchOpenAction } from "@/actions/branch";
-import { TAX_ZONE_LABELS } from "@/lib/i18n";
 import { NavRow } from "@/components/shell/AppSidebar";
 import {
   getVisibleAppNavGroups,
@@ -90,6 +88,42 @@ export function BranchOverviewClient({
   );
   const nowCards = buildNowCards(now, location.timezone);
 
+  const pending = (
+    [
+      {
+        navId: "inventory",
+        href: "/app/inventario",
+        count: now.lowStockItems,
+        one: "insumo por acabarse",
+        many: "insumos por acabarse",
+      },
+      {
+        navId: "printers",
+        href: "/app/impresoras",
+        count: now.unprintedTickets,
+        one: "ticket sin imprimir",
+        many: "tickets sin imprimir",
+      },
+      {
+        navId: "staff",
+        href: "/app/asistencia",
+        count: now.attendanceToValidate,
+        one: "asistencia por validar",
+        many: "asistencias por validar",
+      },
+    ] as const
+  ).flatMap((task) => {
+    const item = visibleItems.get(task.navId);
+    if (!item || task.count === 0) return [];
+    return [
+      {
+        href: task.href,
+        icon: item.icon,
+        label: `${task.count} ${task.count === 1 ? task.one : task.many}`,
+      },
+    ];
+  });
+
   function handleToggleBranch(nextOpen: boolean) {
     startTransition(async () => {
       const result = await toggleBranchOpenAction({
@@ -122,12 +156,6 @@ export function BranchOverviewClient({
               <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
                 {location.name}
               </h1>
-              <StatusPill variant={location.isOpen ? "available" : "warning"}>
-                {location.isOpen ? "Abierta" : "Cerrada"}
-              </StatusPill>
-              <Badge variant="occupied" size="sm">
-                {TAX_ZONE_LABELS[location.taxZone]}
-              </Badge>
             </div>
             <p className="text-sm text-[var(--ink-secondary)]">
               {organization.name}
@@ -194,7 +222,46 @@ export function BranchOverviewClient({
         </ul>
       </section>
 
-      <section aria-labelledby="sections-heading" className="flex flex-col gap-3">
+      <section aria-labelledby="pending-heading" className="flex flex-col gap-3">
+        <h2 id="pending-heading" className={SECTION_HEADING}>
+          Pendientes
+        </h2>
+        <GlassPanel plane={1} radius="card" className="overflow-hidden">
+          {pending.length === 0 ? (
+            <p className="flex items-center gap-2 px-4 py-4 text-sm text-[var(--ink-secondary)]">
+              <CircleCheck
+                className="h-4 w-4 shrink-0 text-[var(--status-available)]"
+                aria-hidden="true"
+              />
+              Todo al día en esta sucursal.
+            </p>
+          ) : (
+            <ul className="divide-y divide-[var(--border-subtle)]">
+              {pending.map((task) => (
+                <li key={task.href}>
+                  <Link
+                    href={task.href}
+                    className="spatial-focus-ring flex min-h-14 items-center gap-3 px-4 py-2.5 text-sm font-medium text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)]"
+                  >
+                    <task.icon
+                      className="h-4 w-4 shrink-0 text-[var(--accent-secondary)]"
+                      aria-hidden="true"
+                    />
+                    <span className="flex-1">{task.label}</span>
+                    <ChevronRight
+                      className="h-4 w-4 shrink-0 text-[var(--ink-muted)]"
+                      aria-hidden="true"
+                    />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </GlassPanel>
+      </section>
+
+      {/* From lg up the side menu already lists every section. */}
+      <section aria-labelledby="sections-heading" className="flex flex-col gap-3 lg:hidden">
         <h2 id="sections-heading" className={SECTION_HEADING}>
           Todo Dolphin
         </h2>

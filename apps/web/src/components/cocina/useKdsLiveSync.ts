@@ -1,12 +1,12 @@
 "use client";
 
+import { getWakeLockSupport, useWakeLockSupported } from "./wake-lock";
 import {
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import {
   OfflineMutationQueue,
@@ -96,20 +96,17 @@ export function useKdsLiveSync(initialData: KdsBoardBootstrap) {
   const [isSyncing, setIsSyncing] = useState(false);
   const [ttsEnabled, setTtsEnabled] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
-  const [wakeLockStatus, setWakeLockStatus] = useState<
-    "active" | "inactive" | "unsupported"
-  >(() =>
-    typeof navigator !== "undefined" && "wakeLock" in navigator
-      ? "inactive"
-      : "unsupported",
-  );
+  // The server cannot know what the browser supports; deciding it in the first render broke hydration.
+  const wakeLockSupported = useWakeLockSupported();
+  const [wakeLockActive, setWakeLockActive] = useState(false);
+  const wakeLockStatus: "active" | "inactive" | "unsupported" = !wakeLockSupported
+    ? "unsupported"
+    : wakeLockActive
+      ? "active"
+      : "inactive";
   const wakeLockSentinelRef = useRef<WakeLockSentinel | null>(null);
 
-  const isOnline = useSyncExternalStore(
-    subscribeOnlineStatus,
-    getOnlineSnapshot,
-    getServerOnlineSnapshot,
-  );
+  const isOnline = useWakeLockSupported();
 
   const offlineQueue = useMemo(
     () =>
@@ -278,10 +275,7 @@ export function useKdsLiveSync(initialData: KdsBoardBootstrap) {
   }, [refreshBoard]);
 
   const toggleWakeLock = useCallback(async () => {
-    if (typeof navigator === "undefined" || !("wakeLock" in navigator)) {
-      setWakeLockStatus("unsupported");
-      return;
-    }
+    if (!getWakeLockSupport()) return;
     if (wakeLockSentinelRef.current) {
       try {
         await wakeLockSentinelRef.current.release();
@@ -289,19 +283,19 @@ export function useKdsLiveSync(initialData: KdsBoardBootstrap) {
         // Ignore release errors.
       }
       wakeLockSentinelRef.current = null;
-      setWakeLockStatus("inactive");
+      setWakeLockActive(false);
       return;
     }
     try {
       const sentinel = await navigator.wakeLock.request("screen");
       wakeLockSentinelRef.current = sentinel;
-      setWakeLockStatus("active");
+      setWakeLockActive(true);
       sentinel.addEventListener("release", () => {
         wakeLockSentinelRef.current = null;
-        setWakeLockStatus("inactive");
+        setWakeLockActive(false);
       });
     } catch {
-      setWakeLockStatus("inactive");
+      setWakeLockActive(false);
       toast.warning("El navegador no permitió mantener la pantalla activa");
     }
   }, []);

@@ -21,6 +21,7 @@ import type {
   SubmitWaiterRoundInput,
   WaiterOfflineRoundLineSummary,
 } from "@/schemas/waiter";
+import { getOrderTitle } from "@/components/pos/order-title";
 import { MobileOrderTaker } from "./MobileOrderTaker";
 import { TableBillPanel, type PendingOfflineLineView } from "./TableBillPanel";
 import { TableVoidDialogs } from "./TableVoidDialogs";
@@ -164,7 +165,7 @@ export function TableOrderWorkspace({
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <h2 className="truncate text-base font-semibold text-[var(--ink-primary)]">
-                {order.tableName ?? order.orderNumber}
+                {getOrderTitle(order)}
               </h2>
               {order.billRequested ? <StatusPill variant="warning">Cuenta</StatusPill> : null}
               {order.hasAllergy ? (
@@ -175,7 +176,7 @@ export function TableOrderWorkspace({
               ) : null}
             </div>
             <p className="tabular-nums text-xs text-[var(--ink-secondary)]">
-              {order.guestCount} comensales · Ticket {order.ticketCode}
+              {order.guestCount === 1 ? "1 persona" : `${order.guestCount} personas`} · #{order.dailyFolio}
             </p>
           </div>
         </div>

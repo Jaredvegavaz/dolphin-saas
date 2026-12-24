@@ -42,9 +42,10 @@ export function PosWorkspaceHeader({
         ) : null}
         <div>
           <h1 className="text-base font-semibold text-[var(--ink-primary)]">
-            {tableName ?? "Vender"} · {bootstrap.locationName}
+            {tableName ?? "Vender"}
           </h1>
           <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--ink-secondary)]">
+            {isFullscreen ? <span>{bootstrap.locationName}</span> : null}
             {bootstrap.activeOperatorName ? (
               <Badge variant="available">
                 <UserCheck className="h-3 w-3" aria-hidden="true" />
@@ -53,7 +54,7 @@ export function PosWorkspaceHeader({
             ) : null}
             <StatusPill variant={bootstrap.activeSession ? "available" : "warning"}>
               {bootstrap.activeSession
-                ? `Turno ${bootstrap.activeSession.code}`
+                ? "Caja abierta"
                 : "Sin turno de caja"}
             </StatusPill>
           </div>

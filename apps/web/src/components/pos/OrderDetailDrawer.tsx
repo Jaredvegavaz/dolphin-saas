@@ -25,12 +25,20 @@ import {
   toast,
 } from "@dolphin/ui";
 import { createRefundOrderAction } from "@/actions/pos-refunds";
+import { getOrderTitleWithFolio } from "./order-title";
 import {
   formatMxn,
   type OrderDetailDrawerDto,
   type PosPaymentMethodDto,
   type PosPermissionsDto,
 } from "./types";
+
+const PRINT_STATUS_LABELS: Record<string, string> = {
+  PENDING: "Sin imprimir",
+  CLAIMED: "Imprimiendo",
+  PRINTED: "Impreso",
+  FAILED: "No se imprimió",
+};
 
 export function OrderDetailDrawer({
   detail,
@@ -122,7 +130,7 @@ export function OrderDetailDrawer({
           <>
             <SheetHeader>
               <div className="flex flex-wrap items-center gap-2">
-                <SheetTitle>{order.orderNumber}</SheetTitle>
+                <SheetTitle>{getOrderTitleWithFolio(order)}</SheetTitle>
                 <StatusPill
                   variant={
                     order.isRefund
@@ -136,16 +144,15 @@ export function OrderDetailDrawer({
                 >
                   {order.isRefund
                     ? "Devolución"
-                    : order.state === "PAID"
-                      ? "Pagada"
+                    : order.state === "PAID" || order.state === "POSTED"
+                      ? "Cobrada"
                       : order.state === "CANCELLED"
                         ? "Cancelada"
                         : "Abierta"}
                 </StatusPill>
               </div>
               <SheetDescription>
-                Folio #{order.dailyFolio} · Código CFDI: {order.ticketCode}
-                {order.tableName ? ` · ${order.tableName}` : ""}
+                {order.orderNumber} · Código para facturar: {order.ticketCode}
               </SheetDescription>
             </SheetHeader>
 
@@ -158,7 +165,7 @@ export function OrderDetailDrawer({
 
             <div className="flex flex-col gap-2">
               <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
-                Detalle de consumo
+                Platillos
               </h3>
               <GlassPanel plane={1} radius="card" className="flex flex-col divide-y divide-[var(--border-subtle)] p-3">
                 {order.lines
@@ -231,7 +238,7 @@ export function OrderDetailDrawer({
               <div className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-[var(--border-subtle)] p-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-semibold text-[var(--ink-primary)]">
-                    Devolución inmutable
+                    Devolver platillos
                   </span>
                   <Button
                     type="button"
@@ -240,7 +247,7 @@ export function OrderDetailDrawer({
                     onClick={() => setRefundMode((v) => !v)}
                   >
                     <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                    {refundMode ? "Cancelar" : "Procesar devolución"}
+                    {refundMode ? "Cancelar" : "Hacer devolución"}
                   </Button>
                 </div>
 
@@ -271,7 +278,7 @@ export function OrderDetailDrawer({
                       </div>
                     ))}
 
-                    <FormField label="Método de devolución" required>
+                    <FormField label="Cómo se devuelve el dinero" required>
                       <Select
                         value={paymentMethodId || paymentMethods[0]?.id || ""}
                         onValueChange={setPaymentMethodId}
@@ -314,9 +321,9 @@ export function OrderDetailDrawer({
             <div className="flex flex-col gap-2">
               <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink-secondary)]">
                 <Printer className="h-4 w-4" aria-hidden="true" />
-                <span>Vista previa de ticket</span>
+                <span>Ticket</span>
                 {order.printJobs[0] ? (
-                  <Badge variant="neutral">{order.printJobs[0].status}</Badge>
+                  <Badge variant="neutral">{PRINT_STATUS_LABELS[order.printJobs[0].status] ?? order.printJobs[0].status}</Badge>
                 ) : null}
               </div>
               <pre className="max-h-60 overflow-auto rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3 font-mono text-xs leading-relaxed text-[var(--ink-primary)]">

@@ -123,7 +123,9 @@ export function PosTicketLines({
                 {line.productNameSnapshot}
               </span>
               {line.unsentDeltaQty > 0.0001 ? (
-                <Badge variant="danger">+{line.unsentDeltaQty} cocina</Badge>
+                <Badge variant="warning">
+                  {line.unsentDeltaQty < line.qty ? `${line.unsentDeltaQty} sin enviar` : "Sin enviar"}
+                </Badge>
               ) : line.unsentDeltaQty < -0.0001 ? (
                 <Badge variant="warning">{line.unsentDeltaQty} cancelar</Badge>
               ) : null}
@@ -247,10 +249,10 @@ export function PosTicketLines({
                   variant="glass"
                   loading={busyId === course.id}
                   onClick={() => handleFireCourse(course)}
-                  className="min-h-8 px-2.5 text-xs"
+                  className="px-3"
                 >
                   <Flame className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
-                  Marchar tiempo
+                  Marchar
                 </Button>
               )}
             </div>

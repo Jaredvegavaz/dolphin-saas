@@ -50,17 +50,6 @@ export function PosTicketFooter({
       <div className="grid grid-cols-2 gap-2">
         <Button
           type="button"
-          variant="brand"
-          disabled={!order || unsentDeltaCount === 0}
-          loading={sendingKitchen}
-          onClick={onSendKitchen}
-        >
-          <Send className="h-4 w-4" aria-hidden="true" />
-          Cocina {unsentDeltaCount > 0 ? `(${unsentDeltaCount})` : ""}
-        </Button>
-
-        <Button
-          type="button"
           variant="glass"
           disabled={!order || billTotalCents <= 0}
           loading={requestingPreBill}
@@ -78,6 +67,18 @@ export function PosTicketFooter({
         >
           <Scissors className="h-4 w-4" aria-hidden="true" />
           Dividir
+        </Button>
+
+        <Button
+          type="button"
+          variant="brand"
+          className="px-2"
+          disabled={!order || unsentDeltaCount === 0}
+          loading={sendingKitchen}
+          onClick={onSendKitchen}
+        >
+          <Send className="h-4 w-4" aria-hidden="true" />
+          Enviar a cocina{unsentDeltaCount > 0 ? ` (${unsentDeltaCount})` : ""}
         </Button>
 
         <Button

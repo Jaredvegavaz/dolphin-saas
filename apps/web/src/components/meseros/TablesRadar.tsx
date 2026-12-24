@@ -36,9 +36,7 @@ export function TablesRadar({
   onJumpToReady,
 }: TablesRadarProps) {
   const reducedMotion = useSpatialReducedMotion();
-  const [selectedFloorId, setSelectedFloorId] = useState<string>(
-    () => floors[0]?.id ?? "ALL",
-  );
+  const [selectedFloorId, setSelectedFloorId] = useState<string>(() => floors[0]?.id ?? "ALL");
 
   const rootTables = tables.filter((t) => t.parentTableId === null);
   const activeFloorId =
@@ -47,9 +45,7 @@ export function TablesRadar({
       : (floors[0]?.id ?? "ALL");
 
   const visibleTables =
-    activeFloorId === "ALL"
-      ? rootTables
-      : rootTables.filter((t) => t.floorId === activeFloorId);
+    activeFloorId === "ALL" ? rootTables : rootTables.filter((t) => t.floorId === activeFloorId);
 
   const freeCount = visibleTables.filter((t) => t.status === "FREE").length;
   const occupiedCount = visibleTables.filter((t) => t.status !== "FREE").length;
@@ -59,11 +55,8 @@ export function TablesRadar({
     ...floors.map((floor) => ({
       id: floor.id,
       label: floor.name,
-      count: rootTables.filter((t) => t.floorId === floor.id).length,
     })),
-    ...(floors.length > 1
-      ? [{ id: "ALL", label: "Todas", count: rootTables.length }]
-      : []),
+    ...(floors.length > 1 ? [{ id: "ALL", label: "Todas" }] : []),
   ];
 
   return (
@@ -113,8 +106,9 @@ export function TablesRadar({
         ) : null}
 
         <div className="flex flex-wrap items-center gap-2">
-          <StatusPill variant="available">{freeCount} libres</StatusPill>
-          <StatusPill variant="occupied">{occupiedCount} ocupadas</StatusPill>
+          <span className="tabular-nums text-sm text-[var(--ink-secondary)]">
+            {freeCount} libres · {occupiedCount} ocupadas
+          </span>
           {readyCount > 0 ? (
             <StatusPill variant="warning">{readyCount} con platos listos</StatusPill>
           ) : null}
@@ -171,53 +165,43 @@ export function TablesRadar({
                         {table.mergedChildCount > 0 ? ` · +${table.mergedChildCount}` : ""}
                       </p>
                     </div>
-
-                    <StatusPill
-                      variant={
-                        isFree
-                          ? "available"
-                          : isBillRequested
-                            ? "warning"
-                            : "occupied"
-                      }
-                    >
-                      {isFree ? "Libre" : isBillRequested ? "Cuenta" : "Ocupada"}
-                    </StatusPill>
                   </div>
 
-                  {table.hasReadyItems || table.hasAllergy ? (
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {table.hasReadyItems ? (
-                        reducedMotion ? (
-                          <span className="tabular-nums inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--status-available)] px-2.5 py-1 text-xs font-semibold text-[var(--accent-secondary-foreground)] shadow-[var(--elevation-1)]">
-                            <BellRing className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Listo ({table.readyItemsCount})</span>
-                          </span>
-                        ) : (
-                          <motion.span
-                            animate={{ scale: [1, 1.04, 1], opacity: [0.92, 1, 0.92] }}
-                            transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
-                            className="tabular-nums inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--status-available)] px-2.5 py-1 text-xs font-semibold text-[var(--accent-secondary-foreground)] shadow-[var(--elevation-1)]"
-                          >
-                            <BellRing className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Listo ({table.readyItemsCount})</span>
-                          </motion.span>
-                        )
-                      ) : null}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {isFree ? null : (
+                      <StatusPill variant={isBillRequested ? "warning" : "occupied"}>
+                        {isBillRequested ? "Pidió la cuenta" : "Ocupada"}
+                      </StatusPill>
+                    )}
+                    {table.hasReadyItems ? (
+                      reducedMotion ? (
+                        <span className="tabular-nums inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--status-available)] px-2.5 py-1 text-xs font-semibold text-[var(--accent-secondary-foreground)] shadow-[var(--elevation-1)]">
+                          <BellRing className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Listo ({table.readyItemsCount})</span>
+                        </span>
+                      ) : (
+                        <motion.span
+                          animate={{ scale: [1, 1.04, 1], opacity: [0.92, 1, 0.92] }}
+                          transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+                          className="tabular-nums inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--status-available)] px-2.5 py-1 text-xs font-semibold text-[var(--accent-secondary-foreground)] shadow-[var(--elevation-1)]"
+                        >
+                          <BellRing className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Listo ({table.readyItemsCount})</span>
+                        </motion.span>
+                      )
+                    ) : null}
 
-                      {table.hasAllergy ? (
-                        <Badge variant="danger">
-                          <TriangleAlert className="h-3 w-3" aria-hidden="true" />
-                          <span>Alergia</span>
-                        </Badge>
-                      ) : null}
-                    </div>
-                  ) : null}
+                    {table.hasAllergy ? (
+                      <Badge variant="danger">
+                        <TriangleAlert className="h-3 w-3" aria-hidden="true" />
+                        <span>Alergia</span>
+                      </Badge>
+                    ) : null}
+                  </div>
 
                   {isFree ? (
-                    <div className="mt-auto flex items-center justify-between pt-1 text-xs font-medium text-[var(--ink-muted)]">
-                      <span>Tocar para abrir</span>
-                      <span className="tabular-nums">#{table.tableNumber}</span>
+                    <div className="mt-auto">
+                      <StatusPill variant="available">Libre</StatusPill>
                     </div>
                   ) : (
                     <div className="mt-auto flex flex-col gap-1.5 pt-1">
@@ -234,7 +218,7 @@ export function TablesRadar({
 
                       <div className="flex items-center justify-between gap-2">
                         <span className="truncate text-xs text-[var(--ink-muted)]">
-                          {table.waiterName ?? "En piso"}
+                          {table.waiterName ?? ""}
                         </span>
                         <span className="tabular-nums inline-flex items-center gap-1 text-sm font-semibold text-[var(--ink-primary)]">
                           {isBillRequested ? (

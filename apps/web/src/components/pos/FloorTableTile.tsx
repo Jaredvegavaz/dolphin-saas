@@ -54,6 +54,13 @@ function seatsLabel(table: FloorPlanTableDto): string {
   return table.activeOrderId ? `${table.guestCount}/${table.seats}` : `${table.seats} sillas`;
 }
 
+/** Free tables say nothing here: the "Libre" pill already does. */
+function mergedLabel(table: FloorPlanTableDto): string | null {
+  if (table.parentTableName) return `Con ${table.parentTableName}`;
+  if (table.mergedChildCount === 1) return "+1 unida";
+  return table.mergedChildCount > 1 ? `+${table.mergedChildCount} unidas` : null;
+}
+
 /** Icon-only chips: they never wrap and never push the tile taller. */
 function AlertChips({ table }: { table: FloorPlanTableDto }) {
   if (table.unsentDeltaCount <= 0 && !table.hasAllergy) return null;
@@ -87,20 +94,17 @@ function AlertChips({ table }: { table: FloorPlanTableDto }) {
   );
 }
 
-/** One short line that is always present, so every tile has the same silhouette. */
+/** Total and time of the open account, or the tables it is joined with. */
 function SummaryLine({
   table,
   nowMs,
-  centered,
 }: {
   table: FloorPlanTableDto;
   nowMs: number;
-  centered?: boolean;
 }) {
-  const justify = centered ? "justify-center" : "justify-between";
   if (table.activeOrderId) {
     return (
-      <div className={cn("flex min-w-0 items-center gap-2 text-xs", justify)}>
+      <div className="flex min-w-0 items-center justify-between gap-2 text-xs">
         <span className="tabular-nums shrink-0 font-semibold text-[var(--ink-primary)]">
           {formatMxn(table.activeTotalCents)}
         </span>
@@ -113,17 +117,11 @@ function SummaryLine({
       </div>
     );
   }
-  let text = "Sin pedido";
-  let tone = "text-[var(--ink-muted)]";
-  if (table.parentTableName) {
-    text = `Con ${table.parentTableName}`;
-  } else if (table.mergedChildCount > 0) {
-    text = `+${table.mergedChildCount} unida${table.mergedChildCount === 1 ? "" : "s"}`;
-    tone = "text-[var(--accent-secondary)]";
-  }
+  const text = mergedLabel(table);
+  if (!text) return null;
   return (
-    <div className={cn("flex min-w-0 items-center text-xs", justify)}>
-      <span className={cn("truncate", tone)} title={text}>
+    <div className="flex min-w-0 items-center text-xs">
+      <span className="truncate text-[var(--ink-secondary)]" title={text}>
         {text}
       </span>
     </div>
@@ -157,16 +155,10 @@ function CircleSummaryLine({ table }: { table: FloorPlanTableDto }) {
       </span>
     );
   }
-  let text = "Sin pedido";
-  let tone = "text-[var(--ink-muted)]";
-  if (table.parentTableName) {
-    text = `Con ${table.parentTableName}`;
-  } else if (table.mergedChildCount > 0) {
-    text = `+${table.mergedChildCount} unida${table.mergedChildCount === 1 ? "" : "s"}`;
-    tone = "text-[var(--accent-secondary)]";
-  }
+  const text = mergedLabel(table);
+  if (!text) return null;
   return (
-    <span className={cn("max-w-[104px] truncate text-xs leading-tight", tone)} title={text}>
+    <span className="max-w-[104px] truncate text-xs leading-tight text-[var(--ink-secondary)]" title={text}>
       {text}
     </span>
   );
@@ -321,7 +313,7 @@ export function FloorTableTile({
             <span className="max-w-full truncate text-xs font-semibold text-[var(--ink-primary)]">
               {table.name}
             </span>
-            <span className="tabular-nums flex items-center gap-1 text-[11px] text-[var(--ink-secondary)]">
+            <span className="tabular-nums flex items-center gap-1 text-xs text-[var(--ink-secondary)]">
               <Users className="h-3 w-3" aria-hidden="true" />
               {table.seats}
             </span>
@@ -391,9 +383,11 @@ export function FloorTableTile({
             <AlertChips table={table} />
           </div>
 
-          <div className="mt-auto border-t border-[var(--border-subtle)] pt-2">
-            <SummaryLine table={table} nowMs={nowMs} />
-          </div>
+          {table.activeOrderId || mergedLabel(table) ? (
+            <div className="mt-auto border-t border-[var(--border-subtle)] pt-2">
+              <SummaryLine table={table} nowMs={nowMs} />
+            </div>
+          ) : null}
         </div>
       )}
     </GlassPanel>

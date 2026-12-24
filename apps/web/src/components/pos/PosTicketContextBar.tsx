@@ -12,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@dolphin/ui";
+import { SERVICE_LABELS, getOrderTitle } from "./order-title";
 import type {
   FloorPlanTableDto,
   PosOrderDetailDto,
@@ -27,12 +28,6 @@ export interface DraftOrderSettings {
   customerName: string;
   customerPhone: string;
 }
-
-const SERVICE_LABELS: Record<PosServiceTypeDto, string> = {
-  DINE_IN: "Comer aquí",
-  TAKEOUT: "Para llevar",
-  DELIVERY: "Domicilio",
-};
 
 export function PosTicketContextBar({
   mode,
@@ -67,7 +62,7 @@ export function PosTicketContextBar({
       order.customerName,
       order.guestCount === 1 ? "1 persona" : `${order.guestCount} personas`,
       pricelists.find((pl) => pl.id === order.pricelistId)?.name,
-    ].filter(Boolean);
+    ].filter((detail) => detail && detail !== getOrderTitle(order));
     return (
       <div className="flex items-center justify-between gap-2">
         <p className="min-w-0 break-words text-sm text-[var(--ink-secondary)]">

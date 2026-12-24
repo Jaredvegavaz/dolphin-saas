@@ -1,10 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  ChefHat,
-  Plus,
-} from "lucide-react";
+import { ChefHat } from "lucide-react";
 import {
   Badge,
   Button,
@@ -14,17 +11,17 @@ import {
   DialogHeader,
   DialogTitle,
   GlassPanel,
-  Input,
   StatusPill,
   toast,
 } from "@dolphin/ui";
 import { requestPreBillAction } from "@/actions/pos-checkout";
-import { createOrderCourseAction } from "@/actions/pos-courses";
 import { sendKitchenDeltaAction } from "@/actions/pos-kitchen";
 import { openOrCreateOrderAction, updateOrderContextAction } from "@/actions/pos-orders";
 import { CheckoutDialog } from "./CheckoutDialog";
 import { PosTicketContextBar, type DraftOrderSettings } from "./PosTicketContextBar";
+import { AddCourseControl } from "./AddCourseControl";
 import { AllergyControl } from "./AllergyControl";
+import { getOrderTitleWithFolio } from "./order-title";
 import { PosTicketFooter } from "./PosTicketFooter";
 import { PosTicketLines } from "./PosTicketLines";
 import { SplitBillDialog } from "./SplitBillDialog";
@@ -71,8 +68,6 @@ export function PosTicketPanel({
   onOrderSettled: (receiptText: string | null) => void;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [newCourseName, setNewCourseName] = useState("");
-  const [addingCourse, setAddingCourse] = useState(false);
   const [sendingKitchen, setSendingKitchen] = useState(false);
   const [requestingPreBill, setRequestingPreBill] = useState(false);
   const [splitOpen, setSplitOpen] = useState(false);
@@ -118,26 +113,6 @@ export function PosTicketPanel({
       return;
     }
     onOrderUpdated(res.data.order);
-  }
-
-  async function handleAddCourse(e: React.FormEvent) {
-    e.preventDefault();
-    if (!order || !newCourseName.trim()) return;
-    setAddingCourse(true);
-    try {
-      const res = await createOrderCourseAction({
-        orderId: order.id,
-        name: newCourseName.trim(),
-      });
-      if (!res.ok) {
-        toast.error(res.error);
-        return;
-      }
-      setNewCourseName("");
-      onOrderUpdated(res.data.order);
-    } finally {
-      setAddingCourse(false);
-    }
   }
 
   async function handleSendKitchen() {
@@ -204,17 +179,12 @@ export function PosTicketPanel({
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-base font-semibold text-[var(--ink-primary)]">
-                {order ? order.orderNumber : "Nueva cuenta"}
+                {order ? getOrderTitleWithFolio(order) : "Nueva cuenta"}
               </h2>
               {order?.billRequested ? (
                 <StatusPill variant="warning">Pre-cuenta</StatusPill>
               ) : null}
             </div>
-            <p className="text-xs text-[var(--ink-secondary)]">
-              {order
-                ? `Folio #${order.dailyFolio} · Código ${order.ticketCode}`
-                : "Selecciona platillos o configura el servicio"}
-            </p>
           </div>
 
           {taxZone === "BORDER_8" ? <Badge variant="warning">Frontera 8%</Badge> : null}
@@ -251,30 +221,13 @@ export function PosTicketPanel({
                 Toca un platillo para abrir la cuenta.
               </p>
               <Button type="button" variant="glass" size="sm" onClick={handleCreateBlankOrder}>
-                Abrir ticket vacío
+                Abrir cuenta sin platillos
               </Button>
             </div>
           )}
 
-          {order ? (
-            <form onSubmit={handleAddCourse} className="flex items-center gap-2">
-              <Input
-                value={newCourseName}
-                onChange={(e) => setNewCourseName(e.target.value)}
-                placeholder="Nuevo tiempo (ej. Bebidas)"
-                className="h-9 text-xs"
-              />
-              <Button
-                type="submit"
-                size="sm"
-                variant="glass"
-                disabled={!newCourseName.trim()}
-                loading={addingCourse}
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Tiempo
-              </Button>
-            </form>
+          {order && lineCount > 0 ? (
+            <AddCourseControl orderId={order.id} onOrderUpdated={onOrderUpdated} />
           ) : null}
         </div>
 

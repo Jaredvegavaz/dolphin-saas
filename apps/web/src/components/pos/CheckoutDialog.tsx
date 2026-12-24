@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Banknote, CreditCard, Plus, TriangleAlert } from "lucide-react";
+import { Plus, TriangleAlert } from "lucide-react";
 import { applyOrderCashRounding, calculateCashChange } from "@dolphin/domain";
 import {
   Badge,
@@ -15,10 +15,12 @@ import {
   DialogTitle,
   GlassPanel,
   Input,
-  cn,
   toast,
 } from "@dolphin/ui";
 import { settleOrderAction } from "@/actions/pos-checkout";
+import { MoreOptions } from "@/components/screen/MoreOptions";
+import { CheckoutMethodPicker, CheckoutTipPicker } from "./CheckoutOptions";
+import { getOrderTitleWithFolio } from "./order-title";
 import { CheckoutCashPane, CheckoutTenderList, type PendingTender } from "./CheckoutCashPane";
 import {
   formatMxn,
@@ -199,6 +201,10 @@ export function CheckoutDialog({
     }
   }
 
+  // Exactly what this confirmation registers: payments already added plus the current one.
+  const chargeTotalCents =
+    tenders.reduce((sum, t) => sum + t.amountCents + t.tipCents, 0) +
+    (remainingTargetCents > 0 && currentAmountCents > 0 ? currentAmountCents + currentTipCents : 0);
   const cashBlocked = isCash && !activeSession;
 
   return (
@@ -214,11 +220,11 @@ export function CheckoutDialog({
     >
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Cobrar {order.orderNumber}</DialogTitle>
+          <DialogTitle>Cobrar {getOrderTitleWithFolio(order)}</DialogTitle>
           <DialogDescription>
             {presetAmountCents
-              ? "Pago de parte dividida"
-              : "Pago total o mixto con múltiples métodos"}
+              ? "Cobro de una parte de la cuenta"
+              : "Elige cómo paga y confirma el cobro"}
           </DialogDescription>
         </DialogHeader>
 
@@ -226,7 +232,7 @@ export function CheckoutDialog({
           <div className="flex flex-col gap-3">
             <GlassPanel plane={1} radius="card" className="flex items-center justify-between p-3">
               <div>
-                <span className="text-xs text-[var(--ink-secondary)]">Saldo por cobrar</span>
+                <span className="text-xs text-[var(--ink-secondary)]">Por cobrar</span>
                 <p className="tabular-nums text-2xl font-semibold text-[var(--ink-primary)]">
                   {formatMxn(remainingTargetCents)}
                 </p>
@@ -238,79 +244,11 @@ export function CheckoutDialog({
               ) : null}
             </GlassPanel>
 
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-semibold text-[var(--ink-secondary)]">
-                Propina voluntaria
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {tipPresets.map((bps) => (
-                  <button
-                    key={bps}
-                    type="button"
-                    onClick={() => setTipBps(bps)}
-                    className={cn(
-                      "spatial-focus-ring inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-pill)] border px-3 text-xs font-semibold tabular-nums",
-                      tipBps === bps
-                        ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary)] text-[var(--accent-secondary-foreground)]"
-                        : "border-[var(--border-subtle)] bg-[var(--glass-plane-2)] text-[var(--ink-primary)]",
-                    )}
-                  >
-                    {Math.round(bps / 100)}%
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => setTipBps("custom")}
-                  className={cn(
-                    "spatial-focus-ring inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-pill)] border px-3 text-xs font-semibold",
-                    tipBps === "custom"
-                      ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary)] text-[var(--accent-secondary-foreground)]"
-                      : "border-[var(--border-subtle)] bg-[var(--glass-plane-2)] text-[var(--ink-primary)]",
-                  )}
-                >
-                  Otra
-                </button>
-              </div>
-              {tipBps === "custom" ? (
-                <Input
-                  value={customTipRaw}
-                  onChange={(e) => setCustomTipRaw(e.target.value)}
-                  placeholder="Monto propina en MXN (ej. 50.00)"
-                  className="mt-1 tabular-nums"
-                />
-              ) : null}
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-semibold text-[var(--ink-secondary)]">
-                Forma de pago
-              </span>
-              <div className="grid grid-cols-2 gap-2">
-                {paymentMethods.map((pm) => {
-                  const active = pm.id === (currentMethod?.id ?? "");
-                  return (
-                    <button
-                      key={pm.id}
-                      type="button"
-                      onClick={() => setSelectedMethodId(pm.id)}
-                      className={cn(
-                        "spatial-focus-ring flex min-h-11 cursor-pointer items-center gap-2 rounded-[var(--radius-control)] border px-3 py-2 text-left text-xs font-medium",
-                        active
-                          ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)] font-semibold text-[var(--ink-primary)]"
-                          : "border-[var(--border-subtle)] bg-[var(--glass-plane-2)] text-[var(--ink-secondary)]",
-                      )}
-                    >
-                      {pm.bucket === "CASH" ? (
-                        <Banknote className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      ) : (
-                        <CreditCard className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      )}
-                      <span className="truncate">{pm.name}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            <CheckoutMethodPicker
+              methods={paymentMethods}
+              selectedId={currentMethod?.id ?? ""}
+              onSelect={setSelectedMethodId}
+            />
 
             {cashBlocked ? (
               <div className="flex items-center gap-2 rounded-[var(--radius-control)] bg-[var(--status-danger-soft)] p-2.5 text-xs text-[var(--ink-primary)]">
@@ -319,28 +257,37 @@ export function CheckoutDialog({
               </div>
             ) : null}
 
-            <div className="flex items-end gap-2">
-              <div className="flex-1">
-                <span className="text-xs text-[var(--ink-secondary)]">
-                  Monto a aplicar (vacío = saldo)
-                </span>
-                <Input
-                  value={partialAmountRaw}
-                  onChange={(e) => setPartialAmountRaw(e.target.value)}
-                  placeholder={(remainingTargetCents / 100).toFixed(2)}
-                  className="mt-1 tabular-nums"
-                />
+            <CheckoutTipPicker
+              presets={tipPresets}
+              value={tipBps}
+              customRaw={customTipRaw}
+              onChange={setTipBps}
+              onCustomChange={setCustomTipRaw}
+            />
+
+            <MoreOptions hint="Pagar con dos o más formas">
+              <div className="flex items-end gap-2">
+                <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-[var(--ink-secondary)]">
+                  Cuánto paga con {currentMethod?.name ?? "esta forma"}
+                  <Input
+                    value={partialAmountRaw}
+                    onChange={(e) => setPartialAmountRaw(e.target.value)}
+                    inputMode="decimal"
+                    placeholder={(remainingTargetCents / 100).toFixed(2)}
+                    className="tabular-nums"
+                  />
+                </label>
+                <Button
+                  type="button"
+                  variant="glass"
+                  disabled={remainingTargetCents <= 0 || currentAmountCents <= 0 || cashBlocked}
+                  onClick={handleAddTender}
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  Agregar pago
+                </Button>
               </div>
-              <Button
-                type="button"
-                variant="glass"
-                disabled={remainingTargetCents <= 0 || currentAmountCents <= 0 || cashBlocked}
-                onClick={handleAddTender}
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Abonar
-              </Button>
-            </div>
+            </MoreOptions>
 
             <CheckoutTenderList
               tenders={tenders}
@@ -361,7 +308,7 @@ export function CheckoutDialog({
           />
         </div>
 
-        <DialogFooter>
+        <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 bg-[var(--canvas-base)] px-6 py-4">
           <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
@@ -372,7 +319,7 @@ export function CheckoutDialog({
             disabled={cashBlocked || (isCash && !cashChange.isValid)}
             onClick={handleConfirmCheckout}
           >
-            Confirmar cobro
+            Cobrar {formatMxn(chargeTotalCents)}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -2,20 +2,22 @@
 
 import {
   Activity,
-  Clock,
   History,
   Lock,
-  Monitor,
+  MoreHorizontal,
   RefreshCw,
   UserCheck,
-  Volume2,
-  VolumeX,
   Wifi,
   WifiOff,
 } from "lucide-react";
 import {
   Button,
-  DolphinLogo,
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
   GlassPanel,
   PillBar,
   StatusPill,
@@ -24,10 +26,8 @@ import {
 } from "@dolphin/ui";
 import { MenuExitLink } from "@/components/shell/MenuExitLink";
 import type { ActiveOperator } from "@/lib/operator-pin";
-import { POS_ROLE_LABELS } from "@/lib/i18n";
 
 export interface KdsHudMetrics {
-  activeCount: number;
   inPrepCount: number;
   readyWaitingCount: number;
   averagePrepMinutes: number;
@@ -94,13 +94,6 @@ export function KdsHudBar({
         ? `${queuedCount} en cola`
         : "En línea";
 
-  const wakeLabel =
-    wakeLockStatus === "active"
-      ? "Pantalla activa"
-      : wakeLockStatus === "unsupported"
-        ? "La pantalla puede apagarse"
-        : "Activar pantalla";
-
   return (
     <header className="sticky top-3 z-30 flex flex-col gap-3">
       <GlassPanel
@@ -110,44 +103,11 @@ export function KdsHudBar({
       >
         <div className="flex items-center gap-3">
           {canOpenMenu ? <MenuExitLink /> : null}
-          <DolphinLogo size="sm" label="dolphin cocina" />
-          <div className="h-6 w-px bg-[var(--border-subtle)]" aria-hidden="true" />
           <div className="flex flex-col">
-            <span className="text-sm font-semibold leading-tight text-[var(--ink-primary)]">
+            <h1 className="text-base font-semibold leading-tight text-[var(--ink-primary)]">
               Cocina
-            </span>
+            </h1>
             <span className="text-xs text-[var(--ink-muted)]">{locationName}</span>
-          </div>
-        </div>
-
-        <div
-          className="flex flex-wrap items-center gap-2"
-          aria-label="Resumen de cocina"
-        >
-          <div className="flex items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-1.5">
-            <span className="text-xs text-[var(--ink-muted)]">Pedidos activos</span>
-            <span className="tabular-nums text-sm font-semibold text-[var(--ink-primary)]">
-              {metrics.activeCount}
-            </span>
-          </div>
-          <div className="flex items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-1.5">
-            <span className="text-xs text-[var(--ink-muted)]">En preparación</span>
-            <span className="tabular-nums text-sm font-semibold text-[var(--accent-secondary)]">
-              {metrics.inPrepCount}
-            </span>
-          </div>
-          <div className="flex items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-1.5">
-            <span className="text-xs text-[var(--ink-muted)]">Listos sin recoger</span>
-            <span className="tabular-nums text-sm font-semibold text-[var(--status-available)]">
-              {metrics.readyWaitingCount}
-            </span>
-          </div>
-          <div className="flex items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 py-1.5">
-            <Clock className="h-3.5 w-3.5 text-[var(--ink-muted)]" aria-hidden="true" />
-            <span className="text-xs text-[var(--ink-muted)]">Tiempo promedio</span>
-            <span className="tabular-nums text-sm font-semibold text-[var(--ink-primary)]">
-              {metrics.averagePrepMinutes} min
-            </span>
           </div>
         </div>
 
@@ -183,91 +143,68 @@ export function KdsHudBar({
             </StatusPill>
           </button>
 
-          <Button
-            type="button"
-            variant="glass"
-            size="sm"
-            onClick={onToggleWakeLock}
-            disabled={wakeLockStatus === "unsupported"}
-            aria-pressed={wakeLockStatus === "active"}
-            title="Mantener pantalla encendida durante el servicio"
-          >
-            <Monitor
-              className={cn(
-                "h-4 w-4",
-                wakeLockStatus === "active"
-                  ? "text-[var(--status-available)]"
-                  : "text-[var(--ink-muted)]",
-              )}
-              aria-hidden="true"
-            />
-            <span className="hidden xl:inline">{wakeLabel}</span>
-          </Button>
-
-          <Button
-            type="button"
-            variant={ttsEnabled ? "brand" : "glass"}
-            size="sm"
-            onClick={onToggleTts}
-            aria-pressed={ttsEnabled}
-            title="Lectura en voz alta de pedidos nuevos y alergias"
-          >
-            {ttsEnabled ? (
-              <Volume2 className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <VolumeX className="h-4 w-4" aria-hidden="true" />
-            )}
-            <span>Leer en voz alta</span>
-          </Button>
-
-          <Button
-            type="button"
-            variant={soundEnabled ? "glass" : "ghost"}
-            size="icon"
-            onClick={onToggleSound}
-            aria-pressed={soundEnabled}
-            aria-label={soundEnabled ? "Silenciar alertas sonoras" : "Activar alertas sonoras"}
-            title={soundEnabled ? "Alertas sonoras activas" : "Alertas sonoras silenciadas"}
-          >
-            {soundEnabled ? (
-              <Volume2 className="h-4 w-4 text-[var(--accent-secondary)]" aria-hidden="true" />
-            ) : (
-              <VolumeX className="h-4 w-4 text-[var(--ink-muted)]" aria-hidden="true" />
-            )}
-          </Button>
-
-          <Button type="button" variant="glass" size="sm" onClick={onOpenShiftSummary}>
-            <Activity className="h-4 w-4" aria-hidden="true" />
-            <span>Resumen</span>
-          </Button>
-
-          <Button type="button" variant="glass" size="sm" onClick={onOpenHistory}>
-            <History className="h-4 w-4" aria-hidden="true" />
-            <span>Historial</span>
-          </Button>
-
           <Button type="button" variant="glass" size="sm" onClick={onOpenPinSwitch}>
             {operator ? (
               <UserCheck className="h-4 w-4 text-[var(--accent-secondary)]" aria-hidden="true" />
             ) : (
               <Lock className="h-4 w-4 text-[var(--ink-muted)]" aria-hidden="true" />
             )}
-            <span>
-              {operator
-                ? `${operator.fullName} · ${POS_ROLE_LABELS[operator.posRole]}`
-                : "PIN operador"}
-            </span>
+            <span>{operator ? operator.fullName : "Entrar con PIN"}</span>
           </Button>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="glass" size="icon" aria-label="Más opciones">
+                <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+            {/* The menu opens outside the dark canvas, so it needs the theme again. */}
+            <DropdownMenuContent data-theme="spatial-dark" align="end" className="min-w-64">
+              <DropdownMenuItem onSelect={onOpenShiftSummary}>
+                <Activity className="h-4 w-4" aria-hidden="true" />
+                Resumen del turno
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={onOpenHistory}>
+                <History className="h-4 w-4" aria-hidden="true" />
+                Historial de pedidos
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuCheckboxItem checked={soundEnabled} onCheckedChange={onToggleSound}>
+                Sonar con pedidos nuevos
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem checked={ttsEnabled} onCheckedChange={onToggleTts}>
+                Leer pedidos en voz alta
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem
+                checked={wakeLockStatus === "active"}
+                disabled={wakeLockStatus === "unsupported"}
+                onCheckedChange={onToggleWakeLock}
+              >
+                {wakeLockStatus === "unsupported"
+                  ? "Este equipo puede apagar la pantalla"
+                  : "Mantener la pantalla encendida"}
+              </DropdownMenuCheckboxItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </GlassPanel>
 
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <PillBar
           items={stations}
           value={selectedStationId}
           onValueChange={onSelectStation}
           ariaLabel="Estaciones de cocina"
         />
+        <p
+          aria-label="Resumen de cocina"
+          className="tabular-nums px-1 text-sm text-[var(--ink-secondary)]"
+        >
+          {metrics.inPrepCount} en preparación · {metrics.readyWaitingCount} listos sin recoger
+          {metrics.averagePrepMinutes > 0
+            ? ` · ${metrics.averagePrepMinutes} min en promedio`
+            : ""}
+        </p>
       </div>
     </header>
   );

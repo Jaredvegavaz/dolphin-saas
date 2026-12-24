@@ -21,6 +21,7 @@ import {
   toast,
 } from "@dolphin/ui";
 import { splitBillAction } from "@/actions/pos-split";
+import { getOrderTitleWithFolio } from "./order-title";
 import {
   formatMxn,
   parsePesosInputToCents,
@@ -140,7 +141,7 @@ export function SplitBillDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Dividir cuenta · {order.orderNumber}</DialogTitle>
+          <DialogTitle>Dividir cuenta de {getOrderTitleWithFolio(order)}</DialogTitle>
           <DialogDescription>
             Saldo pendiente por dividir:{" "}
             <span className="tabular-nums font-semibold text-[var(--ink-primary)]">

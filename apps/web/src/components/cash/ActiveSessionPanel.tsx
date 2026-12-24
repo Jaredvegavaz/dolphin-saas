@@ -1,73 +1,52 @@
 "use client";
 
-import { ArrowDownCircle, ArrowUpCircle, Lock } from "lucide-react";
+import Link from "next/link";
+import { ArrowDownCircle, ArrowUpCircle } from "lucide-react";
 import { formatCentsToMxn, formatDateInTimezone } from "@dolphin/domain";
-import { Badge, Button, GlassPanel, StatusPill } from "@dolphin/ui";
+import { GlassPanel, StatusPill } from "@dolphin/ui";
 import { esMxMessages } from "@/lib/i18n";
 import { CASH_MOVEMENT_LABELS, type ActiveCashSessionItem } from "./types";
 
 export interface ActiveSessionPanelProps {
   session: ActiveCashSessionItem;
   timeZone: string;
-  canOperateCash: boolean;
   isManager: boolean;
-  onOpenMovement: () => void;
-  onOpenBlindClose: () => void;
 }
 
 export function ActiveSessionPanel({
   session,
   timeZone,
-  canOperateCash,
   isManager,
-  onOpenMovement,
-  onOpenBlindClose,
 }: ActiveSessionPanelProps) {
+  const netMovementCents = session.movements.reduce(
+    (sum, mov) => sum + (mov.type === "CASH_IN" ? 1 : -1) * Math.abs(mov.amountCents),
+    0,
+  );
+
   return (
     <div className="flex flex-col gap-4">
-      <GlassPanel
-        plane={1}
-        radius="card"
-        className="flex flex-wrap items-center justify-between gap-4 p-4"
-      >
-        <div className="flex flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-base font-semibold text-[var(--ink-primary)]">
-              {session.code}
-            </span>
-            <StatusPill variant="available">
-              {esMxMessages.cash.session.statusOpen}
-            </StatusPill>
-            {session.draftOrdersCount > 0 ? (
-              <Badge variant="warning" size="sm">
-                {session.draftOrdersCount} cuenta(s) abiertas
-              </Badge>
-            ) : null}
-          </div>
-          <p className="text-xs text-[var(--ink-secondary)]">
-            Abierto{" "}
-            {formatDateInTimezone(session.openedAt, timeZone, {
-              dateStyle: "medium",
-              timeStyle: "short",
-            })}{" "}
-            · Por {session.openedByName}
-            {session.operatorName ? ` · Operador ${session.operatorName}` : ""}
-          </p>
-        </div>
-
-        {canOperateCash ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="glass" onClick={onOpenMovement}>
-              <ArrowDownCircle className="h-4 w-4" aria-hidden="true" />
-              <span>Movimientos de caja</span>
-            </Button>
-            <Button type="button" variant="primary" onClick={onOpenBlindClose}>
-              <Lock className="h-4 w-4" aria-hidden="true" />
-              <span>{esMxMessages.cash.session.blindCount}</span>
-            </Button>
-          </div>
+      <div className="flex flex-wrap items-center gap-2 text-sm text-[var(--ink-secondary)]">
+        <StatusPill variant="available">Abierta</StatusPill>
+        <span>
+          Desde{" "}
+          {formatDateInTimezone(session.openedAt, timeZone, {
+            dateStyle: "medium",
+            timeStyle: "short",
+          })}
+          {" · "}
+          {session.operatorName ?? session.openedByName}
+        </span>
+        {session.draftOrdersCount > 0 ? (
+          <Link
+            href="/app/pedidos"
+            className="spatial-focus-ring inline-flex min-h-11 items-center rounded-[var(--radius-pill)] font-medium text-[var(--accent-secondary)] underline-offset-4 hover:underline"
+          >
+            {session.draftOrdersCount === 1
+              ? "1 cuenta por cobrar"
+              : `${session.draftOrdersCount} cuentas por cobrar`}
+          </Link>
         ) : null}
-      </GlassPanel>
+      </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
         <GlassPanel plane={1} radius="card" className="p-4">
@@ -80,31 +59,29 @@ export function ActiveSessionPanel({
         </GlassPanel>
 
         <GlassPanel plane={1} radius="card" className="p-4">
-          <p className="text-xs text-[var(--ink-secondary)]">
-            {esMxMessages.cash.movements.title}
-          </p>
+          <p className="text-xs text-[var(--ink-secondary)]">Entradas y salidas</p>
           <p className="tabular-nums mt-1 text-xl font-semibold text-[var(--ink-primary)]">
-            {session.movements.length} movimiento(s)
+            {formatCentsToMxn(netMovementCents, { showPlusSign: true })}
           </p>
         </GlassPanel>
 
         <GlassPanel plane={1} radius="card" className="p-4">
           <p className="text-xs text-[var(--ink-secondary)]">
             {isManager && session.managerLiveSummary
-              ? "Esperado en caja (Gerente)"
+              ? "Debe haber en caja"
               : "Efectivo en caja"}
           </p>
           <p className="tabular-nums mt-1 text-xl font-semibold text-[var(--ink-primary)]">
             {isManager && session.managerLiveSummary
               ? formatCentsToMxn(session.managerLiveSummary.expectedCashCents)
-              : "Cuenta el efectivo antes de ver el esperado"}
+              : "Se revela al cerrar"}
           </p>
         </GlassPanel>
       </div>
 
       <GlassPanel plane={1} radius="card" className="flex flex-col gap-3 p-4">
         <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
-          Bitácora de entradas y salidas
+          Movimientos de efectivo
         </h2>
         {session.movements.length === 0 ? (
           <p className="text-xs text-[var(--ink-muted)]">
@@ -135,7 +112,7 @@ export function ActiveSessionPanel({
                       <p className="text-xs font-semibold text-[var(--ink-primary)]">
                         {mov.reason}
                       </p>
-                      <p className="text-[11px] text-[var(--ink-muted)]">
+                      <p className="text-xs text-[var(--ink-muted)]">
                         {CASH_MOVEMENT_LABELS[mov.type]} ·{" "}
                         {formatDateInTimezone(mov.createdAt, timeZone, {
                           timeStyle: "short",

@@ -297,6 +297,8 @@ export async function getPosWorkspaceBootstrap(
     openOrders: openOrders.map((o) => ({
       id: o.id,
       orderNumber: o.orderNumber,
+      dailyFolio: o.dailyFolio,
+      createdAtIso: o.createdAt.toISOString(),
       serviceType: o.serviceType,
       tableName: o.table?.name ?? null,
       customerName: o.customerName,

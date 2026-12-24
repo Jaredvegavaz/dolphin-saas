@@ -1,4 +1,4 @@
-import type { CashMovementType, PosSessionState } from "@dolphin/db";
+import type { CashMovementType, PosServiceType, PosSessionState } from "@dolphin/db";
 import type { ExpectedCashSummary } from "@dolphin/domain";
 
 export type CashActionErrorCode =
@@ -11,6 +11,9 @@ export type CashActionErrorCode =
 
 export interface DraftOrderBlocker {
   id: string;
+  dailyFolio: number;
+  serviceType: PosServiceType;
+  customerName: string | null;
   orderNumber: string;
   ticketCode: string;
   tableName: string | null;

@@ -8,13 +8,11 @@ import {
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
-  Users,
 } from "lucide-react";
 import {
   computeOrderCompletionProgress,
   computeOrderTimerState,
   getOrderWaiterAndChannel,
-  type KdsPriorityAlert,
 } from "@dolphin/domain";
 import { Badge, Button, GlassPanel, cn } from "@dolphin/ui";
 import { formatKdsDurationMMSS } from "@/schemas/kds";
@@ -26,7 +24,6 @@ export interface KdsTicketCardProps {
   ticket: KdsTicketDto;
   nowMs: number;
   isTopPriority: boolean;
-  priorityAlert?: KdsPriorityAlert;
   pendingActionKey: string | null;
   onStartPrep: (orderId: string) => void;
   onUpdateItemProgress: (
@@ -44,7 +41,6 @@ export function KdsTicketCard({
   ticket,
   nowMs,
   isTopPriority,
-  priorityAlert,
   pendingActionKey,
   onStartPrep,
   onUpdateItemProgress,
@@ -73,17 +69,13 @@ export function KdsTicketCard({
         ? "bg-[var(--status-warning)]"
         : "bg-[var(--status-available)]";
 
-  const priorityBadge: {
-    label: "Urgente" | "Retrasado" | "En tiempo";
-    variant: "danger" | "warning" | "available";
-  } = isTopPriority
-    ? { label: "Urgente", variant: "danger" }
-    : timer.level === "red"
-      ? { label: "Retrasado", variant: "danger" }
-      : {
-          label: "En tiempo",
-          variant: timer.level === "yellow" ? "warning" : "available",
-        };
+  const isLate = timer.level === "red";
+  const details = [
+    channel.channelLabel,
+    ticket.tableName ? `#${ticket.dailyFolio}` : null,
+    ticket.waiterName,
+    ticket.guestCount === 1 ? "1 persona" : `${ticket.guestCount} personas`,
+  ].filter(Boolean);
 
   const progressRatio = Math.min(100, Math.round(timer.maxRatio * 100));
   const isOrderBusy = pendingActionKey === ticket.id;
@@ -117,40 +109,21 @@ export function KdsTicketCard({
       <div className="flex flex-1 flex-col gap-3 p-4">
         <div className="flex items-start justify-between gap-2">
           <div className="flex min-w-0 flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Badge variant={priorityBadge.variant} dot>
-                {priorityBadge.label}
+            {isTopPriority ? (
+              <Badge variant="danger" className="self-start">
+                Primero
               </Badge>
-              <Badge
-                variant={ticket.kdsStatus === "IN_PREP" ? "occupied" : "neutral"}
-              >
-                {ticket.kdsStatus === "IN_PREP"
-                  ? "En preparación"
-                  : "Por iniciar"}
-              </Badge>
-              <Badge variant="neutral">{channel.channelLabel}</Badge>
-            </div>
-            <h2 className="truncate text-lg font-semibold leading-tight text-[var(--ink-primary)]">
+            ) : null}
+            <h2 className="break-words text-2xl font-semibold leading-tight tracking-[-0.02em] text-[var(--ink-primary)]">
               {channel.displayTitle}
             </h2>
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--ink-secondary)]">
-              <span className="tabular-nums font-medium">
-                #{ticket.ticketCode || ticket.dailyFolio}
-              </span>
-              {channel.waiterName ? (
-                <span>· Mesero: {channel.waiterName}</span>
-              ) : null}
-              <span className="inline-flex items-center gap-1 tabular-nums">
-                <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                {ticket.guestCount}
-              </span>
-            </div>
+            <p className="tabular-nums text-sm text-[var(--ink-secondary)]">{details.join(" · ")}</p>
           </div>
 
           <div className="flex shrink-0 flex-col items-end gap-1">
             <div
               className={cn(
-                "tabular-nums rounded-[var(--radius-control)] border px-2.5 py-1 text-base font-semibold",
+                "tabular-nums rounded-[var(--radius-control)] border px-2.5 py-1 text-xl font-semibold",
                 timer.level === "red"
                   ? "border-[var(--status-danger)] bg-[var(--status-danger-soft)] text-[var(--ink-primary)]"
                   : timer.level === "yellow"
@@ -161,31 +134,23 @@ export function KdsTicketCard({
               {formatKdsDurationMMSS(timer.elapsedSeconds)}
             </div>
             <span className="tabular-nums text-xs text-[var(--ink-muted)]">
+              {isLate ? "Retrasado · " : ""}
               Meta {timer.targetMinutes} min
-              {timer.isOverTarget
-                ? ` (+${formatKdsDurationMMSS(timer.excessSeconds)})`
-                : ""}
             </span>
           </div>
         </div>
-
-        {priorityAlert ? (
-          <p className="rounded-[var(--radius-control)] bg-[var(--surface-subtle)] px-2.5 py-1.5 text-xs text-[var(--ink-secondary)]">
-            {priorityAlert.reasonLabel}
-          </p>
-        ) : null}
 
         {allergy.hasAllergy ? (
           <div
             role="alert"
             className={cn(
-              "flex flex-col gap-2 rounded-[var(--radius-control)] border p-3",
+              "flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border px-3 py-2",
               allergy.blocked
                 ? "border-[var(--status-danger)] bg-[var(--status-danger-soft)]"
                 : "border-[var(--status-available)] bg-[var(--status-available-soft)]",
             )}
           >
-            <div className="flex items-start gap-2">
+            <div className="flex min-w-0 flex-1 basis-36 items-start gap-2">
               {allergy.blocked ? (
                 <ShieldAlert
                   className="mt-0.5 h-5 w-5 shrink-0 text-[var(--status-danger)]"
@@ -197,20 +162,20 @@ export function KdsTicketCard({
                   aria-hidden="true"
                 />
               )}
-              <div className="flex flex-col gap-0.5">
-                <span className="text-sm font-semibold text-[var(--ink-primary)]">
-                  {allergy.blocked
-                    ? "Alerta médica de alergia — requiere confirmación"
-                    : `Alergia confirmada${ticket.allergyAckByName ? ` por ${ticket.allergyAckByName}` : ""}`}
-                </span>
+              <div className="flex min-w-0 flex-col">
                 {allergy.alerts.map((alertText, idx) => (
                   <span
                     key={idx}
-                    className="text-xs font-medium text-[var(--ink-primary)]"
+                    className="break-words text-sm font-semibold text-[var(--ink-primary)]"
                   >
                     {alertText}
                   </span>
                 ))}
+                {allergy.blocked ? null : (
+                  <span className="text-xs text-[var(--ink-secondary)]">
+                    Confirmada{ticket.allergyAckByName ? ` por ${ticket.allergyAckByName}` : ""}
+                  </span>
+                )}
               </div>
             </div>
 
@@ -221,18 +186,11 @@ export function KdsTicketCard({
                 size="sm"
                 loading={isOrderBusy}
                 onClick={() => onAckAllergy(ticket.id)}
-                className="w-full"
+                aria-label="Confirmar alergia"
               >
-                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                <span>Confirmar alergia</span>
+                Confirmar
               </Button>
             ) : null}
-          </div>
-        ) : null}
-
-        {ticket.kitchenNote && !allergy.hasAllergy ? (
-          <div className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--status-warning-soft)] px-3 py-2 text-xs font-medium text-[var(--ink-primary)]">
-            Nota: {ticket.kitchenNote}
           </div>
         ) : null}
 
@@ -244,6 +202,7 @@ export function KdsTicketCard({
             <KdsTicketLineRow
               key={line.id}
               line={line}
+              highlightAllergens={allergy.hasAllergy}
               disabled={isOrderBusy}
               onAdvance={(lineId, nextQty) =>
                 onUpdateItemProgress(ticket.id, lineId, nextQty)
@@ -252,9 +211,15 @@ export function KdsTicketCard({
           ))}
         </ul>
 
+        {ticket.kitchenNote && !allergy.hasAllergy ? (
+          <div className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--status-warning-soft)] px-3 py-2 text-sm font-medium text-[var(--ink-primary)]">
+            Nota: {ticket.kitchenNote}
+          </div>
+        ) : null}
+
         <div className="flex items-center justify-between text-xs text-[var(--ink-muted)]">
           <span className="tabular-nums">
-            Avance: {progress.completedUnits}/{progress.totalUnits} unidades
+            {progress.completedUnits} de {progress.totalUnits} listos
           </span>
           {ticket.stationNames.length > 0 ? (
             <span className="truncate">{ticket.stationNames.join(" · ")}</span>
@@ -283,7 +248,7 @@ export function KdsTicketCard({
               loading={isOrderBusy}
               title={
                 allergy.blocked
-                  ? "Confirma la alerta médica de alergia antes de marcar listo"
+                  ? "Confirma la alergia antes de marcar listo"
                   : "Marcar pedido como listo para recoger"
               }
               onClick={() => onBumpReady(ticket.id)}
@@ -291,7 +256,7 @@ export function KdsTicketCard({
             >
               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
               <span>
-                {allergy.blocked ? "Bloqueado por alergia" : "Marcar listo"}
+                {allergy.blocked ? "Confirma la alergia" : "Marcar listo"}
               </span>
             </Button>
           )}

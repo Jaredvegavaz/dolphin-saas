@@ -72,6 +72,9 @@ export async function executeCloseCashSession(
         select: {
           id: true,
           orderNumber: true,
+          dailyFolio: true,
+          serviceType: true,
+          customerName: true,
           ticketCode: true,
           totalCents: true,
           table: { select: { name: true } },
@@ -101,6 +104,9 @@ export async function executeCloseCashSession(
             blockedByDrafts: openDraftOrders.map((o) => ({
               id: o.id,
               orderNumber: o.orderNumber,
+              dailyFolio: o.dailyFolio,
+              serviceType: o.serviceType,
+              customerName: o.customerName,
               ticketCode: o.ticketCode,
               tableName: o.table?.name ?? null,
               totalCents: o.totalCents,

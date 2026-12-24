@@ -34,6 +34,7 @@ import {
   createEmptyDenominationCounts,
   type DenominationCounts,
 } from "@/schemas/cash";
+import { getOrderTitleWithFolio } from "@/components/pos/order-title";
 import { DenominationCounter } from "./DenominationCounter";
 import type {
   ActiveCashSessionItem,
@@ -128,8 +129,7 @@ export function BlindCloseDialog({
               : esMxMessages.cash.session.blindCount}
           </DialogTitle>
           <DialogDescription>
-            {session.terminalName} · Turno {session.code} · Límite de tolerancia{" "}
-            {formatCentsToMxn(maxClosingDiffCents)}
+            {session.terminalName} · Diferencia permitida: {formatCentsToMxn(maxClosingDiffCents)}
           </DialogDescription>
         </DialogHeader>
 
@@ -231,8 +231,7 @@ export function BlindCloseDialog({
                     className="h-4 w-4 text-[var(--accent-secondary)]"
                     aria-hidden="true"
                   />
-                  <span>Modo gerente:</span>
-                  {showExpectedManager ? (
+                                    {showExpectedManager ? (
                     <Badge variant="occupied" size="sm">
                       Esperado: {formatCentsToMxn(liveManagerSummary.expectedCashCents)}
                     </Badge>
@@ -342,8 +341,7 @@ export function BlindCloseDialog({
                       className="flex items-center justify-between"
                     >
                       <span>
-                        {ord.orderNumber}
-                        {ord.tableName ? ` · ${ord.tableName}` : ""}
+                        {getOrderTitleWithFolio(ord)}
                       </span>
                       <span className="tabular-nums font-semibold text-[var(--ink-primary)]">
                         {formatCentsToMxn(ord.totalCents)}

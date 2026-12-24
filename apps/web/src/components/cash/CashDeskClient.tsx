@@ -1,26 +1,21 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
+import { useState, type ComponentProps } from "react";
 import {
+  ArrowDownUp,
   Banknote,
-  History,
-  Printer,
+  Lock,
   ShieldAlert,
-  Store,
   Unlock,
 } from "lucide-react";
 import { formatCentsToMxn } from "@dolphin/domain";
 import {
-  Button,
   EmptyState,
   GlassPanel,
+  PillBar,
   StatusPill,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
 } from "@dolphin/ui";
+import { ScreenHeader, type ScreenAction } from "@/components/screen/ScreenHeader";
 import { esMxMessages } from "@/lib/i18n";
 import { ActiveSessionPanel } from "./ActiveSessionPanel";
 import { BlindCloseDialog } from "./BlindCloseDialog";
@@ -30,8 +25,9 @@ import { OpenShiftDialog } from "./OpenShiftDialog";
 import { ZTicketModal } from "./ZTicketModal";
 import type { ClosedCashSessionItem, PosTerminalItem } from "./types";
 
+type CashTab = "session" | "history";
+
 export interface CashDeskClientProps {
-  branchName: string;
   timeZone: string;
   terminals: PosTerminalItem[];
   closedHistory: ClosedCashSessionItem[];
@@ -40,7 +36,6 @@ export interface CashDeskClientProps {
 }
 
 export function CashDeskClient({
-  branchName,
   timeZone,
   terminals,
   closedHistory,
@@ -50,6 +45,7 @@ export function CashDeskClient({
   const [selectedTerminalId, setSelectedTerminalId] = useState(
     terminals[0]?.id ?? "",
   );
+  const [tab, setTab] = useState<CashTab>("session");
   const [openShiftOpen, setOpenShiftOpen] = useState(false);
   const [movementOpen, setMovementOpen] = useState(false);
   const [blindCloseOpen, setBlindCloseOpen] = useState(false);
@@ -60,38 +56,34 @@ export function CashDeskClient({
     terminals.find((t) => t.id === selectedTerminalId) ?? terminals[0] ?? null;
   const activeSession = selectedTerminal?.activeSession ?? null;
 
+  let primary: ComponentProps<typeof ScreenHeader>["primary"] = null;
+  const actions: ScreenAction[] = [];
+  if (canOperateCash && selectedTerminal) {
+    primary = activeSession
+      ? {
+          label: esMxMessages.cash.session.blindCount,
+          icon: <Lock className="h-4 w-4" aria-hidden="true" />,
+          onSelect: () => setBlindCloseOpen(true),
+        }
+      : {
+          label: "Abrir caja",
+          icon: <Unlock className="h-4 w-4" aria-hidden="true" />,
+          onSelect: () => setOpenShiftOpen(true),
+        };
+    if (activeSession) {
+      actions.push({
+        id: "movement",
+        label: "Entrada o salida",
+        icon: <ArrowDownUp className="h-4 w-4" aria-hidden="true" />,
+        onSelect: () => setMovementOpen(true),
+      });
+    }
+  }
+
   return (
     <div className="flex flex-col gap-5">
-      <GlassPanel
-        plane={2}
-        radius="window"
-        className="flex flex-col gap-5 p-5 sm:p-6"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
-              {esMxMessages.cash.title}
-            </h1>
-            <p className="text-sm text-[var(--ink-secondary)]">
-              Sucursal {branchName} · Apertura, movimientos y cierre
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Button asChild variant="glass" size="sm">
-              <Link href="/pos">
-                <Store className="h-4 w-4" aria-hidden="true" />
-                <span>Vender</span>
-              </Link>
-            </Button>
-            <Button asChild variant="glass" size="sm">
-              <Link href="/app/impresoras">
-                <Printer className="h-4 w-4" aria-hidden="true" />
-                <span>Impresoras</span>
-              </Link>
-            </Button>
-          </div>
-        </div>
+      <GlassPanel plane={2} radius="window" className="flex flex-col gap-4 p-4 sm:p-6">
+        <ScreenHeader title={esMxMessages.cash.title} actions={actions} primary={primary} />
 
         {!canOperateCash ? (
           <GlassPanel
@@ -104,8 +96,8 @@ export function CashDeskClient({
               aria-hidden="true"
             />
             <span>
-              Solo lectura. Tu rol actual no puede abrir/cerrar turnos ni mover
-              efectivo.
+              Solo puedes consultar. Tu puesto no permite abrir o cerrar la caja ni
+              mover efectivo.
             </span>
           </GlassPanel>
         ) : null}
@@ -116,7 +108,7 @@ export function CashDeskClient({
             title="Sin cajas configuradas"
             description="Configura una caja o terminal en esta sucursal para iniciar turnos."
           />
-        ) : (
+        ) : terminals.length === 1 ? null : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {terminals.map((term) => {
               const isSelected = term.id === selectedTerminal?.id;
@@ -139,12 +131,12 @@ export function CashDeskClient({
                       </p>
                     </div>
                     <StatusPill variant={isOpen ? "available" : "neutral"}>
-                      {isOpen ? "Abierta" : "Sin turno abierto"}
+                      {isOpen ? "Abierta" : "Cerrada"}
                     </StatusPill>
                   </div>
                   <p className="tabular-nums mt-2 text-xs text-[var(--ink-muted)]">
                     {isOpen && term.activeSession
-                      ? `Turno ${term.activeSession.code} · Fondo ${formatCentsToMxn(term.activeSession.openingCashCents)}`
+                      ? `Fondo inicial: ${formatCentsToMxn(term.activeSession.openingCashCents)}`
                       : `Fondo sugerido: ${formatCentsToMxn(term.suggestedFloatCents)}`}
                   </p>
                 </button>
@@ -153,57 +145,32 @@ export function CashDeskClient({
           </div>
         )}
 
-        <Tabs defaultValue="session" className="w-full">
-          <TabsList>
-            <TabsTrigger value="session">
-              <Banknote className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              <span>Turno actual</span>
-            </TabsTrigger>
-            <TabsTrigger value="history">
-              <History className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              <span>Historial de cortes ({closedHistory.length})</span>
-            </TabsTrigger>
-          </TabsList>
+        <PillBar
+          ariaLabel="Secciones de caja"
+          className="self-start"
+          value={tab}
+          onValueChange={(value) => setTab(value as CashTab)}
+          items={[
+            { id: "session", label: "Turno actual" },
+            { id: "history", label: "Cortes anteriores" },
+          ]}
+        />
 
-          <TabsContent value="session" className="mt-4">
-            {!selectedTerminal ? null : !activeSession ? (
-              <EmptyState
-                icon={<Unlock className="h-6 w-6" aria-hidden="true" />}
-                title={esMxMessages.cash.session.noActiveShift}
-                description={`Terminal ${selectedTerminal.name} · Fondo sugerido ${formatCentsToMxn(selectedTerminal.suggestedFloatCents)}`}
-                action={
-                  canOperateCash ? (
-                    <Button
-                      type="button"
-                      variant="primary"
-                      onClick={() => setOpenShiftOpen(true)}
-                    >
-                      <Unlock className="h-4 w-4" aria-hidden="true" />
-                      <span>{esMxMessages.cash.session.openShift}</span>
-                    </Button>
-                  ) : undefined
-                }
-              />
-            ) : (
-              <ActiveSessionPanel
-                session={activeSession}
-                timeZone={timeZone}
-                canOperateCash={canOperateCash}
-                isManager={isManager}
-                onOpenMovement={() => setMovementOpen(true)}
-                onOpenBlindClose={() => setBlindCloseOpen(true)}
-              />
-            )}
-          </TabsContent>
-
-          <TabsContent value="history" className="mt-4">
-            <ClosedHistoryTab
-              closedHistory={closedHistory}
-              timeZone={timeZone}
-              onSelectSession={setSelectedClosed}
-            />
-          </TabsContent>
-        </Tabs>
+        {tab === "history" ? (
+          <ClosedHistoryTab
+            closedHistory={closedHistory}
+            timeZone={timeZone}
+            onSelectSession={setSelectedClosed}
+          />
+        ) : !selectedTerminal ? null : activeSession ? (
+          <ActiveSessionPanel session={activeSession} timeZone={timeZone} isManager={isManager} />
+        ) : (
+          <EmptyState
+            icon={<Unlock className="h-6 w-6" aria-hidden="true" />}
+            title="La caja está cerrada"
+            description={`Ábrela para cobrar en efectivo. Fondo sugerido: ${formatCentsToMxn(selectedTerminal.suggestedFloatCents)}.`}
+          />
+        )}
       </GlassPanel>
 
       <OpenShiftDialog

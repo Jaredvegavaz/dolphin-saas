@@ -8,12 +8,15 @@ import type { KdsTicketLineDto } from "./types";
 export interface KdsTicketLineRowProps {
   line: KdsTicketLineDto;
   disabled: boolean;
+  /** Someone at the table declared an allergy, so each dish's allergens matter now. */
+  highlightAllergens: boolean;
   onAdvance: (orderLineId: string, nextCompletedQty: number) => void;
 }
 
 export function KdsTicketLineRow({
   line,
   disabled,
+  highlightAllergens,
   onAdvance,
 }: KdsTicketLineRowProps) {
   const totalQty = Math.max(1, Math.round(line.qty));
@@ -23,6 +26,12 @@ export function KdsTicketLineRow({
   );
   const isDone = doneQty >= totalQty || line.kdsItemStatus === "READY";
   const nextQty = isDone ? 0 : doneQty + 1;
+  const allergenClass = cn(
+    "text-xs",
+    highlightAllergens
+      ? "font-semibold text-[var(--status-danger)]"
+      : "text-[var(--ink-secondary)]",
+  );
   const customizations = getLineCustomizations(line);
 
   return (
@@ -43,17 +52,17 @@ export function KdsTicketLineRow({
           <div className="flex items-center gap-2">
             <span
               className={cn(
-                "tabular-nums inline-flex min-w-10 items-center justify-center rounded-[var(--radius-pill)] px-2 py-0.5 text-xs font-semibold",
+                "tabular-nums inline-flex min-w-10 shrink-0 items-center justify-center rounded-[var(--radius-pill)] px-2 py-0.5 text-lg font-semibold",
                 isDone
                   ? "bg-[var(--status-available)] text-[var(--accent-secondary-foreground)]"
                   : "bg-[var(--glass-plane-3)] text-[var(--ink-primary)]",
               )}
             >
-              {doneQty}/{totalQty}
+              {totalQty}×
             </span>
             <span
               className={cn(
-                "text-sm font-semibold leading-snug text-[var(--ink-primary)]",
+                "text-lg font-semibold leading-snug text-[var(--ink-primary)]",
                 isDone && "line-through opacity-75",
               )}
             >
@@ -61,10 +70,23 @@ export function KdsTicketLineRow({
             </span>
           </div>
 
+          {doneQty > 0 && !isDone ? (
+            <span className="tabular-nums text-sm text-[var(--ink-secondary)]">
+              {doneQty} de {totalQty} listos
+            </span>
+          ) : null}
+
           {line.courseName ? (
-            <span className="text-xs text-[var(--ink-muted)]">
-              Tiempo: {line.courseName}
-              {line.courseFired === false ? " (en espera)" : ""}
+            <span
+              className={cn(
+                "text-sm",
+                line.courseFired === false
+                  ? "font-semibold text-[var(--ink-primary)]"
+                  : "text-[var(--ink-secondary)]",
+              )}
+            >
+              {line.courseName}
+              {line.courseFired === false ? " · en espera" : ""}
             </span>
           ) : null}
 
@@ -73,7 +95,7 @@ export function KdsTicketLineRow({
               {customizations.map((mod, idx) => (
                 <span
                   key={idx}
-                  className="rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--glass-plane-1)] px-2 py-0.5 text-xs text-[var(--ink-secondary)]"
+                  className="rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--glass-plane-1)] px-2 py-0.5 text-sm font-medium text-[var(--ink-primary)]"
                 >
                   {mod}
                 </span>
@@ -82,11 +104,11 @@ export function KdsTicketLineRow({
           ) : null}
 
           {line.allergenTags.length > 0 ? (
-            <span className="text-xs font-semibold text-[var(--status-danger)]">
+            <span className={allergenClass}>
               Alérgenos: {line.allergenTags.join(", ")}
             </span>
           ) : line.hasMedicalAllergyWarning ? (
-            <span className="text-xs font-semibold text-[var(--status-danger)]">
+            <span className={allergenClass}>
               Contiene alérgenos
             </span>
           ) : null}
