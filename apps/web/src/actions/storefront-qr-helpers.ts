@@ -132,7 +132,6 @@ export async function executeSubmitQrTableOrder(
     deltaQty: number;
     modifiersText: string | null;
     note: string | null;
-    hasMedicalAllergyWarning: boolean;
   }> = [];
 
   for (const line of cartRes.lines) {
@@ -177,7 +176,6 @@ export async function executeSubmitQrTableOrder(
         deltaQty: line.qty,
         modifiersText: line.modifiersText,
         note: line.kitchenNote ?? line.customerNote,
-        hasMedicalAllergyWarning: line.hasMedicalAllergyWarning,
       });
     }
   }
@@ -194,10 +192,9 @@ export async function executeSubmitQrTableOrder(
     roundingDiffCents: order.roundingDiffCents,
   });
 
-  const nextHasAllergy =
-    order.hasAllergy ||
-    cartRes.detectedAllergy ||
-    hasMedicalAllergy(input.orderKitchenNote ?? null);
+  const newAllergy =
+    cartRes.detectedAllergy || hasMedicalAllergy(input.orderKitchenNote ?? null);
+  const nextHasAllergy = order.hasAllergy || newAllergy;
 
   const nextKitchenNote = input.orderKitchenNote?.trim()
     ? order.kitchenNote
@@ -213,6 +210,7 @@ export async function executeSubmitQrTableOrder(
       taxCents: taxTotals.taxCents,
       totalCents: taxTotals.totalCents,
       hasAllergy: nextHasAllergy,
+      ...(newAllergy ? { allergyAckAt: null, allergyAckByEmployeeId: null } : {}),
       kitchenNote: nextKitchenNote,
       kdsStatus: "IN_PREP",
       ...(input.customerName?.trim() && !order.customerName
@@ -230,6 +228,7 @@ export async function executeSubmitQrTableOrder(
     waiterLabel: `Auto-pedido QR (${table.name})`,
     orderKitchenNote: nextKitchenNote,
     prepUuid: input.clientRoundUuid,
+    hasAllergy: nextHasAllergy,
     lines: prepItemsToSend,
   });
 

@@ -152,9 +152,7 @@ export function serializeKdsTicket(order: RawKdsOrder): KdsTicketDto {
     customerName: order.customerName,
     customerNote: order.customerNote,
     kitchenNote: order.kitchenNote,
-    hasAllergy:
-      order.hasAllergy ||
-      lines.some((l) => l.hasMedicalAllergyWarning && l.qty > 0),
+    hasAllergy: order.hasAllergy,
     allergyAckAtIso: order.allergyAckAt?.toISOString() ?? null,
     allergyAckByName: order.allergyAckByEmployee?.fullName ?? null,
     kdsStatus: order.kdsStatus,

@@ -214,7 +214,6 @@ export async function executeCreateStorefrontOrder(
     deltaQty: number;
     modifiersText: string | null;
     note: string | null;
-    hasMedicalAllergyWarning: boolean;
   }> = [];
 
   for (const line of cartRes.lines) {
@@ -270,7 +269,6 @@ export async function executeCreateStorefrontOrder(
         deltaQty: line.qty,
         modifiersText: line.modifiersText,
         note: line.kitchenNote ?? line.customerNote,
-        hasMedicalAllergyWarning: line.hasMedicalAllergyWarning,
       });
     }
   }
@@ -284,6 +282,7 @@ export async function executeCreateStorefrontOrder(
     waiterLabel: "Tienda en línea",
     orderKitchenNote: orderCustomerNote,
     prepUuid: createId(),
+    hasAllergy,
     lines: prepItemsToSend,
   });
 

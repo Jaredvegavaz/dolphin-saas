@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { kitchenAllergyAlerts } from "@/lib/allergy-note";
 import { createId, withTenantTransaction } from "@dolphin/db";
 import type { PosOrderDetailDto } from "@/components/pos/types";
 import type { WaiterActionResult } from "@/components/meseros/types";
@@ -241,7 +242,7 @@ export async function fireWaiterCourseAction(
           tableName: order.table?.name ?? null,
           courseName: `MARCHAR: ${course.name}`,
           roundNumber: order.prepOrders.length + 1,
-          allergyAlerts: order.hasAllergy && order.kitchenNote ? [order.kitchenNote] : [],
+          allergyAlerts: kitchenAllergyAlerts(order),
           orderKitchenNote: order.kitchenNote,
           stationName: prepPrinter?.name ?? "Cocina",
           printerId: prepPrinter?.id ?? null,

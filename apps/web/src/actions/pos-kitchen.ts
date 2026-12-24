@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { kitchenAllergyAlerts } from "@/lib/allergy-note";
 import { createId, PermissionDeniedError, withTenantTransaction } from "@dolphin/db";
 import type { KitchenTicketItem } from "@dolphin/printing";
 import type { PosActionResult, PosOrderDetailDto } from "@/components/pos/types";
@@ -46,7 +47,7 @@ export async function sendKitchenDeltaAction(
           lines: {
             orderBy: { createdAt: "asc" },
             include: {
-              menuItem: { select: { categoryId: true, hasMedicalAllergyWarning: true } },
+              menuItem: { select: { categoryId: true } },
               prepLines: { select: { deltaQty: true } },
             },
           },
@@ -57,8 +58,10 @@ export async function sendKitchenDeltaAction(
       const sentMap = new Map<string, number>();
       const categoryByLineId = new Map<string, string | null>();
       const modsTextByLineId = new Map<string, string | null>();
-      const allergyAlerts: string[] = [];
-      if (order.hasAllergy && order.kitchenNote) allergyAlerts.push(order.kitchenNote);
+      const allergyAlerts = kitchenAllergyAlerts(
+        order,
+        order.lines.flatMap((l) => [l.kitchenNote, l.customerNote]),
+      );
 
       for (const line of order.lines) {
         sentMap.set(
@@ -70,9 +73,6 @@ export async function sendKitchenDeltaAction(
           line.id,
           formatModifiersText(parseModifiersJson(line.modifiersSnapshotJson)),
         );
-        if (line.menuItem.hasMedicalAllergyWarning && Number(line.qty) > 0) {
-          allergyAlerts.push(`${line.productNameSnapshot}: revisar alérgenos`);
-        }
       }
 
       const activeLines = order.lines.filter((l) => !l.comboParentLineId);

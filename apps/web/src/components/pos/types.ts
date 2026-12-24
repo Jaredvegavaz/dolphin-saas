@@ -293,7 +293,7 @@ export interface PosWorkspaceBootstrap {
   terminal: PosTerminalSummaryDto | null;
   activeSession: PosSessionSummaryDto | null;
   activeOrder: PosOrderDetailDto | null;
-  openOrders: Array<{ id: string; orderNumber: string; serviceType: PosServiceTypeDto; tableName: string | null; totalCents: number }>;
+  openOrders: Array<{ id: string; orderNumber: string; serviceType: PosServiceTypeDto; tableName: string | null; customerName: string | null; totalCents: number }>;
   permissions: PosPermissionsDto;
   activeOperatorName: string | null;
 }

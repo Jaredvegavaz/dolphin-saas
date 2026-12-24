@@ -1,7 +1,7 @@
 import type { KdsAllergyGateResult, KdsModifierMetadata, KdsRuleOrderInput } from "./types";
 
 const MEDICAL_ALLERGY_REGEX =
-  /(^|[^a-z0-9])(alergia|alergias|alergico|alergica|alergeno|alergenos|intolerancia|intolerante|celiaco|celiaca|anafilaxia|allergy|allergic|celiac|anaphylaxis)([^a-z0-9]|$)/i;
+  /(^|[^a-z0-9])(alergia|alergias|alergico|alergica|alergicos|alergicas|alergeno|alergenos|intolerancia|intolerancias|intolerante|intolerantes|celiaco|celiaca|celiacos|celiacas|anafilaxia|allergy|allergic|celiac|anaphylaxis)([^a-z0-9]|$)/i;
 
 const NON_FOOD_OPERATIONAL_PATTERNS: readonly RegExp[] = [
   /\bsin\s+costo\b/gi,

@@ -11,6 +11,7 @@ import {
   cn,
   toast,
 } from "@dolphin/ui";
+import { writeDeclaredAllergy } from "@/lib/allergy-note";
 import {
   formatMxn,
   type PosCatalogCategoryDto,
@@ -62,6 +63,7 @@ export function MobileOrderTaker({
   const [customizingItem, setCustomizingItem] = useState<PosCatalogItemDto | null>(null);
   const [draftLines, setDraftLines] = useState<DraftRoundLine[]>([]);
   const [roundNote, setRoundNote] = useState("");
+  const [allergy, setAllergy] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const activeCourseId =
@@ -181,7 +183,11 @@ export function MobileOrderTaker({
           comboSelections: l.comboSelections,
           kitchenNote: l.kitchenNote,
         })),
-        orderKitchenNote: roundNote.trim() || undefined,
+        orderKitchenNote:
+          (allergy?.trim()
+            ? writeDeclaredAllergy(roundNote, allergy)
+            : roundNote.trim()) || undefined,
+        hasAllergy: allergy !== null || undefined,
       };
 
       const summaries: WaiterOfflineRoundLineSummary[] = draftLines.map((l) => ({
@@ -195,6 +201,7 @@ export function MobileOrderTaker({
       if (cleared) {
         setDraftLines([]);
         setRoundNote("");
+        setAllergy(null);
       }
     } finally {
       setSubmitting(false);
@@ -332,6 +339,8 @@ export function MobileOrderTaker({
       <DraftRoundTray
         draftLines={draftLines}
         roundNote={roundNote}
+        allergy={allergy}
+        onAllergyChange={setAllergy}
         onRoundNoteChange={setRoundNote}
         onAdjustQty={adjustDraftQty}
         onSubmit={handleSendRound}

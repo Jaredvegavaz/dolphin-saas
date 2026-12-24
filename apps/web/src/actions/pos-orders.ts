@@ -16,6 +16,7 @@ import {
   resolveTerminalAndSession,
   writePosAuditLog,
 } from "./pos-engine";
+import { emitKdsRealtime } from "./kds-helpers";
 import { loadOrderDetailDto } from "./pos-order-serializer";
 import {
   recalculateOrderTotals,
@@ -243,9 +244,27 @@ export async function updateOrderContextAction(
           ...(parsed.data.customerName !== undefined ? { customerName: parsed.data.customerName } : {}),
           ...(parsed.data.customerPhone !== undefined ? { customerPhone: parsed.data.customerPhone } : {}),
           ...(parsed.data.kitchenNote !== undefined ? { kitchenNote: parsed.data.kitchenNote } : {}),
-          ...(parsed.data.hasAllergy !== undefined ? { hasAllergy: parsed.data.hasAllergy } : {}),
+          ...(parsed.data.hasAllergy !== undefined
+            ? {
+                hasAllergy: parsed.data.hasAllergy,
+                allergyAckAt: null,
+                allergyAckByEmployeeId: null,
+              }
+            : {}),
         },
       });
+
+      if (parsed.data.hasAllergy !== undefined) {
+        await writePosAuditLog(tx, ctx, {
+          action: parsed.data.hasAllergy ? "pos.allergy_declared" : "pos.allergy_removed",
+          entityType: "PosOrder",
+          entityId: order.id,
+          metadata: { kitchenNote: parsed.data.kitchenNote ?? order.kitchenNote },
+        });
+        await emitKdsRealtime(tx, ctx, ["kds"], "kds.allergy_updated", order.id, {
+          orderId: order.id,
+        });
+      }
 
       if (pricelistChanged) {
         const plCtx = await resolvePricelistContext(tx, ctx, nextPricelistId);

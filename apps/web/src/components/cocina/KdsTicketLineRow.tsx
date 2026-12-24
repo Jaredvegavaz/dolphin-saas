@@ -85,6 +85,10 @@ export function KdsTicketLineRow({
             <span className="text-xs font-semibold text-[var(--status-danger)]">
               Alérgenos: {line.allergenTags.join(", ")}
             </span>
+          ) : line.hasMedicalAllergyWarning ? (
+            <span className="text-xs font-semibold text-[var(--status-danger)]">
+              Contiene alérgenos
+            </span>
           ) : null}
         </div>
 

@@ -226,7 +226,6 @@ export async function prepareSelfOrderCartLines(
     }
 
     if (
-      menuItem.hasMedicalAllergyWarning ||
       hasMedicalAllergy(lineInput.kitchenNote) ||
       hasMedicalAllergy(lineInput.customerNote)
     ) {

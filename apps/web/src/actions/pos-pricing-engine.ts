@@ -1,6 +1,7 @@
 import { Prisma, type TenantTxClient } from "@dolphin/db";
 import {
   computeOrderTaxes,
+  hasMedicalAllergy,
   resolveFiscalPositionTaxes,
   resolvePricelistPrice,
   type FiscalPosition as DomainFiscalPosition,
@@ -250,10 +251,14 @@ export async function recalculateOrderTotals(
   const computed = computeOrderTaxes(taxInputs);
   const computedById = new Map(computed.lines.map((l) => [l.lineId, l]));
 
-  let hasAllergyFromItems = false;
+  // A dish that contains allergens is not an allergy: only what someone wrote counts.
+  let hasAllergyFromNotes = false;
   for (const line of order.lines) {
-    if (line.menuItem.hasMedicalAllergyWarning && Number(line.qty) > 0) {
-      hasAllergyFromItems = true;
+    if (
+      Number(line.qty) > 0 &&
+      (hasMedicalAllergy(line.kitchenNote) || hasMedicalAllergy(line.customerNote))
+    ) {
+      hasAllergyFromNotes = true;
     }
     const lineRes = computedById.get(line.id);
     if (!lineRes) continue;
@@ -293,7 +298,7 @@ export async function recalculateOrderTotals(
       taxCents: computed.amountTaxCents,
       discountCents: totalDiscountCents,
       totalCents: nextTotalCents,
-      hasAllergy: order.hasAllergy || hasAllergyFromItems,
+      hasAllergy: order.hasAllergy || hasAllergyFromNotes,
     },
   });
 }

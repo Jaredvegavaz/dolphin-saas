@@ -14,6 +14,7 @@ import {
   generateEscPosBuffer,
   type KitchenTicketItem,
 } from "@dolphin/printing";
+import { kitchenAllergyAlerts } from "@/lib/allergy-note";
 import { mapDbTaxToDefinition } from "./pos-pricing-engine";
 
 export interface BranchPricingScope {
@@ -174,6 +175,7 @@ export async function dispatchSelfOrderKitchenTickets(
     waiterLabel: string;
     orderKitchenNote: string | null;
     prepUuid: string;
+    hasAllergy: boolean;
     lines: Array<{
       orderLineId: string;
       categoryId: string | null;
@@ -181,7 +183,6 @@ export async function dispatchSelfOrderKitchenTickets(
       deltaQty: number;
       modifiersText: string | null;
       note: string | null;
-      hasMedicalAllergyWarning: boolean;
     }>;
   },
 ): Promise<void> {
@@ -196,9 +197,10 @@ export async function dispatchSelfOrderKitchenTickets(
     orderBy: { createdAt: "asc" },
   });
 
-  const allergyAlerts = params.lines
-    .filter((l) => l.hasMedicalAllergyWarning && l.deltaQty > 0)
-    .map((l) => `${l.productNameSnapshot}: revisar alérgenos`);
+  const allergyAlerts = kitchenAllergyAlerts(
+    { hasAllergy: params.hasAllergy, kitchenNote: params.orderKitchenNote },
+    params.lines.map((l) => l.note),
+  );
 
   const grouped = new Map<
     string,

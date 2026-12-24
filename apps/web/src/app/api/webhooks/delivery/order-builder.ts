@@ -238,9 +238,7 @@ export async function ingestDeliveryWebhookOrder(
 
   const hasAllergy =
     hasMedicalAllergy(payload.deliveryAddress) ||
-    resolvedLines.some(
-      (l) => l.menuItem.hasMedicalAllergyWarning || hasMedicalAllergy(l.notes),
-    );
+    resolvedLines.some((l) => hasMedicalAllergy(l.notes));
 
   const customerNote = [
     `${payload.platform} #${payload.externalOrderId}`,

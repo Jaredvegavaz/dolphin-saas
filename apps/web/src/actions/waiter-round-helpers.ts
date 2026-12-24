@@ -5,6 +5,7 @@ import {
   type ModifierGroupRule,
 } from "@dolphin/domain";
 import type { KitchenTicketItem } from "@dolphin/printing";
+import { keepDeclaredAllergy, kitchenAllergyAlerts } from "@/lib/allergy-note";
 import type { TenantSessionContext } from "@/lib/session";
 import { computeKitchenLineDeltas } from "@/schemas/pos";
 import type { SubmitWaiterRoundInput } from "@/schemas/waiter";
@@ -30,7 +31,10 @@ export async function insertWaiterRoundLines(
   },
   input: SubmitWaiterRoundInput,
   now: Date,
-): Promise<{ ok: true; detectedAllergy: boolean } | { ok: false; error: string }> {
+): Promise<
+  | { ok: true; hasAllergy: boolean; kitchenNote: string | null }
+  | { ok: false; error: string }
+> {
   const existingLineUuids = new Set(order.lines.map((l) => l.uuid));
   const activeSnoozes = await tx.itemSnooze.findMany({
     where: {
@@ -43,10 +47,8 @@ export async function insertWaiterRoundLines(
   const snoozedSet = new Set(activeSnoozes.map((s) => s.menuItemId));
   const plCtx = await resolvePricelistContext(tx, ctx, order.pricelistId);
 
-  let detectedAllergy = Boolean(input.hasAllergy);
-  if (input.orderKitchenNote && hasMedicalAllergy(input.orderKitchenNote)) {
-    detectedAllergy = true;
-  }
+  let detectedAllergy =
+    Boolean(input.hasAllergy) || hasMedicalAllergy(input.orderKitchenNote);
 
   for (const lineInput of input.lines) {
     if (existingLineUuids.has(lineInput.clientLineUuid)) continue;
@@ -99,7 +101,6 @@ export async function insertWaiterRoundLines(
       };
     }
     if (
-      menuItem.hasMedicalAllergyWarning ||
       hasMedicalAllergy(lineInput.kitchenNote) ||
       hasMedicalAllergy(lineInput.customerNote)
     ) {
@@ -215,18 +216,30 @@ export async function insertWaiterRoundLines(
     existingLineUuids.add(lineInput.clientLineUuid);
   }
 
+  const kitchenNote =
+    input.orderKitchenNote !== undefined
+      ? keepDeclaredAllergy(order.kitchenNote, input.orderKitchenNote)
+      : order.kitchenNote;
+
   if (input.orderKitchenNote !== undefined || detectedAllergy) {
     await tx.posOrder.update({
       where: { id: order.id },
       data: {
-        ...(input.orderKitchenNote !== undefined ? { kitchenNote: input.orderKitchenNote } : {}),
-        ...(detectedAllergy ? { hasAllergy: true } : {}),
+        kitchenNote,
+        // A newly declared allergy needs a new confirmation from the kitchen.
+        ...(detectedAllergy
+          ? { hasAllergy: true, allergyAckAt: null, allergyAckByEmployeeId: null }
+          : {}),
       },
     });
   }
 
   await recalculateOrderTotals(tx, ctx, order.id);
-  return { ok: true, detectedAllergy };
+  return {
+    ok: true,
+    hasAllergy: order.hasAllergy || detectedAllergy,
+    kitchenNote,
+  };
 }
 
 export async function dispatchWaiterRoundToKitchen(
@@ -241,26 +254,27 @@ export async function dispatchWaiterRoundToKitchen(
     isInitialRound: boolean;
     clientRoundUuid: string;
     orderKitchenNote: string | null;
+    hasAllergy: boolean;
   },
 ): Promise<{ ok: true; deltaCount: number } | { ok: false; error: string }> {
   const refreshedLines = await tx.posOrderLine.findMany({
     where: { orderId: params.orderId, comboParentLineId: null },
     orderBy: { createdAt: "asc" },
     include: {
-      menuItem: { select: { categoryId: true, hasMedicalAllergyWarning: true } },
+      menuItem: { select: { categoryId: true } },
       prepLines: { select: { deltaQty: true } },
     },
   });
 
   const sentMap = new Map<string, number>();
   const catMap = new Map<string, string | null>();
-  const allergyAlerts: string[] = [];
+  const allergyAlerts = kitchenAllergyAlerts(
+    { hasAllergy: params.hasAllergy, kitchenNote: params.orderKitchenNote },
+    refreshedLines.flatMap((l) => [l.kitchenNote, l.customerNote]),
+  );
   for (const l of refreshedLines) {
     sentMap.set(l.id, l.prepLines.reduce((acc, p) => acc + Number(p.deltaQty), 0));
     catMap.set(l.id, l.menuItem.categoryId);
-    if (l.menuItem.hasMedicalAllergyWarning && Number(l.qty) > 0) {
-      allergyAlerts.push(`${l.productNameSnapshot}: revisar alérgenos`);
-    }
   }
 
   const deltaRes = computeKitchenLineDeltas(

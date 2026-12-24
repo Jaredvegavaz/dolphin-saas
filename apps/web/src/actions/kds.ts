@@ -291,9 +291,6 @@ export async function kdsBumpReadyAction(
               kitchenNote: true,
               customerNote: true,
               modifiersSnapshotJson: true,
-              menuItem: {
-                select: { hasMedicalAllergyWarning: true, allergenTags: true },
-              },
             },
           },
         },

@@ -154,7 +154,7 @@ export async function getPosWorkspaceBootstrap(
     db.posOrder.findMany({
       where: { locationId: ctx.location.id, state: "DRAFT" },
       orderBy: { createdAt: "desc" },
-      take: 30,
+      take: 200,
       include: { table: { select: { name: true } } },
     }),
   ]);
@@ -299,6 +299,7 @@ export async function getPosWorkspaceBootstrap(
       orderNumber: o.orderNumber,
       serviceType: o.serviceType,
       tableName: o.table?.name ?? null,
+      customerName: o.customerName,
       totalCents: o.totalCents,
     })),
     permissions: getPosPermissionsDto(ctx),

@@ -85,7 +85,8 @@ export async function submitWaiterRoundAction(
         roundNumber,
         isInitialRound: order.prepOrders.length === 0,
         clientRoundUuid: parsed.data.clientRoundUuid,
-        orderKitchenNote: parsed.data.orderKitchenNote ?? order.kitchenNote,
+        orderKitchenNote: insertRes.kitchenNote,
+        hasAllergy: insertRes.hasAllergy,
       });
       if (!dispatchRes.ok) return { ok: false as const, error: dispatchRes.error };
 
@@ -102,7 +103,7 @@ export async function submitWaiterRoundAction(
             tableName: order.table?.name ?? null,
             roundNumber,
             itemsCount: dispatchRes.deltaCount,
-            hasAllergy: order.hasAllergy || insertRes.detectedAllergy,
+            hasAllergy: insertRes.hasAllergy,
           },
         },
       });

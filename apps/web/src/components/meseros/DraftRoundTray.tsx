@@ -1,6 +1,6 @@
 "use client";
 
-import { Minus, Plus, Send } from "lucide-react";
+import { Minus, Plus, Send, TriangleAlert } from "lucide-react";
 import { Button, GlassPanel, Input } from "@dolphin/ui";
 import { esMxMessages } from "@dolphin/i18n";
 import { formatMxn, type PosCatalogItemDto } from "@/components/pos/types";
@@ -23,6 +23,9 @@ export interface DraftRoundLine {
 export interface DraftRoundTrayProps {
   draftLines: DraftRoundLine[];
   roundNote: string;
+  /** null: nobody declared an allergy for this round. */
+  allergy: string | null;
+  onAllergyChange: (next: string | null) => void;
   onRoundNoteChange: (next: string) => void;
   onAdjustQty: (clientLineUuid: string, delta: number) => void;
   onSubmit: () => void;
@@ -33,6 +36,8 @@ export interface DraftRoundTrayProps {
 export function DraftRoundTray({
   draftLines,
   roundNote,
+  allergy,
+  onAllergyChange,
   onRoundNoteChange,
   onAdjustQty,
   onSubmit,
@@ -109,9 +114,33 @@ export function DraftRoundTray({
       <Input
         value={roundNote}
         onChange={(e) => onRoundNoteChange(e.target.value)}
-        placeholder="Nota general o alerta de alergia para la ronda..."
+        placeholder="Nota general para la ronda..."
         aria-label="Nota general de ronda"
       />
+
+      <div className="flex items-center gap-2">
+        <Button
+          type="button"
+          variant={allergy === null ? "glass" : "brand"}
+          size="md"
+          aria-pressed={allergy !== null}
+          className={allergy === null ? "w-full" : "shrink-0"}
+          onClick={() => onAllergyChange(allergy === null ? "" : null)}
+        >
+          <TriangleAlert className="h-4 w-4" aria-hidden="true" />
+          {allergy === null ? "Avisar alergia" : "Alergia"}
+        </Button>
+        {allergy !== null ? (
+          <Input
+            autoFocus
+            value={allergy}
+            maxLength={120}
+            onChange={(e) => onAllergyChange(e.target.value)}
+            placeholder="¿A qué? Ej. mariscos"
+            aria-label="Alergia del cliente"
+          />
+        ) : null}
+      </div>
 
       <Button
         type="button"

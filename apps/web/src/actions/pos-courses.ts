@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { kitchenAllergyAlerts } from "@/lib/allergy-note";
 import { createId, PermissionDeniedError, withTenantTransaction } from "@dolphin/db";
 import type { KitchenTicketItem } from "@dolphin/printing";
 import type { PosActionResult, PosOrderDetailDto } from "@/components/pos/types";
@@ -150,8 +151,10 @@ export async function fireCourseAction(
       });
 
       const roundNumber = order.prepOrders.length + 1;
-      const allergyAlerts: string[] = [];
-      if (order.hasAllergy && order.kitchenNote) allergyAlerts.push(order.kitchenNote);
+      const allergyAlerts = kitchenAllergyAlerts(
+        order,
+        order.lines.flatMap((l) => [l.kitchenNote, l.customerNote]),
+      );
 
       if (deltaRes.hasDeltas) {
         const prepOrder = await tx.prepOrder.create({

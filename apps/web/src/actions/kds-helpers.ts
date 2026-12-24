@@ -91,7 +91,6 @@ export function hasEffectiveMedicalAllergy(order: {
     kitchenNote: string | null;
     customerNote: string | null;
     modifiersSnapshotJson: Prisma.JsonValue;
-    menuItem: { hasMedicalAllergyWarning: boolean; allergenTags: string[] };
   }>;
 }): boolean {
   if (order.hasAllergy) return true;
@@ -103,12 +102,6 @@ export function hasEffectiveMedicalAllergy(order: {
   }
   return order.lines.some((line) => {
     if (Number(line.qty) <= 0) return false;
-    if (
-      line.menuItem.hasMedicalAllergyWarning ||
-      line.menuItem.allergenTags.length > 0
-    ) {
-      return true;
-    }
     if (
       hasMedicalAllergy(line.kitchenNote) ||
       hasMedicalAllergy(line.customerNote)

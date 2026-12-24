@@ -31,11 +31,6 @@ function buildLineNotesForDomain(line: KdsTicketLineDto): string | null {
   const parts: string[] = [];
   if (line.kitchenNote) parts.push(line.kitchenNote);
   if (line.customerNote) parts.push(line.customerNote);
-  if (line.allergenTags.length > 0) {
-    parts.push(`Alergia: ${line.allergenTags.join(", ")}`);
-  } else if (line.hasMedicalAllergyWarning) {
-    parts.push("Alerta médica de alergia");
-  }
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
@@ -52,8 +47,6 @@ export function toDomainKdsOrder(ticket: KdsTicketDto): KdsRuleOrderInput {
   const noteHasMedical = hasMedicalAllergy(combinedOrderNotes);
   const lineHasMedical = activeLines.some(
     (line) =>
-      line.hasMedicalAllergyWarning ||
-      line.allergenTags.length > 0 ||
       hasMedicalAllergy(line.kitchenNote) ||
       hasMedicalAllergy(line.customerNote) ||
       line.modifiers.some((m) => hasMedicalAllergy(m)),
