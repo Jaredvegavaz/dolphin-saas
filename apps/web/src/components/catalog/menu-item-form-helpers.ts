@@ -33,6 +33,8 @@ export interface MenuItemFormDraft {
   modifierGroupIds: string[];
   variants: VariantDraft[];
   comboGroups: ComboGroupDraft[];
+  /** This dish's own kitchen; null follows its category. */
+  kitchenStationId: string | null;
 }
 
 export const NO_CATEGORY_SENTINEL = "__no_category__";
@@ -67,10 +69,12 @@ export function createInitialMenuItemDraft(
       modifierGroupIds: [],
       variants: [],
       comboGroups: [],
+      kitchenStationId: null,
     };
   }
 
   return {
+    kitchenStationId: item.kitchenStationId,
     name: item.name,
     description: item.description ?? "",
     categoryId: item.categoryId ?? NO_CATEGORY_SENTINEL,
@@ -121,7 +125,7 @@ export function createInitialMenuItemDraft(
 
 export function buildMenuItemPayload(
   draft: MenuItemFormDraft,
-  editingId?: string,
+  editing: CatalogMenuItemDto | null,
 ): { ok: true; data: UpsertMenuItemInput } | { ok: false; errors: Record<string, string>; message: string } {
   const basePriceCents = parsePesosToCents(draft.basePricePesos);
   const costCents = parsePesosToCents(draft.costPesos || "0");
@@ -202,7 +206,7 @@ export function buildMenuItemPayload(
     .filter((tag) => tag.length > 0);
 
   const parsed = upsertMenuItemSchema.safeParse({
-    id: editingId,
+    id: editing?.id,
     name: draft.name,
     description: draft.description || null,
     categoryId: draft.categoryId === NO_CATEGORY_SENTINEL ? null : draft.categoryId,
@@ -226,6 +230,10 @@ export function buildMenuItemPayload(
     modifierGroupIds: draft.modifierGroupIds,
     variants,
     comboGroups,
+    // Sent only when it changed, so an unrelated edit does not rewrite the assignment.
+    ...(draft.kitchenStationId !== (editing?.kitchenStationId ?? null)
+      ? { kitchenStationId: draft.kitchenStationId }
+      : {}),
   });
 
   if (!parsed.success) {

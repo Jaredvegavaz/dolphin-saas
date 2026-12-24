@@ -3,7 +3,6 @@ import { getTenantDb, hasMemberPermission, hasPosPermission } from "@dolphin/db"
 import { PrintHubClient } from "@/components/printing/PrintHubClient";
 import type {
   KitchenPrinterItem,
-  MenuCategoryOption,
   PrintJobItem,
 } from "@/components/printing/types";
 import { requireTenantContext } from "@/lib/session";
@@ -18,18 +17,13 @@ export default async function PrintersPage() {
   const ctx = await requireTenantContext();
   const db = getTenantDb(ctx.tenantCtx);
 
-  const [printers, categories, jobs] = await Promise.all([
+  const [printers, jobs] = await Promise.all([
     db.kitchenPrinter.findMany({
       where: { locationId: ctx.location.id },
       orderBy: [{ isActive: "desc" }, { createdAt: "asc" }],
-    }),
-    db.menuCategory.findMany({
-      where: {
-        isActive: true,
-        OR: [{ locationId: null }, { locationId: ctx.location.id }],
+      include: {
+        kitchenStations: { where: { isActive: true }, select: { name: true } },
       },
-      orderBy: { sequence: "asc" },
-      select: { id: true, name: true },
     }),
     db.printJob.findMany({
       where: { locationId: ctx.location.id },
@@ -68,14 +62,9 @@ export default async function PrintersPage() {
     driverType: p.driverType,
     paperSize: p.paperSize,
     openCashDrawer: p.openCashDrawer,
-    routedCategoryIds: p.routedCategoryIds,
+    kitchenNames: p.kitchenStations.map((station) => station.name),
     isActive: p.isActive,
     createdAt: p.createdAt.toISOString(),
-  }));
-
-  const categoryOptions: MenuCategoryOption[] = categories.map((c) => ({
-    id: c.id,
-    name: c.name,
   }));
 
   const jobItems: PrintJobItem[] = jobs.map((job) => ({
@@ -104,7 +93,6 @@ export default async function PrintersPage() {
       branchName={ctx.location.name}
       timeZone={ctx.location.timezone}
       printers={printerItems}
-      categories={categoryOptions}
       initialJobs={jobItems}
       canManagePrinters={canManagePrinters}
     />

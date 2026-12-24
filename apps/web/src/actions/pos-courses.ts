@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { kitchenAllergyAlerts } from "@/lib/allergy-note";
 import { createId, PermissionDeniedError, withTenantTransaction } from "@dolphin/db";
-import type { KitchenTicketItem } from "@dolphin/printing";
 import type { PosActionResult, PosOrderDetailDto } from "@/components/pos/types";
+import { dispatchToKitchens, kitchenScopeFromSession } from "@/lib/kitchen-dispatch";
 import { requireTenantContext } from "@/lib/session";
 import {
   computeKitchenLineDeltas,
@@ -19,7 +19,6 @@ import {
   loadOrderDetailDto,
   parseModifiersJson,
 } from "./pos-order-serializer";
-import { enqueueKitchenDeltaPrintJob } from "./pos-printing-helpers";
 
 function revalidateCoursePaths(tableId?: string | null): void {
   revalidatePath("/app/mesas");
@@ -145,98 +144,39 @@ export async function fireCourseAction(
         sentMap,
       );
 
-      const prepPrinter = await tx.kitchenPrinter.findFirst({
-        where: { locationId: ctx.location.id, useType: "PREPARATION", isActive: true },
-        orderBy: { createdAt: "asc" },
-      });
-
       const roundNumber = order.prepOrders.length + 1;
       const allergyAlerts = kitchenAllergyAlerts(
         order,
         order.lines.flatMap((l) => [l.kitchenNote, l.customerNote]),
       );
 
-      if (deltaRes.hasDeltas) {
-        const prepOrder = await tx.prepOrder.create({
-          data: {
-            id: createId(),
-            organizationId: ctx.organization.id,
-            locationId: ctx.location.id,
-            orderId: order.id,
-            uuid: createId(),
-            stationName: prepPrinter?.name ?? "Cocina",
-            sentByEmployeeId: ctx.operator?.employeeId ?? null,
-          },
-        });
-
-        for (const d of deltaRes.deltas) {
-          await tx.prepLine.create({
-            data: {
-              id: createId(),
-              organizationId: ctx.organization.id,
-              prepOrderId: prepOrder.id,
+      const recalled = order.lines.filter((l) => Number(l.qty) > 0 && !l.comboParentLineId);
+      await dispatchToKitchens(tx, kitchenScopeFromSession(ctx), {
+        orderId: order.id,
+        dailyFolio: order.dailyFolio,
+        serviceType: order.serviceType,
+        tableName: order.table?.name ?? null,
+        courseName: deltaRes.hasDeltas ? course.name : `MARCHAR: ${course.name}`,
+        lines: deltaRes.hasDeltas
+          ? deltaRes.deltas.map((d) => ({
               orderLineId: d.orderLineId,
-              uuid: createId(),
-              productNameSnapshot: d.productNameSnapshot,
+              name: d.productNameSnapshot,
               deltaQty: d.deltaQty,
               modifiersText: d.modifiersText,
               note: d.note,
-              isCancellation: d.isCancellation,
-            },
-          });
-        }
-
-        const ticketItems: KitchenTicketItem[] = deltaRes.deltas.map((d) => ({
-          quantity: Math.abs(d.deltaQty),
-          name: d.productNameSnapshot,
-          action: d.isCancellation ? "CANCEL" : "ADD",
-          selectedModifiers: d.modifiersText
-            ? d.modifiersText.split(", ").map((name) => ({ name }))
-            : undefined,
-          notes: d.note,
-        }));
-
-        await enqueueKitchenDeltaPrintJob(tx, ctx, {
-          orderId: order.id,
-          dailyFolio: order.dailyFolio,
-          serviceType: order.serviceType,
-          tableName: order.table?.name ?? null,
-          courseName: course.name,
-          roundNumber,
-          allergyAlerts,
-          orderKitchenNote: order.kitchenNote,
-          stationName: prepPrinter?.name ?? "Cocina",
-          printerId: prepPrinter?.id ?? null,
-          paperSize: prepPrinter?.paperSize,
-          ticketKind: "PREP",
-          items: ticketItems,
-        });
-      } else if (order.lines.some((l) => Number(l.qty) > 0)) {
-        const recallItems: KitchenTicketItem[] = order.lines
-          .filter((l) => Number(l.qty) > 0 && !l.comboParentLineId)
-          .map((l) => ({
-            quantity: Number(l.qty),
-            name: l.productNameSnapshot,
-            action: "ADD",
-            notes: l.kitchenNote,
-          }));
-
-        await enqueueKitchenDeltaPrintJob(tx, ctx, {
-          orderId: order.id,
-          dailyFolio: order.dailyFolio,
-          serviceType: order.serviceType,
-          tableName: order.table?.name ?? null,
-          courseName: `MARCHAR: ${course.name}`,
-          roundNumber,
-          allergyAlerts,
-          orderKitchenNote: order.kitchenNote,
-          stationName: prepPrinter?.name ?? "Cocina",
-          printerId: prepPrinter?.id ?? null,
-          paperSize: prepPrinter?.paperSize,
-          ticketKind: "RECALL",
-          items: recallItems,
-        });
-      }
+            }))
+          : recalled.map((l) => ({
+              orderLineId: l.id,
+              name: l.productNameSnapshot,
+              deltaQty: Number(l.qty),
+              modifiersText: modTextByLine.get(l.id) ?? null,
+              note: l.kitchenNote,
+            })),
+        ticketKind: deltaRes.hasDeltas ? "PREP" : "RECALL",
+        roundNumber,
+        allergyAlerts,
+        orderKitchenNote: order.kitchenNote,
+      });
 
       await tx.posOrderLine.updateMany({
         where: {
@@ -248,7 +188,7 @@ export async function fireCourseAction(
         data: { kdsItemStatus: "IN_PREP" },
       });
 
-      if (order.kdsStatus === "PENDING") {
+      if (order.kdsStatus === "PENDING" || deltaRes.hasDeltas) {
         await tx.posOrder.update({
           where: { id: order.id },
           data: { kdsStatus: "IN_PREP" },

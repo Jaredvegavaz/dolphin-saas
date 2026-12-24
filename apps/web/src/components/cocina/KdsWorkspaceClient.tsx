@@ -19,7 +19,6 @@ import {
 import { getKdsHistoryAction } from "@/actions/kds-feed";
 import {
   applyOptimisticQueueToTickets,
-  ticketMatchesStation,
   toDomainKdsOrder,
 } from "./kds-domain-adapter";
 import { KdsBanners } from "./KdsBanners";
@@ -31,16 +30,26 @@ import {
 } from "./KdsModals";
 import { KdsReadyDrawer } from "./KdsReadyDrawer";
 import { KdsTicketCard } from "./KdsTicketCard";
-import type { KdsBoardBootstrap, KdsHistoryEventDto } from "./types";
+import {
+  ALL_STATIONS,
+  STATION_COOKIE,
+  getRecallLineIds,
+  resolveStationId,
+  viewTicketFromStation,
+} from "./kds-station-view";
+import type { KdsBoardBootstrap, KdsHistoryEventDto, KdsTicketLineDto } from "./types";
 import { useKdsLiveSync } from "./useKdsLiveSync";
 
 export function KdsWorkspaceClient({
   initialData,
+  initialStationId,
   canOpenMenu,
 }: {
   initialData: KdsBoardBootstrap;
+  initialStationId: string;
   canOpenMenu: boolean;
 }) {
+  const [requestedStationId, setRequestedStationId] = useState(initialStationId);
   const {
     board,
     setBoard,
@@ -58,9 +67,10 @@ export function KdsWorkspaceClient({
     toggleWakeLock,
     drainOfflineQueue,
     queueOrRun,
-  } = useKdsLiveSync(initialData);
+  } = useKdsLiveSync(initialData, requestedStationId);
 
-  const [selectedStationId, setSelectedStationId] = useState<string>("ALL");
+  // A kitchen can be turned off while its screen is open; the screen then shows all of them.
+  const selectedStationId = resolveStationId(requestedStationId, board.stations);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyEvents, setHistoryEvents] = useState<KdsHistoryEventDto[]>([]);
@@ -72,71 +82,87 @@ export function KdsWorkspaceClient({
     [board.tickets, queuedMutations],
   );
 
-  const stationTickets = useMemo(
+  const viewsById = useMemo(
     () =>
-      mergedTickets.filter(
-        (t) =>
-          t.kdsStatus !== "DELIVERED" &&
-          ticketMatchesStation(t, selectedStationId, board.stations),
+      new Map(
+        mergedTickets.map((ticket) => [
+          ticket.id,
+          viewTicketFromStation(ticket, selectedStationId, board.stations),
+        ]),
       ),
     [mergedTickets, selectedStationId, board.stations],
   );
-
-  const activeQueueTickets = useMemo(
-    () =>
-      stationTickets.filter(
-        (t) => t.kdsStatus === "PENDING" || t.kdsStatus === "IN_PREP",
-      ),
-    [stationTickets],
-  );
-
-  const readyWaitingTickets = useMemo(
-    () => stationTickets.filter((t) => t.kdsStatus === "READY"),
-    [stationTickets],
-  );
+  const { cooking, waiting, ready } = useMemo(() => {
+    const views = [...viewsById.values()];
+    return {
+      cooking: views.filter((view) => view.phase === "cooking"),
+      waiting: views.filter((view) => view.phase === "waiting"),
+      ready: views.filter((view) => view.phase === "ready"),
+    };
+  }, [viewsById]);
 
   const whatToCookNow = useMemo(
     () =>
-      computeWhatToCookNow(activeQueueTickets.map(toDomainKdsOrder), nowMs),
-    [activeQueueTickets, nowMs],
+      computeWhatToCookNow(
+        cooking.map(({ ticket, lines }) => toDomainKdsOrder({ ...ticket, lines })),
+        nowMs,
+      ),
+    [cooking, nowMs],
   );
 
   const orderedActiveTickets = useMemo(() => {
     const rank = new Map(
       whatToCookNow.alerts.map((alert, idx) => [alert.orderId, idx]),
     );
-    return [...activeQueueTickets].sort((a, b) => {
+    return [...cooking].sort(({ ticket: a }, { ticket: b }) => {
       const ra = rank.get(a.id) ?? Number.MAX_SAFE_INTEGER;
       const rb = rank.get(b.id) ?? Number.MAX_SAFE_INTEGER;
       if (ra !== rb) return ra - rb;
       return Date.parse(a.createdAtIso) - Date.parse(b.createdAtIso);
     });
-  }, [activeQueueTickets, whatToCookNow.alerts]);
+  }, [cooking, whatToCookNow.alerts]);
 
   const stationPillItems = useMemo<PillBarItem[]>(() => {
-    const openCountAll = mergedTickets.filter(
-      (t) => t.kdsStatus === "PENDING" || t.kdsStatus === "IN_PREP",
-    ).length;
-
-    const items: PillBarItem[] = [
-      { id: "ALL", label: "Todas", count: openCountAll },
-    ];
-    for (const station of board.stations) {
-      const count = mergedTickets.filter(
-        (t) =>
-          (t.kdsStatus === "PENDING" || t.kdsStatus === "IN_PREP") &&
-          ticketMatchesStation(t, station.id, board.stations),
+    const countFor = (stationId: string) =>
+      mergedTickets.filter(
+        (ticket) => viewTicketFromStation(ticket, stationId, board.stations).phase === "cooking",
       ).length;
-      items.push({ id: station.id, label: station.name, count });
-    }
-    return items;
+    return [
+      { id: ALL_STATIONS, label: "Todas", count: countFor(ALL_STATIONS) },
+      ...board.stations.map(({ id, name }) => ({ id, label: name, count: countFor(id) })),
+    ];
   }, [board.stations, mergedTickets]);
 
-  const activeStationName = useMemo(
-    () =>
-      board.stations.find((s) => s.id === selectedStationId)?.name ?? undefined,
-    [board.stations, selectedStationId],
+  const stationId = selectedStationId === ALL_STATIONS ? undefined : selectedStationId;
+
+  const handleSelectStation = useCallback((nextId: string) => {
+    setRequestedStationId(nextId);
+    document.cookie = `${STATION_COOKIE}=${encodeURIComponent(nextId)}; path=/; max-age=31536000; samesite=lax`;
+    // The link that opened this screen may name another kitchen.
+    window.history.replaceState(null, "", window.location.pathname);
+  }, []);
+
+  const getStationLabel = useCallback(
+    (line: KdsTicketLineDto) => {
+      if (board.stations.length === 0) return null;
+      if (line.stationId === null) return "Sin cocina asignada";
+      if (stationId || board.stations.length === 1) return null;
+      return board.stations.find((station) => station.id === line.stationId)?.name ?? null;
+    },
+    [board.stations, stationId],
   );
+
+  const recallOrder = (orderId: string, successMessage: string) => {
+    const view = viewsById.get(orderId);
+    const scope = { orderId, stationId, lineIds: view && getRecallLineIds(view, selectedStationId) };
+    void queueOrRun(
+      orderId,
+      "kds_recall",
+      scope,
+      () => kdsRecallOrderAction(scope),
+      successMessage,
+    );
+  };
 
   const handleOpenHistory = useCallback(async () => {
     setHistoryOpen(true);
@@ -178,7 +204,7 @@ export function KdsWorkspaceClient({
       try {
         const res = await kdsPingWaiterAction({
           orderId,
-          stationName: activeStationName,
+          stationId,
         });
         if (!res.ok) {
           toast.error(res.error);
@@ -189,7 +215,7 @@ export function KdsWorkspaceClient({
         setPendingActionKey(null);
       }
     },
-    [activeStationName, isOnline, setPendingActionKey],
+    [stationId, isOnline, setPendingActionKey],
   );
 
   return (
@@ -200,12 +226,10 @@ export function KdsWorkspaceClient({
         operator={board.operator}
         stations={stationPillItems}
         selectedStationId={selectedStationId}
-        onSelectStation={setSelectedStationId}
+        onSelectStation={handleSelectStation}
         metrics={{
-          inPrepCount: activeQueueTickets.filter(
-            (t) => t.kdsStatus === "IN_PREP",
-          ).length,
-          readyWaitingCount: readyWaitingTickets.length,
+          inPrepCount: cooking.filter(({ ticket }) => ticket.kdsStatus === "IN_PREP").length,
+          readyWaitingCount: ready.length,
           averagePrepMinutes: board.shiftSummary.averagePrepMinutes,
         }}
         wakeLockStatus={wakeLockStatus}
@@ -238,27 +262,27 @@ export function KdsWorkspaceClient({
           />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {orderedActiveTickets.map((ticket) => (
+            {orderedActiveTickets.map((view) => (
               <KdsTicketCard
-                key={ticket.id}
-                ticket={ticket}
+                key={view.ticket.id}
+                view={view}
+                getStationLabel={getStationLabel}
                 nowMs={nowMs}
-                isTopPriority={whatToCookNow.priorityOrderId === ticket.id}
+                isTopPriority={whatToCookNow.priorityOrderId === view.ticket.id}
                 pendingActionKey={pendingActionKey}
-                onStartPrep={(orderId) =>
-                  void queueOrRun(orderId, "kds_start_prep", { orderId }, () =>
-                    kdsStartPrepAction({
-                      orderId,
-                      stationName: activeStationName,
-                    }),
-                  )
-                }
+                onStartPrep={(orderId) => {
+                  const scope = { orderId, stationId, lineIds: view.lines.map((l) => l.id) };
+                  void queueOrRun(orderId, "kds_start_prep", scope, () =>
+                    kdsStartPrepAction(scope),
+                  );
+                }}
                 onUpdateItemProgress={(orderId, orderLineId, nextCompletedQty) =>
                   void queueOrRun(
                     orderId,
                     "kds_update_item_units",
                     {
                       orderId,
+                      stationId,
                       itemId: orderLineId,
                       completedQuantity: nextCompletedQty,
                     },
@@ -267,7 +291,7 @@ export function KdsWorkspaceClient({
                         orderId,
                         orderLineId,
                         targetCompletedQty: nextCompletedQty,
-                        stationName: activeStationName,
+                        stationId,
                       }),
                   )
                 }
@@ -280,29 +304,20 @@ export function KdsWorkspaceClient({
                     "Alergia médica confirmada",
                   )
                 }
-                onBumpReady={(orderId) =>
+                onBumpReady={(orderId) => {
+                  const scope = { orderId, stationId, lineIds: view.targetLineIds };
                   void queueOrRun(
                     orderId,
                     "kds_bump_ready",
-                    { orderId },
-                    () =>
-                      kdsBumpReadyAction({
-                        orderId,
-                        stationName: activeStationName,
-                      }),
-                    "Pedido marcado como listo",
-                  )
-                }
+                    scope,
+                    () => kdsBumpReadyAction(scope),
+                    view.waitingFor.length > 0
+                      ? `Tu parte está lista. Falta: ${view.waitingFor.join(", ")}`
+                      : "Pedido marcado como listo",
+                  );
+                }}
                 onPingWaiter={(orderId) => void handlePingWaiter(orderId)}
-                onRecallOrder={(orderId) =>
-                  void queueOrRun(
-                    orderId,
-                    "kds_recall",
-                    { orderId },
-                    () => kdsRecallOrderAction({ orderId }),
-                    "Pedido recuperado",
-                  )
-                }
+                onRecallOrder={(orderId) => recallOrder(orderId, "Pedido recuperado")}
               />
             ))}
           </div>
@@ -310,7 +325,8 @@ export function KdsWorkspaceClient({
       </main>
 
       <KdsReadyDrawer
-        readyTickets={readyWaitingTickets}
+        readyTickets={ready}
+        waitingTickets={waiting}
         nowMs={nowMs}
         pendingOrderId={pendingActionKey}
         onMarkDelivered={(orderId) =>
@@ -321,20 +337,12 @@ export function KdsWorkspaceClient({
             () =>
               kdsMarkDeliveredAction({
                 orderId,
-                stationName: activeStationName,
+                stationId,
               }),
             "Pedido marcado como entregado",
           )
         }
-        onRecallOrder={(orderId) =>
-          void queueOrRun(
-            orderId,
-            "kds_recall",
-            { orderId },
-            () => kdsRecallOrderAction({ orderId }),
-            "Pedido devuelto a preparación",
-          )
-        }
+        onRecallOrder={(orderId) => recallOrder(orderId, "Pedido devuelto a preparación")}
         onPingWaiter={(orderId) => void handlePingWaiter(orderId)}
       />
 
@@ -354,13 +362,7 @@ export function KdsWorkspaceClient({
         onRefresh={() => void handleOpenHistory()}
         onRecallOrder={(orderId) => {
           setHistoryOpen(false);
-          void queueOrRun(
-            orderId,
-            "kds_recall",
-            { orderId },
-            () => kdsRecallOrderAction({ orderId }),
-            "Pedido devuelto a preparación",
-          );
+          recallOrder(orderId, "Pedido devuelto a preparación");
         }}
       />
 

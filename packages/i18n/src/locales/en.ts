@@ -101,6 +101,7 @@ export const enMessages: Messages = {
     menu: "Menu",
     cash: "Cash & Shifts",
     printers: "Printers",
+    kitchens: "Kitchens",
     inventory: "Inventory",
     purchasing: "Purchasing",
     customers: "Customers",

@@ -303,11 +303,13 @@ model KitchenPrinter {
   driverType        PrinterDriverType
   paperSize         PrinterPaperSize  @default(MM_80)
   openCashDrawer    Boolean           @default(false)
+  /// Replaced by KitchenStationRoute; no longer read. Kept so the change can be reverted.
   routedCategoryIds String[]
   isActive          Boolean           @default(true)
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
   printJobs         PrintJob[]
+  kitchenStations   KitchenStation[]
 
   @@index([organizationId])
   @@index([organizationId, locationId])

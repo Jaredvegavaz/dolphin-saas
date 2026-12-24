@@ -117,6 +117,28 @@ describe("offline-queue domain module", () => {
     expect(applyPendingKdsMutations(baseOrders, [])).toEqual(baseOrders);
   });
 
+  it("finishes and recalls only the given dishes when a kitchen acts on its part", () => {
+    const order = {
+      id: "o",
+      orderNumber: 1,
+      status: "PREPARING",
+      items: [
+        { id: "cold", name: "Ceviche", quantity: 2, completedQuantity: 0, isReady: false },
+        { id: "hot", name: "Tacos", quantity: 1, completedQuantity: 0, isReady: false },
+      ],
+    };
+    const partial = applyOptimisticKdsMutation(order, "kds_bump_ready", { lineIds: ["cold"] });
+    expect(partial.status).toBe("PREPARING");
+    expect(partial.items.map((item) => item.isReady)).toEqual([true, false]);
+
+    const complete = applyOptimisticKdsMutation(partial, "kds_bump_ready", { lineIds: ["hot"] });
+    expect(complete.status).toBe("READY");
+
+    const recalled = applyOptimisticKdsMutation(complete, "kds_recall", { lineIds: ["hot"] });
+    expect(recalled.status).toBe("PREPARING");
+    expect(recalled.items.map((item) => item.completedQuantity)).toEqual([2, 0]);
+  });
+
   it("captures 400/404/409 conflicts and pauses on 401/403 auth or network errors", async () => {
     const queue = new OfflineMutationQueue<KdsOfflineActionType>({
       storage: createMemoryStorageAdapter(),

@@ -13,7 +13,6 @@ export const printersEn: Messages["printers"] = {
     bar: "Bar",
     cashierTickets: "Cashier / Receipts",
     prepTickets: "Kitchen tickets",
-    assignedCategories: "Assigned categories",
     empty: "No print stations configured",
   },
   config: {

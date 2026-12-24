@@ -12,6 +12,7 @@ import type {
   CatalogPricelistDto,
   CatalogTaxDto,
 } from "@/components/catalog/types";
+import { loadKitchenRouting } from "@/lib/kitchen-routing";
 import { requireTenantContext } from "@/lib/session";
 
 export const metadata: Metadata = {
@@ -32,6 +33,7 @@ export default async function MenuPage() {
     rawModifierGroups,
     rawTaxes,
     rawPricelists,
+    kitchenRouting,
   ] = await Promise.all([
     db.menuItem.findMany({
       orderBy: [{ sequence: "asc" }, { name: "asc" }],
@@ -108,6 +110,7 @@ export default async function MenuPage() {
         rules: { orderBy: { createdAt: "asc" } },
       },
     }),
+    loadKitchenRouting(db, ctx.location.id),
   ]);
 
   const items: CatalogMenuItemDto[] = rawItems.map((item) => {
@@ -136,6 +139,7 @@ export default async function MenuPage() {
       taxIds: item.taxes.map((t) => t.taxId),
       modifierGroupIds: item.modifierGroups.map((mg) => mg.modifierGroupId),
       variants: item.variants,
+      kitchenStationId: kitchenRouting.stationIdByItem.get(item.id) ?? null,
       comboGroups: item.comboGroups.map((grp) => ({
         id: grp.id,
         name: grp.name,
@@ -169,6 +173,7 @@ export default async function MenuPage() {
     defaultCourseTemplateId: cat.defaultCourseTemplateId,
     isActive: cat.isActive,
     itemCount: cat._count.items,
+    kitchenStationId: kitchenRouting.stationIdByCategory.get(cat.id) ?? null,
   }));
 
   const modifierGroups: CatalogModifierGroupDto[] = rawModifierGroups.map((mg) => ({
@@ -229,6 +234,7 @@ export default async function MenuPage() {
         modifierGroups,
         taxes,
         pricelists,
+        kitchens: kitchenRouting.stations.map(({ id, name }) => ({ id, name })),
         locations: ctx.locations,
         activeLocation: ctx.location,
         canManageCatalog: canManageCatalogContext(ctx),

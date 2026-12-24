@@ -14,6 +14,11 @@ import {
   writeCatalogAuditLog,
   type CatalogActionResult,
 } from "./catalog-shared";
+import {
+  assignKitchenStation,
+  isKitchenNotFoundError,
+  KITCHEN_NOT_FOUND_MESSAGE,
+} from "./kitchen-routes";
 
 export async function upsertMenuItemAction(
   rawInput: UpsertMenuItemInput,
@@ -186,6 +191,10 @@ export async function upsertMenuItemAction(
         await tx.comboGroup.deleteMany({ where: { menuItemId } });
       }
 
+      if (data.kitchenStationId !== undefined) {
+        await assignKitchenStation(tx, ctx, { menuItemId }, data.kitchenStationId);
+      }
+
       await writeCatalogAuditLog(tx, ctx, {
         action: data.id ? "catalog.item_updated" : "catalog.item_created",
         entityType: "MenuItem",
@@ -201,6 +210,9 @@ export async function upsertMenuItemAction(
   } catch (error) {
     if (isPrismaUniqueError(error)) {
       return { ok: false, error: "El SKU del platillo o de alguna variante ya está en uso" };
+    }
+    if (isKitchenNotFoundError(error)) {
+      return { ok: false, error: KITCHEN_NOT_FOUND_MESSAGE };
     }
     if (error instanceof Error && error.message === "CATEGORY_NOT_FOUND") {
       return { ok: false, error: "La categoría seleccionada no existe" };

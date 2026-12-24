@@ -2,11 +2,9 @@ import { createId, type TenantTxClient } from "@dolphin/db";
 import {
   bufferToBase64,
   buildCustomerReceipt,
-  buildKitchenTicket,
   generateEscPosBuffer,
   type CustomerPaymentReceipt,
   type CustomerReceiptItem,
-  type KitchenTicketItem,
   type PaperInput,
   type ReceiptTaxLine,
 } from "@dolphin/printing";
@@ -15,71 +13,6 @@ import type { TenantSessionContext } from "@/lib/session";
 
 export function mapPrintingPaper(paperSize?: "MM_80" | "MM_58" | null): PaperInput {
   return paperSize === "MM_58" ? "58mm" : "80mm";
-}
-
-export async function enqueueKitchenDeltaPrintJob(
-  tx: TenantTxClient,
-  ctx: TenantSessionContext,
-  params: {
-    orderId: string;
-    dailyFolio: number;
-    serviceType: string;
-    tableName: string | null;
-    courseName: string | null;
-    roundNumber: number;
-    allergyAlerts: string[];
-    orderKitchenNote: string | null;
-    stationName: string | null;
-    printerId: string | null;
-    paperSize?: "MM_80" | "MM_58" | null;
-    ticketKind: "PREP" | "DELTA" | "RECALL" | "CANCELLATION";
-    items: KitchenTicketItem[];
-  },
-): Promise<void> {
-  const formatted = buildKitchenTicket(
-    {
-      businessName: ctx.organization.name,
-      stationName: params.stationName,
-      courseName: params.courseName,
-      ticketKind: params.ticketKind,
-      folio: params.dailyFolio,
-      roundNumber: params.roundNumber,
-      tableNumber: params.tableName,
-      orderType:
-        params.serviceType === "TAKEOUT"
-          ? "PICKUP"
-          : params.serviceType === "DELIVERY"
-            ? "DELIVERY"
-            : "DINE_IN",
-      waiterName: ctx.operator?.fullName ?? ctx.user.name,
-      createdAt: new Date(),
-      timeZone: ctx.location.timezone,
-      allergyAlerts: params.allergyAlerts,
-      notes: params.orderKitchenNote,
-      items: params.items,
-    },
-    mapPrintingPaper(params.paperSize),
-  );
-
-  const escpos = generateEscPosBuffer({
-    text: formatted.text,
-    cut: true,
-    openCashDrawer: false,
-  });
-
-  await tx.printJob.create({
-    data: {
-      id: createId(),
-      organizationId: ctx.organization.id,
-      locationId: ctx.location.id,
-      printerId: params.printerId,
-      orderId: params.orderId,
-      jobType: "KITCHEN_DELTA",
-      status: "PENDING",
-      payloadText: formatted.text,
-      escposBase64: bufferToBase64(escpos),
-    },
-  });
 }
 
 export function buildCustomerReceiptTextFromOrder(

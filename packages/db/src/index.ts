@@ -89,6 +89,8 @@ export type {
   Journal,
   KitchenMessage,
   KitchenPrinter,
+  KitchenStation,
+  KitchenStationRoute,
   LedgerAccount,
   Location,
   LoyaltyCoupon,

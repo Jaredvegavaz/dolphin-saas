@@ -1,0 +1,262 @@
+import { createId, type TenantTxClient } from "@dolphin/db";
+import {
+  bufferToBase64,
+  buildKitchenTicket,
+  generateEscPosBuffer,
+  type KitchenTicketItem,
+} from "@dolphin/printing";
+import { formatModifiersText, parseModifiersJson } from "@/actions/pos-order-serializer";
+import type { TenantSessionContext } from "@/lib/session";
+import {
+  loadKitchenRouting,
+  resolveKitchenStationId,
+  type KitchenPrinterTarget,
+} from "./kitchen-routing";
+
+export interface KitchenDispatchScope {
+  organizationId: string;
+  organizationName: string;
+  locationId: string;
+  timezone: string;
+  /** Printed as who sent the order. */
+  senderName: string;
+  senderEmployeeId: string | null;
+}
+
+export interface KitchenDispatchLine {
+  orderLineId: string;
+  name: string;
+  /** Negative when the kitchen must stop preparing it. */
+  deltaQty: number;
+  modifiersText: string | null;
+  note: string | null;
+}
+
+export interface KitchenDispatchInput {
+  orderId: string;
+  dailyFolio: number;
+  serviceType: string;
+  tableName: string | null;
+  lines: readonly KitchenDispatchLine[];
+  /** RECALL only prints: those dishes were already sent. */
+  ticketKind: "PREP" | "DELTA" | "RECALL";
+  courseName?: string | null;
+  roundNumber: number;
+  allergyAlerts: string[];
+  orderKitchenNote: string | null;
+  /** Makes a repeated request recognizable; it goes on the first kitchen's record. */
+  prepUuid?: string;
+}
+
+interface StationBucket {
+  stationName: string;
+  prints: boolean;
+  printer: KitchenPrinterTarget | null;
+  items: KitchenTicketItem[];
+  lines: KitchenDispatchLine[];
+}
+
+const ORDER_TYPE_BY_SERVICE: Record<string, "PICKUP" | "DELIVERY"> = {
+  TAKEOUT: "PICKUP",
+  DELIVERY: "DELIVERY",
+};
+
+export function kitchenScopeFromSession(ctx: TenantSessionContext): KitchenDispatchScope {
+  return {
+    organizationId: ctx.organization.id,
+    organizationName: ctx.organization.name,
+    locationId: ctx.location.id,
+    timezone: ctx.location.timezone,
+    senderName: ctx.operator?.fullName ?? ctx.user.name,
+    senderEmployeeId: ctx.operator?.employeeId ?? null,
+  };
+}
+
+function toTicketItem(line: Omit<KitchenDispatchLine, "orderLineId">): KitchenTicketItem {
+  return {
+    quantity: Math.abs(line.deltaQty),
+    name: line.name,
+    action: line.deltaQty < 0 ? "CANCEL" : "ADD",
+    selectedModifiers: line.modifiersText
+      ? line.modifiersText.split(", ").map((name) => ({ name }))
+      : undefined,
+    notes: line.note,
+  };
+}
+
+async function groupByStation(
+  tx: TenantTxClient,
+  scope: KitchenDispatchScope,
+  lines: readonly KitchenDispatchLine[],
+): Promise<StationBucket[]> {
+  const routing = await loadKitchenRouting(tx, scope.locationId);
+  const lineIds = lines.map((line) => line.orderLineId);
+  const dishSelect = {
+    id: true,
+    comboParentLineId: true,
+    menuItemId: true,
+    productNameSnapshot: true,
+    modifiersSnapshotJson: true,
+    kitchenNote: true,
+    menuItem: { select: { categoryId: true } },
+  } as const;
+  const rows = await tx.posOrderLine.findMany({
+    where: { OR: [{ id: { in: lineIds } }, { comboParentLineId: { in: lineIds } }] },
+    orderBy: { createdAt: "asc" },
+    select: dishSelect,
+  });
+
+  const buckets = new Map<string, StationBucket>();
+  const bucketFor = (row: (typeof rows)[number] | undefined): StationBucket => {
+    const stationId = row
+      ? resolveKitchenStationId(routing, {
+          menuItemId: row.menuItemId,
+          categoryId: row.menuItem.categoryId,
+        })
+      : null;
+    const station = routing.stations.find((candidate) => candidate.id === stationId);
+    const key = station?.id ?? "unassigned";
+    const existing = buckets.get(key);
+    if (existing) return existing;
+    const bucket: StationBucket = {
+      stationName: station?.name ?? routing.fallbackPrinter?.name ?? "Cocina",
+      prints: station ? station.printer !== null : true,
+      printer: station ? station.printer : routing.fallbackPrinter,
+      items: [],
+      lines: [],
+    };
+    buckets.set(key, bucket);
+    return bucket;
+  };
+
+  for (const line of lines) {
+    const comboDishes = rows.filter((row) => row.comboParentLineId === line.orderLineId);
+    if (comboDishes.length === 0) {
+      const bucket = bucketFor(rows.find((row) => row.id === line.orderLineId));
+      bucket.lines.push(line);
+      bucket.items.push(toTicketItem(line));
+      continue;
+    }
+    // The combo is recorded once; each of its dishes is printed in its own kitchen.
+    bucketFor(comboDishes[0]).lines.push(line);
+    for (const dish of comboDishes) {
+      bucketFor(dish).items.push(
+        toTicketItem({
+          name: dish.productNameSnapshot,
+          deltaQty: line.deltaQty,
+          modifiersText: formatModifiersText(parseModifiersJson(dish.modifiersSnapshotJson)),
+          note: [line.name, line.note, dish.kitchenNote].filter(Boolean).join(" · "),
+        }),
+      );
+    }
+  }
+  return [...buckets.values()];
+}
+
+/** Records what was sent and prints one ticket per kitchen. The only way an order reaches them. */
+export async function dispatchToKitchens(
+  tx: TenantTxClient,
+  scope: KitchenDispatchScope,
+  input: KitchenDispatchInput,
+): Promise<void> {
+  if (input.lines.length === 0) return;
+  const buckets = await groupByStation(tx, scope, input.lines);
+  let nextPrepUuid = input.prepUuid;
+
+  for (const bucket of buckets) {
+    if (input.ticketKind !== "RECALL" && bucket.lines.length > 0) {
+      const prepOrder = await tx.prepOrder.create({
+        data: {
+          id: createId(),
+          organizationId: scope.organizationId,
+          locationId: scope.locationId,
+          orderId: input.orderId,
+          uuid: nextPrepUuid ?? createId(),
+          stationName: bucket.stationName,
+          sentByEmployeeId: scope.senderEmployeeId,
+        },
+      });
+      nextPrepUuid = undefined;
+      await tx.prepLine.createMany({
+        data: bucket.lines.map((line) => ({
+          id: createId(),
+          organizationId: scope.organizationId,
+          prepOrderId: prepOrder.id,
+          orderLineId: line.orderLineId,
+          uuid: createId(),
+          productNameSnapshot: line.name,
+          deltaQty: line.deltaQty,
+          modifiersText: line.modifiersText,
+          note: line.note,
+          isCancellation: line.deltaQty < 0,
+        })),
+      });
+    }
+    if (bucket.prints) await printKitchenTicket(tx, scope, input, bucket);
+  }
+
+  for (const { orderLineId } of input.lines.filter((line) => line.deltaQty < 0)) {
+    // Otherwise a cancelled unit would count as cooked if the dish is ordered again.
+    await tx.$executeRaw`
+      UPDATE "PosOrderLine" SET "completedQty" = LEAST("completedQty", "qty")
+      WHERE "id" = ${orderLineId} OR "comboParentLineId" = ${orderLineId}`;
+  }
+
+  const addedIds = input.lines.filter((line) => line.deltaQty > 0).map((line) => line.orderLineId);
+  if (input.ticketKind !== "RECALL" && addedIds.length > 0) {
+    // More units of a dish that was already finished: it is pending again.
+    await tx.posOrderLine.updateMany({
+      where: {
+        OR: [{ id: { in: addedIds } }, { comboParentLineId: { in: addedIds } }],
+        kdsItemStatus: { in: ["READY", "DELIVERED"] },
+      },
+      data: { kdsItemStatus: "IN_PREP" },
+    });
+  }
+}
+
+async function printKitchenTicket(
+  tx: TenantTxClient,
+  scope: KitchenDispatchScope,
+  input: KitchenDispatchInput,
+  bucket: StationBucket,
+): Promise<void> {
+  const onlyCancels = bucket.items.every((item) => item.action === "CANCEL");
+  const formatted = buildKitchenTicket(
+    {
+      businessName: scope.organizationName,
+      stationName: bucket.stationName,
+      courseName: input.courseName ?? null,
+      ticketKind: onlyCancels ? "CANCELLATION" : input.ticketKind,
+      folio: input.dailyFolio,
+      roundNumber: input.roundNumber,
+      tableNumber: input.tableName,
+      orderType: ORDER_TYPE_BY_SERVICE[input.serviceType] ?? "DINE_IN",
+      waiterName: scope.senderName,
+      createdAt: new Date(),
+      timeZone: scope.timezone,
+      allergyAlerts: input.allergyAlerts,
+      notes: input.orderKitchenNote,
+      items: bucket.items,
+    },
+    bucket.printer?.paperSize === "MM_58" ? "58mm" : "80mm",
+  );
+  const escpos = generateEscPosBuffer({
+    text: formatted.text,
+    cut: true,
+    openCashDrawer: false,
+  });
+  await tx.printJob.create({
+    data: {
+      id: createId(),
+      organizationId: scope.organizationId,
+      locationId: scope.locationId,
+      printerId: bucket.printer?.id ?? null,
+      orderId: input.orderId,
+      jobType: "KITCHEN_DELTA",
+      status: "PENDING",
+      payloadText: formatted.text,
+      escposBase64: bufferToBase64(escpos),
+    },
+  });
+}

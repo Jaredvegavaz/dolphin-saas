@@ -16,14 +16,16 @@ import { ensureDefaultCourseTemplatesAction } from "@/actions/catalog-categories
 import { esMxMessages } from "@/lib/i18n";
 import { CATEGORY_COLOR_DOT_CLASSES, formatHourNumber } from "./catalog-utils";
 import { CategoryDialog, DeleteCategoryDialog } from "./CategoryDialog";
-import type { CatalogCategoryDto, CatalogCourseTemplateDto } from "./types";
+import type { CatalogCategoryDto, CatalogCourseTemplateDto, CatalogKitchenDto } from "./types";
 
 export function CategoriesTab({
   categories,
+  kitchens,
   courseTemplates,
   canManageCatalog,
 }: {
   categories: CatalogCategoryDto[];
+  kitchens: CatalogKitchenDto[];
   courseTemplates: CatalogCourseTemplateDto[];
   canManageCatalog: boolean;
 }) {
@@ -236,6 +238,7 @@ export function CategoriesTab({
             category={editingCategory}
             categories={categories}
             courseTemplates={courseTemplates}
+            kitchens={kitchens}
           />
           <DeleteCategoryDialog
             category={deleteTarget}

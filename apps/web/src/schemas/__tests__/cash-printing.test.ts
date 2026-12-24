@@ -313,7 +313,6 @@ describe("printing schemas & 2-phase bridge helpers", () => {
         driverType: "BROWSER",
         paperSize: "MM_80",
         openCashDrawer: false,
-        routedCategoryIds: ["cat_1", "cat_2"],
         isActive: true,
       }).success,
     ).toBe(true);

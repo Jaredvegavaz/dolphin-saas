@@ -37,6 +37,11 @@ export interface KdsOrderSnapshot {
   items: KdsOrderItemSnapshot[];
 }
 
+/** Kitchens act on their own dishes; without `lineIds` the action covers the whole order. */
+function isTargetItem(payload: Readonly<Record<string, unknown>>, itemId: string): boolean {
+  return !Array.isArray(payload.lineIds) || payload.lineIds.includes(itemId);
+}
+
 export function applyOptimisticKdsMutation<T extends KdsOrderSnapshot>(
   order: T,
   action: KdsOfflineActionType,
@@ -44,20 +49,23 @@ export function applyOptimisticKdsMutation<T extends KdsOrderSnapshot>(
   nowIso: string = new Date().toISOString()
 ): T {
   switch (action) {
-    case "kds_bump_ready":
-      return {
-        ...order,
-        status: "READY",
-        readyAt: nowIso,
-        kdsModificationNote: null,
-        items: order.items.map((item) => ({
-          ...item,
-          isReady: true,
-          ...(item.completedQuantity !== undefined
-            ? { completedQuantity: Math.max(1, item.quantity ?? 1) }
-            : {}),
-        })),
-      };
+    case "kds_bump_ready": {
+      const items = order.items.map((item) =>
+        isTargetItem(payload, item.id)
+          ? {
+              ...item,
+              isReady: true,
+              ...(item.completedQuantity !== undefined
+                ? { completedQuantity: Math.max(1, item.quantity ?? 1) }
+                : {}),
+            }
+          : item
+      );
+      if (!items.every((item) => item.isReady)) {
+        return { ...order, status: "PREPARING", items };
+      }
+      return { ...order, status: "READY", readyAt: nowIso, kdsModificationNote: null, items };
+    }
 
     case "kds_start_prep":
       return {
@@ -84,11 +92,15 @@ export function applyOptimisticKdsMutation<T extends KdsOrderSnapshot>(
         ...(order.pickedUpById !== undefined ? { pickedUpById: null } : {}),
         ...(order.pickedUpByName !== undefined ? { pickedUpByName: null } : {}),
         ...(order.pickedUpAt !== undefined ? { pickedUpAt: null } : {}),
-        items: order.items.map((item) => ({
-          ...item,
-          isReady: false,
-          ...(item.completedQuantity !== undefined ? { completedQuantity: 0 } : {}),
-        })),
+        items: order.items.map((item) =>
+          isTargetItem(payload, item.id)
+            ? {
+                ...item,
+                isReady: false,
+                ...(item.completedQuantity !== undefined ? { completedQuantity: 0 } : {}),
+              }
+            : item
+        ),
       };
 
     case "kds_ack_allergy":

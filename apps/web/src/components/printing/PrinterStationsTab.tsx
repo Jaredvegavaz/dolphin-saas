@@ -7,7 +7,6 @@ import { PRINTER_DRIVER_LABELS, type KitchenPrinterItem } from "./types";
 
 export interface PrinterStationsTabProps {
   printers: KitchenPrinterItem[];
-  categoryNameMap: ReadonlyMap<string, string>;
   canManagePrinters: boolean;
   isPending: boolean;
   onToggleActive: (printerId: string, nextActive: boolean) => void;
@@ -18,7 +17,6 @@ export interface PrinterStationsTabProps {
 
 export function PrinterStationsTab({
   printers,
-  categoryNameMap,
   canManagePrinters,
   isPending,
   onToggleActive,
@@ -80,17 +78,11 @@ export function PrinterStationsTab({
 
           {printer.useType === "PREPARATION" ? (
             <div className="flex flex-wrap gap-1">
-              {printer.routedCategoryIds.length === 0 ? (
-                <Badge variant="neutral" size="sm">
-                  Todas las categorías
-                </Badge>
-              ) : (
-                printer.routedCategoryIds.map((catId) => (
-                  <Badge key={catId} variant="neutral" size="sm">
-                    {categoryNameMap.get(catId) ?? "Categoría"}
-                  </Badge>
-                ))
-              )}
+              <Badge variant="neutral" size="sm">
+                {printer.kitchenNames.length > 0
+                  ? printer.kitchenNames.join(", ")
+                  : "Sin cocina asignada"}
+              </Badge>
             </div>
           ) : null}
 

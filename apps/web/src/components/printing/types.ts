@@ -13,14 +13,10 @@ export interface KitchenPrinterItem {
   driverType: PrinterDriverType;
   paperSize: PrinterPaperSize;
   openCashDrawer: boolean;
-  routedCategoryIds: string[];
+  /** Kitchens that print here. */
+  kitchenNames: string[];
   isActive: boolean;
   createdAt: string;
-}
-
-export interface MenuCategoryOption {
-  id: string;
-  name: string;
 }
 
 export interface PrintJobItem {

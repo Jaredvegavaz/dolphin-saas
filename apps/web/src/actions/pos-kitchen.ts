@@ -2,9 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { kitchenAllergyAlerts } from "@/lib/allergy-note";
-import { createId, PermissionDeniedError, withTenantTransaction } from "@dolphin/db";
-import type { KitchenTicketItem } from "@dolphin/printing";
+import { PermissionDeniedError, withTenantTransaction } from "@dolphin/db";
 import type { PosActionResult, PosOrderDetailDto } from "@/components/pos/types";
+import { dispatchToKitchens, kitchenScopeFromSession } from "@/lib/kitchen-dispatch";
 import { requireTenantContext } from "@/lib/session";
 import {
   computeKitchenLineDeltas,
@@ -17,7 +17,6 @@ import {
   loadOrderDetailDto,
   parseModifiersJson,
 } from "./pos-order-serializer";
-import { enqueueKitchenDeltaPrintJob } from "./pos-printing-helpers";
 
 export async function sendKitchenDeltaAction(
   rawInput: SendKitchenDeltaInput,
@@ -47,7 +46,6 @@ export async function sendKitchenDeltaAction(
           lines: {
             orderBy: { createdAt: "asc" },
             include: {
-              menuItem: { select: { categoryId: true } },
               prepLines: { select: { deltaQty: true } },
             },
           },
@@ -56,7 +54,6 @@ export async function sendKitchenDeltaAction(
       if (!order) return { error: "Cuenta abierta no encontrada" as const };
 
       const sentMap = new Map<string, number>();
-      const categoryByLineId = new Map<string, string | null>();
       const modsTextByLineId = new Map<string, string | null>();
       const allergyAlerts = kitchenAllergyAlerts(
         order,
@@ -68,7 +65,6 @@ export async function sendKitchenDeltaAction(
           line.id,
           line.prepLines.reduce((acc, p) => acc + Number(p.deltaQty), 0),
         );
-        categoryByLineId.set(line.id, line.menuItem.categoryId);
         modsTextByLineId.set(
           line.id,
           formatModifiersText(parseModifiersJson(line.modifiersSnapshotJson)),
@@ -91,103 +87,24 @@ export async function sendKitchenDeltaAction(
         return { error: "No hay cambios pendientes por enviar a cocina" as const };
       }
 
-      const prepPrinters = await tx.kitchenPrinter.findMany({
-        where: { locationId: ctx.location.id, useType: "PREPARATION", isActive: true },
-        orderBy: { createdAt: "asc" },
-      });
-
-      const grouped = new Map<
-        string,
-        {
-          printerId: string | null;
-          stationName: string;
-          paperSize?: "MM_80" | "MM_58";
-          deltas: typeof deltaRes.deltas;
-        }
-      >();
-
-      for (const delta of deltaRes.deltas) {
-        const catId = categoryByLineId.get(delta.orderLineId) ?? null;
-        const matchedPrinter =
-          (catId
-            ? prepPrinters.find((p) => p.routedCategoryIds.includes(catId))
-            : undefined) ?? prepPrinters[0];
-
-        const key = matchedPrinter?.id ?? "__default__";
-        const bucket = grouped.get(key) ?? {
-          printerId: matchedPrinter?.id ?? null,
-          stationName: matchedPrinter?.name ?? "Cocina",
-          paperSize: matchedPrinter?.paperSize,
-          deltas: [],
-        };
-        bucket.deltas.push(delta);
-        grouped.set(key, bucket);
-      }
-
       const baseRound = order.prepOrders.length + 1;
-      const isInitialRound = order.prepOrders.length === 0;
-
-      for (const stationGroup of grouped.values()) {
-        const prepOrder = await tx.prepOrder.create({
-          data: {
-            id: createId(),
-            organizationId: ctx.organization.id,
-            locationId: ctx.location.id,
-            orderId: order.id,
-            uuid: createId(),
-            stationName: stationGroup.stationName,
-            sentByEmployeeId: ctx.operator?.employeeId ?? null,
-          },
-        });
-
-        for (const d of stationGroup.deltas) {
-          await tx.prepLine.create({
-            data: {
-              id: createId(),
-              organizationId: ctx.organization.id,
-              prepOrderId: prepOrder.id,
-              orderLineId: d.orderLineId,
-              uuid: createId(),
-              productNameSnapshot: d.productNameSnapshot,
-              deltaQty: d.deltaQty,
-              modifiersText: d.modifiersText,
-              note: d.note,
-              isCancellation: d.isCancellation,
-            },
-          });
-        }
-
-        const hasAdditions = stationGroup.deltas.some((d) => !d.isCancellation);
-        const ticketItems: KitchenTicketItem[] = stationGroup.deltas.map((d) => ({
-          quantity: Math.abs(d.deltaQty),
+      await dispatchToKitchens(tx, kitchenScopeFromSession(ctx), {
+        orderId: order.id,
+        dailyFolio: order.dailyFolio,
+        serviceType: order.serviceType,
+        tableName: order.table?.name ?? null,
+        lines: deltaRes.deltas.map((d) => ({
+          orderLineId: d.orderLineId,
           name: d.productNameSnapshot,
-          action: d.isCancellation ? "CANCEL" : "ADD",
-          selectedModifiers: d.modifiersText
-            ? d.modifiersText.split(", ").map((name) => ({ name }))
-            : undefined,
-          notes: d.note,
-        }));
-
-        await enqueueKitchenDeltaPrintJob(tx, ctx, {
-          orderId: order.id,
-          dailyFolio: order.dailyFolio,
-          serviceType: order.serviceType,
-          tableName: order.table?.name ?? null,
-          courseName: null,
-          roundNumber: baseRound,
-          allergyAlerts,
-          orderKitchenNote: order.kitchenNote,
-          stationName: stationGroup.stationName,
-          printerId: stationGroup.printerId,
-          paperSize: stationGroup.paperSize,
-          ticketKind: !hasAdditions
-            ? "CANCELLATION"
-            : isInitialRound
-              ? "PREP"
-              : "DELTA",
-          items: ticketItems,
-        });
-      }
+          deltaQty: d.deltaQty,
+          modifiersText: d.modifiersText,
+          note: d.note,
+        })),
+        ticketKind: order.prepOrders.length === 0 ? "PREP" : "DELTA",
+        roundNumber: baseRound,
+        allergyAlerts,
+        orderKitchenNote: order.kitchenNote,
+      });
 
       await tx.posOrderLine.updateMany({
         where: { orderId: order.id, kdsItemStatus: "PENDING", qty: { gt: 0 } },

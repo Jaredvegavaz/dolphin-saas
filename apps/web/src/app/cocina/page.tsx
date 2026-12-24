@@ -1,5 +1,7 @@
+import { cookies } from "next/headers";
 import { canAccessKds, getKdsBoardBootstrap } from "@/actions/kds-queries";
 import { KdsAccessGate } from "@/components/cocina/KdsAccessGate";
+import { STATION_COOKIE, resolveStationId } from "@/components/cocina/kds-station-view";
 import { KdsWorkspaceClient } from "@/components/cocina/KdsWorkspaceClient";
 import { canUseMainMenu } from "@/components/shell/nav-items";
 import { MEMBER_ROLE_LABELS, POS_ROLE_LABELS } from "@/lib/i18n";
@@ -7,7 +9,11 @@ import { requireTenantContext } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
-export default async function CocinaPage() {
+export default async function CocinaPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ cocina?: string | string[] }>;
+}) {
   const ctx = await requireTenantContext();
 
   if (!canAccessKds(ctx)) {
@@ -24,10 +30,17 @@ export default async function CocinaPage() {
     );
   }
 
-  const bootstrap = await getKdsBoardBootstrap(ctx);
+  const [bootstrap, params, cookieStore] = await Promise.all([
+    getKdsBoardBootstrap(ctx),
+    searchParams,
+    cookies(),
+  ]);
+  const fromLink = typeof params.cocina === "string" ? params.cocina : null;
+  const remembered = cookieStore.get(STATION_COOKIE)?.value;
   return (
     <KdsWorkspaceClient
       initialData={bootstrap}
+      initialStationId={resolveStationId(fromLink ?? remembered, bootstrap.stations)}
       canOpenMenu={canUseMainMenu(ctx.memberRole)}
     />
   );

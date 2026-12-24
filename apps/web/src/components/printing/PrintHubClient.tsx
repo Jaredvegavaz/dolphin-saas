@@ -30,18 +30,17 @@ import {
   toggleKitchenPrinterActiveAction,
 } from "@/actions/printing";
 import { esMxMessages } from "@/lib/i18n";
-import { dispatchPrintJobLocally, getOrCreatePrintDeviceId } from "./browser-bridge";
+import { dispatchPrintJobLocally, usePrintDeviceId } from "./browser-bridge";
 import { PrinterFormDialog } from "./PrinterFormDialog";
 import { PrinterStationsTab } from "./PrinterStationsTab";
 import { PrintQueueTab } from "./PrintQueueTab";
 import { TicketPreviewModal } from "./TicketPreviewModal";
-import type { KitchenPrinterItem, MenuCategoryOption, PrintJobItem } from "./types";
+import type { KitchenPrinterItem, PrintJobItem } from "./types";
 
 export interface PrintHubClientProps {
   branchName: string;
   timeZone: string;
   printers: KitchenPrinterItem[];
-  categories: MenuCategoryOption[];
   initialJobs: PrintJobItem[];
   canManagePrinters: boolean;
 }
@@ -58,7 +57,6 @@ export function PrintHubClient({
   branchName,
   timeZone,
   printers,
-  categories,
   initialJobs,
   canManagePrinters,
 }: PrintHubClientProps) {
@@ -68,7 +66,7 @@ export function PrintHubClient({
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [bridgeActive, setBridgeActive] = useState(false);
   const [bridgeBusy, setBridgeBusy] = useState(false);
-  const [deviceId] = useState(() => getOrCreatePrintDeviceId());
+  const deviceId = usePrintDeviceId();
   const [formOpen, setFormOpen] = useState(false);
   const [editingPrinter, setEditingPrinter] = useState<KitchenPrinterItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<KitchenPrinterItem | null>(null);
@@ -76,11 +74,6 @@ export function PrintHubClient({
   const processingRef = useRef(false);
 
   const jobs = polledJobs ?? initialJobs;
-
-  const categoryNameMap = useMemo(
-    () => new Map(categories.map((c) => [c.id, c.name])),
-    [categories],
-  );
 
   const refreshQueue = useCallback(async () => {
     try {
@@ -257,7 +250,6 @@ export function PrintHubClient({
           <TabsContent value="stations" className="mt-4">
             <PrinterStationsTab
               printers={printers}
-              categoryNameMap={categoryNameMap}
               canManagePrinters={canManagePrinters}
               isPending={isPending}
               onToggleActive={(printerId, next) => {
@@ -318,10 +310,11 @@ export function PrintHubClient({
       </GlassPanel>
 
       <PrinterFormDialog
+        // A fresh form per printer; reusing it left the fields of the previous one.
+        key={formOpen ? (editingPrinter?.id ?? "new") : "closed"}
         open={formOpen}
         onOpenChange={setFormOpen}
         editingPrinter={editingPrinter}
-        categories={categories}
       />
       <TicketPreviewModal job={previewJob} onClose={() => setPreviewJob(null)} />
 
@@ -332,6 +325,9 @@ export function PrintHubClient({
             <DialogDescription>
               ¿Seguro que deseas eliminar &ldquo;{deleteTarget?.name}&rdquo;? Los tickets
               históricos conservarán su texto pero quedarán sin estación asignada.
+              {deleteTarget && deleteTarget.kitchenNames.length > 0
+                ? ` Se quedará sin impresora: ${deleteTarget.kitchenNames.join(", ")}.`
+                : ""}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

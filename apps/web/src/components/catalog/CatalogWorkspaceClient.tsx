@@ -113,6 +113,7 @@ export function CatalogWorkspaceClient({ data }: { data: CatalogWorkspaceData })
 
           <TabsContent value="items">
             <ItemsCatalogTab
+              kitchens={data.kitchens}
               items={data.items}
               categories={data.categories}
               taxes={data.taxes}
@@ -126,6 +127,7 @@ export function CatalogWorkspaceClient({ data }: { data: CatalogWorkspaceData })
 
           <TabsContent value="categories">
             <CategoriesTab
+              kitchens={data.kitchens}
               categories={data.categories}
               courseTemplates={data.courseTemplates}
               canManageCatalog={data.canManageCatalog}

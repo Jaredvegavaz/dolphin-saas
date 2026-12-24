@@ -27,6 +27,8 @@ import {
 } from "@/actions/kds-dispatch";
 import { pollKdsBoardAction } from "@/actions/kds-feed";
 import { createBrowserLocalStorageAdapter } from "./kds-domain-adapter";
+import { playKdsNotificationChime, speakEsMxTicketAnnouncement } from "./kds-announcements";
+import { resolveStationId, viewTicketFromStation } from "./kds-station-view";
 import type { KdsBoardBootstrap, KdsTicketDto } from "./types";
 
 function subscribeOnlineStatus(callback: () => void): () => void {
@@ -46,49 +48,17 @@ function getServerOnlineSnapshot(): boolean {
   return true;
 }
 
-function playKdsNotificationChime(): void {
-  if (typeof window === "undefined") return;
-  try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext })
-        .webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(784, ctx.currentTime);
-    osc.frequency.setValueAtTime(988, ctx.currentTime + 0.12);
-    gain.gain.setValueAtTime(0.08, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.36);
-  } catch {
-    // Ignore browser autoplay restrictions.
-  }
+function stationScope(payload: Record<string, unknown>): {
+  stationId?: string;
+  lineIds?: string[];
+} {
+  return {
+    stationId: typeof payload.stationId === "string" ? payload.stationId : undefined,
+    lineIds: Array.isArray(payload.lineIds) ? payload.lineIds.map(String) : undefined,
+  };
 }
 
-function speakEsMxTicketAnnouncement(ticket: KdsTicketDto): void {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-  try {
-    const target =
-      ticket.tableName ?? ticket.customerName ?? `pedido ${ticket.dailyFolio}`;
-    const allergyPrefix = ticket.hasAllergy ? "Alerta médica de alergia. " : "";
-    const utterance = new SpeechSynthesisUtterance(
-      `${allergyPrefix}Nuevo pedido, ${target}.`,
-    );
-    utterance.lang = "es-MX";
-    utterance.rate = 1.02;
-    window.speechSynthesis.speak(utterance);
-  } catch {
-    // Ignore speech synthesis errors.
-  }
-}
-
-export function useKdsLiveSync(initialData: KdsBoardBootstrap) {
+export function useKdsLiveSync(initialData: KdsBoardBootstrap, stationId: string) {
   const [board, setBoard] = useState<KdsBoardBootstrap>(initialData);
   const [nowMs, setNowMs] = useState<number>(
     () => Date.parse(initialData.serverNowIso) || Date.now(),
@@ -126,27 +96,33 @@ export function useKdsLiveSync(initialData: KdsBoardBootstrap) {
     QueuedMutation<KdsOfflineActionType, Record<string, unknown>>[]
   >([]);
 
-  const seenTicketIdsRef = useRef<Set<string>>(
-    new Set(initialData.tickets.map((t) => t.id)),
+  const seenLineIdsRef = useRef<Set<string>>(
+    new Set(initialData.tickets.flatMap((ticket) => ticket.lines.map((line) => line.id))),
   );
   const ttsEnabledRef = useRef(ttsEnabled);
   const soundEnabledRef = useRef(soundEnabled);
+  const stationIdRef = useRef(stationId);
   useEffect(() => {
     ttsEnabledRef.current = ttsEnabled;
     soundEnabledRef.current = soundEnabled;
-  }, [ttsEnabled, soundEnabled]);
+    stationIdRef.current = stationId;
+  }, [ttsEnabled, soundEnabled, stationId]);
 
   const refreshBoard = useCallback(async () => {
     if (typeof navigator !== "undefined" && !navigator.onLine) return;
     try {
       const res = await pollKdsBoardAction();
       if (!res.ok) return;
+      const selected = resolveStationId(stationIdRef.current, res.data.stations);
       for (const ticket of res.data.tickets) {
-        if (!seenTicketIdsRef.current.has(ticket.id)) {
-          seenTicketIdsRef.current.add(ticket.id);
-          if (soundEnabledRef.current) playKdsNotificationChime();
-          if (ttsEnabledRef.current) speakEsMxTicketAnnouncement(ticket);
-        }
+        // Only what this kitchen has to cook makes noise, later rounds included.
+        const arrived = viewTicketFromStation(ticket, selected, res.data.stations).lines.filter(
+          (line) => !seenLineIdsRef.current.has(line.id),
+        );
+        for (const line of ticket.lines) seenLineIdsRef.current.add(line.id);
+        if (arrived.length === 0) continue;
+        if (soundEnabledRef.current) playKdsNotificationChime();
+        if (ttsEnabledRef.current) speakEsMxTicketAnnouncement(ticket);
       }
       setBoard(res.data);
     } catch {
@@ -165,13 +141,15 @@ export function useKdsLiveSync(initialData: KdsBoardBootstrap) {
       const result = await offlineQueue.drain(async (mutation) => {
         try {
           let res: { ok: boolean; error?: string };
+          const scope = stationScope(mutation.payload);
           switch (mutation.action) {
             case "kds_start_prep":
-              res = await kdsStartPrepAction({ orderId: mutation.entityId });
+              res = await kdsStartPrepAction({ orderId: mutation.entityId, ...scope });
               break;
             case "kds_update_item_units":
               res = await kdsUpdateItemProgressAction({
                 orderId: mutation.entityId,
+                stationId: scope.stationId,
                 orderLineId: String(mutation.payload.itemId ?? ""),
                 targetCompletedQty: Number(
                   mutation.payload.completedQuantity ?? 0,
@@ -182,11 +160,12 @@ export function useKdsLiveSync(initialData: KdsBoardBootstrap) {
               res = await kdsAckAllergyAction({ orderId: mutation.entityId });
               break;
             case "kds_bump_ready":
-              res = await kdsBumpReadyAction({ orderId: mutation.entityId });
+              res = await kdsBumpReadyAction({ orderId: mutation.entityId, ...scope });
               break;
             case "kds_recall":
               res = await kdsRecallOrderAction({
                 orderId: mutation.entityId,
+                ...scope,
                 reason:
                   typeof mutation.payload.reason === "string"
                     ? mutation.payload.reason
@@ -194,7 +173,7 @@ export function useKdsLiveSync(initialData: KdsBoardBootstrap) {
               });
               break;
             case "kds_mark_picked_up":
-              res = await kdsMarkDeliveredAction({ orderId: mutation.entityId });
+              res = await kdsMarkDeliveredAction({ orderId: mutation.entityId, ...scope });
               break;
             default:
               return { status: 400, errorMessage: "Acción no disponible" };

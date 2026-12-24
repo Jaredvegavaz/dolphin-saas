@@ -38,9 +38,9 @@ describe("KDS action Zod schemas", () => {
     expect(
       kdsPingWaiterSchema.parse({
         orderId: "ord_1",
-        stationName: "Cocina Caliente",
-      }).stationName,
-    ).toBe("Cocina Caliente");
+        stationId: "st_caliente",
+      }).stationId,
+    ).toBe("st_caliente");
     expect(
       kdsRecallOrderSchema.parse({
         orderId: "ord_1",

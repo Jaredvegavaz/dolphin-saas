@@ -23,6 +23,7 @@ import { MenuItemSheet } from "./MenuItemSheet";
 import { SnoozeItemDialog } from "./SnoozeItemDialog";
 import type {
   CatalogCategoryDto,
+  CatalogKitchenDto,
   CatalogMenuItemDto,
   CatalogModifierGroupDto,
   CatalogTaxDto,
@@ -33,6 +34,7 @@ type StatusFilter = "all" | "available" | "snoozed" | "inactive";
 export function ItemsCatalogTab({
   items,
   categories,
+  kitchens,
   taxes,
   modifierGroups,
   activeLocationName,
@@ -42,6 +44,7 @@ export function ItemsCatalogTab({
 }: {
   items: CatalogMenuItemDto[];
   categories: CatalogCategoryDto[];
+  kitchens: CatalogKitchenDto[];
   taxes: CatalogTaxDto[];
   modifierGroups: CatalogModifierGroupDto[];
   activeLocationName: string;
@@ -378,6 +381,7 @@ export function ItemsCatalogTab({
           taxes={taxes}
           modifierGroups={modifierGroups}
           comboChoices={comboChoices}
+          kitchens={kitchens}
         />
       ) : null}
 

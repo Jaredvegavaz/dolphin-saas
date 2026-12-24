@@ -35,6 +35,8 @@ export type TenantScopedModel =
   | "PrepLine"
   | "OrderPayment"
   | "KitchenPrinter"
+  | "KitchenStation"
+  | "KitchenStationRoute"
   | "PrintJob"
   | "OrderKdsEvent"
   | "KitchenMessage"
@@ -118,6 +120,8 @@ export type QueryClientLike = Pick<
   | "prepLine"
   | "orderPayment"
   | "kitchenPrinter"
+  | "kitchenStation"
+  | "kitchenStationRoute"
   | "printJob"
   | "orderKdsEvent"
   | "kitchenMessage"
@@ -201,6 +205,8 @@ export const TENANT_SCOPED_MODELS = new Set<string>([
   "PrepLine",
   "OrderPayment",
   "KitchenPrinter",
+  "KitchenStation",
+  "KitchenStationRoute",
   "PrintJob",
   "OrderKdsEvent",
   "KitchenMessage",
@@ -273,6 +279,9 @@ export const COMPOUND_UNIQUE_KEYS = new Set<string>([
   "organizationId_receiptNumber",
   "organizationId_loyaltyCardCode",
   "organizationId_moveNumber",
+  "locationId_name",
+  "locationId_categoryId",
+  "locationId_menuItemId",
 ]);
 
 export type RecordSummary = { id: string; organizationId: string } | null;
@@ -318,6 +327,8 @@ export const SUMMARY_FINDERS: Record<TenantScopedModel, SummaryFinder> = {
   PrepLine: (c, w) => c.prepLine.findFirst({ where: w as Prisma.PrepLineWhereInput, select: SUMMARY_SELECT }),
   OrderPayment: (c, w) => c.orderPayment.findFirst({ where: w as Prisma.OrderPaymentWhereInput, select: SUMMARY_SELECT }),
   KitchenPrinter: (c, w) => c.kitchenPrinter.findFirst({ where: w as Prisma.KitchenPrinterWhereInput, select: SUMMARY_SELECT }),
+  KitchenStation: (c, w) => c.kitchenStation.findFirst({ where: w as Prisma.KitchenStationWhereInput, select: SUMMARY_SELECT }),
+  KitchenStationRoute: (c, w) => c.kitchenStationRoute.findFirst({ where: w as Prisma.KitchenStationRouteWhereInput, select: SUMMARY_SELECT }),
   PrintJob: (c, w) => c.printJob.findFirst({ where: w as Prisma.PrintJobWhereInput, select: SUMMARY_SELECT }),
   OrderKdsEvent: (c, w) => c.orderKdsEvent.findFirst({ where: w as Prisma.OrderKdsEventWhereInput, select: SUMMARY_SELECT }),
   KitchenMessage: (c, w) => c.kitchenMessage.findFirst({ where: w as Prisma.KitchenMessageWhereInput, select: SUMMARY_SELECT }),

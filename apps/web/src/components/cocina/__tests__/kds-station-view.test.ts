@@ -1,0 +1,135 @@
+import { describe, expect, it } from "vitest";
+import {
+  ALL_STATIONS,
+  getRecallLineIds,
+  resolveStationId,
+  viewTicketFromStation,
+} from "../kds-station-view";
+import type { KdsTicketDto, KdsTicketLineDto } from "../types";
+
+const STATIONS = [
+  { id: "cold", name: "Cocina fría" },
+  { id: "hot", name: "Cocina caliente" },
+];
+
+function line(id: string, stationId: string | null, done = false): KdsTicketLineDto {
+  return {
+    id,
+    stationId,
+    categoryName: null,
+    comboName: null,
+    productNameSnapshot: id,
+    qty: 1,
+    completedQty: done ? 1 : 0,
+    kdsItemStatus: done ? "READY" : "IN_PREP",
+    modifiers: [],
+    customerNote: null,
+    kitchenNote: null,
+    prepTimeMinutes: 8,
+    hasMedicalAllergyWarning: false,
+    allergenTags: [],
+    courseName: null,
+    courseFired: null,
+  };
+}
+
+function ticket(lines: KdsTicketLineDto[], extra: Partial<KdsTicketDto> = {}): KdsTicketDto {
+  return {
+    id: "order",
+    orderNumber: "A-1",
+    dailyFolio: 1,
+    ticketCode: "A1",
+    state: "DRAFT",
+    serviceType: "DINE_IN",
+    source: "POS",
+    tableId: null,
+    tableName: "Mesa 1",
+    tableNumber: 1,
+    guestCount: 2,
+    waiterName: null,
+    customerName: null,
+    customerNote: null,
+    kitchenNote: null,
+    hasAllergy: false,
+    allergyAckAtIso: null,
+    allergyAckByName: null,
+    kdsStatus: "IN_PREP",
+    claimedByName: null,
+    claimedAtIso: null,
+    prepStartedAtIso: null,
+    readyAtIso: null,
+    deliveredAtIso: null,
+    createdAtIso: "2026-12-24T18:00:00.000Z",
+    updatedAtIso: "2026-12-24T18:00:00.000Z",
+    lines,
+    ...extra,
+  };
+}
+
+describe("viewTicketFromStation", () => {
+  it("shows a kitchen its own dishes and who else is missing", () => {
+    const view = viewTicketFromStation(
+      ticket([line("ceviche", "cold"), line("tacos", "hot")]),
+      "cold",
+      STATIONS,
+    );
+    expect(view.lines.map((l) => l.id)).toEqual(["ceviche"]);
+    expect(view.targetLineIds).toEqual(["ceviche"]);
+    expect(view.waitingFor).toEqual(["Cocina caliente"]);
+    expect(view.phase).toBe("cooking");
+  });
+
+  it("moves an order aside once this kitchen finished and another has not", () => {
+    const order = ticket([line("ceviche", "cold", true), line("tacos", "hot")]);
+    expect(viewTicketFromStation(order, "cold", STATIONS).phase).toBe("waiting");
+    expect(viewTicketFromStation(order, "hot", STATIONS).phase).toBe("cooking");
+    expect(viewTicketFromStation(order, ALL_STATIONS, STATIONS).phase).toBe("cooking");
+  });
+
+  it("does not show an order with nothing for this kitchen", () => {
+    const order = ticket([line("tacos", "hot")]);
+    expect(viewTicketFromStation(order, "cold", STATIONS).phase).toBe("elsewhere");
+  });
+
+  it("shows a dish without a kitchen everywhere, finished after the kitchen's own", () => {
+    const order = ticket([line("ceviche", "cold"), line("nuevo", null)]);
+    const cold = viewTicketFromStation(order, "cold", STATIONS);
+    expect(cold.lines).toHaveLength(2);
+    expect(cold.targetLineIds).toEqual(["ceviche"]);
+    expect(viewTicketFromStation(order, "hot", STATIONS).targetLineIds).toEqual(["nuevo"]);
+  });
+
+  it("keeps an order with an unconfirmed allergy in front of every kitchen involved", () => {
+    const order = ticket([line("ceviche", "cold", true), line("tacos", "hot")], {
+      hasAllergy: true,
+    });
+    expect(viewTicketFromStation(order, "cold", STATIONS).phase).toBe("cooking");
+    expect(
+      viewTicketFromStation({ ...order, allergyAckAtIso: "2026-12-24T18:01:00.000Z" }, "cold", STATIONS)
+        .phase,
+    ).toBe("waiting");
+  });
+
+  it("keeps the order until someone announces it when dishes were ticked one by one", () => {
+    const order = ticket([line("ceviche", "cold", true), line("tacos", "hot", true)]);
+    const view = viewTicketFromStation(order, "cold", STATIONS);
+    expect(view.phase).toBe("cooking");
+    expect(view.targetLineIds).toEqual(["ceviche"]);
+    expect(viewTicketFromStation({ ...order, kdsStatus: "READY" }, "cold", STATIONS).phase).toBe(
+      "ready",
+    );
+  });
+
+  it("recalls only this kitchen's dishes, and the whole order from the general screen", () => {
+    const order = ticket([line("ceviche", "cold", true), line("nuevo", null, true)]);
+    const cold = viewTicketFromStation(order, "cold", STATIONS);
+    expect(getRecallLineIds(cold, "cold")).toEqual(["ceviche"]);
+    expect(getRecallLineIds(cold, ALL_STATIONS)).toBeUndefined();
+  });
+
+  it("falls back to every kitchen when the remembered one is gone", () => {
+    expect(resolveStationId("cold", STATIONS)).toBe("cold");
+    expect(resolveStationId("deleted", STATIONS)).toBe(ALL_STATIONS);
+    expect(resolveStationId(undefined, STATIONS)).toBe(ALL_STATIONS);
+  });
+});

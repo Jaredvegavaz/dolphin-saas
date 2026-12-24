@@ -65,7 +65,14 @@ export interface CatalogMenuItemDto {
   modifierGroupIds: string[];
   variants: CatalogVariantDto[];
   comboGroups: CatalogComboGroupDto[];
+  /** Its own kitchen in the current branch; null follows its category. */
+  kitchenStationId: string | null;
   activeSnooze: CatalogActiveSnoozeDto | null;
+}
+
+export interface CatalogKitchenDto {
+  id: string;
+  name: string;
 }
 
 export interface CatalogCategoryDto {
@@ -80,6 +87,8 @@ export interface CatalogCategoryDto {
   defaultCourseTemplateId: string | null;
   isActive: boolean;
   itemCount: number;
+  /** Kitchen of the current branch. */
+  kitchenStationId: string | null;
 }
 
 export interface CatalogCourseTemplateDto {
@@ -149,6 +158,8 @@ export interface CatalogPricelistDto {
 }
 
 export interface CatalogWorkspaceData {
+  /** Active kitchens of the current branch. */
+  kitchens: CatalogKitchenDto[];
   items: CatalogMenuItemDto[];
   categories: CatalogCategoryDto[];
   courseTemplates: CatalogCourseTemplateDto[];

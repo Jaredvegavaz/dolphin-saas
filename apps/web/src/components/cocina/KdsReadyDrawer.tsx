@@ -13,10 +13,12 @@ import { getOrderWaiterAndChannel } from "@dolphin/domain";
 import { Badge, Button, GlassPanel, cn } from "@dolphin/ui";
 import { formatKdsDurationMMSS } from "@/schemas/kds";
 import { toDomainKdsOrder } from "./kds-domain-adapter";
-import type { KdsTicketDto } from "./types";
+import type { KdsStationTicket } from "./kds-station-view";
 
 export interface KdsReadyDrawerProps {
-  readyTickets: KdsTicketDto[];
+  readyTickets: KdsStationTicket[];
+  /** Finished here, but another kitchen has not. */
+  waitingTickets: KdsStationTicket[];
   nowMs: number;
   pendingOrderId: string | null;
   onMarkDelivered: (orderId: string) => void;
@@ -26,6 +28,7 @@ export interface KdsReadyDrawerProps {
 
 export function KdsReadyDrawer({
   readyTickets,
+  waitingTickets,
   nowMs,
   pendingOrderId,
   onMarkDelivered,
@@ -67,13 +70,13 @@ export function KdsReadyDrawer({
 
       {expanded ? (
         <div className="border-t border-[var(--border-subtle)] px-4 py-3">
-          {readyTickets.length === 0 ? (
+          {readyTickets.length + waitingTickets.length === 0 ? (
             <p className="py-2 text-sm text-[var(--ink-muted)]">
               No hay pedidos listos esperando recolección en barra.
             </p>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {readyTickets.map((ticket) => {
+              {readyTickets.map(({ ticket }) => {
                 const domainOrder = toDomainKdsOrder(ticket);
                 const channel = getOrderWaiterAndChannel(domainOrder);
                 const readySinceMs = Date.parse(ticket.readyAtIso ?? ticket.updatedAtIso);
@@ -146,6 +149,35 @@ export function KdsReadyDrawer({
                         <RotateCcw className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     </div>
+                  </div>
+                );
+              })}
+              {waitingTickets.map(({ ticket, waitingFor }) => {
+                const channel = getOrderWaiterAndChannel(toDomainKdsOrder(ticket));
+                return (
+                  <div
+                    key={ticket.id}
+                    className="flex items-center justify-between gap-3 rounded-[var(--radius-card)] border border-[var(--border-subtle)] p-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-[var(--ink-primary)]">
+                        {channel.displayTitle}
+                      </p>
+                      <p className="text-sm text-[var(--ink-secondary)]">
+                        Falta: {waitingFor.join(", ") || "otra cocina"}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="glass"
+                      size="icon"
+                      loading={pendingOrderId === ticket.id}
+                      onClick={() => onRecallOrder(ticket.id)}
+                      aria-label="Recuperar"
+                      title="Regresar a preparación"
+                    >
+                      <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                    </Button>
                   </div>
                 );
               })}

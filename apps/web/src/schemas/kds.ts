@@ -3,12 +3,19 @@ import { z } from "zod";
 const nonEmptyId = (label = "ID requerido") =>
   z.string().trim().min(1, label);
 
+/** The kitchen whose screen sent the action; missing from the screen that shows all of them. */
+const stationIdSchema = z.string().trim().min(1).max(64).optional();
+
+/** Dishes the cook had on screen; without them the action covers the whole order. */
+const lineIdsSchema = z.array(nonEmptyId("Platillo requerido")).min(1).max(200).optional();
+
 export const kdsOrderActionBaseSchema = z.object({
   orderId: nonEmptyId("Falta el pedido"),
 });
 
 export const kdsStartPrepSchema = kdsOrderActionBaseSchema.extend({
-  stationName: z.string().trim().max(80).optional(),
+  lineIds: lineIdsSchema,
+  stationId: stationIdSchema,
 });
 
 export const kdsUpdateItemProgressSchema = z
@@ -17,7 +24,7 @@ export const kdsUpdateItemProgressSchema = z
     orderLineId: nonEmptyId("Platillo requerido"),
     incrementBy: z.number().int().min(1).max(50).optional(),
     targetCompletedQty: z.number().int().min(0).max(500).optional(),
-    stationName: z.string().trim().max(80).optional(),
+    stationId: stationIdSchema,
   })
   .refine(
     (v) => v.incrementBy !== undefined || v.targetCompletedQty !== undefined,
@@ -32,20 +39,23 @@ export const kdsAckAllergySchema = kdsOrderActionBaseSchema.extend({
 });
 
 export const kdsBumpReadySchema = kdsOrderActionBaseSchema.extend({
-  stationName: z.string().trim().max(80).optional(),
+  lineIds: lineIdsSchema,
+  stationId: stationIdSchema,
 });
 
 export const kdsPingWaiterSchema = kdsOrderActionBaseSchema.extend({
-  stationName: z.string().trim().max(80).optional(),
+  stationId: stationIdSchema,
   message: z.string().trim().max(240).optional(),
 });
 
 export const kdsRecallOrderSchema = kdsOrderActionBaseSchema.extend({
+  lineIds: lineIdsSchema,
+  stationId: stationIdSchema,
   reason: z.string().trim().max(240).optional(),
 });
 
 export const kdsMarkDeliveredSchema = kdsOrderActionBaseSchema.extend({
-  stationName: z.string().trim().max(80).optional(),
+  stationId: stationIdSchema,
 });
 
 export const kdsDismissMessageSchema = z.object({

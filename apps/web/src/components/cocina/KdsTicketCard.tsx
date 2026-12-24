@@ -18,10 +18,13 @@ import { Badge, Button, GlassPanel, cn } from "@dolphin/ui";
 import { formatKdsDurationMMSS } from "@/schemas/kds";
 import { getTicketAllergyState, toDomainKdsOrder } from "./kds-domain-adapter";
 import { KdsTicketLineRow } from "./KdsTicketLineRow";
-import type { KdsTicketDto } from "./types";
+import type { KdsStationTicket } from "./kds-station-view";
+import type { KdsTicketLineDto } from "./types";
 
 export interface KdsTicketCardProps {
-  ticket: KdsTicketDto;
+  view: KdsStationTicket;
+  /** Labels each dish with its kitchen. */
+  getStationLabel: (line: KdsTicketLineDto) => string | null;
   nowMs: number;
   isTopPriority: boolean;
   pendingActionKey: string | null;
@@ -38,7 +41,8 @@ export interface KdsTicketCardProps {
 }
 
 export function KdsTicketCard({
-  ticket,
+  view,
+  getStationLabel,
   nowMs,
   isTopPriority,
   pendingActionKey,
@@ -49,18 +53,12 @@ export function KdsTicketCard({
   onPingWaiter,
   onRecallOrder,
 }: KdsTicketCardProps) {
-  const domainOrder = toDomainKdsOrder(ticket);
+  const { ticket, lines, waitingFor } = view;
+  const domainOrder = toDomainKdsOrder({ ...ticket, lines });
   const timer = computeOrderTimerState(domainOrder, nowMs);
   const progress = computeOrderCompletionProgress(domainOrder);
   const channel = getOrderWaiterAndChannel(domainOrder);
   const allergy = getTicketAllergyState(ticket);
-
-  const visibleLines = ticket.lines.filter(
-    (line) =>
-      !line.comboParentLineId &&
-      line.qty > 0 &&
-      line.kdsItemStatus !== "CANCELLED",
-  );
 
   const trafficAccentClass =
     timer.level === "red"
@@ -198,10 +196,11 @@ export function KdsTicketCard({
           className="flex flex-1 flex-col gap-2"
           aria-label="Platillos del pedido"
         >
-          {visibleLines.map((line) => (
+          {lines.map((line) => (
             <KdsTicketLineRow
               key={line.id}
               line={line}
+              stationLabel={getStationLabel(line)}
               highlightAllergens={allergy.hasAllergy}
               disabled={isOrderBusy}
               onAdvance={(lineId, nextQty) =>
@@ -217,12 +216,14 @@ export function KdsTicketCard({
           </div>
         ) : null}
 
-        <div className="flex items-center justify-between text-xs text-[var(--ink-muted)]">
-          <span className="tabular-nums">
+        <div className="flex items-start justify-between gap-3 text-sm text-[var(--ink-muted)]">
+          <span className="shrink-0 tabular-nums">
             {progress.completedUnits} de {progress.totalUnits} listos
           </span>
-          {ticket.stationNames.length > 0 ? (
-            <span className="truncate">{ticket.stationNames.join(" · ")}</span>
+          {waitingFor.length > 0 ? (
+            <span className="text-right font-medium text-[var(--ink-secondary)]">
+              Falta: {waitingFor.join(", ")}
+            </span>
           ) : null}
         </div>
 

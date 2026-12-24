@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import type { PrinterDriverType, PrinterPaperSize } from "@dolphin/db";
 import { formatRawBtIntentUrl, resolveThermalPaperSize } from "@/schemas/printing";
 
@@ -39,13 +40,21 @@ interface NavigatorWithUsb extends Navigator {
 
 const DEVICE_ID_STORAGE_KEY = "dolphin_print_device_id";
 
-export function getOrCreatePrintDeviceId(): string {
-  if (typeof window === "undefined") return "server-ssr";
+function getOrCreatePrintDeviceId(): string {
   const existing = window.localStorage.getItem(DEVICE_ID_STORAGE_KEY);
   if (existing && existing.length >= 2) return existing;
   const generated = `web-${Math.random().toString(36).slice(2, 8)}`;
   window.localStorage.setItem(DEVICE_ID_STORAGE_KEY, generated);
   return generated;
+}
+
+function subscribeNever(): () => void {
+  return () => undefined;
+}
+
+/** Empty while rendering on the server, so the first client render matches it. */
+export function usePrintDeviceId(): string {
+  return useSyncExternalStore(subscribeNever, getOrCreatePrintDeviceId, () => "");
 }
 
 function decodeBase64ToBytes(base64: string): Uint8Array {

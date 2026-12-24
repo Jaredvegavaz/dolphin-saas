@@ -10,6 +10,7 @@ import type {
   KdsKitchenMessageDto,
   KdsStationDto,
 } from "@/components/cocina/types";
+import { loadKitchenRouting } from "@/lib/kitchen-routing";
 import type { TenantSessionContext } from "@/lib/session";
 import {
   computeKdsShiftStats,
@@ -72,17 +73,9 @@ export async function getKdsBoardBootstrap(
     ctx.location.timezone,
   );
 
-  const [printers, activeOrders, completedTodayOrders, rawMessages] =
+  const [routing, activeOrders, completedTodayOrders, rawMessages] =
     await Promise.all([
-      db.kitchenPrinter.findMany({
-        where: {
-          locationId: ctx.location.id,
-          useType: "PREPARATION",
-          isActive: true,
-        },
-        orderBy: [{ createdAt: "asc" }],
-        select: { id: true, name: true, routedCategoryIds: true },
-      }),
+      loadKitchenRouting(db, ctx.location.id),
       db.posOrder.findMany({
         where: kdsActiveOrderWhere(ctx.location.id),
         orderBy: [{ createdAt: "asc" }],
@@ -130,13 +123,9 @@ export async function getKdsBoardBootstrap(
       }),
     ]);
 
-  const stations: KdsStationDto[] = printers.map((p) => ({
-    id: p.id,
-    name: p.name,
-    routedCategoryIds: p.routedCategoryIds,
-  }));
+  const stations: KdsStationDto[] = routing.stations.map(({ id, name }) => ({ id, name }));
 
-  const tickets = activeOrders.map(serializeKdsTicket);
+  const tickets = activeOrders.map((order) => serializeKdsTicket(order, routing));
 
   const shiftSamples: KdsShiftSummarySample[] = completedTodayOrders.map(
     (order) => {

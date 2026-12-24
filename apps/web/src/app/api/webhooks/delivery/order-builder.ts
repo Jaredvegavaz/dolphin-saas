@@ -99,7 +99,7 @@ export async function ingestDeliveryWebhookOrder(
     return { ok: true, idempotent: true, order: existing };
   }
 
-  const [terminal, activeSession, menuItems, prepPrinters, prepaidMethod] =
+  const [terminal, activeSession, menuItems, prepaidMethod] =
     await Promise.all([
       tx.posTerminalConfig.findFirst({
         where: { locationId: target.locationId, isActive: true },
@@ -119,14 +119,6 @@ export async function ingestDeliveryWebhookOrder(
           variants: { where: { isActive: true } },
         },
         orderBy: [{ isFavorite: "desc" }, { sequence: "asc" }, { createdAt: "asc" }],
-      }),
-      tx.kitchenPrinter.findMany({
-        where: {
-          locationId: target.locationId,
-          useType: "PREPARATION",
-          isActive: true,
-        },
-        orderBy: { createdAt: "asc" },
       }),
       payload.isPrepaid
         ? tx.paymentMethodConfig.findFirst({
@@ -345,16 +337,13 @@ export async function ingestDeliveryWebhookOrder(
     createdOrder,
     orderUuid,
     resolvedLines.map((line) => ({
-      idx: line.idx,
-      lineId: line.lineId,
-      categoryId: line.menuItem.categoryId,
-      productNameSnapshot: line.productNameSnapshot,
-      qty: line.qty,
-      notes: line.notes,
+      orderLineId: line.lineId,
+      name: line.productNameSnapshot,
+      deltaQty: line.qty,
+      modifiersText: null,
+      note: line.notes,
     })),
-    prepPrinters,
     hasAllergy,
-    now,
   );
 
   return {

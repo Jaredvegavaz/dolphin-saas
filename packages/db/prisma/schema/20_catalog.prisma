@@ -31,6 +31,7 @@ model MenuCategory {
   createdAt               DateTime        @default(now())
   updatedAt               DateTime        @updatedAt
   items                   MenuItem[]
+  kitchenRoutes           KitchenStationRoute[]
 
   @@index([organizationId])
   @@index([organizationId, locationId])
@@ -75,6 +76,7 @@ model MenuItem {
   orderLines               PosOrderLine[]
   inventoryItems           InventoryItem[]
   recipes                  Recipe[]
+  kitchenRoutes            KitchenStationRoute[]
 
   @@unique([organizationId, sku])
   @@index([organizationId])

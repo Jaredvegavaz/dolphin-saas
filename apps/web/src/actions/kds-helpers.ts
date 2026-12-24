@@ -41,13 +41,19 @@ export async function appendKdsEvent(
     orderId: string;
     orderLineId?: string | null;
     eventType: KdsEventType;
-    stationName?: string | null;
+    stationId?: string;
     payload?: Record<string, unknown>;
   },
 ): Promise<void> {
   const payloadJson = input.payload
     ? (JSON.parse(JSON.stringify(input.payload)) as Prisma.InputJsonValue)
     : undefined;
+  const station = input.stationId
+    ? await tx.kitchenStation.findFirst({
+        where: { id: input.stationId, locationId: ctx.location.id },
+        select: { name: true },
+      })
+    : null;
   await tx.orderKdsEvent.create({
     data: {
       id: createId(),
@@ -58,7 +64,7 @@ export async function appendKdsEvent(
       eventType: input.eventType,
       actorEmployeeId: ctx.operator?.employeeId ?? null,
       actorUserId: ctx.actorUserId,
-      stationName: input.stationName ?? null,
+      stationName: station?.name ?? null,
       ...(payloadJson !== undefined ? { payloadJson } : {}),
     },
   });

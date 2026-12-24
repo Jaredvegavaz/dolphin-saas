@@ -3,6 +3,12 @@ import type {
   KdsTicketDto,
   KdsTicketLineDto,
 } from "@/components/cocina/types";
+import { selectKitchenLines } from "@/lib/kitchen-lines";
+import {
+  loadKitchenRouting,
+  resolveKitchenStationId,
+  type KitchenRouting,
+} from "@/lib/kitchen-routing";
 import type { TenantSessionContext } from "@/lib/session";
 
 export function parseKdsModifiers(
@@ -73,10 +79,6 @@ export const kdsOrderSelect = {
   createdByUser: { select: { name: true } },
   allergyAckByEmployee: { select: { fullName: true } },
   claimedByEmployee: { select: { fullName: true } },
-  prepOrders: {
-    select: { stationName: true },
-    orderBy: { createdAt: "asc" as const },
-  },
   lines: {
     orderBy: { createdAt: "asc" as const },
     select: {
@@ -108,32 +110,42 @@ export type RawKdsOrder = Prisma.PosOrderGetPayload<{
   select: typeof kdsOrderSelect;
 }>;
 
-export function serializeKdsTicket(order: RawKdsOrder): KdsTicketDto {
-  const stationSet = new Set<string>();
-  for (const prep of order.prepOrders) {
-    const clean = prep.stationName?.trim();
-    if (clean) stationSet.add(clean);
-  }
+function joinNotes(...notes: Array<string | null | undefined>): string | null {
+  const present = new Set(notes.map((note) => note?.trim()).filter(Boolean));
+  return present.size > 0 ? [...present].join(" · ") : null;
+}
 
-  const lines: KdsTicketLineDto[] = order.lines.map((line) => ({
-    id: line.id,
-    menuItemId: line.menuItemId,
-    categoryId: line.menuItem.categoryId,
-    categoryName: line.menuItem.category?.name ?? null,
-    comboParentLineId: line.comboParentLineId,
-    productNameSnapshot: line.productNameSnapshot,
-    qty: Number(line.qty),
-    completedQty: Number(line.completedQty),
-    kdsItemStatus: line.kdsItemStatus,
-    modifiers: parseKdsModifiers(line.modifiersSnapshotJson),
-    customerNote: line.customerNote,
-    kitchenNote: line.kitchenNote,
-    prepTimeMinutes: line.menuItem.prepTimeMinutes,
-    hasMedicalAllergyWarning: line.menuItem.hasMedicalAllergyWarning,
-    allergenTags: line.menuItem.allergenTags,
-    courseName: line.orderCourse?.name ?? null,
-    courseFired: line.orderCourse ? line.orderCourse.fired : null,
-  }));
+/** Only what is cooked: cancelled dishes are left out and combos arrive as their dishes. */
+export function serializeKdsTicket(order: RawKdsOrder, routing: KitchenRouting): KdsTicketDto {
+  const active = order.lines.filter(
+    (line) => Number(line.qty) > 0 && line.kdsItemStatus !== "CANCELLED",
+  );
+  const combosById = new Map(active.map((line) => [line.id, line]));
+
+  const lines: KdsTicketLineDto[] = selectKitchenLines(active).map((line) => {
+    const combo = line.comboParentLineId ? combosById.get(line.comboParentLineId) : undefined;
+    return {
+      id: line.id,
+      stationId: resolveKitchenStationId(routing, {
+        menuItemId: line.menuItemId,
+        categoryId: line.menuItem.categoryId,
+      }),
+      categoryName: line.menuItem.category?.name ?? null,
+      comboName: combo?.productNameSnapshot ?? null,
+      productNameSnapshot: line.productNameSnapshot,
+      qty: Number(line.qty),
+      completedQty: Number(line.completedQty),
+      kdsItemStatus: line.kdsItemStatus,
+      modifiers: parseKdsModifiers(line.modifiersSnapshotJson),
+      customerNote: joinNotes(combo?.customerNote, line.customerNote),
+      kitchenNote: joinNotes(combo?.kitchenNote, line.kitchenNote),
+      prepTimeMinutes: line.menuItem.prepTimeMinutes,
+      hasMedicalAllergyWarning: line.menuItem.hasMedicalAllergyWarning,
+      allergenTags: line.menuItem.allergenTags,
+      courseName: line.orderCourse?.name ?? null,
+      courseFired: line.orderCourse ? line.orderCourse.fired : null,
+    };
+  });
 
   return {
     id: order.id,
@@ -163,7 +175,6 @@ export function serializeKdsTicket(order: RawKdsOrder): KdsTicketDto {
     deliveredAtIso: order.deliveredAt?.toISOString() ?? null,
     createdAtIso: order.createdAt.toISOString(),
     updatedAtIso: order.updatedAt.toISOString(),
-    stationNames: Array.from(stationSet),
     lines,
   };
 }
@@ -178,5 +189,6 @@ export async function loadKdsTicketDto(
     select: kdsOrderSelect,
   });
   if (!order) return null;
-  return serializeKdsTicket(order);
+  const routing = await loadKitchenRouting(txOrDb, ctx.location.id);
+  return serializeKdsTicket(order, routing);
 }

@@ -100,6 +100,7 @@ export const esMxMessages = {
     menu: "Menú",
     cash: "Caja y turnos",
     printers: "Impresoras",
+    kitchens: "Cocinas",
     inventory: "Inventario",
     purchasing: "Compras",
     customers: "Clientes",

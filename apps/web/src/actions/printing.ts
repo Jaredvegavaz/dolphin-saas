@@ -68,29 +68,16 @@ export async function upsertKitchenPrinterAction(
     return { ok: false, error: "Solo gerentes o administradores pueden configurar impresoras" };
   }
 
-  const { id, name, useType, driverType, paperSize, openCashDrawer, routedCategoryIds, isActive } =
-    parsed.data;
+  const { id, name, useType, driverType, paperSize, openCashDrawer, isActive } = parsed.data;
 
   try {
     const printer = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
-      const uniqueCategoryIds = Array.from(new Set(routedCategoryIds));
-      if (uniqueCategoryIds.length > 0) {
-        const foundCategories = await tx.menuCategory.findMany({
-          where: { id: { in: uniqueCategoryIds } },
-          select: { id: true },
-        });
-        if (foundCategories.length !== uniqueCategoryIds.length) {
-          throw new Error("INVALID_CATEGORIES");
-        }
-      }
-
       const data = {
         name,
         useType: useType === "PREPARATION" ? PrinterUseType.PREPARATION : PrinterUseType.RECEIPT,
         driverType: mapDriver(driverType),
         paperSize: paperSize === "MM_58" ? PrinterPaperSize.MM_58 : PrinterPaperSize.MM_80,
         openCashDrawer: useType === "RECEIPT" ? openCashDrawer : false,
-        routedCategoryIds: useType === "PREPARATION" ? uniqueCategoryIds : ([] as string[]),
         isActive,
       };
 
@@ -121,7 +108,6 @@ export async function upsertKitchenPrinterAction(
             driverType,
             paperSize,
             openCashDrawer: data.openCashDrawer,
-            routedCategoryIds: data.routedCategoryIds,
           } satisfies Prisma.InputJsonValue,
         },
       });
@@ -131,10 +117,7 @@ export async function upsertKitchenPrinterAction(
 
     revalidatePath("/app/impresoras");
     return { ok: true, data: { printerId: printer.id } };
-  } catch (error) {
-    if (error instanceof Error && error.message === "INVALID_CATEGORIES") {
-      return { ok: false, error: "Algunas categorías seleccionadas no pertenecen al menú activo" };
-    }
+  } catch {
     return { ok: false, error: "No pudimos guardar la estación de impresión" };
   }
 }

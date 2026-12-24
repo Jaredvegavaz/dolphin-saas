@@ -11,8 +11,9 @@ import {
   type QueuedMutation,
   type StorageAdapter,
 } from "@dolphin/domain";
+import { isKitchenLineDone } from "@/lib/kitchen-lines";
 import { mapPrismaKdsStatusToDomain } from "@/schemas/kds";
-import type { KdsStationDto, KdsTicketDto, KdsTicketLineDto } from "./types";
+import type { KdsTicketDto, KdsTicketLineDto } from "./types";
 
 export function toDomainKdsServiceType(
   serviceType: KdsTicketDto["serviceType"],
@@ -35,9 +36,7 @@ function buildLineNotesForDomain(line: KdsTicketLineDto): string | null {
 }
 
 export function toDomainKdsOrder(ticket: KdsTicketDto): KdsRuleOrderInput {
-  const activeLines = ticket.lines.filter(
-    (line) => !line.comboParentLineId && line.qty > 0 && line.kdsItemStatus !== "CANCELLED",
-  );
+  const activeLines = ticket.lines;
 
   const combinedOrderNotes = [ticket.kitchenNote, ticket.customerNote]
     .filter((v): v is string => Boolean(v && v.trim()))
@@ -79,10 +78,7 @@ export function toDomainKdsOrder(ticket: KdsTicketDto): KdsRuleOrderInput {
       categoryName: line.categoryName,
       quantity: Math.max(1, Math.round(line.qty)),
       completedQuantity: Math.max(0, Math.round(line.completedQty)),
-      isReady:
-        line.kdsItemStatus === "READY" ||
-        line.kdsItemStatus === "DELIVERED" ||
-        line.completedQty >= line.qty,
+      isReady: isKitchenLineDone(line),
       prepTimeMinutes: getEffectivePrepTimeMinutes(
         line.productNameSnapshot,
         line.categoryName,
@@ -134,33 +130,6 @@ export function getLineCustomizations(line: KdsTicketLineDto): string[] {
       .join(" · "),
     selectedModifiers: line.modifiers.map((name) => ({ name })),
   });
-}
-
-export function ticketMatchesStation(
-  ticket: KdsTicketDto,
-  stationId: string,
-  stations: readonly KdsStationDto[],
-): boolean {
-  if (stationId === "ALL") return true;
-  const station = stations.find((s) => s.id === stationId);
-  if (!station) return true;
-
-  if (ticket.stationNames.some((n) => n.toLowerCase() === station.name.toLowerCase())) {
-    return true;
-  }
-
-  if (station.routedCategoryIds.length === 0) {
-    return true;
-  }
-
-  const routed = new Set(station.routedCategoryIds);
-  return ticket.lines.some(
-    (line) =>
-      !line.comboParentLineId &&
-      line.qty > 0 &&
-      line.categoryId !== null &&
-      routed.has(line.categoryId),
-  );
 }
 
 export function createBrowserLocalStorageAdapter(): StorageAdapter {
@@ -237,10 +206,7 @@ export function applyOptimisticQueueToTickets(
         name: line.productNameSnapshot,
         quantity: Math.max(1, Math.round(line.qty)),
         completedQuantity: Math.max(0, Math.round(line.completedQty)),
-        isReady:
-          line.kdsItemStatus === "READY" ||
-          line.kdsItemStatus === "DELIVERED" ||
-          line.completedQty >= line.qty,
+        isReady: isKitchenLineDone(line),
       })),
       _ticket: ticket,
     }),

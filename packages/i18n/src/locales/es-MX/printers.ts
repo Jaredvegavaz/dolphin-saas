@@ -11,7 +11,6 @@ export const printersEsMx = {
     bar: "Barra",
     cashierTickets: "Caja / Tickets",
     prepTickets: "Pedidos",
-    assignedCategories: "Categorías asignadas",
     empty: "No hay estaciones de impresión configuradas",
   },
   config: {

@@ -36,7 +36,6 @@ export const upsertKitchenPrinterSchema = z.object({
   driverType: PrinterDriverTypeInputSchema,
   paperSize: PrinterPaperSizeInputSchema.default("MM_80"),
   openCashDrawer: z.boolean().default(false),
-  routedCategoryIds: z.array(z.string().trim().min(1)).default([]),
   isActive: z.boolean().default(true),
 });
 

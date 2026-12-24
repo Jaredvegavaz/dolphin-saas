@@ -16,15 +16,15 @@ export type KdsActionResult<T = { ticket: KdsTicketDto }> =
 export interface KdsStationDto {
   id: string;
   name: string;
-  routedCategoryIds: string[];
 }
 
 export interface KdsTicketLineDto {
   id: string;
-  menuItemId: string;
-  categoryId: string | null;
+  /** Null when no kitchen is assigned: every kitchen shows it. */
+  stationId: string | null;
   categoryName: string | null;
-  comboParentLineId: string | null;
+  /** The combo this dish was sold in. */
+  comboName: string | null;
   productNameSnapshot: string;
   qty: number;
   completedQty: number;
@@ -66,7 +66,6 @@ export interface KdsTicketDto {
   deliveredAtIso: string | null;
   createdAtIso: string;
   updatedAtIso: string;
-  stationNames: string[];
   lines: KdsTicketLineDto[];
 }
 

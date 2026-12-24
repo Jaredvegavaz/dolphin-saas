@@ -1,0 +1,43 @@
+/// A kitchen ("Cocina fría", "Barra") with its own screen and, optionally, its own printer.
+model KitchenStation {
+  id             String                @id @default(cuid(2))
+  organizationId String
+  organization   Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId     String
+  location       Location              @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  name           String
+  /// Without a printer the kitchen works from its screen only.
+  printerId      String?
+  printer        KitchenPrinter?       @relation(fields: [printerId], references: [id], onDelete: SetNull)
+  isActive       Boolean               @default(true)
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  routes         KitchenStationRoute[]
+
+  @@unique([locationId, name])
+  @@index([organizationId, locationId])
+  @@index([printerId])
+}
+
+/// Sends a whole category, or one dish as an exception, to a kitchen of a branch.
+/// Exactly one of categoryId or menuItemId is set (enforced by a CHECK in the migration).
+model KitchenStationRoute {
+  id             String         @id @default(cuid(2))
+  organizationId String
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId     String
+  location       Location       @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  stationId      String
+  station        KitchenStation @relation(fields: [stationId], references: [id], onDelete: Cascade)
+  categoryId     String?
+  category       MenuCategory?  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  menuItemId     String?
+  menuItem       MenuItem?      @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@unique([locationId, categoryId])
+  @@unique([locationId, menuItemId])
+  @@index([organizationId, locationId])
+  @@index([stationId])
+}

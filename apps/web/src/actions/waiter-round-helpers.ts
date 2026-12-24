@@ -4,8 +4,8 @@ import {
   validateModifierSelections,
   type ModifierGroupRule,
 } from "@dolphin/domain";
-import type { KitchenTicketItem } from "@dolphin/printing";
 import { keepDeclaredAllergy, kitchenAllergyAlerts } from "@/lib/allergy-note";
+import { dispatchToKitchens, kitchenScopeFromSession } from "@/lib/kitchen-dispatch";
 import type { TenantSessionContext } from "@/lib/session";
 import { computeKitchenLineDeltas } from "@/schemas/pos";
 import type { SubmitWaiterRoundInput } from "@/schemas/waiter";
@@ -16,7 +16,6 @@ import {
   resolveItemUnitPriceCents,
   resolvePricelistContext,
 } from "./pos-pricing-engine";
-import { enqueueKitchenDeltaPrintJob } from "./pos-printing-helpers";
 
 export async function insertWaiterRoundLines(
   tx: TenantTxClient,
@@ -261,20 +260,17 @@ export async function dispatchWaiterRoundToKitchen(
     where: { orderId: params.orderId, comboParentLineId: null },
     orderBy: { createdAt: "asc" },
     include: {
-      menuItem: { select: { categoryId: true } },
       prepLines: { select: { deltaQty: true } },
     },
   });
 
   const sentMap = new Map<string, number>();
-  const catMap = new Map<string, string | null>();
   const allergyAlerts = kitchenAllergyAlerts(
     { hasAllergy: params.hasAllergy, kitchenNote: params.orderKitchenNote },
     refreshedLines.flatMap((l) => [l.kitchenNote, l.customerNote]),
   );
   for (const l of refreshedLines) {
     sentMap.set(l.id, l.prepLines.reduce((acc, p) => acc + Number(p.deltaQty), 0));
-    catMap.set(l.id, l.menuItem.categoryId);
   }
 
   const deltaRes = computeKitchenLineDeltas(
@@ -291,95 +287,24 @@ export async function dispatchWaiterRoundToKitchen(
     return { ok: false, error: "No hay platillos nuevos por enviar en esta ronda" };
   }
 
-  const prepPrinters = await tx.kitchenPrinter.findMany({
-    where: { locationId: ctx.location.id, useType: "PREPARATION", isActive: true },
-    orderBy: { createdAt: "asc" },
-  });
-
-  const grouped = new Map<
-    string,
-    {
-      printerId: string | null;
-      stationName: string;
-      paperSize?: "MM_80" | "MM_58";
-      deltas: typeof deltaRes.deltas;
-    }
-  >();
-
-  for (const delta of deltaRes.deltas) {
-    const catId = catMap.get(delta.orderLineId) ?? null;
-    const printer =
-      (catId ? prepPrinters.find((p) => p.routedCategoryIds.includes(catId)) : undefined) ??
-      prepPrinters[0];
-    const key = printer?.id ?? "__default__";
-    const bucket = grouped.get(key) ?? {
-      printerId: printer?.id ?? null,
-      stationName: printer?.name ?? "Cocina",
-      paperSize: printer?.paperSize,
-      deltas: [],
-    };
-    bucket.deltas.push(delta);
-    grouped.set(key, bucket);
-  }
-
-  let isFirstStation = true;
-  for (const stationGroup of grouped.values()) {
-    const prepOrder = await tx.prepOrder.create({
-      data: {
-        id: createId(),
-        organizationId: ctx.organization.id,
-        locationId: ctx.location.id,
-        orderId: params.orderId,
-        uuid: isFirstStation ? params.clientRoundUuid : createId(),
-        stationName: stationGroup.stationName,
-        sentByEmployeeId: ctx.operator?.employeeId ?? null,
-      },
-    });
-    isFirstStation = false;
-
-    for (const d of stationGroup.deltas) {
-      await tx.prepLine.create({
-        data: {
-          id: createId(),
-          organizationId: ctx.organization.id,
-          prepOrderId: prepOrder.id,
-          orderLineId: d.orderLineId,
-          uuid: createId(),
-          productNameSnapshot: d.productNameSnapshot,
-          deltaQty: d.deltaQty,
-          modifiersText: d.modifiersText,
-          note: d.note,
-          isCancellation: d.isCancellation,
-        },
-      });
-    }
-
-    const ticketItems: KitchenTicketItem[] = stationGroup.deltas.map((d) => ({
-      quantity: Math.abs(d.deltaQty),
+  await dispatchToKitchens(tx, kitchenScopeFromSession(ctx), {
+    orderId: params.orderId,
+    dailyFolio: params.dailyFolio,
+    serviceType: params.serviceType,
+    tableName: params.tableName,
+    lines: deltaRes.deltas.map((d) => ({
+      orderLineId: d.orderLineId,
       name: d.productNameSnapshot,
-      action: d.isCancellation ? "CANCEL" : "ADD",
-      selectedModifiers: d.modifiersText
-        ? d.modifiersText.split(", ").map((name) => ({ name }))
-        : undefined,
-      notes: d.note,
-    }));
-
-    await enqueueKitchenDeltaPrintJob(tx, ctx, {
-      orderId: params.orderId,
-      dailyFolio: params.dailyFolio,
-      serviceType: params.serviceType,
-      tableName: params.tableName,
-      courseName: null,
-      roundNumber: params.roundNumber,
-      allergyAlerts,
-      orderKitchenNote: params.orderKitchenNote,
-      stationName: stationGroup.stationName,
-      printerId: stationGroup.printerId,
-      paperSize: stationGroup.paperSize,
-      ticketKind: params.isInitialRound ? "PREP" : "DELTA",
-      items: ticketItems,
-    });
-  }
+      deltaQty: d.deltaQty,
+      modifiersText: d.modifiersText,
+      note: d.note,
+    })),
+    ticketKind: params.isInitialRound ? "PREP" : "DELTA",
+    roundNumber: params.roundNumber,
+    allergyAlerts,
+    orderKitchenNote: params.orderKitchenNote,
+    prepUuid: params.clientRoundUuid,
+  });
 
   await tx.posOrderLine.updateMany({
     where: { orderId: params.orderId, kdsItemStatus: "PENDING", qty: { gt: 0 } },

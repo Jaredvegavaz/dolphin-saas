@@ -140,8 +140,12 @@ export async function getWaiterSnapshotData(
           : "OCCUPIED"
         : "FREE";
 
+    // Dishes finished by one kitchen are not announced until the whole order is ready. The
+    // exception is a round that was already ready when a new one was sent.
     const hasReadyItems = Boolean(
-      activeOrder && (activeOrder.kdsStatus === "READY" || readyItemsCount > 0),
+      activeOrder &&
+        (activeOrder.kdsStatus === "READY" ||
+          (activeOrder.readyAt && !activeOrder.deliveredAt && readyItemsCount > 0)),
     );
 
     return {

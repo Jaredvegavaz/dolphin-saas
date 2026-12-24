@@ -2,11 +2,14 @@
 
 import { Check } from "lucide-react";
 import { cn } from "@dolphin/ui";
+import { isKitchenLineDone } from "@/lib/kitchen-lines";
 import { getLineCustomizations } from "./kds-domain-adapter";
 import type { KdsTicketLineDto } from "./types";
 
 export interface KdsTicketLineRowProps {
   line: KdsTicketLineDto;
+  /** Shown above the dish when it helps to know who cooks it. */
+  stationLabel: string | null;
   disabled: boolean;
   /** Someone at the table declared an allergy, so each dish's allergens matter now. */
   highlightAllergens: boolean;
@@ -15,6 +18,7 @@ export interface KdsTicketLineRowProps {
 
 export function KdsTicketLineRow({
   line,
+  stationLabel,
   disabled,
   highlightAllergens,
   onAdvance,
@@ -24,7 +28,7 @@ export function KdsTicketLineRow({
     0,
     Math.min(totalQty, Math.round(line.completedQty)),
   );
-  const isDone = doneQty >= totalQty || line.kdsItemStatus === "READY";
+  const isDone = isKitchenLineDone(line);
   const nextQty = isDone ? 0 : doneQty + 1;
   const allergenClass = cn(
     "text-xs",
@@ -73,6 +77,12 @@ export function KdsTicketLineRow({
           {doneQty > 0 && !isDone ? (
             <span className="tabular-nums text-sm text-[var(--ink-secondary)]">
               {doneQty} de {totalQty} listos
+            </span>
+          ) : null}
+
+          {stationLabel || line.comboName ? (
+            <span className="text-sm text-[var(--ink-secondary)]">
+              {[stationLabel, line.comboName].filter(Boolean).join(" · ")}
             </span>
           ) : null}
 

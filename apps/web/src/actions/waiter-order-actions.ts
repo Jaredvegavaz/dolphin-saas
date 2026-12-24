@@ -5,6 +5,7 @@ import { kitchenAllergyAlerts } from "@/lib/allergy-note";
 import { createId, withTenantTransaction } from "@dolphin/db";
 import type { PosOrderDetailDto } from "@/components/pos/types";
 import type { WaiterActionResult } from "@/components/meseros/types";
+import { dispatchToKitchens, kitchenScopeFromSession } from "@/lib/kitchen-dispatch";
 import { requireTenantContext } from "@/lib/session";
 import {
   evaluateWaiterPermission,
@@ -20,9 +21,8 @@ import {
   resolveTerminalAndSession,
   writePosAuditLog,
 } from "./pos-engine";
-import { loadOrderDetailDto } from "./pos-order-serializer";
+import { formatModifiersText, loadOrderDetailDto, parseModifiersJson } from "./pos-order-serializer";
 import { resolveOrderTaxContext } from "./pos-pricing-engine";
-import { enqueueKitchenDeltaPrintJob } from "./pos-printing-helpers";
 
 function revalidateWaiterPaths(tableId?: string | null): void {
   revalidatePath("/meseros");
@@ -229,33 +229,26 @@ export async function fireWaiterCourseAction(
         data: { fired: true, firedAt: new Date() },
       });
 
-      const activeLines = order.lines.filter((l) => Number(l.qty) > 0);
-      if (activeLines.length > 0) {
-        const prepPrinter = await tx.kitchenPrinter.findFirst({
-          where: { locationId: ctx.location.id, useType: "PREPARATION", isActive: true },
-          orderBy: { createdAt: "asc" },
-        });
-        await enqueueKitchenDeltaPrintJob(tx, ctx, {
-          orderId: order.id,
-          dailyFolio: order.dailyFolio,
-          serviceType: order.serviceType,
-          tableName: order.table?.name ?? null,
-          courseName: `MARCHAR: ${course.name}`,
-          roundNumber: order.prepOrders.length + 1,
-          allergyAlerts: kitchenAllergyAlerts(order),
-          orderKitchenNote: order.kitchenNote,
-          stationName: prepPrinter?.name ?? "Cocina",
-          printerId: prepPrinter?.id ?? null,
-          paperSize: prepPrinter?.paperSize,
-          ticketKind: "RECALL",
-          items: activeLines.map((l) => ({
-            quantity: Number(l.qty),
+      await dispatchToKitchens(tx, kitchenScopeFromSession(ctx), {
+        orderId: order.id,
+        dailyFolio: order.dailyFolio,
+        serviceType: order.serviceType,
+        tableName: order.table?.name ?? null,
+        courseName: `MARCHAR: ${course.name}`,
+        lines: order.lines
+          .filter((l) => Number(l.qty) > 0)
+          .map((l) => ({
+            orderLineId: l.id,
             name: l.productNameSnapshot,
-            action: "ADD",
-            notes: l.kitchenNote,
+            deltaQty: Number(l.qty),
+            modifiersText: formatModifiersText(parseModifiersJson(l.modifiersSnapshotJson)),
+            note: l.kitchenNote,
           })),
-        });
-      }
+        ticketKind: "RECALL",
+        roundNumber: order.prepOrders.length + 1,
+        allergyAlerts: kitchenAllergyAlerts(order),
+        orderKitchenNote: order.kitchenNote,
+      });
 
       await tx.posOrderLine.updateMany({
         where: { orderId: order.id, orderCourseId: course.id, kdsItemStatus: "PENDING", qty: { gt: 0 } },

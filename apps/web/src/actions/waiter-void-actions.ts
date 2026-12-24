@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createId, withTenantTransaction } from "@dolphin/db";
 import type { PosOrderDetailDto } from "@/components/pos/types";
 import type { WaiterActionResult } from "@/components/meseros/types";
+import { dispatchToKitchens, kitchenScopeFromSession } from "@/lib/kitchen-dispatch";
 import { requireTenantContext } from "@/lib/session";
 import {
   evaluateWaiterPermission,
@@ -15,7 +16,6 @@ import {
 import { hasEffectivePosPermission, writePosAuditLog } from "./pos-engine";
 import { loadOrderDetailDto } from "./pos-order-serializer";
 import { recalculateOrderTotals } from "./pos-pricing-engine";
-import { enqueueKitchenDeltaPrintJob } from "./pos-printing-helpers";
 
 function revalidateVoidPaths(tableId?: string | null): void {
   revalidatePath("/meseros");
@@ -80,55 +80,24 @@ export async function voidWaiterOrderLineAction(
           data: { qty: 0, kdsItemStatus: "CANCELLED" },
         });
 
-        const prepPrinter = await tx.kitchenPrinter.findFirst({
-          where: { locationId: ctx.location.id, useType: "PREPARATION", isActive: true },
-          orderBy: { createdAt: "asc" },
-        });
-        const prepOrder = await tx.prepOrder.create({
-          data: {
-            id: createId(),
-            organizationId: ctx.organization.id,
-            locationId: ctx.location.id,
-            orderId: order.id,
-            uuid: createId(),
-            stationName: prepPrinter?.name ?? "Cocina",
-            sentByEmployeeId: ctx.operator?.employeeId ?? null,
-          },
-        });
-        await tx.prepLine.create({
-          data: {
-            id: createId(),
-            organizationId: ctx.organization.id,
-            prepOrderId: prepOrder.id,
-            orderLineId: line.id,
-            uuid: createId(),
-            productNameSnapshot: line.productNameSnapshot,
-            deltaQty: -sentQty,
-            note: parsed.data.reason ?? "Cancelado por gerente/caja",
-            isCancellation: true,
-          },
-        });
-        await enqueueKitchenDeltaPrintJob(tx, ctx, {
+        await dispatchToKitchens(tx, kitchenScopeFromSession(ctx), {
           orderId: order.id,
           dailyFolio: order.dailyFolio,
           serviceType: order.serviceType,
           tableName: order.table?.name ?? null,
-          courseName: null,
+          lines: [
+            {
+              orderLineId: line.id,
+              name: line.productNameSnapshot,
+              deltaQty: -sentQty,
+              modifiersText: null,
+              note: parsed.data.reason ?? "Cancelado por gerente/caja",
+            },
+          ],
+          ticketKind: "DELTA",
           roundNumber: order.prepOrders.length + 1,
           allergyAlerts: [],
           orderKitchenNote: null,
-          stationName: prepPrinter?.name ?? "Cocina",
-          printerId: prepPrinter?.id ?? null,
-          paperSize: prepPrinter?.paperSize,
-          ticketKind: "CANCELLATION",
-          items: [
-            {
-              quantity: sentQty,
-              name: line.productNameSnapshot,
-              action: "CANCEL",
-              notes: parsed.data.reason ?? null,
-            },
-          ],
         });
       } else {
         await tx.posOrderLine.delete({ where: { id: line.id } });

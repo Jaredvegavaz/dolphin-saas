@@ -228,7 +228,7 @@ export async function seedPosSetup(
       useType: PrinterUseType.PREPARATION,
       driverType: PrinterDriverType.BROWSER,
       openCashDrawer: false,
-      routedCategoryIds: kitchenCats,
+      categoryIds: kitchenCats,
     },
     {
       key: "barra",
@@ -236,7 +236,7 @@ export async function seedPosSetup(
       useType: PrinterUseType.PREPARATION,
       driverType: PrinterDriverType.BROWSER,
       openCashDrawer: false,
-      routedCategoryIds: barCats,
+      categoryIds: barCats,
     },
     {
       key: "caja",
@@ -244,7 +244,7 @@ export async function seedPosSetup(
       useType: PrinterUseType.RECEIPT,
       driverType: PrinterDriverType.BROWSER,
       openCashDrawer: true,
-      routedCategoryIds: [],
+      categoryIds: [] as string[],
     },
   ] as const;
 
@@ -261,7 +261,6 @@ export async function seedPosSetup(
             driverType: pr.driverType,
             paperSize: PrinterPaperSize.MM_80,
             openCashDrawer: pr.openCashDrawer,
-            routedCategoryIds: [...pr.routedCategoryIds],
             isActive: true,
           },
         })
@@ -274,11 +273,24 @@ export async function seedPosSetup(
             driverType: pr.driverType,
             paperSize: PrinterPaperSize.MM_80,
             openCashDrawer: pr.openCashDrawer,
-            routedCategoryIds: [...pr.routedCategoryIds],
             isActive: true,
           },
         });
     printerIds[pr.key] = record.id;
+
+    if (pr.useType !== PrinterUseType.PREPARATION) continue;
+    const station = await client.kitchenStation.upsert({
+      where: { locationId_name: { locationId: romaId, name: pr.name } },
+      update: { printerId: record.id, isActive: true },
+      create: { organizationId, locationId: romaId, name: pr.name, printerId: record.id },
+    });
+    for (const categoryId of pr.categoryIds) {
+      await client.kitchenStationRoute.upsert({
+        where: { locationId_categoryId: { locationId: romaId, categoryId } },
+        update: { stationId: station.id },
+        create: { organizationId, locationId: romaId, stationId: station.id, categoryId },
+      });
+    }
   }
 
   return {

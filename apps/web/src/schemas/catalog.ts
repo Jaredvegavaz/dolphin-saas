@@ -135,6 +135,9 @@ export const comboGroupInputSchema = z
     }
   });
 
+/** Kitchen of the current branch: null removes the assignment, missing leaves it as it is. */
+const kitchenStationIdSchema = z.string().trim().min(1).max(64).nullable().optional();
+
 export const upsertMenuItemSchema = z
   .object({
     id: z.string().trim().min(1).optional(),
@@ -161,6 +164,7 @@ export const upsertMenuItemSchema = z
     modifierGroupIds: z.array(z.string().trim().min(1)).default([]),
     variants: z.array(menuItemVariantInputSchema).default([]),
     comboGroups: z.array(comboGroupInputSchema).default([]),
+    kitchenStationId: kitchenStationIdSchema,
   })
   .superRefine((item, ctx) => {
     const variantNames = new Set<string>();
@@ -216,6 +220,7 @@ export const upsertCategorySchema = z
     availableUntilHour: z.number().min(0.5).max(24).default(24),
     defaultCourseTemplateId: optionalTrimmed(64),
     isActive: z.boolean().default(true),
+    kitchenStationId: kitchenStationIdSchema,
   })
   .superRefine((cat, ctx) => {
     if (cat.availableUntilHour <= cat.availableFromHour) {

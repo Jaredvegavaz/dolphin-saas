@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Button,
@@ -22,20 +23,18 @@ import {
 } from "@dolphin/ui";
 import { upsertKitchenPrinterAction } from "@/actions/printing";
 import { esMxMessages } from "@/lib/i18n";
-import { PRINTER_DRIVER_LABELS, type KitchenPrinterItem, type MenuCategoryOption } from "./types";
+import { PRINTER_DRIVER_LABELS, type KitchenPrinterItem } from "./types";
 
 export interface PrinterFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   editingPrinter: KitchenPrinterItem | null;
-  categories: MenuCategoryOption[];
 }
 
 export function PrinterFormDialog({
   open,
   onOpenChange,
   editingPrinter,
-  categories,
 }: PrinterFormDialogProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -52,9 +51,6 @@ export function PrinterFormDialog({
   const [openCashDrawer, setOpenCashDrawer] = useState(
     editingPrinter?.openCashDrawer ?? false,
   );
-  const [routedCategoryIds, setRoutedCategoryIds] = useState<string[]>(
-    editingPrinter?.routedCategoryIds ?? [],
-  );
   const [isActive, setIsActive] = useState(editingPrinter?.isActive ?? true);
   const [error, setError] = useState<string | null>(null);
 
@@ -65,19 +61,10 @@ export function PrinterFormDialog({
       setDriverType(editingPrinter?.driverType ?? "BROWSER");
       setPaperSize(editingPrinter?.paperSize ?? "MM_80");
       setOpenCashDrawer(editingPrinter?.openCashDrawer ?? false);
-      setRoutedCategoryIds(editingPrinter?.routedCategoryIds ?? []);
       setIsActive(editingPrinter?.isActive ?? true);
       setError(null);
     }
     onOpenChange(nextOpen);
-  }
-
-  function toggleCategory(categoryId: string) {
-    setRoutedCategoryIds((prev) =>
-      prev.includes(categoryId)
-        ? prev.filter((id) => id !== categoryId)
-        : [...prev, categoryId],
-    );
   }
 
   function handleSubmit() {
@@ -95,7 +82,6 @@ export function PrinterFormDialog({
         driverType,
         paperSize,
         openCashDrawer: useType === "RECEIPT" ? openCashDrawer : false,
-        routedCategoryIds: useType === "PREPARATION" ? routedCategoryIds : [],
         isActive,
       });
 
@@ -225,37 +211,17 @@ export function PrinterFormDialog({
               />
             </div>
           ) : (
-            <div className="flex flex-col gap-2">
-              <span className="text-xs font-medium text-[var(--ink-secondary)]">
-                {esMxMessages.printers.stations.assignedCategories}
-              </span>
-              {categories.length === 0 ? (
-                <p className="text-xs text-[var(--ink-muted)]">
-                  No hay categorías activas en el menú todavía.
-                </p>
-              ) : (
-                <div className="flex flex-wrap gap-1.5">
-                  {categories.map((cat) => {
-                    const active = routedCategoryIds.includes(cat.id);
-                    return (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        disabled={isPending}
-                        onClick={() => toggleCategory(cat.id)}
-                        className={`spatial-focus-ring min-h-11 cursor-pointer rounded-[var(--radius-pill)] border px-3 text-xs font-medium transition-colors ${
-                          active
-                            ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)] text-[var(--accent-secondary)]"
-                            : "border-[var(--border-subtle)] bg-[var(--glass-plane-1)] text-[var(--ink-secondary)]"
-                        }`}
-                      >
-                        {cat.name}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+            <p className="text-sm text-[var(--ink-secondary)]">
+              {editingPrinter && editingPrinter.kitchenNames.length > 0
+                ? `Imprime los pedidos de ${editingPrinter.kitchenNames.join(", ")}. `
+                : "Para que imprima pedidos, elígela en una cocina. "}
+              <Link
+                href="/app/cocinas"
+                className="spatial-focus-ring font-medium text-[var(--accent-secondary)] underline"
+              >
+                Ir a Cocinas
+              </Link>
+            </p>
           )}
 
           <div className="flex items-center justify-between gap-3 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--glass-plane-1)] px-3.5 py-3">

@@ -1,0 +1,15 @@
+import { z } from "zod";
+
+export const upsertKitchenStationSchema = z.object({
+  id: z.string().trim().min(1).optional(),
+  name: z
+    .string()
+    .trim()
+    .min(2, "Escribe un nombre de al menos 2 letras")
+    .max(40, "Usa un nombre de 40 letras o menos"),
+  printerId: z.string().trim().min(1).nullable().default(null),
+  categoryIds: z.array(z.string().trim().min(1)).max(200).default([]),
+  isActive: z.boolean().default(true),
+});
+
+export type UpsertKitchenStationInput = z.infer<typeof upsertKitchenStationSchema>;

@@ -15,6 +15,11 @@ import {
   writeCatalogAuditLog,
   type CatalogActionResult,
 } from "./catalog-shared";
+import {
+  assignKitchenStation,
+  isKitchenNotFoundError,
+  KITCHEN_NOT_FOUND_MESSAGE,
+} from "./kitchen-routes";
 
 const DEFAULT_COURSE_TEMPLATES = [
   { name: "Entradas", sequence: 10 },
@@ -65,6 +70,10 @@ export async function upsertCategoryAction(
             select: { id: true },
           });
 
+      if (data.kitchenStationId !== undefined) {
+        await assignKitchenStation(tx, ctx, { categoryId: category.id }, data.kitchenStationId);
+      }
+
       await writeCatalogAuditLog(tx, ctx, {
         action: data.id ? "catalog.category_updated" : "catalog.category_created",
         entityType: "MenuCategory",
@@ -83,6 +92,9 @@ export async function upsertCategoryAction(
     revalidateCatalogPaths();
     return { ok: true, data: { categoryId: saved.id } };
   } catch (error) {
+    if (isKitchenNotFoundError(error)) {
+      return { ok: false, error: KITCHEN_NOT_FOUND_MESSAGE };
+    }
     if (error instanceof Error && error.message === "COURSE_NOT_FOUND") {
       return { ok: false, error: "El tiempo de servicio seleccionado no existe" };
     }

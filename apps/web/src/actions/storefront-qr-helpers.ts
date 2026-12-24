@@ -2,6 +2,7 @@ import { createId, type TenantTxClient } from "@dolphin/db";
 import { hasMedicalAllergy } from "@dolphin/domain";
 import type { PublicQrActiveOrderSummaryDto } from "@/components/storefront/types";
 import type { SubmitQrTableOrderInput } from "@/schemas/storefront";
+import type { KitchenDispatchLine } from "@/lib/kitchen-dispatch";
 import {
   dispatchSelfOrderKitchenTickets,
   recalculateBranchOrderTaxes,
@@ -125,14 +126,7 @@ export async function executeSubmitQrTableOrder(
   const existingLineUuids = new Set(order.lines.map((l) => l.uuid));
   const defaultCourseId = order.courses[0]?.id ?? null;
   const createdLineIdByLocalKey = new Map<string, string>();
-  const prepItemsToSend: Array<{
-    orderLineId: string;
-    categoryId: string | null;
-    productNameSnapshot: string;
-    deltaQty: number;
-    modifiersText: string | null;
-    note: string | null;
-  }> = [];
+  const prepItemsToSend: KitchenDispatchLine[] = [];
 
   for (const line of cartRes.lines) {
     if (existingLineUuids.has(line.clientLineUuid)) continue;
@@ -171,8 +165,7 @@ export async function executeSubmitQrTableOrder(
     if (!comboParentOrderLineId) {
       prepItemsToSend.push({
         orderLineId: createdLine.id,
-        categoryId: line.categoryId,
-        productNameSnapshot: line.productNameSnapshot,
+        name: line.productNameSnapshot,
         deltaQty: line.qty,
         modifiersText: line.modifiersText,
         note: line.kitchenNote ?? line.customerNote,
@@ -225,7 +218,7 @@ export async function executeSubmitQrTableOrder(
     serviceType: "DINE_IN",
     tableName: table.name,
     roundNumber: order.prepOrders.length + 1,
-    waiterLabel: `Auto-pedido QR (${table.name})`,
+    senderLabel: `Auto-pedido QR (${table.name})`,
     orderKitchenNote: nextKitchenNote,
     prepUuid: input.clientRoundUuid,
     hasAllergy: nextHasAllergy,

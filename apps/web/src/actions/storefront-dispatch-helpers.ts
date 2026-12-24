@@ -8,13 +8,8 @@ import {
   type TaxableOrderLineInput,
   type TaxDefinition,
 } from "@dolphin/domain";
-import {
-  bufferToBase64,
-  buildKitchenTicket,
-  generateEscPosBuffer,
-  type KitchenTicketItem,
-} from "@dolphin/printing";
 import { kitchenAllergyAlerts } from "@/lib/allergy-note";
+import { dispatchToKitchens, type KitchenDispatchInput } from "@/lib/kitchen-dispatch";
 import { mapDbTaxToDefinition } from "./pos-pricing-engine";
 
 export interface BranchPricingScope {
@@ -166,153 +161,29 @@ export async function recalculateBranchOrderTaxes(
 export async function dispatchSelfOrderKitchenTickets(
   tx: TenantTxClient,
   scope: BranchPricingScope,
-  params: {
-    orderId: string;
-    dailyFolio: number;
-    serviceType: "DINE_IN" | "TAKEOUT" | "DELIVERY";
-    tableName: string | null;
-    roundNumber: number;
-    waiterLabel: string;
-    orderKitchenNote: string | null;
-    prepUuid: string;
+  params: Omit<KitchenDispatchInput, "ticketKind" | "allergyAlerts"> & {
+    senderLabel: string;
     hasAllergy: boolean;
-    lines: Array<{
-      orderLineId: string;
-      categoryId: string | null;
-      productNameSnapshot: string;
-      deltaQty: number;
-      modifiersText: string | null;
-      note: string | null;
-    }>;
   },
 ): Promise<void> {
-  if (params.lines.length === 0) return;
-
-  const prepPrinters = await tx.kitchenPrinter.findMany({
-    where: {
-      locationId: scope.locationId,
-      useType: "PREPARATION",
-      isActive: true,
-    },
-    orderBy: { createdAt: "asc" },
-  });
-
-  const allergyAlerts = kitchenAllergyAlerts(
-    { hasAllergy: params.hasAllergy, kitchenNote: params.orderKitchenNote },
-    params.lines.map((l) => l.note),
-  );
-
-  const grouped = new Map<
-    string,
+  const { senderLabel, hasAllergy, ...input } = params;
+  await dispatchToKitchens(
+    tx,
     {
-      printerId: string | null;
-      stationName: string;
-      paperSize: "MM_80" | "MM_58";
-      items: typeof params.lines;
-    }
-  >();
-
-  for (const line of params.lines) {
-    const printer =
-      (line.categoryId
-        ? prepPrinters.find((p) => p.routedCategoryIds.includes(line.categoryId!))
-        : undefined) ?? prepPrinters[0];
-    const key = printer?.id ?? "__default__";
-    const bucket = grouped.get(key) ?? {
-      printerId: printer?.id ?? null,
-      stationName: printer?.name ?? "Cocina",
-      paperSize: printer?.paperSize ?? "MM_80",
-      items: [],
-    };
-    bucket.items.push(line);
-    grouped.set(key, bucket);
-  }
-
-  let isFirstStation = true;
-  for (const group of grouped.values()) {
-    const prepOrder = await tx.prepOrder.create({
-      data: {
-        id: createId(),
-        organizationId: scope.organizationId,
-        locationId: scope.locationId,
-        orderId: params.orderId,
-        uuid: isFirstStation ? params.prepUuid : createId(),
-        stationName: group.stationName,
-        sentByEmployeeId: null,
-      },
-    });
-    isFirstStation = false;
-
-    for (const item of group.items) {
-      await tx.prepLine.create({
-        data: {
-          id: createId(),
-          organizationId: scope.organizationId,
-          prepOrderId: prepOrder.id,
-          orderLineId: item.orderLineId,
-          uuid: createId(),
-          productNameSnapshot: item.productNameSnapshot,
-          deltaQty: item.deltaQty,
-          modifiersText: item.modifiersText,
-          note: item.note,
-          isCancellation: false,
-        },
-      });
-    }
-
-    const ticketItems: KitchenTicketItem[] = group.items.map((item) => ({
-      quantity: Math.abs(item.deltaQty),
-      name: item.productNameSnapshot,
-      action: "ADD",
-      selectedModifiers: item.modifiersText
-        ? item.modifiersText.split(", ").map((name) => ({ name }))
-        : undefined,
-      notes: item.note,
-    }));
-
-    const formatted = buildKitchenTicket(
-      {
-        businessName: scope.organizationName,
-        stationName: group.stationName,
-        courseName: null,
-        ticketKind: params.roundNumber === 1 ? "PREP" : "DELTA",
-        folio: params.dailyFolio,
-        roundNumber: params.roundNumber,
-        tableNumber: params.tableName,
-        orderType:
-          params.serviceType === "TAKEOUT"
-            ? "PICKUP"
-            : params.serviceType === "DELIVERY"
-              ? "DELIVERY"
-              : "DINE_IN",
-        waiterName: params.waiterLabel,
-        createdAt: new Date(),
-        timeZone: scope.timezone,
-        allergyAlerts,
-        notes: params.orderKitchenNote,
-        items: ticketItems,
-      },
-      group.paperSize === "MM_58" ? "58mm" : "80mm",
-    );
-
-    const escpos = generateEscPosBuffer({
-      text: formatted.text,
-      cut: true,
-      openCashDrawer: false,
-    });
-
-    await tx.printJob.create({
-      data: {
-        id: createId(),
-        organizationId: scope.organizationId,
-        locationId: scope.locationId,
-        printerId: group.printerId,
-        orderId: params.orderId,
-        jobType: "KITCHEN_DELTA",
-        status: "PENDING",
-        payloadText: formatted.text,
-        escposBase64: bufferToBase64(escpos),
-      },
-    });
-  }
+      organizationId: scope.organizationId,
+      organizationName: scope.organizationName,
+      locationId: scope.locationId,
+      timezone: scope.timezone,
+      senderName: senderLabel,
+      senderEmployeeId: null,
+    },
+    {
+      ...input,
+      ticketKind: input.roundNumber === 1 ? "PREP" : "DELTA",
+      allergyAlerts: kitchenAllergyAlerts(
+        { hasAllergy, kitchenNote: input.orderKitchenNote },
+        input.lines.map((line) => line.note),
+      ),
+    },
+  );
 }

@@ -2,6 +2,7 @@
 
 import { KdsEventType, withTenantTransaction } from "@dolphin/db";
 import type { KdsActionResult } from "@/components/cocina/types";
+import { lockOrder } from "@/lib/order-locks";
 import { requireTenantContext } from "@/lib/session";
 import {
   kdsAckAllergySchema,
@@ -20,6 +21,7 @@ import {
   hasEffectiveMedicalAllergy,
   revalidateKdsPaths,
 } from "./kds-helpers";
+import { finishKitchenLines, setKitchenLineProgress } from "./kds-lines";
 import { loadKdsTicketDto } from "./kds-serializer";
 
 export async function kdsStartPrepAction(
@@ -39,6 +41,7 @@ export async function kdsStartPrepAction(
 
   try {
     const res = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
+      await lockOrder(tx, parsed.data.orderId);
       const order = await tx.posOrder.findFirst({
         where: {
           id: parsed.data.orderId,
@@ -63,14 +66,19 @@ export async function kdsStartPrepAction(
         },
       });
       await tx.posOrderLine.updateMany({
-        where: { orderId: order.id, kdsItemStatus: "PENDING", qty: { gt: 0 } },
+        where: {
+          orderId: order.id,
+          kdsItemStatus: "PENDING",
+          qty: { gt: 0 },
+          ...(parsed.data.lineIds ? { id: { in: parsed.data.lineIds } } : {}),
+        },
         data: { kdsItemStatus: "IN_PREP" },
       });
 
       await appendKdsEvent(tx, ctx, {
         orderId: order.id,
         eventType: KdsEventType.STARTED_PREP,
-        stationName: parsed.data.stationName ?? null,
+        stationId: parsed.data.stationId,
         payload: { orderNumber: order.orderNumber },
       });
       await emitKdsRealtime(tx, ctx, ["kds"], "kds.started_prep", order.id, {
@@ -108,6 +116,7 @@ export async function kdsUpdateItemProgressAction(
 
   try {
     const res = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
+      await lockOrder(tx, parsed.data.orderId);
       const order = await tx.posOrder.findFirst({
         where: {
           id: parsed.data.orderId,
@@ -144,15 +153,8 @@ export async function kdsUpdateItemProgressAction(
             ? 0
             : currentDone + (parsed.data.incrementBy ?? 1);
       const nextDone = Math.max(0, Math.min(totalQty, Math.floor(rawNext)));
-      const nextLineStatus = nextDone >= totalQty ? "READY" : "IN_PREP";
 
-      await tx.posOrderLine.update({
-        where: { id: line.id },
-        data: {
-          completedQty: nextDone,
-          kdsItemStatus: nextLineStatus,
-        },
-      });
+      await setKitchenLineProgress(tx, order.id, line.id, nextDone, nextDone >= totalQty);
 
       if (order.kdsStatus === "PENDING") {
         await tx.posOrder.update({
@@ -168,7 +170,7 @@ export async function kdsUpdateItemProgressAction(
         orderId: order.id,
         orderLineId: line.id,
         eventType: KdsEventType.ITEM_PROGRESS,
-        stationName: parsed.data.stationName ?? null,
+        stationId: parsed.data.stationId,
         payload: {
           productName: line.productNameSnapshot,
           completedQty: nextDone,
@@ -275,6 +277,7 @@ export async function kdsBumpReadyAction(
 
   try {
     const res = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
+      await lockOrder(tx, parsed.data.orderId);
       const order = await tx.posOrder.findFirst({
         where: {
           id: parsed.data.orderId,
@@ -284,9 +287,8 @@ export async function kdsBumpReadyAction(
         include: {
           table: { select: { name: true } },
           lines: {
-            where: { comboParentLineId: null, qty: { gt: 0 } },
+            where: { qty: { gt: 0 } },
             select: {
-              id: true,
               qty: true,
               kitchenNote: true,
               customerNote: true,
@@ -304,46 +306,56 @@ export async function kdsBumpReadyAction(
         };
       }
 
-      const now = new Date();
-      for (const line of order.lines) {
-        await tx.posOrderLine.update({
-          where: { id: line.id },
-          data: { completedQty: line.qty, kdsItemStatus: "READY" },
-        });
+      // A late or repeated tap must not announce again an order that already left the kitchen.
+      if (order.kdsStatus === "READY" || order.kdsStatus === "DELIVERED") {
+        const unchanged = await loadKdsTicketDto(tx, ctx, order.id);
+        if (!unchanged) return { error: "No pudimos cargar el pedido" as const };
+        return { ticket: unchanged };
       }
+
+      const now = new Date();
+      // With several kitchens, each one finishes its own dishes; the last one closes the order.
+      const isOrderDone = await finishKitchenLines(
+        tx,
+        order.id,
+        "READY",
+        parsed.data.lineIds,
+      );
 
       await tx.posOrder.update({
         where: { id: order.id },
         data: {
-          kdsStatus: "READY",
+          kdsStatus: isOrderDone ? "READY" : "IN_PREP",
           prepStartedAt: order.prepStartedAt ?? now,
-          readyAt: now,
+          ...(isOrderDone ? { readyAt: now } : {}),
         },
       });
 
       await appendKdsEvent(tx, ctx, {
         orderId: order.id,
-        eventType: KdsEventType.BUMPED_READY,
-        stationName: parsed.data.stationName ?? null,
+        eventType: isOrderDone ? KdsEventType.BUMPED_READY : KdsEventType.ITEM_PROGRESS,
+        stationId: parsed.data.stationId,
         payload: {
           orderNumber: order.orderNumber,
           ticketCode: order.ticketCode,
           tableName: order.table?.name ?? null,
+          ...(isOrderDone ? {} : { note: "Terminó su parte; faltan otras cocinas" }),
         },
       });
 
       await emitKdsRealtime(
         tx,
         ctx,
-        ["kds", "waiter"],
-        "kds.order_ready",
+        // The waiter only hears about it when nothing is missing.
+        isOrderDone ? ["kds", "waiter"] : ["kds"],
+        isOrderDone ? "kds.order_ready" : "kds.item_progress",
         order.id,
         {
           orderId: order.id,
           orderNumber: order.orderNumber,
           ticketCode: order.ticketCode,
           tableName: order.table?.name ?? null,
-          readyAt: now.toISOString(),
+          ...(isOrderDone ? { readyAt: now.toISOString() } : {}),
         },
       );
 

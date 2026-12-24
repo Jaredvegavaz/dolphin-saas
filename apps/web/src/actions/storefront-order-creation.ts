@@ -9,6 +9,7 @@ import { evaluateCouponEligibility } from "@/lib/storefront/pricing";
 import { generatePublicTrackingToken } from "@/lib/storefront/tokens";
 import type { CreateStorefrontOrderInput } from "@/schemas/storefront";
 import { upsertStorefrontCustomerAndVisit } from "./storefront-customer-helpers";
+import type { KitchenDispatchLine } from "@/lib/kitchen-dispatch";
 import {
   allocateBranchDailyOrderMeta,
   dispatchSelfOrderKitchenTickets,
@@ -207,14 +208,7 @@ export async function executeCreateStorefrontOrder(
     cartRes.baseTaxComputation.lines.map((l) => [l.lineId, l]),
   );
   const createdLineIdByLocalKey = new Map<string, string>();
-  const prepItemsToSend: Array<{
-    orderLineId: string;
-    categoryId: string | null;
-    productNameSnapshot: string;
-    deltaQty: number;
-    modifiersText: string | null;
-    note: string | null;
-  }> = [];
+  const prepItemsToSend: KitchenDispatchLine[] = [];
 
   for (const line of cartRes.lines) {
     const lineTaxRes = baseByLocalKey.get(line.localKey);
@@ -264,8 +258,7 @@ export async function executeCreateStorefrontOrder(
     if (!comboParentOrderLineId) {
       prepItemsToSend.push({
         orderLineId: createdLine.id,
-        categoryId: line.categoryId,
-        productNameSnapshot: line.productNameSnapshot,
+        name: line.productNameSnapshot,
         deltaQty: line.qty,
         modifiersText: line.modifiersText,
         note: line.kitchenNote ?? line.customerNote,
@@ -279,7 +272,7 @@ export async function executeCreateStorefrontOrder(
     serviceType: input.serviceType,
     tableName: null,
     roundNumber: 1,
-    waiterLabel: "Tienda en línea",
+    senderLabel: "Tienda en línea",
     orderKitchenNote: orderCustomerNote,
     prepUuid: createId(),
     hasAllergy,

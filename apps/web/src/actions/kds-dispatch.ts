@@ -2,6 +2,7 @@
 
 import { KdsEventType, withTenantTransaction } from "@dolphin/db";
 import type { KdsActionResult } from "@/components/cocina/types";
+import { lockOrder } from "@/lib/order-locks";
 import { requireTenantContext } from "@/lib/session";
 import {
   kdsDismissMessageSchema,
@@ -19,6 +20,7 @@ import {
   emitKdsRealtime,
   revalidateKdsPaths,
 } from "./kds-helpers";
+import { finishKitchenLines, reopenKitchenLines } from "./kds-lines";
 import { loadKdsTicketDto } from "./kds-serializer";
 
 export async function kdsPingWaiterAction(
@@ -60,7 +62,7 @@ export async function kdsPingWaiterAction(
       await appendKdsEvent(tx, ctx, {
         orderId: order.id,
         eventType: KdsEventType.PING_WAITER,
-        stationName: parsed.data.stationName ?? null,
+        stationId: parsed.data.stationId,
         payload: { message: notice },
       });
 
@@ -109,13 +111,14 @@ export async function kdsRecallOrderAction(
 
   try {
     const res = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
+      await lockOrder(tx, parsed.data.orderId);
       const order = await tx.posOrder.findFirst({
         where: {
           id: parsed.data.orderId,
           locationId: ctx.location.id,
           state: { not: "CANCELLED" },
         },
-        select: { id: true, orderNumber: true, ticketCode: true },
+        select: { id: true, orderNumber: true, ticketCode: true, kdsStatus: true },
       });
       if (!order) return { error: "Pedido no encontrado" as const };
 
@@ -129,14 +132,12 @@ export async function kdsRecallOrderAction(
           claimedAt: null,
         },
       });
-      await tx.posOrderLine.updateMany({
-        where: { orderId: order.id, qty: { gt: 0 } },
-        data: { completedQty: 0, kdsItemStatus: "IN_PREP" },
-      });
+      await reopenKitchenLines(tx, order.id, parsed.data.lineIds);
 
       await appendKdsEvent(tx, ctx, {
         orderId: order.id,
         eventType: KdsEventType.RECALLED,
+        stationId: parsed.data.stationId,
         payload: {
           reason: parsed.data.reason ?? "Recuperada a preparación en cocina",
         },
@@ -144,7 +145,8 @@ export async function kdsRecallOrderAction(
       await emitKdsRealtime(
         tx,
         ctx,
-        ["kds", "waiter"],
+        // The waiter never heard about an order that was not ready yet.
+        order.kdsStatus === "IN_PREP" ? ["kds"] : ["kds", "waiter"],
         "kds.recalled",
         order.id,
         {
@@ -185,28 +187,19 @@ export async function kdsMarkDeliveredAction(
 
   try {
     const res = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
+      await lockOrder(tx, parsed.data.orderId);
       const order = await tx.posOrder.findFirst({
         where: {
           id: parsed.data.orderId,
           locationId: ctx.location.id,
           state: { not: "CANCELLED" },
         },
-        include: {
-          lines: {
-            where: { comboParentLineId: null, qty: { gt: 0 } },
-            select: { id: true, qty: true },
-          },
-        },
+        select: { id: true, orderNumber: true, readyAt: true },
       });
       if (!order) return { error: "Pedido no encontrado" as const };
 
       const now = new Date();
-      for (const line of order.lines) {
-        await tx.posOrderLine.update({
-          where: { id: line.id },
-          data: { completedQty: line.qty, kdsItemStatus: "DELIVERED" },
-        });
-      }
+      await finishKitchenLines(tx, order.id, "DELIVERED");
 
       await tx.posOrder.update({
         where: { id: order.id },
@@ -220,7 +213,7 @@ export async function kdsMarkDeliveredAction(
       await appendKdsEvent(tx, ctx, {
         orderId: order.id,
         eventType: KdsEventType.DELIVERED,
-        stationName: parsed.data.stationName ?? null,
+        stationId: parsed.data.stationId,
         payload: { orderNumber: order.orderNumber },
       });
       await emitKdsRealtime(

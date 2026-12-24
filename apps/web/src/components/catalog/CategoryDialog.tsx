@@ -28,7 +28,8 @@ import {
 import { esMxMessages } from "@/lib/i18n";
 import { upsertCategorySchema } from "@/schemas/catalog";
 import { CATEGORY_COLOR_OPTIONS } from "./catalog-utils";
-import type { CatalogCategoryDto, CatalogCourseTemplateDto } from "./types";
+import { KitchenSelect } from "./KitchenSelect";
+import type { CatalogCategoryDto, CatalogCourseTemplateDto, CatalogKitchenDto } from "./types";
 
 const NO_COURSE_SENTINEL = "__no_course__";
 const NO_PARENT_SENTINEL = "__no_parent__";
@@ -37,11 +38,13 @@ function CategoryForm({
   category,
   categories,
   courseTemplates,
+  kitchens,
   onClose,
 }: {
   category: CatalogCategoryDto | null;
   categories: CatalogCategoryDto[];
   courseTemplates: CatalogCourseTemplateDto[];
+  kitchens: CatalogKitchenDto[];
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -61,6 +64,8 @@ function CategoryForm({
     category?.parentId ?? NO_PARENT_SENTINEL,
   );
   const [colorToken, setColorToken] = useState(category?.colorToken ?? "teal");
+  const initialKitchenId = category?.kitchenStationId ?? null;
+  const [kitchenStationId, setKitchenStationId] = useState(initialKitchenId);
   const [isActive, setIsActive] = useState(category?.isActive ?? true);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
@@ -81,6 +86,7 @@ function CategoryForm({
       parentId: parentId === NO_PARENT_SENTINEL ? null : parentId,
       colorToken,
       isActive,
+      ...(kitchenStationId !== initialKitchenId ? { kitchenStationId } : {}),
     });
 
     if (!parsed.success) {
@@ -214,6 +220,14 @@ function CategoryForm({
         </FormField>
       </div>
 
+      <KitchenSelect
+        kitchens={kitchens}
+        value={kitchenStationId}
+        defaultLabel="Todas las cocinas"
+        disabled={submitting}
+        onChange={setKitchenStationId}
+      />
+
       <FormField label={esMxMessages.catalog.categories.parent} error={errors.parentId}>
         <Select value={parentId} onValueChange={setParentId} disabled={submitting}>
           <SelectTrigger>
@@ -257,12 +271,14 @@ export function CategoryDialog({
   category,
   categories,
   courseTemplates,
+  kitchens,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   category: CatalogCategoryDto | null;
   categories: CatalogCategoryDto[];
   courseTemplates: CatalogCourseTemplateDto[];
+  kitchens: CatalogKitchenDto[];
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -284,6 +300,7 @@ export function CategoryDialog({
             category={category}
             categories={categories}
             courseTemplates={courseTemplates}
+            kitchens={kitchens}
             onClose={() => onOpenChange(false)}
           />
         ) : null}

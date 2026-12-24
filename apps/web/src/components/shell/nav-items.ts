@@ -3,6 +3,7 @@ import {
   ChefHat,
   ClipboardList,
   ConciergeBell,
+  CookingPot,
   CreditCard,
   LayoutDashboard,
   LayoutGrid,
@@ -32,6 +33,7 @@ export type AppNavIconKey =
   | "purchasing"
   | "customers"
   | "finance"
+  | "kitchens"
   | "printers"
   | "staff"
   | "settings";
@@ -135,6 +137,13 @@ export const APP_NAV_ITEMS: readonly AppNavItemConfig[] = [
     keywords: ["caja", "cfdi", "cortes", "reportes"],
   },
   {
+    id: "kitchens",
+    label: esMxMessages.navigation.kitchens,
+    href: "/app/cocinas",
+    icon: CookingPot,
+    keywords: ["cocinas", "cocina fria", "cocina caliente", "barra", "estaciones", "pantallas"],
+  },
+  {
     id: "printers",
     label: esMxMessages.navigation.printers,
     href: "/app/impresoras",
@@ -195,7 +204,7 @@ export const APP_NAV_GROUPS: readonly AppNavGroupConfig[] = [
   {
     id: "setup",
     label: esMxMessages.navigation.groups.setup,
-    itemIds: ["printers", "settings"],
+    itemIds: ["kitchens", "printers", "settings"],
   },
 ];
 
@@ -203,6 +212,7 @@ const WAITER_HIDDEN_NAV_IDS = new Set<AppNavIconKey>([
   "cash",
   "inventory",
   "customers",
+  "kitchens",
   "finance",
   "staff",
   "settings",
@@ -221,6 +231,9 @@ export function getVisibleAppNavItems(
   }
   if (memberRole === "waiter") {
     return APP_NAV_ITEMS.filter((item) => !WAITER_HIDDEN_NAV_IDS.has(item.id));
+  }
+  if (memberRole === "cashier") {
+    return APP_NAV_ITEMS.filter((item) => item.id !== "kitchens");
   }
   return APP_NAV_ITEMS;
 }

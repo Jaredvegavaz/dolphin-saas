@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import type { MenuItemType } from "@dolphin/db";
 import {
   Button,
-  Checkbox,
   FormField,
   Input,
   Select,
@@ -26,6 +25,7 @@ import {
 import { upsertMenuItemAction } from "@/actions/catalog-items";
 import { esMxMessages } from "@/lib/i18n";
 import { ITEM_TYPE_LABELS } from "./catalog-utils";
+import { KitchenSelect } from "./KitchenSelect";
 import { MenuItemComboEditor } from "./MenuItemComboEditor";
 import {
   buildMenuItemPayload,
@@ -33,9 +33,11 @@ import {
   NO_CATEGORY_SENTINEL,
   type MenuItemFormDraft,
 } from "./menu-item-form-helpers";
+import { MenuItemTaxes } from "./MenuItemTaxes";
 import { MenuItemVariantsAndModifiers } from "./MenuItemVariantsAndModifiers";
 import type {
   CatalogCategoryDto,
+  CatalogKitchenDto,
   CatalogMenuItemDto,
   CatalogModifierGroupDto,
   CatalogTaxDto,
@@ -49,6 +51,7 @@ function MenuItemSheetForm({
   taxes,
   modifierGroups,
   comboChoices,
+  kitchens,
   onClose,
 }: {
   item: CatalogMenuItemDto | null;
@@ -56,6 +59,7 @@ function MenuItemSheetForm({
   taxes: CatalogTaxDto[];
   modifierGroups: CatalogModifierGroupDto[];
   comboChoices: CatalogMenuItemDto[];
+  kitchens: CatalogKitchenDto[];
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -87,9 +91,12 @@ function MenuItemSheetForm({
     }));
   }
 
+  const categoryKitchenId = categories.find((c) => c.id === draft.categoryId)?.kitchenStationId;
+  const categoryKitchen = kitchens.find((kitchen) => kitchen.id === categoryKitchenId);
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const built = buildMenuItemPayload(draft, item?.id);
+    const built = buildMenuItemPayload(draft, item);
     if (!built.ok) {
       setErrors(built.errors);
       toast.error(built.message);
@@ -208,6 +215,16 @@ function MenuItemSheetForm({
           </Select>
         </FormField>
 
+        {draft.itemType === "COMBO" ? null : (
+          <KitchenSelect
+            kitchens={kitchens}
+            value={draft.kitchenStationId}
+            defaultLabel={categoryKitchen ? `${categoryKitchen.name} (por su categoría)` : "Todas las cocinas"}
+            disabled={submitting}
+            onChange={(stationId) => update("kitchenStationId", stationId)}
+          />
+        )}
+
         <FormField label="URL de imagen (https:// o /...)" error={errors.imageUrl}>
           <Input
             placeholder="https://... o /images/platillo.jpg"
@@ -284,32 +301,12 @@ function MenuItemSheetForm({
         </label>
       </div>
 
-      <div className="flex flex-col gap-2">
-        <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
-          {esMxMessages.catalog.taxes.taxApplied}
-        </h3>
-        {taxes.length === 0 ? (
-          <p className="text-xs text-[var(--ink-secondary)]">
-            No hay impuestos configurados. Agrega impuestos en la pestaña &ldquo;Impuestos y Listas de Precios&rdquo;.
-          </p>
-        ) : (
-          <div className="grid gap-2 sm:grid-cols-2">
-            {taxes.filter((t) => t.isActive || draft.taxIds.includes(t.id)).map((tax) => (
-              <label
-                key={tax.id}
-                className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-input)] px-3 py-2 text-sm text-[var(--ink-primary)]"
-              >
-                <Checkbox
-                  checked={draft.taxIds.includes(tax.id)}
-                  onCheckedChange={() => toggleTax(tax.id)}
-                  disabled={submitting}
-                />
-                <span className="truncate font-medium">{tax.name}</span>
-              </label>
-            ))}
-          </div>
-        )}
-      </div>
+      <MenuItemTaxes
+        taxes={taxes}
+        selectedTaxIds={draft.taxIds}
+        disabled={submitting}
+        onToggle={toggleTax}
+      />
 
       <MenuItemVariantsAndModifiers
         variants={draft.variants}
@@ -357,6 +354,7 @@ export function MenuItemSheet({
   taxes,
   modifierGroups,
   comboChoices,
+  kitchens,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -365,6 +363,7 @@ export function MenuItemSheet({
   taxes: CatalogTaxDto[];
   modifierGroups: CatalogModifierGroupDto[];
   comboChoices: CatalogMenuItemDto[];
+  kitchens: CatalogKitchenDto[];
 }) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -386,6 +385,7 @@ export function MenuItemSheet({
             taxes={taxes}
             modifierGroups={modifierGroups}
             comboChoices={comboChoices}
+            kitchens={kitchens}
             onClose={() => onOpenChange(false)}
           />
         ) : null}
