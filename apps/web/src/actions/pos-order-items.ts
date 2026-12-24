@@ -7,7 +7,13 @@ import {
   Prisma,
   withTenantTransaction,
 } from "@dolphin/db";
-import { validateModifierSelections, type ModifierGroupRule } from "@dolphin/domain";
+import {
+  formatServiceHour,
+  getLocalHourFloat,
+  isWithinServiceHours,
+  validateModifierSelections,
+  type ModifierGroupRule,
+} from "@dolphin/domain";
 import type { PosActionResult, PosOrderDetailDto } from "@/components/pos/types";
 import { lockOrder } from "@/lib/order-locks";
 import { requireTenantContext } from "@/lib/session";
@@ -125,6 +131,16 @@ export async function addOrderItemAction(
       const snoozedSet = new Set(activeSnoozes.map((s) => s.menuItemId));
       if (snoozedSet.has(menuItem.id)) {
         return { error: `"${menuItem.name}" está agotado temporalmente en esta sucursal` as const };
+      }
+
+      if (menuItem.category) {
+        const hour = getLocalHourFloat(ctx.location.timezone, now);
+        const { availableFromHour: from, availableUntilHour: until } = menuItem.category;
+        if (!isWithinServiceHours(from, until, hour)) {
+          return {
+            error: `"${menuItem.category.name}" se vende de ${formatServiceHour(from)} a ${formatServiceHour(until)}; ahorita no está disponible` as const,
+          };
+        }
       }
 
       let targetCourseId = parsed.data.orderCourseId ?? null;
