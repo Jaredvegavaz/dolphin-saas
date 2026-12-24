@@ -39,6 +39,13 @@ pnpm lint
 pnpm test
 ```
 
+`pnpm test` needs a migrated test database (used by `packages/db` and the concurrency tests in `apps/web`):
+
+```bash
+createdb dolphin_test
+DATABASE_URL="$TEST_DATABASE_URL" pnpm --filter @dolphin/db exec prisma migrate deploy
+```
+
 ---
 
 ## 3. Demo Data & Credentials / Datos Demo (`Casa Marea Demo`)

@@ -11,6 +11,7 @@ import {
   type TaxableOrderLineInput,
   type TaxDefinition,
 } from "@dolphin/domain";
+import { lockBranchFolios } from "@/lib/order-locks";
 import {
   buildDeliveryOrderUuid,
   type DeliveryWebhookPayload,
@@ -206,6 +207,7 @@ export async function ingestDeliveryWebhookOrder(
     activeSession?.openedAt ?? null,
     now,
   );
+  await lockBranchFolios(tx, target.locationId);
   const lastOrder = await tx.posOrder.findFirst({
     where: {
       locationId: target.locationId,

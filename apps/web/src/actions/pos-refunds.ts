@@ -8,6 +8,7 @@ import {
   withTenantTransaction,
 } from "@dolphin/db";
 import type { OrderDetailDrawerDto, PosActionResult } from "@/components/pos/types";
+import { lockOrder } from "@/lib/order-locks";
 import { requireTenantContext } from "@/lib/session";
 import { computeOrderRefundCaps, createRefundOrderSchema, type CreateRefundOrderInput } from "@/schemas/pos";
 import { getOrderDetailDrawerData } from "./pos-board-query";
@@ -64,6 +65,7 @@ export async function createRefundOrderAction(
 
   try {
     const res = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
+      await lockOrder(tx, parsed.data.originalOrderId);
       const original = await tx.posOrder.findFirst({
         where: {
           id: parsed.data.originalOrderId,

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createId, PermissionDeniedError, withTenantTransaction } from "@dolphin/db";
 import { splitBillByItems, splitBillCustom, splitBillEqual } from "@dolphin/domain";
 import type { PosActionResult, PosOrderDetailDto } from "@/components/pos/types";
+import { lockOrder } from "@/lib/order-locks";
 import { requireTenantContext } from "@/lib/session";
 import { splitBillSchema, type SplitBillInput } from "@/schemas/pos";
 import {
@@ -43,6 +44,7 @@ export async function splitBillAction(
 
   try {
     const res = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
+      await lockOrder(tx, parsed.data.orderId);
       const order = await tx.posOrder.findFirst({
         where: { id: parsed.data.orderId, locationId: ctx.location.id, state: "DRAFT" },
         include: {

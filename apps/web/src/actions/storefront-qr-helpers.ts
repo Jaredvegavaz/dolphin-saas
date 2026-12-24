@@ -1,5 +1,6 @@
 import { createId, type TenantTxClient } from "@dolphin/db";
 import { hasMedicalAllergy } from "@dolphin/domain";
+import { lockOpenTableOrders } from "@/lib/order-locks";
 import type { PublicQrActiveOrderSummaryDto } from "@/components/storefront/types";
 import type { SubmitQrTableOrderInput } from "@/schemas/storefront";
 import type { KitchenDispatchLine } from "@/lib/kitchen-dispatch";
@@ -80,6 +81,7 @@ export async function executeSubmitQrTableOrder(
   }
 
   const now = new Date();
+  await lockOpenTableOrders(tx, effectiveTableId);
   let order = await tx.posOrder.findFirst({
     where: {
       locationId: scope.locationId,
