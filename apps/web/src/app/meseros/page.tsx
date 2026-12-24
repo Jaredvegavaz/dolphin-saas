@@ -17,7 +17,7 @@ export default async function MeserosPage({
 }) {
   const resolvedParams = await searchParams;
   const ctx = await requireTenantContext();
-  const bootstrap = await getWaiterBootstrap(ctx, {
+  const bootstrap = await getWaiterBootstrap({
     tableId: resolvedParams.tableId,
     orderId: resolvedParams.orderId,
   });

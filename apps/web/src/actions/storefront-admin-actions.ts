@@ -19,7 +19,7 @@ import {
   generateDeliveryWebhookSecret,
   maskWebhookSecret,
 } from "@/lib/storefront/tokens";
-import { requireTenantContext, type TenantSessionContext } from "@/lib/session";
+import { requireTenantContext } from "@/lib/session";
 import {
   storefrontConfigUpdateSchema,
   type StorefrontConfigUpdateInput,
@@ -33,9 +33,11 @@ function buildDefaultSlug(orgSlug: string, locationSlug: string): string {
   return raw.slice(0, 72) || "mi-restaurante";
 }
 
-export async function getAdminStorefrontWorkspaceBootstrap(
-  ctx: TenantSessionContext,
-): Promise<AdminStorefrontWorkspaceBootstrapDto> {
+export async function getAdminStorefrontWorkspaceBootstrap(): Promise<AdminStorefrontWorkspaceBootstrapDto> {
+  // Exposed as a server action by the file's "use server": never trust a
+  // caller-supplied context. Re-derive it from the signed session so one
+  // restaurant cannot read another's data by forging the argument.
+  const ctx = await requireTenantContext();
   const db = getTenantDb(ctx.tenantCtx);
   const canManage = hasMemberPermission(ctx.memberRole, "canManageCatalog");
 

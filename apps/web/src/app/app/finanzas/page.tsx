@@ -41,6 +41,6 @@ export default async function FinanzasPage() {
     );
   }
 
-  const data = await loadFinanceWorkspaceData(ctx, "month");
+  const data = await loadFinanceWorkspaceData("month");
   return <FinanceWorkspaceClient data={data} />;
 }

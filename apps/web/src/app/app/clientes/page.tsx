@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export default async function ClientesPage() {
   const ctx = await requireTenantContext();
   enforceAppRoleGuard(ctx.memberRole, "/app/clientes");
-  const data = await loadCrmWorkspaceData(ctx);
+  const data = await loadCrmWorkspaceData();
 
   return <CrmWorkspaceClient data={data} />;
 }

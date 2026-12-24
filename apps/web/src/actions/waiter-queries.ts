@@ -29,9 +29,11 @@ function buildWaiterPermissions(ctx: TenantSessionContext): WaiterPermissionsDto
   };
 }
 
-export async function getWaiterSnapshotData(
-  ctx: TenantSessionContext,
-): Promise<WaiterSnapshotDto> {
+export async function getWaiterSnapshotData(): Promise<WaiterSnapshotDto> {
+  // Exposed as a server action by the file's "use server": never trust a
+  // caller-supplied context. Re-derive it from the signed session so one
+  // restaurant cannot read another's data by forging the argument.
+  const ctx = await requireTenantContext();
   const db = getTenantDb(ctx.tenantCtx);
 
   const [floors, tables, draftOrders, readyOrdersRaw, kitchenMessagesRaw] =
@@ -234,11 +236,14 @@ export async function getWaiterSnapshotData(
 }
 
 export async function getWaiterBootstrap(
-  ctx: TenantSessionContext,
   options?: { tableId?: string; orderId?: string },
 ): Promise<WaiterBootstrapDto> {
+  // Exposed as a server action by the file's "use server": never trust a
+  // caller-supplied context. Re-derive it from the signed session so one
+  // restaurant cannot read another's data by forging the argument.
+  const ctx = await requireTenantContext();
   const [snapshot, posBootstrap] = await Promise.all([
-    getWaiterSnapshotData(ctx),
+    getWaiterSnapshotData(),
     getPosWorkspaceBootstrap(ctx, options),
   ]);
 
@@ -259,8 +264,7 @@ export async function fetchWaiterSnapshotAction(): Promise<
   WaiterActionResult<WaiterSnapshotDto>
 > {
   try {
-    const ctx = await requireTenantContext();
-    const snapshot = await getWaiterSnapshotData(ctx);
+    const snapshot = await getWaiterSnapshotData();
     return { ok: true, data: snapshot };
   } catch {
     return { ok: false, error: "No pudimos actualizar el estado de mesas y cocina" };

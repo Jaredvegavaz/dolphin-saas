@@ -7,7 +7,7 @@ import type {
   CustomerVisitDto,
   LoyaltyLedgerEntryDto,
 } from "@/components/crm/types";
-import { requireTenantContext, type TenantSessionContext } from "@/lib/session";
+import { requireTenantContext } from "@/lib/session";
 import {
   canAdjustPointsContext,
   canEditCustomersContext,
@@ -18,9 +18,11 @@ import {
   type CrmActionResult,
 } from "./crm-shared";
 
-export async function loadCrmWorkspaceData(
-  ctx: TenantSessionContext,
-): Promise<CrmWorkspaceData> {
+export async function loadCrmWorkspaceData(): Promise<CrmWorkspaceData> {
+  // Exposed as a server action by the file's "use server": never trust a
+  // caller-supplied context. Re-derive it from the signed session so one
+  // restaurant cannot read another's data by forging the argument.
+  const ctx = await requireTenantContext();
   const db = getTenantDb(ctx.tenantCtx);
 
   const [customers, program, coupons] = await Promise.all([

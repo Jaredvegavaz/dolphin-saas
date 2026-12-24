@@ -183,9 +183,12 @@ async function computeOverviewForRange(
 }
 
 export async function loadFinanceWorkspaceData(
-  ctx: TenantSessionContext,
   range: FinanceDateRangeKey = "month",
 ): Promise<FinanceWorkspaceData> {
+  // Exposed as a server action by the file's "use server": never trust a
+  // caller-supplied context. Re-derive it from the signed session so one
+  // restaurant cannot read another's data by forging the argument.
+  const ctx = await requireTenantContext();
   if (!canManageFinanceContext(ctx)) {
     throw new Error("FORBIDDEN: canManageFinance required");
   }
