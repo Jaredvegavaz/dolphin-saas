@@ -136,65 +136,28 @@ DATABASE_URL="<url-directa>" pnpm --filter @dolphin/db db:seed
 ### 5.5 Notas
 
 - Tiempo real: `/api/realtime/events` es un stream SSE con `maxDuration = 300`; al cortarse, los clientes se reconectan solos.
-- Impresión térmica: el print hub hace *polling* a `/api/print/jobs/claim`, así que funciona igual en Vercel.
+- Impresión térmica: el print hub consulta `/api/print/jobs/claim` cuando la base avisa que hay un ticket nuevo, así que funciona igual en Vercel.
 
 ---
 
-## 6. Docker VPS Deployment / Despliegue en VPS con Docker
+## 6. Self-hosted Deployment / Instalación en laptop o VPS
 
-The repository includes a multi-stage `Dockerfile` (`output: "standalone"`, Node 24 Alpine, non-root `nodejs` user, port `3000`, `HEALTHCHECK` on `/api/health`) and `docker-compose.prod.yml` (`postgres:16-alpine` + `web`).
+`docker-compose.prod.yml` runs `postgres`, one-shot `migrate`, `web` and an optional public entry: `caddy` (automatic HTTPS) or a Cloudflare tunnel. PostgreSQL is never published and `web` only listens on `127.0.0.1`.
 
 ```bash
-# 1. Create production env file
-cat << 'EOF' > .env.prod
-POSTGRES_USER=dolphin
-POSTGRES_PASSWORD=change-this-strong-password
-POSTGRES_DB=dolphin
-DATABASE_URL=postgresql://dolphin:change-this-strong-password@postgres:5432/dolphin
-BETTER_AUTH_SECRET=$(openssl rand -hex 32)
-BETTER_AUTH_URL=https://app.tudominio.mx
-NEXT_PUBLIC_APP_URL=https://app.tudominio.mx
-EOF
-
-# 2. Build and start services
-docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
-
-# 3. Apply migrations (and optionally seed demo data in staging)
-DATABASE_URL="postgresql://dolphin:change-this-strong-password@localhost:5432/dolphin" \
-  pnpm --filter @dolphin/db exec prisma migrate deploy
-
-# 4. Verify health
-curl -fsS http://127.0.0.1:3000/api/health
+bash deploy/instalar.sh     # creates strong secrets, builds, migrates, schedules daily backups
+bash deploy/actualizar.sh   # backs up, updates, and rolls back if the new version does not respond
 ```
 
-Place Caddy or Nginx in front of port `3000` for TLS termination (`https://app.tudominio.mx`).
+Step-by-step guide in Spanish: [`deploy/LEEME.md`](deploy/LEEME.md).
 
 ---
 
 ## 7. PostgreSQL Backup & Restore / Respaldo y Restauración
 
-### Backup (`pg_dump`)
-
 ```bash
-# Docker Compose deployment
-docker compose -f docker-compose.prod.yml exec -T postgres \
-  pg_dump -U dolphin -d dolphin --format=custom --no-owner --no-acl \
-  > "dolphin_backup_$(date +%Y%m%d_%H%M%S).dump"
-
-# Direct Postgres host
-pg_dump "$DATABASE_URL" --format=custom --no-owner --no-acl \
-  -f "dolphin_backup_$(date +%Y%m%d_%H%M%S).dump"
+bash deploy/respaldar.sh                                      # encrypted, verified copy in respaldos/
+bash deploy/restaurar.sh respaldos/dolphin-FECHA.dump.gpg     # keeps the previous database under another name
 ```
 
-### Restore (`pg_restore`)
-
-```bash
-# Stop web traffic before restoring into a clean target database
-docker compose -f docker-compose.prod.yml stop web
-
-cat dolphin_backup_YYYYMMDD_HHMMSS.dump | \
-  docker compose -f docker-compose.prod.yml exec -T postgres \
-  pg_restore -U dolphin -d dolphin --clean --if-exists --no-owner --no-acl
-
-docker compose -f docker-compose.prod.yml start web
-```
+Do not pass `--no-acl` to `pg_dump`: tenant isolation depends on the grants of the `dolphin_app` role.

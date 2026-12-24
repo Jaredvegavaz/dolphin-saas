@@ -1,44 +1,100 @@
+# Producción en un solo equipo. Se maneja con los programas de deploy/ (ver deploy/LEEME.md).
+name: dolphin
+
+x-registro: &registro
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-base: &base
+  DATABASE_URL: postgresql://${POSTGRES_USER:-dolphin}:${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-dolphin}
+
 services:
+  # Sin "ports": la base solo se alcanza desde los demás servicios, nunca desde internet.
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
+    logging: *registro
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-dolphin}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dolphin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB:-dolphin}
-    ports:
-      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "pg_isready -U ${POSTGRES_USER:-dolphin} -d ${POSTGRES_DB:-dolphin}",
-        ]
-      interval: 10s
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dolphin} -d ${POSTGRES_DB:-dolphin}"]
+      interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
       start_period: 10s
 
-  web:
+  # Aplica los cambios de la base y termina; la aplicación arranca solo si salió bien.
+  migrate:
+    image: dolphin-migrate:actual
     build:
       context: .
-      dockerfile: Dockerfile
-      args:
+      target: builder
+      args: &argumentos
         NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
-    restart: unless-stopped
+    logging: *registro
     depends_on:
       postgres:
         condition: service_healthy
+    environment: *base
+    command: ["pnpm", "--filter", "@dolphin/db", "exec", "prisma", "migrate", "deploy"]
+
+  web:
+    image: dolphin-web:actual
+    build:
+      context: .
+      args: *argumentos
+    restart: unless-stopped
+    logging: *registro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    # Solo este equipo entra directo; desde fuera se pasa por HTTPS.
     ports:
-      - "${WEB_PORT:-3000}:3000"
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
     environment:
+      <<: *base
       NODE_ENV: production
-      DATABASE_URL: ${DATABASE_URL:-postgresql://dolphin:dolphin@postgres:5432/dolphin}
-      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET is required}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Falta BETTER_AUTH_SECRET}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
       NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
 
+  # Modo "dominio": consigue y renueva solo el certificado HTTPS.
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["dominio"]
+    restart: unless-stopped
+    logging: *registro
+    depends_on:
+      - web
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOLPHIN_DOMINIO: ${DOLPHIN_DOMINIO:-localhost}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  # Modo "tunel": publica sin abrir puertos en el módem.
+  tunel:
+    image: cloudflare/cloudflared:latest
+    profiles: ["tunel"]
+    restart: unless-stopped
+    logging: *registro
+    depends_on:
+      - web
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+
 volumes:
   pgdata:
+  caddy_data:
+  caddy_config:
