@@ -1,0 +1,43 @@
+enum DishEventType {
+  SENT
+  STARTED
+  READY
+  DELIVERED
+  /// Back to preparation after being ready or delivered.
+  REOPENED
+  CANCELLED
+}
+
+/// What happened to each dish, when and thanks to whom. Rows are only added, never changed, so a
+/// second round or a second cook does not erase the first one. Combos are recorded by their dishes.
+model DishEvent {
+  id                   String           @id @default(cuid(2))
+  organizationId       String
+  organization         Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId           String
+  location             Location         @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  orderLineId          String
+  orderLine            PosOrderLine     @relation(fields: [orderLineId], references: [id], onDelete: Cascade)
+  type                 DishEventType
+  /// Units this row covers.
+  qty                  Int
+  /// Who did it. Null when nobody said so (a kitchen that works as a team): never guessed.
+  employeeId           String?
+  employee             Employee?        @relation("DishEventEmployee", fields: [employeeId], references: [id], onDelete: SetNull)
+  /// Whose PIN was open on the screen that recorded it.
+  recordedByEmployeeId String?
+  recordedByEmployee   Employee?        @relation("DishEventRecordedBy", fields: [recordedByEmployeeId], references: [id], onDelete: SetNull)
+  recordedByUserId     String?
+  recordedByUser       User?            @relation(fields: [recordedByUserId], references: [id], onDelete: SetNull)
+  /// Kitchen that had the dish at that moment, with its name and way of working back then.
+  stationId            String?
+  station              KitchenStation?  @relation(fields: [stationId], references: [id], onDelete: SetNull)
+  stationName          String?
+  workMode             KitchenWorkMode?
+  createdAt            DateTime         @default(now())
+
+  @@index([organizationId, locationId, createdAt])
+  @@index([orderLineId, createdAt])
+  @@index([employeeId, createdAt])
+  @@index([stationId])
+}

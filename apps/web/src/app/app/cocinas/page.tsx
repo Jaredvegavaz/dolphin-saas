@@ -24,6 +24,7 @@ export default async function KitchensPage() {
       select: {
         id: true,
         name: true,
+        workMode: true,
         isActive: true,
         printerId: true,
         printer: { select: { name: true } },

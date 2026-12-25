@@ -8,6 +8,7 @@ import type {
 import type { TenantSessionContext } from "@/lib/session";
 import { computeOrderRefundCaps } from "@/schemas/pos";
 import { getPosPermissionsDto } from "./pos-engine";
+import { loadOrderTimeline } from "./order-timeline-query";
 import { loadOrderDetailDto } from "./pos-order-serializer";
 import { buildCustomerReceiptTextFromOrder } from "./pos-printing-helpers";
 
@@ -164,6 +165,7 @@ export async function getOrderDetailDrawerData(
   return {
     order: detail,
     receiptText,
+    timeline: await loadOrderTimeline(db, orderId),
     refundableLines,
   };
 }

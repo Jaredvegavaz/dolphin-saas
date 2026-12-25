@@ -196,7 +196,11 @@ model PosOrderLine {
   productNameSnapshot   String
   qty                   Decimal          @db.Decimal(14, 4)
   completedQty          Decimal          @default(0) @db.Decimal(14, 4)
+  deliveredQty          Decimal          @default(0) @db.Decimal(14, 4)
   unitPriceCents        Int
+  /// Cost of one unit on the day it was sold, copied from the menu by a database trigger so no way
+  /// of selling can skip it. Null: the dish had no cost. A combo with dishes costs what they cost.
+  unitCostCents         Int?
   modifierExtraCents    Int              @default(0)
   discountBps           Int              @default(0)
   subtotalExclCents     Int
@@ -211,6 +215,7 @@ model PosOrderLine {
   updatedAt             DateTime         @updatedAt
   prepLines             PrepLine[]
   kdsEvents             OrderKdsEvent[]
+  dishEvents            DishEvent[]
 
   @@index([organizationId])
   @@index([orderId])

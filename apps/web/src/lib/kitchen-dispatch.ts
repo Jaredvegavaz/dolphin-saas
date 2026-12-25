@@ -7,10 +7,12 @@ import {
 } from "@dolphin/printing";
 import { formatModifiersText, parseModifiersJson } from "@/actions/pos-order-serializer";
 import type { TenantSessionContext } from "@/lib/session";
+import { recordDishEvents } from "./dish-events";
 import {
   loadKitchenRouting,
   resolveKitchenStationId,
   type KitchenPrinterTarget,
+  type KitchenRouting,
 } from "./kitchen-routing";
 
 export interface KitchenDispatchScope {
@@ -21,6 +23,8 @@ export interface KitchenDispatchScope {
   /** Printed as who sent the order. */
   senderName: string;
   senderEmployeeId: string | null;
+  /** Missing when the customer ordered by themselves. */
+  senderUserId?: string | null;
 }
 
 export interface KitchenDispatchLine {
@@ -56,6 +60,13 @@ interface StationBucket {
   lines: KitchenDispatchLine[];
 }
 
+interface DispatchPlan {
+  routing: KitchenRouting;
+  buckets: StationBucket[];
+  /** What is really cooked: a combo is replaced by its dishes. */
+  dishes: { orderLineId: string; deltaQty: number }[];
+}
+
 const ORDER_TYPE_BY_SERVICE: Record<string, "PICKUP" | "DELIVERY"> = {
   TAKEOUT: "PICKUP",
   DELIVERY: "DELIVERY",
@@ -69,6 +80,7 @@ export function kitchenScopeFromSession(ctx: TenantSessionContext): KitchenDispa
     timezone: ctx.location.timezone,
     senderName: ctx.operator?.fullName ?? ctx.user.name,
     senderEmployeeId: ctx.operator?.employeeId ?? null,
+    senderUserId: ctx.actorUserId,
   };
 }
 
@@ -88,7 +100,7 @@ async function groupByStation(
   tx: TenantTxClient,
   scope: KitchenDispatchScope,
   lines: readonly KitchenDispatchLine[],
-): Promise<StationBucket[]> {
+): Promise<DispatchPlan> {
   const routing = await loadKitchenRouting(tx, scope.locationId);
   const lineIds = lines.map((line) => line.orderLineId);
   const dishSelect = {
@@ -129,17 +141,20 @@ async function groupByStation(
     return bucket;
   };
 
+  const dishes: DispatchPlan["dishes"] = [];
   for (const line of lines) {
     const comboDishes = rows.filter((row) => row.comboParentLineId === line.orderLineId);
     if (comboDishes.length === 0) {
       const bucket = bucketFor(rows.find((row) => row.id === line.orderLineId));
       bucket.lines.push(line);
       bucket.items.push(toTicketItem(line));
+      dishes.push({ orderLineId: line.orderLineId, deltaQty: line.deltaQty });
       continue;
     }
     // The combo is recorded once; each of its dishes is printed in its own kitchen.
     bucketFor(comboDishes[0]).lines.push(line);
     for (const dish of comboDishes) {
+      dishes.push({ orderLineId: dish.id, deltaQty: line.deltaQty });
       bucketFor(dish).items.push(
         toTicketItem({
           name: dish.productNameSnapshot,
@@ -150,7 +165,7 @@ async function groupByStation(
       );
     }
   }
-  return [...buckets.values()];
+  return { routing, buckets: [...buckets.values()], dishes };
 }
 
 /** Records what was sent and prints one ticket per kitchen. The only way an order reaches them. */
@@ -160,7 +175,7 @@ export async function dispatchToKitchens(
   input: KitchenDispatchInput,
 ): Promise<void> {
   if (input.lines.length === 0) return;
-  const buckets = await groupByStation(tx, scope, input.lines);
+  const { routing, buckets, dishes } = await groupByStation(tx, scope, input.lines);
   let nextPrepUuid = input.prepUuid;
 
   for (const bucket of buckets) {
@@ -195,10 +210,25 @@ export async function dispatchToKitchens(
     if (bucket.prints) await printKitchenTicket(tx, scope, input, bucket);
   }
 
+  if (input.ticketKind !== "RECALL") {
+    const author = {
+      organizationId: scope.organizationId,
+      locationId: scope.locationId,
+      employeeId: scope.senderEmployeeId,
+      userId: scope.senderUserId ?? null,
+    };
+    const cancelled = dishes.map((dish) => ({ ...dish, qty: -dish.deltaQty }));
+    await recordDishEvents(tx, author, "CANCELLED", cancelled, { routing });
+    const sent = dishes.map((dish) => ({ ...dish, qty: dish.deltaQty }));
+    await recordDishEvents(tx, author, "SENT", sent, { routing });
+  }
+
   for (const { orderLineId } of input.lines.filter((line) => line.deltaQty < 0)) {
     // Otherwise a cancelled unit would count as cooked if the dish is ordered again.
     await tx.$executeRaw`
-      UPDATE "PosOrderLine" SET "completedQty" = LEAST("completedQty", "qty")
+      UPDATE "PosOrderLine" 
+      SET "completedQty" = LEAST("completedQty", "qty"),
+          "deliveredQty" = LEAST("deliveredQty", "qty")
       WHERE "id" = ${orderLineId} OR "comboParentLineId" = ${orderLineId}`;
   }
 

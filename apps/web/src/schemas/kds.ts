@@ -9,6 +9,9 @@ const stationIdSchema = z.string().trim().min(1).max(64).optional();
 /** Dishes the cook had on screen; without them the action covers the whole order. */
 const lineIdsSchema = z.array(nonEmptyId("Platillo requerido")).min(1).max(200).optional();
 
+/** Name tapped after "¿Quién lo hizo?"; missing when the whole team did it. */
+const cookIdSchema = z.string().trim().min(1).max(64).optional();
+
 export const kdsOrderActionBaseSchema = z.object({
   orderId: nonEmptyId("Falta el pedido"),
 });
@@ -25,6 +28,7 @@ export const kdsUpdateItemProgressSchema = z
     incrementBy: z.number().int().min(1).max(50).optional(),
     targetCompletedQty: z.number().int().min(0).max(500).optional(),
     stationId: stationIdSchema,
+    cookId: cookIdSchema,
   })
   .refine(
     (v) => v.incrementBy !== undefined || v.targetCompletedQty !== undefined,
@@ -41,6 +45,7 @@ export const kdsAckAllergySchema = kdsOrderActionBaseSchema.extend({
 export const kdsBumpReadySchema = kdsOrderActionBaseSchema.extend({
   lineIds: lineIdsSchema,
   stationId: stationIdSchema,
+  cookId: cookIdSchema,
 });
 
 export const kdsPingWaiterSchema = kdsOrderActionBaseSchema.extend({

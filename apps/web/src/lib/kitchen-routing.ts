@@ -1,4 +1,4 @@
-import type { TenantDbClient, TenantTxClient } from "@dolphin/db";
+import type { KitchenWorkMode, TenantDbClient, TenantTxClient } from "@dolphin/db";
 
 export interface KitchenPrinterTarget {
   id: string;
@@ -9,6 +9,7 @@ export interface KitchenPrinterTarget {
 export interface KitchenStationTarget {
   id: string;
   name: string;
+  workMode: KitchenWorkMode;
   /** Null when the kitchen works from its screen only. */
   printer: KitchenPrinterTarget | null;
 }
@@ -32,6 +33,7 @@ export async function loadKitchenRouting(
     select: {
       id: true,
       name: true,
+      workMode: true,
       printer: { select: { id: true, name: true, paperSize: true, isActive: true } },
       routes: { select: { categoryId: true, menuItemId: true } },
     },
@@ -52,9 +54,10 @@ export async function loadKitchenRouting(
   }
 
   return {
-    stations: stations.map(({ id, name, printer }) => ({
+    stations: stations.map(({ id, name, workMode, printer }) => ({
       id,
       name,
+      workMode,
       // A printer that is off hands its tickets to the main one instead of losing them.
       printer: printer && !printer.isActive ? fallbackPrinter : printer,
     })),

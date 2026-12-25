@@ -2,11 +2,13 @@ import type {
   KdsEventType,
   KdsItemStatus,
   KdsStatus,
+  KitchenWorkMode,
   MemberRole,
   PosOrderSource,
   PosOrderState,
   PosServiceType,
 } from "@dolphin/db";
+import type { KitchenCrewMember } from "@/lib/kitchen-crew";
 import type { ActiveOperator } from "@/lib/operator-pin";
 
 export type KdsActionResult<T = { ticket: KdsTicketDto }> =
@@ -16,6 +18,7 @@ export type KdsActionResult<T = { ticket: KdsTicketDto }> =
 export interface KdsStationDto {
   id: string;
   name: string;
+  workMode: KitchenWorkMode;
 }
 
 export interface KdsTicketLineDto {
@@ -112,6 +115,8 @@ export interface KdsBoardBootstrap {
   operator: ActiveOperator | null;
   canOperate: boolean;
   stations: KdsStationDto[];
+  /** Names to tap when a kitchen asks who cooked; empty when none does. */
+  crew: KitchenCrewMember[];
   tickets: KdsTicketDto[];
   messages: KdsKitchenMessageDto[];
   shiftSummary: KdsShiftSummaryDto;

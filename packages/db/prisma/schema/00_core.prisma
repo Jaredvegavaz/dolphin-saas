@@ -47,6 +47,7 @@ model User {
   cashMovements       CashMovement[]
   createdPosOrders    PosOrder[]
   kdsEvents           OrderKdsEvent[]
+  dishEvents          DishEvent[]
   stockMoves          StockMove[]
   createdStockCounts  StockCountSession[] @relation("StockCountCreatedBy")
   approvedStockCounts StockCountSession[] @relation("StockCountApprovedBy")
@@ -158,6 +159,7 @@ model Organization {
   kitchenStationRoutes   KitchenStationRoute[]
   printJobs              PrintJob[]
   orderKdsEvents         OrderKdsEvent[]
+  dishEvents             DishEvent[]
   kitchenMessages        KitchenMessage[]
   realtimeEvents         RealtimeEvent[]
   unitsOfMeasure         UnitOfMeasure[]
@@ -276,6 +278,7 @@ model Location {
   kitchenStationRoutes KitchenStationRoute[]
   printJobs            PrintJob[]
   orderKdsEvents       OrderKdsEvent[]
+  dishEvents           DishEvent[]
   kitchenMessages      KitchenMessage[]
   realtimeEvents       RealtimeEvent[]
   branchItemStates     BranchItemState[]
@@ -339,6 +342,8 @@ model Employee {
   sentPrepOrders           PrepOrder[]
   createdPayments          OrderPayment[]
   kdsEvents                OrderKdsEvent[]
+  dishEvents               DishEvent[]        @relation("DishEventEmployee")
+  recordedDishEvents       DishEvent[]        @relation("DishEventRecordedBy")
   sentKitchenMessages      KitchenMessage[]   @relation("KitchenMessageSentBy")
   dismissedKitchenMessages KitchenMessage[]   @relation("KitchenMessageDismissedBy")
   expenseClaims            ExpenseClaim[]

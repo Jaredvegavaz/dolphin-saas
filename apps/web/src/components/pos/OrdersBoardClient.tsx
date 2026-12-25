@@ -212,6 +212,7 @@ export function OrdersBoardClient({ data }: { data: OrdersBoardBootstrap }) {
         detail={drawerDetail}
         paymentMethods={data.paymentMethods}
         permissions={data.permissions}
+        timezone={data.timezone}
         onClose={() => setDrawerDetail(null)}
         onRefundCreated={() => router.refresh()}
       />

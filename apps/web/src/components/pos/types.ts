@@ -1,3 +1,5 @@
+import type { OrderTimelineStep } from "@/lib/order-timeline";
+
 export type PosActionResult<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
 
 export type PosServiceTypeDto = "DINE_IN" | "TAKEOUT" | "DELIVERY";
@@ -331,6 +333,7 @@ export interface OrdersBoardRowDto {
 export interface OrderDetailDrawerDto {
   order: PosOrderDetailDto;
   receiptText: string;
+  timeline: OrderTimelineStep[];
   refundableLines: Array<{ lineId: string; productNameSnapshot: string; originalQty: number; remainingQty: number; unitTotalInclCents: number }>;
 }
 export interface OrdersBoardBootstrap {

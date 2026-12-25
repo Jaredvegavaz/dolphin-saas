@@ -6,11 +6,11 @@ import {
   viewTicketFromStation,
 } from "../kds-station-view";
 import { getTicketAllergyState } from "../kds-domain-adapter";
-import type { KdsTicketDto, KdsTicketLineDto } from "../types";
+import type { KdsStationDto, KdsTicketDto, KdsTicketLineDto } from "../types";
 
-const STATIONS = [
-  { id: "cold", name: "Cocina fría" },
-  { id: "hot", name: "Cocina caliente" },
+const STATIONS: KdsStationDto[] = [
+  { id: "cold", name: "Cocina fría", workMode: "TEAM" },
+  { id: "hot", name: "Cocina caliente", workMode: "TEAM_NAMED" },
 ];
 
 function line(id: string, stationId: string | null, done = false): KdsTicketLineDto {

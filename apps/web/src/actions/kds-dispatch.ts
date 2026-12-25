@@ -2,6 +2,7 @@
 
 import { KdsEventType, withTenantTransaction } from "@dolphin/db";
 import type { KdsActionResult } from "@/components/cocina/types";
+import { dishEventAuthor } from "@/lib/dish-events";
 import { lockOrder } from "@/lib/order-locks";
 import { requireTenantContext } from "@/lib/session";
 import {
@@ -132,7 +133,12 @@ export async function kdsRecallOrderAction(
           claimedAt: null,
         },
       });
-      await reopenKitchenLines(tx, order.id, parsed.data.lineIds);
+      await reopenKitchenLines(
+        tx,
+        { author: dishEventAuthor(ctx), stationId: parsed.data.stationId },
+        order.id,
+        parsed.data.lineIds,
+      );
 
       await appendKdsEvent(tx, ctx, {
         orderId: order.id,
@@ -199,7 +205,9 @@ export async function kdsMarkDeliveredAction(
       if (!order) return { error: "Pedido no encontrado" as const };
 
       const now = new Date();
-      await finishKitchenLines(tx, order.id, "DELIVERED");
+      // The kitchen only knows that it left; who carried it stays unknown.
+      const actor = { author: dishEventAuthor(ctx), stationId: parsed.data.stationId };
+      await finishKitchenLines(tx, actor, order.id, "DELIVERED");
 
       await tx.posOrder.update({
         where: { id: order.id },

@@ -16,11 +16,11 @@ import {
   kdsPingWaiterAction,
   kdsRecallOrderAction,
 } from "@/actions/kds-dispatch";
-import { getKdsHistoryAction } from "@/actions/kds-feed";
 import {
   applyOptimisticQueueToTickets,
   toDomainKdsOrder,
 } from "./kds-domain-adapter";
+import { KdsCookPicker, useCookQuestion } from "./KdsCookPicker";
 import { KdsBanners } from "./KdsBanners";
 import { KdsHudBar } from "./KdsHudBar";
 import {
@@ -37,8 +37,9 @@ import {
   resolveStationId,
   viewTicketFromStation,
 } from "./kds-station-view";
-import type { KdsBoardBootstrap, KdsHistoryEventDto, KdsTicketLineDto } from "./types";
+import type { KdsBoardBootstrap, KdsTicketLineDto } from "./types";
 import { KdsStationChooser } from "./KdsStationChooser";
+import { useKdsHistory } from "./useKdsHistory";
 import { useKdsLiveSync } from "./useKdsLiveSync";
 
 export function KdsWorkspaceClient({
@@ -75,9 +76,8 @@ export function KdsWorkspaceClient({
 
   // A kitchen can be turned off while its screen is open; the screen then shows all of them.
   const selectedStationId = resolveStationId(requestedStationId, board.stations);
-  const [historyOpen, setHistoryOpen] = useState(false);
-  const [historyLoading, setHistoryLoading] = useState(false);
-  const [historyEvents, setHistoryEvents] = useState<KdsHistoryEventDto[]>([]);
+  const { historyOpen, setHistoryOpen, historyLoading, historyEvents, handleOpenHistory } =
+    useKdsHistory();
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [pinDialogOpen, setPinDialogOpen] = useState(false);
   const [choosingStation, setChoosingStation] = useState(askStation);
@@ -139,6 +139,7 @@ export function KdsWorkspaceClient({
   }, [board.stations, mergedTickets]);
 
   const stationId = selectedStationId === ALL_STATIONS ? undefined : selectedStationId;
+  const { question, askCook, closeQuestion } = useCookQuestion(board.stations, stationId);
 
   const handleSelectStation = useCallback((nextId: string) => {
     setRequestedStationId(nextId);
@@ -168,21 +169,6 @@ export function KdsWorkspaceClient({
       successMessage,
     );
   };
-
-  const handleOpenHistory = useCallback(async () => {
-    setHistoryOpen(true);
-    setHistoryLoading(true);
-    try {
-      const res = await getKdsHistoryAction({ hoursBack: 24, limit: 100 });
-      if (res.ok) {
-        setHistoryEvents(res.data.events);
-      } else {
-        toast.error(res.error);
-      }
-    } finally {
-      setHistoryLoading(false);
-    }
-  }, []);
 
   const handleDismissMessage = useCallback(
     async (messageId: string) => {
@@ -281,25 +267,25 @@ export function KdsWorkspaceClient({
                     kdsStartPrepAction(scope),
                   );
                 }}
-                onUpdateItemProgress={(orderId, orderLineId, nextCompletedQty) =>
-                  void queueOrRun(
-                    orderId,
-                    "kds_update_item_units",
-                    {
+                onUpdateItemProgress={(orderId, orderLineId, nextCompletedQty) => {
+                  const finished = view.lines.filter(
+                    (line) => line.id === orderLineId && nextCompletedQty > line.completedQty,
+                  );
+                  askCook(finished, (cookId) => {
+                    const scope = { orderId, stationId, cookId };
+                    void queueOrRun(
                       orderId,
-                      stationId,
-                      itemId: orderLineId,
-                      completedQuantity: nextCompletedQty,
-                    },
-                    () =>
-                      kdsUpdateItemProgressAction({
-                        orderId,
-                        orderLineId,
-                        targetCompletedQty: nextCompletedQty,
-                        stationId,
-                      }),
-                  )
-                }
+                      "kds_update_item_units",
+                      { ...scope, itemId: orderLineId, completedQuantity: nextCompletedQty },
+                      () =>
+                        kdsUpdateItemProgressAction({
+                          ...scope,
+                          orderLineId,
+                          targetCompletedQty: nextCompletedQty,
+                        }),
+                    );
+                  });
+                }}
                 onAckAllergy={(orderId) =>
                   void queueOrRun(
                     orderId,
@@ -310,16 +296,19 @@ export function KdsWorkspaceClient({
                   )
                 }
                 onBumpReady={(orderId) => {
-                  const scope = { orderId, stationId, lineIds: view.targetLineIds };
-                  void queueOrRun(
-                    orderId,
-                    "kds_bump_ready",
-                    scope,
-                    () => kdsBumpReadyAction(scope),
-                    view.waitingFor.length > 0
-                      ? `Tu parte está lista. Falta: ${view.waitingFor.join(", ")}`
-                      : "Pedido marcado como listo",
-                  );
+                  const targets = view.lines.filter((l) => view.targetLineIds.includes(l.id));
+                  askCook(targets, (cookId) => {
+                    const scope = { orderId, stationId, cookId, lineIds: view.targetLineIds };
+                    void queueOrRun(
+                      orderId,
+                      "kds_bump_ready",
+                      scope,
+                      () => kdsBumpReadyAction(scope),
+                      stationId && view.waitingFor.length > 0
+                        ? `Tu parte está lista. Falta: ${view.waitingFor.join(", ")}`
+                        : "Pedido marcado como listo",
+                    );
+                  });
                 }}
                 onPingWaiter={(orderId) => void handlePingWaiter(orderId)}
                 onRecallOrder={(orderId) => recallOrder(orderId, "Pedido recuperado")}
@@ -382,6 +371,8 @@ export function KdsWorkspaceClient({
           setChoosingStation(mustChoose);
         }}
       />
+
+      <KdsCookPicker question={question} crew={board.crew} onClose={closeQuestion} />
 
       <KdsStationChooser
         open={choosingStation && board.stations.length > 1}

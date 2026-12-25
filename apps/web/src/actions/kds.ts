@@ -21,7 +21,12 @@ import {
   hasEffectiveMedicalAllergy,
   revalidateKdsPaths,
 } from "./kds-helpers";
-import { finishKitchenLines, setKitchenLineProgress } from "./kds-lines";
+import {
+  finishKitchenLines,
+  kitchenActor,
+  setKitchenLineProgress,
+  startKitchenLines,
+} from "./kds-lines";
 import { loadKdsTicketDto } from "./kds-serializer";
 
 export async function kdsStartPrepAction(
@@ -65,15 +70,8 @@ export async function kdsStartPrepAction(
           prepStartedAt: order.prepStartedAt ?? now,
         },
       });
-      await tx.posOrderLine.updateMany({
-        where: {
-          orderId: order.id,
-          kdsItemStatus: "PENDING",
-          qty: { gt: 0 },
-          ...(parsed.data.lineIds ? { id: { in: parsed.data.lineIds } } : {}),
-        },
-        data: { kdsItemStatus: "IN_PREP" },
-      });
+      const actor = await kitchenActor(tx, ctx, parsed.data);
+      await startKitchenLines(tx, actor, order.id, parsed.data.lineIds);
 
       await appendKdsEvent(tx, ctx, {
         orderId: order.id,
@@ -154,7 +152,14 @@ export async function kdsUpdateItemProgressAction(
             : currentDone + (parsed.data.incrementBy ?? 1);
       const nextDone = Math.max(0, Math.min(totalQty, Math.floor(rawNext)));
 
-      await setKitchenLineProgress(tx, order.id, line.id, nextDone, nextDone >= totalQty);
+      await setKitchenLineProgress(
+        tx,
+        await kitchenActor(tx, ctx, parsed.data),
+        order.id,
+        { id: line.id, completedQty: currentDone },
+        nextDone,
+        nextDone >= totalQty,
+      );
 
       if (order.kdsStatus === "PENDING") {
         await tx.posOrder.update({
@@ -317,6 +322,7 @@ export async function kdsBumpReadyAction(
       // With several kitchens, each one finishes its own dishes; the last one closes the order.
       const isOrderDone = await finishKitchenLines(
         tx,
+        await kitchenActor(tx, ctx, parsed.data),
         order.id,
         "READY",
         parsed.data.lineIds,

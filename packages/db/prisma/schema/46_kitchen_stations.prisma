@@ -1,3 +1,11 @@
+/// How a kitchen works, which decides who its finished dishes count for.
+enum KitchenWorkMode {
+  /// Somebody calls the orders and everybody cooks: dishes count for the kitchen only.
+  TEAM
+  /// Finishing a dish asks who cooked it.
+  TEAM_NAMED
+}
+
 /// A kitchen ("Cocina fría", "Barra") with its own screen and, optionally, its own printer.
 model KitchenStation {
   id             String                @id @default(cuid(2))
@@ -10,10 +18,12 @@ model KitchenStation {
   printerId      String?
   printer        KitchenPrinter?       @relation(fields: [printerId], references: [id], onDelete: SetNull)
   isActive       Boolean               @default(true)
+  workMode       KitchenWorkMode       @default(TEAM)
   createdAt      DateTime              @default(now())
   updatedAt      DateTime              @updatedAt
   routes         KitchenStationRoute[]
   shifts         ShiftAssignment[]
+  dishEvents     DishEvent[]
 
   @@unique([locationId, name])
   @@index([organizationId, locationId])

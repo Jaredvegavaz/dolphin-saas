@@ -52,10 +52,12 @@ function getServerOnlineSnapshot(): boolean {
 function stationScope(payload: Record<string, unknown>): {
   stationId?: string;
   lineIds?: string[];
+  cookId?: string;
 } {
   return {
     stationId: typeof payload.stationId === "string" ? payload.stationId : undefined,
     lineIds: Array.isArray(payload.lineIds) ? payload.lineIds.map(String) : undefined,
+    cookId: typeof payload.cookId === "string" ? payload.cookId : undefined,
   };
 }
 
@@ -151,6 +153,7 @@ export function useKdsLiveSync(initialData: KdsBoardBootstrap, stationId: string
               res = await kdsUpdateItemProgressAction({
                 orderId: mutation.entityId,
                 stationId: scope.stationId,
+                cookId: scope.cookId,
                 orderLineId: String(mutation.payload.itemId ?? ""),
                 targetCompletedQty: Number(
                   mutation.payload.completedQuantity ?? 0,
