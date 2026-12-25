@@ -1,7 +1,10 @@
 import { Prisma, type TenantTxClient } from "@dolphin/db";
 import {
   computeOrderTaxes,
+  formatServiceHour,
+  getLocalHourFloat,
   hasMedicalAllergy,
+  isWithinServiceHours,
   resolveFiscalPositionTaxes,
   resolvePricelistPrice,
   validateModifierSelections,
@@ -163,6 +166,7 @@ export async function prepareSelfOrderCartLines(
   });
   const snoozedSet = new Set(activeSnoozes.map((s) => s.menuItemId));
 
+  const localHour = getLocalHourFloat(scope.timezone, now);
   const prepared: PreparedOrderLine[] = [];
   let detectedAllergy = false;
 
@@ -175,6 +179,7 @@ export async function prepareSelfOrderCartLines(
         OR: [{ locationId: null }, { locationId: scope.locationId }],
       },
       include: {
+        category: { select: { name: true, availableFromHour: true, availableUntilHour: true } },
         taxes: { include: { tax: true } },
         variants: { where: { isActive: true } },
         modifierGroups: {
@@ -223,6 +228,15 @@ export async function prepareSelfOrderCartLines(
         ok: false,
         error: `"${menuItem.name}" está agotado temporalmente en esta sucursal`,
       };
+    }
+    if (menuItem.category) {
+      const { name, availableFromHour: from, availableUntilHour: until } = menuItem.category;
+      if (!isWithinServiceHours(from, until, localHour)) {
+        return {
+          ok: false,
+          error: `"${name}" se vende de ${formatServiceHour(from)} a ${formatServiceHour(until)}; ahorita no está disponible`,
+        };
+      }
     }
 
     if (

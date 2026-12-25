@@ -8,6 +8,7 @@ import {
   LogOut,
   Moon,
   Search,
+  Store,
   Sun,
 } from "lucide-react";
 import {
@@ -51,6 +52,7 @@ export interface AppShellProps {
   organization: OrganizationSummary;
   memberRole: MemberRole;
   canManageBranches: boolean;
+  isPlatformAdmin: boolean;
   location: LocationSummary;
   locations: LocationSummary[];
   operator: ActiveOperator | null;
@@ -62,6 +64,7 @@ export function AppShell({
   organization,
   memberRole,
   canManageBranches,
+  isPlatformAdmin,
   location,
   locations,
   operator,
@@ -204,6 +207,15 @@ export function AppShell({
                     </DropdownMenuLabel>
 
                     <DropdownMenuSeparator />
+
+                    {isPlatformAdmin ? (
+                      <DropdownMenuItem asChild>
+                        <Link href="/admin/socios">
+                          <Store className="h-4 w-4" aria-hidden="true" />
+                          <span>Socios Fundadores</span>
+                        </Link>
+                      </DropdownMenuItem>
+                    ) : null}
 
                     <DropdownMenuItem
                       destructive

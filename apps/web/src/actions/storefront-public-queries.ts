@@ -100,6 +100,7 @@ export async function getPublicStorefrontBySlug(
   const catalog = await loadPublicCatalogForBranch(
     target.organizationId,
     target.locationId,
+    target.header.timezone,
   );
 
   return {
@@ -141,7 +142,11 @@ export async function getPublicQrTableBootstrap(
 
   const effectiveTableId = table.parentTableId ?? table.id;
   const [catalog, activeOrder] = await Promise.all([
-    loadPublicCatalogForBranch(target.organizationId, target.locationId),
+    loadPublicCatalogForBranch(
+      target.organizationId,
+      target.locationId,
+      target.header.timezone,
+    ),
     db.posOrder.findFirst({
       where: {
         locationId: target.locationId,

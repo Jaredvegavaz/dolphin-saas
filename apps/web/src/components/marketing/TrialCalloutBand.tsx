@@ -6,12 +6,12 @@ export interface TrialCalloutBandProps {
   isAuthenticated?: boolean;
 }
 
-/** Open free trial CTA band without invented pricing tiers. */
+/** Invites restaurants to the founding partners programme. */
 export function TrialCalloutBand({
   isAuthenticated = false,
 }: TrialCalloutBandProps) {
   return (
-    <section aria-labelledby="prueba-abierta-titulo">
+    <section aria-labelledby="socios-titulo">
       <GlassPanel
         plane={2}
         radius="window"
@@ -19,15 +19,15 @@ export function TrialCalloutBand({
       >
         <div className="flex max-w-xl min-w-0 flex-col gap-2.5">
           <h2
-            id="prueba-abierta-titulo"
+            id="socios-titulo"
             className="min-w-0 break-words font-sans text-2xl font-medium leading-tight tracking-[-0.02em] text-[var(--ink-primary)] text-balance sm:text-3xl"
           >
-            Prueba abierta sin costo para tu restaurante
+            Buscamos 5 restaurantes Socios Fundadores
           </h2>
           <p className="text-base leading-relaxed text-[var(--ink-secondary)]">
-            Registra tu organización, configura sucursales con IVA 16% o
-            Frontera 8% y opera todos los módulos sin tarjeta ni planes
-            cerrados.
+            Primer mes gratis y descuento de por vida, a cambio de que nos
+            cuentes todo lo que falle o haga falta. Dolphin es nuevo y todavía
+            puede fallar.
           </p>
         </div>
 
@@ -41,8 +41,8 @@ export function TrialCalloutBand({
             </Button>
           ) : (
             <Button asChild variant="primary" size="lg">
-              <Link href="/registro">
-                <span>Empezar prueba gratis</span>
+              <Link href="/socios-fundadores">
+                <span>Ver condiciones</span>
                 <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
               </Link>
             </Button>

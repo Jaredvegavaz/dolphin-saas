@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { attachErrorCollectors } from "./helpers";
+import { attachErrorCollectors, createInvitation } from "./helpers";
 
 const APP_MODULES = [
   "/app/menu",
@@ -28,6 +28,8 @@ test.describe("SaaS Signup -> Onboarding -> App Shell -> Modules", () => {
     });
     expect(registerResponse?.status()).toBe(200);
 
+    const invitationCode = await createInvitation(ownerEmail);
+    await page.locator('input[name="invitationCode"]').fill(invitationCode);
     await page.locator('input[name="fullName"]').fill("Owner E2E Dolphin");
     await page.locator('input[name="email"]').fill(ownerEmail);
     await page.locator('input[name="password"]').fill("DolphinE2e!2026");

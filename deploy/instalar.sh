@@ -36,6 +36,10 @@ if [ ! -f "$ENV_FILE" ]; then
     [ -n "$token" ] || falla "El modo túnel necesita el token de Cloudflare."
   fi
 
+  correo="${DOLPHIN_CORREO:-}"
+  [ -n "$correo" ] || read -rp "Tu correo, para que tú administres Dolphin: " correo
+  [[ "$correo" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]] || falla "Ese correo no es válido."
+
   umask 077
   cat >"$ENV_FILE" <<EOF
 COMPOSE_PROFILES=$modo
@@ -46,6 +50,7 @@ POSTGRES_PASSWORD=$(openssl rand -hex 24)
 BETTER_AUTH_SECRET=$(openssl rand -hex 32)
 BETTER_AUTH_URL=$url
 NEXT_PUBLIC_APP_URL=$url
+PLATFORM_ADMIN_EMAILS=$correo
 DOLPHIN_DOMINIO=$dominio
 TUNNEL_TOKEN=$token
 RESPALDO_REMOTO=
@@ -78,6 +83,8 @@ fi
 
 echo
 echo "Listo: $(lee_env NEXT_PUBLIC_APP_URL)"
+echo "Para crear tu cuenta: bash deploy/invitar.sh $(lee_env PLATFORM_ADMIN_EMAILS)"
+echo
 echo "IMPORTANTE: guarda fuera de este equipo la clave de los respaldos, que está en"
 echo "  $CLAVE_RESPALDO"
 echo "Sin ella, los respaldos no se pueden abrir."

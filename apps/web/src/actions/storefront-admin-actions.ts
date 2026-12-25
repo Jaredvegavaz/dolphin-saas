@@ -19,6 +19,7 @@ import {
   generateDeliveryWebhookSecret,
   maskWebhookSecret,
 } from "@/lib/storefront/tokens";
+import { canSeeBackOffice } from "@/lib/back-office-access";
 import { requireTenantContext } from "@/lib/session";
 import {
   storefrontConfigUpdateSchema,
@@ -38,6 +39,7 @@ export async function getAdminStorefrontWorkspaceBootstrap(): Promise<AdminStore
   // caller-supplied context. Re-derive it from the signed session so one
   // restaurant cannot read another's data by forging the argument.
   const ctx = await requireTenantContext();
+  if (!canSeeBackOffice(ctx)) throw new Error("FORBIDDEN: back office role required");
   const db = getTenantDb(ctx.tenantCtx);
   const canManage = hasMemberPermission(ctx.memberRole, "canManageCatalog");
 

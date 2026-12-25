@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { issueRegistrationInvitation } from "../src/lib/registration-invitation";
 
 export interface PageErrorCollector {
   consoleErrors: string[];
@@ -49,4 +50,9 @@ export function assertNoLeakedSecrets(
   for (const token of [...TENANT_SECRET_LEAK_MARKERS, ...extraForbidden]) {
     expect(content, `Unexpected leaked marker "${token}"`).not.toContain(token);
   }
+}
+
+/** Accounts need a code; needs the DATABASE_URL of the app under test. */
+export function createInvitation(email: string): Promise<string> {
+  return issueRegistrationInvitation(email);
 }

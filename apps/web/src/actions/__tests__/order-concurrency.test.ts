@@ -13,6 +13,9 @@ vi.mock("@/lib/session", () => ({
   requireTenantContext: async () => mocks.ctx,
 }));
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers({ "x-forwarded-for": randomUUID() }),
+}));
 
 import { createId, prisma, withTenantTransaction } from "@dolphin/db";
 import { ingestDeliveryWebhookOrder } from "@/app/api/webhooks/delivery/order-builder";

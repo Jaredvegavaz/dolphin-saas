@@ -26,7 +26,7 @@ test.describe("Public & Security", () => {
     await expect(headline).toBeVisible();
     await expect(headline).toBeInViewport();
 
-    const primaryCta = page.locator('a[href="/registro"]').first();
+    const primaryCta = page.locator('a[href="/socios-fundadores"]').first();
     await expect(primaryCta).toBeVisible();
     await expect(primaryCta).toBeInViewport();
 

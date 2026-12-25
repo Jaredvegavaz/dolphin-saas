@@ -7,6 +7,7 @@ import type {
   CustomerVisitDto,
   LoyaltyLedgerEntryDto,
 } from "@/components/crm/types";
+import { canSeeBackOffice } from "@/lib/back-office-access";
 import { requireTenantContext } from "@/lib/session";
 import {
   canAdjustPointsContext,
@@ -23,6 +24,7 @@ export async function loadCrmWorkspaceData(): Promise<CrmWorkspaceData> {
   // caller-supplied context. Re-derive it from the signed session so one
   // restaurant cannot read another's data by forging the argument.
   const ctx = await requireTenantContext();
+  if (!canSeeBackOffice(ctx)) throw new Error("FORBIDDEN: back office role required");
   const db = getTenantDb(ctx.tenantCtx);
 
   const [customers, program, coupons] = await Promise.all([
@@ -78,6 +80,9 @@ export async function getCustomerDetailAction(
   }
 
   const ctx = await requireTenantContext();
+  if (!canSeeBackOffice(ctx)) {
+    return { ok: false, error: "No tienes permiso para ver a los clientes" };
+  }
 
   try {
     const detail = await withTenantTransaction(ctx.tenantCtx, async (tx) => {

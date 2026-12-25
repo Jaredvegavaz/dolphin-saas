@@ -237,10 +237,10 @@ export function LoginForm({
                 {esMxMessages.auth.noAccount}
               </span>
               <Link
-                href="/registro"
+                href="/socios-fundadores"
                 className="spatial-focus-ring rounded-[var(--radius-control)] px-2 py-1 font-medium text-[var(--accent-secondary)] hover:underline"
               >
-                Crear restaurante
+                Solicitar un lugar
               </Link>
             </div>
 

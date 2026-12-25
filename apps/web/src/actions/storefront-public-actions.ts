@@ -1,11 +1,19 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { getTenantDb, withTenantTransaction } from "@dolphin/db";
 import type {
   PublicOrderTrackingDto,
   StorefrontActionResult,
 } from "@/components/storefront/types";
+import {
+  COUPON_LIMIT,
+  DELIVERY_ZONE_LIMIT,
+  ONLINE_ORDER_LIMIT,
+  takeAttempt,
+} from "@/lib/attempt-limit";
+import { extractClientIp } from "@/lib/client-ip";
 import {
   matchDeliveryZoneForPostalCode,
   type DeliveryZoneMatchResult,
@@ -41,6 +49,9 @@ export async function checkStorefrontDeliveryZoneAction(
       error: parsed.error.issues[0]?.message ?? "Código postal inválido",
     };
   }
+
+  const attempt = takeAttempt(DELIVERY_ZONE_LIMIT, extractClientIp(await headers()));
+  if (!attempt.ok) return attempt;
 
   const target = await resolvePublicStorefrontTarget(parsed.data.slug);
   if (!target || !target.isPublished) {
@@ -102,6 +113,9 @@ export async function validateStorefrontCouponAction(
       error: parsed.error.issues[0]?.message ?? "Cupón inválido",
     };
   }
+
+  const attempt = takeAttempt(COUPON_LIMIT, extractClientIp(await headers()));
+  if (!attempt.ok) return attempt;
 
   const target = await resolvePublicStorefrontTarget(parsed.data.slug);
   if (!target || !target.isPublished) {
@@ -204,6 +218,9 @@ export async function createStorefrontOrderAction(
       error: "Ingresa un teléfono válido de al menos 10 dígitos",
     };
   }
+
+  const attempt = takeAttempt(ONLINE_ORDER_LIMIT, extractClientIp(await headers()));
+  if (!attempt.ok) return attempt;
 
   const target = await resolvePublicStorefrontTarget(parsed.data.slug);
   if (!target || !target.isPublished) {

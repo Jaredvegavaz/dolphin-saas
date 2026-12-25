@@ -82,19 +82,30 @@ export default async function TerminosPage() {
           id="term-prueba"
           className="text-xl font-semibold tracking-[-0.015em] text-[var(--ink-primary)]"
         >
-          3. Modalidad de prueba abierta sin costo
+          3. Programa de Socios Fundadores
         </h2>
         <p>
-          En la etapa actual de prueba abierta, el acceso a los módulos de
-          dolphin se proporciona de manera gratuita para evaluación y operación
-          sin requerir tarjeta bancaria ni aplicar comisiones por pedido sobre
-          la tienda pública propia del restaurante.
+          Dolphin está en una etapa inicial y las cuentas se crean por
+          invitación. Los restaurantes Socios Fundadores usan la plataforma sin
+          costo durante sus primeros 30 días, sin tarjeta y sin comisiones por
+          pedido en su tienda pública. Después conservan un descuento, expresado
+          en porcentaje, sobre el precio vigente mientras su cuenta siga activa y
+          al corriente.
         </p>
         <p>
-          En caso de habilitarse planes comerciales o límites de consumo en
-          versiones futuras, dolphin notificará con antelación razonable a las
-          organizaciones activas para que decidan libremente su continuidad o la
-          exportación de su información antes de cualquier cargo.
+          Durante esta etapa el servicio puede presentar errores o
+          interrupciones, por lo que el restaurante debe mantener un medio
+          alterno para tomar pedidos y cobrar. Antes de cualquier cobro, dolphin
+          comunicará por escrito el precio y el porcentaje de descuento, y cada
+          restaurante decidirá si continúa o solicita una copia de su
+          información. Las condiciones completas están en{" "}
+          <Link
+            href="/socios-fundadores"
+            className="spatial-focus-ring rounded-[var(--radius-control)] underline decoration-[var(--border-subtle)] underline-offset-4 hover:text-[var(--ink-primary)]"
+          >
+            Socios Fundadores
+          </Link>
+          .
         </p>
       </section>
 

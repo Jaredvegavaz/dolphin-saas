@@ -41,6 +41,9 @@ export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "postgresql",
   }),
+  // Accounts are created and opened only through `actions/auth.ts`, which checks the
+  // invitation code and the attempt limits. These HTTP routes would skip both.
+  disabledPaths: ["/sign-up/email", "/sign-in/email", "/organization/create"],
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
@@ -59,13 +62,14 @@ export const auth = betterAuth({
     },
   },
   advanced: {
+    ipAddress: { ipAddressHeaders: ["cf-connecting-ip", "x-forwarded-for"] },
     database: {
       generateId: () => createId(),
     },
   },
   plugins: [
     organization({
-      allowUserToCreateOrganization: true,
+      allowUserToCreateOrganization: false,
       creatorRole: "owner",
       roles: {
         owner: ownerAc,

@@ -3,9 +3,17 @@
 import { APIError } from "better-auth/api";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import {
+  LOGIN_ADDRESS_LIMIT,
+  LOGIN_LIMIT,
+  REGISTER_LIMIT,
+  takeAttempt,
+} from "@/lib/attempt-limit";
 import { auth } from "@/lib/auth";
+import { extractClientIp } from "@/lib/client-ip";
 import { ensureDemoUserCredential } from "@/lib/demo-auth";
 import { clearOperatorCookie } from "@/lib/operator-pin";
+import { claimRegistrationInvitation } from "@/lib/registration-invitation";
 import { getOnboardingStatusForUser } from "@/lib/session";
 import { clearStaffSessionCookie } from "@/lib/staff-session-cookies";
 import {
@@ -31,13 +39,22 @@ export async function signInWithEmailAction(
   }
 
   const { email, password } = parsed.data;
+  const requestHeaders = await headers();
+  const clientIp = extractClientIp(requestHeaders);
+  const addressAttempt = takeAttempt(LOGIN_ADDRESS_LIMIT, clientIp);
+  if (!addressAttempt.ok) return addressAttempt;
+  const attempt = takeAttempt(LOGIN_LIMIT, `${email}:${clientIp}`);
+  if (!attempt.ok) return attempt;
+
   await ensureDemoUserCredential(email);
 
   try {
     const response = await auth.api.signInEmail({
       body: { email, password },
-      headers: await headers(),
+      headers: requestHeaders,
     });
+    attempt.refund();
+    addressAttempt.refund();
 
     await clearStaffSessionCookie();
     await clearOperatorCookie();
@@ -72,7 +89,21 @@ export async function registerWithEmailAction(
     };
   }
 
-  const { fullName, email, password } = parsed.data;
+  const { fullName, email, password, invitationCode } = parsed.data;
+  const requestHeaders = await headers();
+  const attempt = takeAttempt(REGISTER_LIMIT, extractClientIp(requestHeaders));
+  if (!attempt.ok) return attempt;
+
+  const invitation = await claimRegistrationInvitation(invitationCode, email).catch(
+    () => null,
+  );
+  if (!invitation) {
+    return {
+      ok: false,
+      error:
+        "El código no es válido para ese correo, ya se usó o venció. Revisa que el correo sea el mismo de tu solicitud.",
+    };
+  }
 
   try {
     await auth.api.signUpEmail({
@@ -81,35 +112,30 @@ export async function registerWithEmailAction(
         email,
         password,
       },
-      headers: await headers(),
+      headers: requestHeaders,
     });
-
-    await clearStaffSessionCookie();
-    await clearOperatorCookie();
-
-    return {
-      ok: true,
-      redirectTo: "/onboarding",
-    };
   } catch (error) {
-    if (error instanceof APIError) {
-      const message = error.message.toLowerCase();
-      if (message.includes("already") || message.includes("exist")) {
-        return {
-          ok: false,
-          error: "Ya existe una cuenta registrada con ese correo",
-        };
-      }
-      return {
-        ok: false,
-        error: "No pudimos crear tu cuenta. Revisa los datos e intenta de nuevo.",
-      };
+    await invitation.release().catch(() => undefined);
+    return describeRegistrationError(error);
+  }
+
+  await clearStaffSessionCookie();
+  await clearOperatorCookie();
+  return { ok: true, redirectTo: "/onboarding" };
+}
+
+function describeRegistrationError(error: unknown): AuthActionResult {
+  if (error instanceof APIError) {
+    const message = error.message.toLowerCase();
+    if (message.includes("already") || message.includes("exist")) {
+      return { ok: false, error: "Ya existe una cuenta registrada con ese correo" };
     }
     return {
       ok: false,
-      error: "Ocurrió un error inesperado al crear tu cuenta.",
+      error: "No pudimos crear tu cuenta. Revisa los datos e intenta de nuevo.",
     };
   }
+  return { ok: false, error: "Ocurrió un error inesperado al crear tu cuenta." };
 }
 
 export async function signOutAction(): Promise<void> {

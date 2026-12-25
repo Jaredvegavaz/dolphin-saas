@@ -13,6 +13,7 @@ import type {
   ShiftAssignmentDto,
   ShiftScheduleDto,
 } from "@/components/hr/types";
+import { PIN_LIMIT, takeAttempt } from "@/lib/attempt-limit";
 import { verifyEmployeePin } from "@/lib/operator-pin";
 import type { LocationSummary, TenantSessionContext } from "@/lib/session";
 import { computeNetScheduledMinutes } from "@/schemas/hr";
@@ -96,10 +97,13 @@ export async function verifyKioskEmployeePin(
     return { ok: false, error: "Este colaborador aún no tiene PIN asignado en Equipo" };
   }
 
+  const attempt = takeAttempt(PIN_LIMIT, `clock:${employee.id}`);
+  if (!attempt.ok) return attempt;
   const pinValid = await verifyEmployeePin(employee.pinHash, params.pin);
   if (!pinValid) {
     return { ok: false, error: "PIN incorrecto. Verifica e intenta de nuevo." };
   }
+  attempt.refund();
 
   return {
     ok: true,

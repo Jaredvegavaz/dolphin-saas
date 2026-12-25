@@ -8,20 +8,17 @@ import {
   prisma,
   withTenantTransaction,
 } from "@dolphin/db";
+import { PIN_LIMIT, takeAttempt } from "@/lib/attempt-limit";
 import { auth } from "@/lib/auth";
+import { extractClientIp } from "@/lib/client-ip";
 import { ensureDemoStaffPins } from "@/lib/demo-auth";
 import { openKitchenOfTheDay } from "@/lib/kitchen-of-the-day";
 import { setOperatorCookie, verifyEmployeePin } from "@/lib/operator-pin";
 import { getServerSession } from "@/lib/session";
 import {
-  assertPinLoginRateLimit,
-  clearPinLoginRateLimit,
   computePinLookupHash,
-  extractClientIp,
   getDefaultRouteForPosRole,
   mapPosRoleToMemberRole,
-  PinLoginRateLimitError,
-  recordPinLoginFailure,
 } from "@/lib/staff-session";
 import { setStaffSessionCookie } from "@/lib/staff-session-cookies";
 import {
@@ -49,7 +46,11 @@ export async function loginWithEmployeePinAction(
 
   const { restaurantCode, pin } = parsed.data;
   const requestHeaders = await headers();
-  const clientIp = extractClientIp(requestHeaders);
+  const attempt = takeAttempt(
+    PIN_LIMIT,
+    `staff:${restaurantCode}:${extractClientIp(requestHeaders)}`,
+  );
+  if (!attempt.ok) return attempt;
 
   const organization = await prisma.organization.findUnique({
     where: { slug: restaurantCode },
@@ -61,31 +62,11 @@ export async function loginWithEmployeePinAction(
   });
 
   if (!organization || !organization.onboardingCompleted) {
-    const unknownKey = `slug:${restaurantCode}:${clientIp}`;
-    try {
-      assertPinLoginRateLimit(unknownKey);
-    } catch (error) {
-      if (error instanceof PinLoginRateLimitError) {
-        return { ok: false, error: error.message };
-      }
-      throw error;
-    }
-    recordPinLoginFailure(unknownKey);
     return { ok: false, error: INVALID_PIN_MESSAGE };
   }
 
   if (organization.slug === DEMO_ORGANIZATION_SLUG) {
     await ensureDemoStaffPins(organization.id);
-  }
-
-  const rateKey = `org:${organization.id}:${clientIp}`;
-  try {
-    assertPinLoginRateLimit(rateKey);
-  } catch (error) {
-    if (error instanceof PinLoginRateLimitError) {
-      return { ok: false, error: error.message };
-    }
-    throw error;
   }
 
   const pinLookupHash = computePinLookupHash(organization.id, pin);
@@ -112,11 +93,10 @@ export async function loginWithEmployeePinAction(
     !employee.pinHash ||
     !(await verifyEmployeePin(employee.pinHash, pin))
   ) {
-    recordPinLoginFailure(rateKey);
     return { ok: false, error: INVALID_PIN_MESSAGE };
   }
 
-  clearPinLoginRateLimit(rateKey);
+  attempt.refund();
 
   const existingSession = await getServerSession().catch(() => null);
   if (existingSession) {

@@ -245,7 +245,8 @@ export function QrTableOrderClient({
                 imageUrl={item.imageUrl}
                 allergens={item.allergenTags}
                 hasAllergens={item.hasMedicalAllergyWarning}
-                snoozed={item.snoozed}
+                snoozed={item.unavailableLabel !== null}
+                snoozedLabel={item.unavailableLabel ?? undefined}
                 disabled={!storefront.qrSelfOrderEnabled || !storefront.isOpen}
                 badge={item.isFavorite ? "Favorito" : undefined}
                 onSelect={() => setActiveItem(item)}

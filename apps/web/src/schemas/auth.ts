@@ -33,6 +33,11 @@ export const registerSchema = z
       .min(8, "La contraseña debe tener al menos 8 caracteres")
       .max(128, "La contraseña no debe exceder 128 caracteres"),
     confirmPassword: z.string().min(1, "Confirma tu contraseña"),
+    invitationCode: z
+      .string()
+      .trim()
+      .min(1, "Ingresa tu código de invitación")
+      .max(40, "Revisa tu código de invitación"),
   })
   .refine((data) => data.password === data.confirmPassword, {
     path: ["confirmPassword"],

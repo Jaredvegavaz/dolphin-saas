@@ -45,6 +45,20 @@ Pregunta el modo y crea las claves. No las mandes por chat ni las subas a GitHub
 **Guarda fuera del equipo** el archivo `deploy/secretos/clave-respaldo` (por ejemplo, en tu administrador de
 contraseñas). Sin él, los respaldos no se pueden abrir.
 
+### Crear tu cuenta
+
+Nadie puede abrir una cuenta sin un código. El tuyo, con el correo que escribiste al instalar:
+
+```bash
+bash deploy/invitar.sh TU-CORREO
+```
+
+Con tu cuenta abierta, toca tu nombre (arriba a la derecha) → **Socios Fundadores**. Ahí ves las solicitudes y creas
+los códigos de los restaurantes.
+
+Si instalaste Dolphin antes de que existiera esa pantalla, agrega `PLATFORM_ADMIN_EMAILS=TU-CORREO` a `.env.prod` y
+actualiza.
+
 ## 5. Copia fuera del equipo
 
 El respaldo diario se guarda en `respaldos/` (14 días). Si el equipo se pierde, se pierde con él, así que
@@ -97,6 +111,7 @@ En la laptop: desactiva la suspensión, también al cerrar la tapa, y déjala co
 | Quiero | Comando |
 | --- | --- |
 | Actualizar Dolphin | `bash deploy/actualizar.sh` |
+| Crear un código de registro | `bash deploy/invitar.sh CORREO` |
 | Respaldar ahora | `bash deploy/respaldar.sh` |
 | Regresar a un respaldo | `bash deploy/restaurar.sh respaldos/dolphin-FECHA.dump.gpg` |
 | Ver si está funcionando | `docker ps` |

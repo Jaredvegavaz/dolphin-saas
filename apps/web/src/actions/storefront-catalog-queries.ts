@@ -1,4 +1,5 @@
 import { getTenantDb } from "@dolphin/db";
+import { formatServiceHour, getLocalHourFloat, isWithinServiceHours } from "@dolphin/domain";
 import type {
   PublicMenuCategoryDto,
   PublicMenuItemDto,
@@ -8,6 +9,7 @@ import type { DeliveryZoneRule } from "@/lib/storefront/delivery-zones";
 export async function loadPublicCatalogForBranch(
   organizationId: string,
   locationId: string,
+  timezone: string,
 ): Promise<{
   categories: PublicMenuCategoryDto[];
   items: PublicMenuItemDto[];
@@ -166,6 +168,23 @@ export async function loadPublicCatalogForBranch(
     activeSnoozes.map((s) => [s.menuItemId, s.reason]),
   );
 
+  const localHour = getLocalHourFloat(timezone, now);
+  const scheduleLabels = new Map(
+    categoriesRaw
+      .filter((c) => !isWithinServiceHours(c.availableFromHour, c.availableUntilHour, localHour))
+      .map((c) => [
+        c.id,
+        `De ${formatServiceHour(c.availableFromHour)} a ${formatServiceHour(c.availableUntilHour)}`,
+      ]),
+  );
+  const describeUnavailable = (itemId: string, categoryId: string | null): string | null => {
+    if (snoozeMap.has(itemId)) {
+      const reason = snoozeMap.get(itemId);
+      return reason ? `Agotado · ${reason}` : "Agotado";
+    }
+    return (categoryId && scheduleLabels.get(categoryId)) || null;
+  };
+
   const items: PublicMenuItemDto[] = itemsRaw.map((item) => ({
     id: item.id,
     categoryId: item.categoryId,
@@ -177,8 +196,7 @@ export async function loadPublicCatalogForBranch(
     prepTimeMinutes: item.prepTimeMinutes,
     isFavorite: item.isFavorite,
     sequence: item.sequence,
-    snoozed: snoozeMap.has(item.id),
-    snoozeReason: snoozeMap.get(item.id) ?? null,
+    unavailableLabel: describeUnavailable(item.id, item.categoryId),
     hasMedicalAllergyWarning: item.hasMedicalAllergyWarning,
     allergenTags: item.allergenTags,
     variants: item.variants,

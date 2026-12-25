@@ -7,6 +7,7 @@ import {
   getTenantDb,
   withTenantTransaction,
 } from "@dolphin/db";
+import { PIN_LIMIT, takeAttempt } from "@/lib/attempt-limit";
 import {
   clearOperatorCookie,
   setOperatorCookie,
@@ -36,6 +37,9 @@ export async function switchOperatorByPinAction(
   }
 
   const ctx = await requireTenantContext();
+  const attempt = takeAttempt(PIN_LIMIT, `operator:${ctx.organization.id}:${ctx.user.id}`);
+  if (!attempt.ok) return attempt;
+
   const targetLocationId = parsed.data.locationId ?? ctx.location.id;
   const db = getTenantDb(ctx.tenantCtx);
 
@@ -81,6 +85,7 @@ export async function switchOperatorByPinAction(
     };
   }
 
+  attempt.refund();
   await setOperatorCookie({
     employeeId: matched.id,
     organizationId: ctx.organization.id,

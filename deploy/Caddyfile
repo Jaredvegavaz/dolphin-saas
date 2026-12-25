@@ -1,5 +1,8 @@
 {$DOLPHIN_DOMINIO} {
 	encode gzip
 	header Strict-Transport-Security "max-age=31536000"
-	reverse_proxy web:3000
+	reverse_proxy web:3000 {
+		# Solo Cloudflare puede decir quién visita; aquí un visitante podría falsificarlo.
+		header_up -CF-Connecting-IP
+	}
 }

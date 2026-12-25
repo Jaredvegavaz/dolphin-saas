@@ -2,7 +2,7 @@ import Link from "next/link";
 import { DolphinLogo } from "@dolphin/ui";
 
 const FOOTER_LINKS = [
-  { href: "/registro", label: "Crear cuenta" },
+  { href: "/socios-fundadores", label: "Socios Fundadores" },
   { href: "/login", label: "Iniciar sesión" },
   { href: "/terminos", label: "Términos y condiciones" },
   { href: "/privacidad", label: "Aviso de privacidad" },

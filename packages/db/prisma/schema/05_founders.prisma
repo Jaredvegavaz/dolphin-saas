@@ -1,0 +1,42 @@
+enum FounderApplicationStatus {
+  NEW
+  CONTACTED
+  INVITED
+  DECLINED
+}
+
+/// A restaurant asking to join the founding partners programme.
+/// Belongs to the platform, not to a tenant: `dolphin_app` has no access to it.
+model FounderApplication {
+  id                   String                   @id @default(cuid(2))
+  restaurantName       String
+  contactName          String
+  phone                String
+  email                String                   @unique
+  city                 String
+  branchCount          Int                      @default(1)
+  currentSystem        String?
+  notes                String?
+  /// Version of the published conditions that the person accepted.
+  acceptedTermsVersion String
+  status               FounderApplicationStatus @default(NEW)
+  createdAt            DateTime                 @default(now())
+  updatedAt            DateTime                 @updatedAt
+
+  @@index([status, createdAt])
+}
+
+/// One-time code to create an account, valid only for one email address.
+/// Belongs to the platform, not to a tenant: `dolphin_app` has no access to it.
+model RegistrationInvitation {
+  id        String    @id @default(cuid(2))
+  /// SHA-256 of the code; the code itself is shown once and never stored.
+  codeHash  String    @unique
+  email     String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([email])
+}

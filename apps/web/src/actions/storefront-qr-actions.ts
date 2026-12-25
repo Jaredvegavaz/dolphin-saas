@@ -6,6 +6,7 @@ import type {
   PublicQrActiveOrderSummaryDto,
   StorefrontActionResult,
 } from "@/components/storefront/types";
+import { CALL_WAITER_LIMIT, QR_ORDER_LIMIT, takeAttempt } from "@/lib/attempt-limit";
 import {
   callWaiterFromQrSchema,
   submitQrTableOrderSchema,
@@ -33,6 +34,9 @@ export async function submitQrTableOrderAction(
       error: parsed.error.issues[0]?.message ?? "Pedido en mesa inválido",
     };
   }
+
+  const attempt = takeAttempt(QR_ORDER_LIMIT, `${parsed.data.slug}:${parsed.data.qrIdentifier}`);
+  if (!attempt.ok) return attempt;
 
   const target = await resolvePublicStorefrontTarget(parsed.data.slug);
   if (!target || !target.isPublished) {
@@ -88,6 +92,9 @@ export async function callWaiterFromQrAction(
   if (!parsed.success) {
     return { ok: false, error: "Solicitud inválida" };
   }
+
+  const attempt = takeAttempt(CALL_WAITER_LIMIT, `${parsed.data.slug}:${parsed.data.qrIdentifier}`);
+  if (!attempt.ok) return attempt;
 
   const target = await resolvePublicStorefrontTarget(parsed.data.slug);
   if (!target || !target.isPublished || !target.header.qrSelfOrderEnabled) {

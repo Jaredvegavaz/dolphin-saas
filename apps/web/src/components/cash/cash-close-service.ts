@@ -21,6 +21,7 @@ import {
   buildCashShiftTicket,
   generateEscPosBuffer,
 } from "@dolphin/printing";
+import { PIN_LIMIT, takeAttempt } from "@/lib/attempt-limit";
 import { lockOpenShifts } from "@/lib/order-locks";
 import type { TenantSessionContext } from "@/lib/session";
 import type { CloseCashSessionInput } from "@/schemas/cash";
@@ -130,14 +131,23 @@ export async function executeCloseCashSession(
         if (!managerPin || managerPin.trim().length === 0) {
           return { needsManagerPin: true as const, maxDiffCents: session.terminalConfig.maxClosingDiffCents };
         }
+        const attempt = takeAttempt(PIN_LIMIT, `manager:${ctx.organization.id}:${ctx.user.id}`);
+        if (!attempt.ok) {
+          return {
+            needsManagerPin: true as const,
+            pinError: attempt.error,
+            maxDiffCents: session.terminalConfig.maxClosingDiffCents,
+          };
+        }
         overridingManager = await verifyManagerPinOverride(tx, managerPin.trim(), ctx.location.id);
         if (!overridingManager) {
           return {
             needsManagerPin: true as const,
-            invalidPin: true as const,
+            pinError: "PIN de gerente incorrecto o sin autorización.",
             maxDiffCents: session.terminalConfig.maxClosingDiffCents,
           };
         }
+        attempt.refund();
       }
 
       const closedAt = new Date();
@@ -296,9 +306,7 @@ export async function executeCloseCashSession(
         ok: false,
         code: "MANAGER_PIN_REQUIRED",
         statusCode: 403,
-        error: closedResult.invalidPin
-          ? "PIN de gerente incorrecto o sin autorización."
-          : `La diferencia supera el límite permitido (${formatCentsToMxn(closedResult.maxDiffCents)}). Ingresa el PIN de un gerente para autorizar el corte.`,
+        error: closedResult.pinError ?? `La diferencia supera el límite permitido (${formatCentsToMxn(closedResult.maxDiffCents)}). Ingresa el PIN de un gerente para autorizar el corte.`,
       };
     }
 

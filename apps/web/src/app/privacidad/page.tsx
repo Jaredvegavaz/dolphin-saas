@@ -63,6 +63,11 @@ export default async function PrivacidadPage() {
             organización y sucursales.
           </li>
           <li>
+            Datos de quienes solicitan ser Socios Fundadores: nombre, restaurante,
+            ciudad, teléfono, correo electrónico y lo que escriban en su
+            solicitud, usados para revisarla y contactarles.
+          </li>
+          <li>
             Datos laborales y operativos de colaboradores: nombre, puesto o
             estación de trabajo, PIN de acceso rápido protegido mediante hash
             Argon2, y registros de entrada, salida y descansos en el reloj

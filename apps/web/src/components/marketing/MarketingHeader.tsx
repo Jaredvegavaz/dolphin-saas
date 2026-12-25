@@ -50,7 +50,7 @@ export function MarketingHeader({
                 size="sm"
                 className="px-3.5 sm:px-4"
               >
-                <Link href="/registro">Crear cuenta</Link>
+                <Link href="/socios-fundadores">Socios Fundadores</Link>
               </Button>
             </>
           )}

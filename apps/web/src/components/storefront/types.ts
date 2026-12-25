@@ -47,8 +47,8 @@ export interface PublicMenuItemDto {
   prepTimeMinutes: number;
   isFavorite: boolean;
   sequence: number;
-  snoozed: boolean;
-  snoozeReason: string | null;
+  /** Why it cannot be ordered now (sold out, outside its hours), or null if it can. */
+  unavailableLabel: string | null;
   hasMedicalAllergyWarning: boolean;
   allergenTags: string[];
   variants: Array<Pick<PosVariantDto, "id" | "name" | "priceCents">>;

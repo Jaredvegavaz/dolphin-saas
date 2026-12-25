@@ -61,8 +61,8 @@ export default async function HomePage() {
               ) : (
                 <>
                   <Button asChild variant="primary" size="lg">
-                    <Link href="/registro">
-                      <span>Empezar prueba gratis</span>
+                    <Link href="/socios-fundadores">
+                      <span>Ser Socio Fundador</span>
                       <ArrowRight
                         className="h-4 w-4"
                         strokeWidth={1.5}

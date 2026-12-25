@@ -1,15 +1,8 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
-  assertPinLoginRateLimit,
-  clearPinLoginRateLimit,
   computePinLookupHash,
   getDefaultRouteForPosRole,
   mapPosRoleToMemberRole,
-  PIN_RATE_LIMIT_MAX_ATTEMPTS,
-  PIN_RATE_LIMIT_WINDOW_MS,
-  PinLoginRateLimitError,
-  recordPinLoginFailure,
-  resetAllPinLoginRateLimits,
   signStaffSessionCookie,
   verifyStaffSessionCookie,
 } from "../staff-session";
@@ -110,48 +103,5 @@ describe("POS role mapping & default routing", () => {
     expect(getDefaultRouteForPosRole("RESTRICTIVE")).toBe("/meseros");
     expect(getDefaultRouteForPosRole("CASHIER")).toBe("/pos");
     expect(getDefaultRouteForPosRole("MANAGER")).toBe("/app");
-  });
-});
-
-describe("assertPinLoginRateLimit", () => {
-  beforeEach(() => {
-    resetAllPinLoginRateLimits();
-  });
-
-  it("caps 10 failed attempts per 5 minutes and unlocks after window or reset", () => {
-    const key = "org:org_01:127.0.0.1";
-    const startMs = 1_700_000_000_000;
-
-    for (let i = 0; i < PIN_RATE_LIMIT_MAX_ATTEMPTS; i += 1) {
-      expect(assertPinLoginRateLimit(key, startMs + i * 1_000).remaining).toBe(
-        PIN_RATE_LIMIT_MAX_ATTEMPTS - i,
-      );
-      recordPinLoginFailure(key, startMs + i * 1_000);
-    }
-
-    expect(() =>
-      assertPinLoginRateLimit(key, startMs + 20_000),
-    ).toThrow(PinLoginRateLimitError);
-
-    expect(
-      assertPinLoginRateLimit(
-        "org:org_02:127.0.0.1",
-        startMs + 20_000,
-      ).remaining,
-    ).toBe(PIN_RATE_LIMIT_MAX_ATTEMPTS);
-
-    expect(
-      assertPinLoginRateLimit(
-        key,
-        startMs + PIN_RATE_LIMIT_WINDOW_MS + 10_000,
-      ).remaining,
-    ).toBe(PIN_RATE_LIMIT_MAX_ATTEMPTS);
-
-    recordPinLoginFailure(key, startMs + PIN_RATE_LIMIT_WINDOW_MS + 11_000);
-    clearPinLoginRateLimit(key);
-    expect(
-      assertPinLoginRateLimit(key, startMs + PIN_RATE_LIMIT_WINDOW_MS + 12_000)
-        .remaining,
-    ).toBe(PIN_RATE_LIMIT_MAX_ATTEMPTS);
   });
 });

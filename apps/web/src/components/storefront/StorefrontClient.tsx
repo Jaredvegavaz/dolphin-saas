@@ -276,8 +276,8 @@ export function StorefrontClient({
                 imageUrl={item.imageUrl}
                 allergens={item.allergenTags}
                 hasAllergens={item.hasMedicalAllergyWarning}
-                snoozed={item.snoozed}
-                snoozedLabel={item.snoozeReason ? `Agotado · ${item.snoozeReason}` : "Agotado"}
+                snoozed={item.unavailableLabel !== null}
+                snoozedLabel={item.unavailableLabel ?? undefined}
                 badge={item.isFavorite ? "Favorito" : undefined}
                 onSelect={() => setActiveItem(item)}
                 onAdd={() => handleQuickAdd(item)}
