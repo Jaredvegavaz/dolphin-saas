@@ -1,8 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
-import { Button, StatusPill, cn } from "@dolphin/ui";
+import { StatusPill, cn } from "@dolphin/ui";
 import type { SampleRecipeCost } from "./preview-data";
 
 export interface PreviewCfdiTabProps {
@@ -96,9 +94,9 @@ export function PreviewCfdiTab({
             <span className="text-sm font-medium text-[var(--ink-primary)]">
               Facturación SAT CFDI 4.0
             </span>
-            <span className="font-mono text-xs text-[var(--ink-muted)]">
-              XML · PDF
-            </span>
+            <StatusPill variant="warning" size="sm">
+              Próximamente
+            </StatusPill>
           </div>
 
           <div className="grid grid-cols-2 gap-1 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-1">
@@ -147,13 +145,6 @@ export function PreviewCfdiTab({
             </div>
           </dl>
         </div>
-
-        <Button asChild variant="glass" size="sm" shape="control" className="mt-auto w-full">
-          <Link href="/factura">
-            <span>Abrir portal de autofacturación</span>
-            <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-          </Link>
-        </Button>
       </div>
     </div>
   );

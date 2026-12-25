@@ -31,12 +31,6 @@ export function MarketingHeader({
           >
             Módulos
           </Link>
-          <Link
-            href="/factura"
-            className="spatial-focus-ring hidden min-h-11 items-center rounded-[var(--radius-control)] px-3 text-sm font-medium whitespace-nowrap text-[var(--ink-secondary)] transition-colors duration-150 ease-[var(--ease-out)] hover:text-[var(--ink-primary)] motion-reduce:transition-none sm:inline-flex"
-          >
-            Autofacturación
-          </Link>
 
           {isAuthenticated ? (
             <Button asChild variant="primary" size="sm">

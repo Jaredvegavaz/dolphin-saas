@@ -13,7 +13,9 @@ import {
   toast,
   type PillBarItem,
 } from "@dolphin/ui";
+import { isCfdiAvailable } from "@/lib/cfdi-availability";
 import { esMxMessages } from "@/lib/i18n";
+import { CfdiComingSoonPanel } from "./CfdiComingSoonPanel";
 import { CancelCfdiDialog } from "./CancelCfdiDialog";
 import { FiscalConfigCard } from "./FiscalConfigCard";
 import { GlobalCfdiPanel } from "./GlobalCfdiPanel";
@@ -108,6 +110,20 @@ export function FinanceCfdiTab({
     if (statusFilter === "ALL") return cfdis;
     return cfdis.filter((c) => c.status === statusFilter);
   }, [cfdis, statusFilter]);
+
+  if (!isCfdiAvailable()) {
+    return (
+      <div className="flex flex-col gap-5">
+        <CfdiComingSoonPanel />
+        <FiscalConfigCard
+          fiscalConfig={fiscalConfig}
+          orgHint={orgHint}
+          defaultZip={locationPostalCode}
+          onSaved={onFiscalConfigSaved}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-5">

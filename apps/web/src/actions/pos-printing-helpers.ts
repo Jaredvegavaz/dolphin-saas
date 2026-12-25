@@ -8,6 +8,7 @@ import {
   type PaperInput,
   type ReceiptTaxLine,
 } from "@dolphin/printing";
+import { isCfdiAvailable } from "@/lib/cfdi-availability";
 import type { PosOrderDetailDto } from "@/components/pos/types";
 import type { TenantSessionContext } from "@/lib/session";
 
@@ -97,7 +98,7 @@ export function buildCustomerReceiptTextFromOrder(
       totalCents: billTotalCents,
       payments: options?.isPreBill ? [] : payments,
       cfdiSelfInvoice:
-        options?.isPreBill || order.state === "DRAFT"
+        !isCfdiAvailable() || options?.isPreBill || order.state === "DRAFT"
           ? null
           : {
               ticketCode: order.ticketCode,

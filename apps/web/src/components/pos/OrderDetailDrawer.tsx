@@ -152,7 +152,7 @@ export function OrderDetailDrawer({
                 </StatusPill>
               </div>
               <SheetDescription>
-                {order.orderNumber} · Código para facturar: {order.ticketCode}
+                {order.orderNumber} · Código de ticket: {order.ticketCode}
               </SheetDescription>
             </SheetHeader>
 

@@ -43,7 +43,7 @@ const PREVIEW_TABS: readonly HeroPreviewTab[] = [
   },
   {
     id: "cfdi",
-    label: "Recetas y CFDI",
+    label: "Recetas y costos",
     icon: <ReceiptText className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />,
   },
 ];

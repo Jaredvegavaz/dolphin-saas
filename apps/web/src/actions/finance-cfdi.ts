@@ -16,6 +16,7 @@ import {
   validateCfdi40Payload,
 } from "@dolphin/domain";
 import type { CfdiDocumentDto } from "@/components/finance/types";
+import { CFDI_UNAVAILABLE_ERROR, isCfdiAvailable } from "@/lib/cfdi-availability";
 import { requireTenantContext } from "@/lib/session";
 import {
   cancelCfdiSchema,
@@ -35,6 +36,10 @@ import {
 export async function stampGlobalCfdiAction(
   rawInput: StampGlobalCfdiInput,
 ): Promise<FinanceActionResult<CfdiDocumentDto>> {
+  if (!isCfdiAvailable()) {
+    return { ok: false, error: CFDI_UNAVAILABLE_ERROR };
+  }
+
   const parsed = stampGlobalCfdiSchema.safeParse(rawInput);
   if (!parsed.success) {
     return {
@@ -226,6 +231,10 @@ export async function stampGlobalCfdiAction(
 export async function cancelCfdiAction(
   rawInput: CancelCfdiInput,
 ): Promise<FinanceActionResult<CfdiDocumentDto>> {
+  if (!isCfdiAvailable()) {
+    return { ok: false, error: CFDI_UNAVAILABLE_ERROR };
+  }
+
   const parsed = cancelCfdiSchema.safeParse(rawInput);
   if (!parsed.success) {
     return {

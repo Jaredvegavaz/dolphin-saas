@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
+import { SelfInvoiceComingSoon } from "@/components/self-invoice/SelfInvoiceComingSoon";
 import { SelfInvoicePortalClient } from "@/components/self-invoice/SelfInvoicePortalClient";
+import { isCfdiAvailable } from "@/lib/cfdi-availability";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Autofacturación CFDI 4.0 · Dolphin",
   description:
-    "Genera y descarga tu factura electrónica CFDI 4.0 a partir de tu ticket de consumo.",
+    "Próximamente: tu factura electrónica CFDI 4.0 a partir de tu ticket de consumo.",
 };
 
 function readFirstParam(
@@ -25,6 +27,10 @@ export default async function PublicSelfInvoicePage({
     pin?: string | string[];
   }>;
 }) {
+  if (!isCfdiAvailable()) {
+    return <SelfInvoiceComingSoon />;
+  }
+
   const params = await searchParams;
   const initialTicketCode = readFirstParam(params.ticket) ?? "";
   const initialPinCode = readFirstParam(params.pin) ?? "";

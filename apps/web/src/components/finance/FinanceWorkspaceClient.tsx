@@ -19,6 +19,7 @@ import {
   type PillBarItem,
 } from "@dolphin/ui";
 import { getFinanceOverviewAction } from "@/actions/finance-queries";
+import { isCfdiAvailable } from "@/lib/cfdi-availability";
 import { esMxMessages } from "@/lib/i18n";
 import type { FinanceDateRangeKey } from "@/schemas/finance";
 import { ExpenseFormSheet } from "./ExpenseFormSheet";
@@ -136,7 +137,7 @@ export function FinanceWorkspaceClient({
     {
       id: "cfdi",
       label: "Facturación CFDI 4.0",
-      count: stampedCfdiCount,
+      ...(isCfdiAvailable() ? { count: stampedCfdiCount } : {}),
       icon: <FileCheck2 className="h-4 w-4" aria-hidden="true" />,
     },
   ];
@@ -180,11 +181,13 @@ export function FinanceWorkspaceClient({
                 {formatNumber(pendingShifts.length)} cortes por contabilizar
               </span>
             </Badge>
-            <Badge variant="occupied" size="md">
-              <span className="tabular-nums">
-                {formatNumber(eligibleGlobalOrders.length)} ventas por incluir en factura global
-              </span>
-            </Badge>
+            {isCfdiAvailable() ? (
+              <Badge variant="occupied" size="md">
+                <span className="tabular-nums">
+                  {formatNumber(eligibleGlobalOrders.length)} ventas por incluir en factura global
+                </span>
+              </Badge>
+            ) : null}
             <Button
               variant="primary"
               size="sm"

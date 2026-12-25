@@ -83,7 +83,7 @@ Seeded organization users & roles:
 
 ### Optional Integrations / Integraciones Opcionales
 
-- **Facturama PAC (CFDI 4.0 Timbrado):** Configured per-organization in `FiscalConfig` (`/app/facturacion` — PAC sandbox/production credentials & CSD `.cer`/`.key` stored server-side). Optional env overrides if using a global sandbox key: `FACTURAMA_USER`, `FACTURAMA_PASSWORD`, `FACTURAMA_SANDBOX=true`.
+- **Facturama PAC (CFDI 4.0 Timbrado):** próximamente, todavía no conectado. Las acciones de CFDI están bloqueadas en `apps/web/src/lib/cfdi-availability.ts` porque el único adaptador PAC es un simulador.
 - **Resend (Transactional Email / Envío de Facturas y Recibos):** `RESEND_API_KEY`, `RESEND_FROM_EMAIL` (e.g. `facturacion@tudominio.mx`).
 - **Supabase Realtime broadcast (optional):** `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (server-only). The web clients currently listen through the built-in SSE stream `/api/realtime/events` (Postgres `LISTEN/NOTIFY`: triggers announce each change and screens refresh only then). It needs a direct or session connection: set `DIRECT_URL` when `DATABASE_URL` goes through a transaction pooler. You do not need Supabase for live updates.
 

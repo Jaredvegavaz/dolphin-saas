@@ -45,9 +45,9 @@ const REAL_MODULES: readonly ModuleItem[] = [
   },
   {
     id: "sat-cfdi",
-    title: "Contabilidad SAT y CFDI 4.0",
+    title: "Contabilidad y gastos",
     description:
-      "Pólizas contables, estado de resultados, factura global automática y portal público de autofacturación.",
+      "Pólizas contables, estado de resultados y control de gastos. Facturación CFDI 4.0: próximamente.",
     icon: FileCheck2,
   },
   {

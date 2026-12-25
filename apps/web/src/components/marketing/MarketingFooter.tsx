@@ -4,7 +4,6 @@ import { DolphinLogo } from "@dolphin/ui";
 const FOOTER_LINKS = [
   { href: "/registro", label: "Crear cuenta" },
   { href: "/login", label: "Iniciar sesión" },
-  { href: "/factura", label: "Autofacturación" },
   { href: "/terminos", label: "Términos y condiciones" },
   { href: "/privacidad", label: "Aviso de privacidad" },
 ] as const;

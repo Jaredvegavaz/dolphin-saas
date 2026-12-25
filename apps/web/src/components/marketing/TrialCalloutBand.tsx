@@ -47,10 +47,6 @@ export function TrialCalloutBand({
               </Link>
             </Button>
           )}
-
-          <Button asChild variant="glass" size="lg">
-            <Link href="/factura">Autofacturación</Link>
-          </Button>
         </div>
       </GlassPanel>
     </section>
