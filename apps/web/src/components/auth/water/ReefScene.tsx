@@ -1,12 +1,15 @@
 import Image from "next/image";
 import { cn } from "@dolphin/ui";
+import { Mascot } from "./Mascot";
+import type { PanelSide } from "./tide";
 import styles from "./water.module.css";
 
-/** The Dolphin mascot leaping between a service cloche and crossed cutlery. */
-export function ReefScene({ className }: { className?: string }) {
+/** The Dolphin mascot behind a service cloche and crossed cutlery. */
+export function ReefScene({ side, className }: { side: PanelSide; className?: string }) {
   return (
     <div className={cn("aspect-[44/33]", className)} aria-hidden="true">
       <div className="relative h-full w-full">
+        <Mascot side={side} className="absolute top-[13%] left-[12%] w-[76%]" />
         <Image
           src="/mascota/campana.webp"
           alt=""
@@ -20,14 +23,6 @@ export function ReefScene({ className }: { className?: string }) {
           width={300}
           height={445}
           className={cn(styles.bobLate, "absolute right-[1%] bottom-[3%] w-[19%]")}
-        />
-        <Image
-          src="/mascota/delfin.webp"
-          alt=""
-          width={900}
-          height={835}
-          preload
-          className={cn(styles.leap, "absolute top-0 left-[13%] w-[70%]")}
         />
       </div>
     </div>

@@ -133,7 +133,7 @@ export function WaterPanel({
           </p>
           <p className="text-base text-[var(--water-ink-soft)]">{words.text}</p>
         </div>
-        <ReefScene className="absolute right-3 bottom-8 h-38 w-auto sm:right-1/2 sm:translate-x-1/2 lg:inset-x-0 lg:right-auto lg:bottom-[5%] lg:h-auto lg:w-full lg:translate-x-0 lg:px-3" />
+        <ReefScene side={side} className="absolute right-3 bottom-8 h-38 w-auto sm:right-1/2 sm:translate-x-1/2 lg:inset-x-0 lg:right-auto lg:bottom-[5%] lg:h-auto lg:w-full lg:translate-x-0 lg:px-3" />
       </div>
 
       {/* Front water, clipped to the panel, so the figures look half sunk. */}

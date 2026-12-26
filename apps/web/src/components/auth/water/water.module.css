@@ -28,6 +28,40 @@
   transform-origin: 50% 80%;
 }
 
+.mascot {
+  position: relative;
+  transform-origin: 50% 60%;
+}
+
+.pose {
+  width: 100%;
+  height: auto;
+  opacity: 0;
+}
+
+.pose + .pose,
+.turn {
+  position: absolute;
+  inset: 0;
+}
+
+.pose[data-resting="true"] {
+  opacity: 1;
+}
+
+.turn {
+  background-repeat: no-repeat;
+  opacity: 0;
+}
+
+.mascot[data-turning="true"] .pose {
+  opacity: 0;
+}
+
+.mascot[data-turning="true"] .turn {
+  opacity: 1;
+}
+
 .formIn,
 .wordsIn {
   animation: rise 420ms var(--ease-out) 180ms backwards;
