@@ -6,15 +6,14 @@ import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import {
   Button,
-  DolphinLogo,
   FormField,
-  GlassPanel,
   Input,
   toast,
 } from "@dolphin/ui";
 import { registerWithEmailAction } from "@/actions/auth";
 import { esMxMessages } from "@/lib/i18n";
 import { registerSchema } from "@/schemas/auth";
+import { PasswordInput } from "./PasswordInput";
 
 interface RegisterErrors {
   fullName?: string;
@@ -23,6 +22,9 @@ interface RegisterErrors {
   confirmPassword?: string;
   invitationCode?: string;
 }
+
+const LINK_CLASS =
+  "spatial-focus-ring inline-flex min-h-11 items-center rounded-[var(--radius-control)] px-1 font-medium text-[var(--accent-secondary)] hover:underline";
 
 export function RegisterForm({
   initialCode,
@@ -85,32 +87,19 @@ export function RegisterForm({
   }
 
   return (
-    <GlassPanel
-      plane={2}
-      radius="sheet"
-      className="flex w-full max-w-md flex-col gap-6 p-6 sm:p-8"
-    >
-      <div className="flex flex-col gap-3">
-        <Link
-          href="/"
-          className="spatial-focus-ring inline-flex w-fit rounded-[var(--radius-control)]"
-        >
-          <DolphinLogo size="md" />
-        </Link>
+    <>
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-medium tracking-[-0.02em] text-[var(--ink-primary)]">
+          <h1 className="text-3xl font-semibold tracking-[-0.03em] text-[var(--ink-primary)]">
             {esMxMessages.auth.register}
           </h1>
           <p className="text-sm text-[var(--ink-secondary)]">
-            {esMxMessages.auth.registerSubtitle}
+            El acceso es por invitación. Ten a la mano el código que te mandamos.
           </p>
         </div>
-      </div>
 
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
         <FormField
           label="Código de invitación"
-          hint="Te lo mandamos cuando aceptamos tu solicitud"
           error={fieldErrors.invitationCode}
           required
         >
@@ -163,8 +152,7 @@ export function RegisterForm({
           error={fieldErrors.password}
           required
         >
-          <Input
-            type="password"
+          <PasswordInput
             name="password"
             autoComplete="new-password"
             placeholder="••••••••"
@@ -179,8 +167,7 @@ export function RegisterForm({
           error={fieldErrors.confirmPassword}
           required
         >
-          <Input
-            type="password"
+          <PasswordInput
             name="confirmPassword"
             autoComplete="new-password"
             placeholder="••••••••"
@@ -202,27 +189,20 @@ export function RegisterForm({
         </Button>
       </form>
 
-      <p className="text-sm text-[var(--ink-secondary)]">
-        ¿No tienes código?{" "}
-        <Link
-          href="/socios-fundadores"
-          className="spatial-focus-ring inline-flex min-h-11 items-center rounded-[var(--radius-control)] px-1 font-medium text-[var(--accent-secondary)] hover:underline"
-        >
-          Solicita tu lugar
-        </Link>
-      </p>
-
-      <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-4 text-sm">
-        <span className="text-[var(--ink-secondary)]">
+      <div className="flex flex-col border-t border-[var(--border-subtle)] pt-3 text-sm">
+        <p className="flex items-center justify-between gap-2 text-[var(--ink-secondary)]">
+          ¿No tienes código?
+          <Link href="/socios-fundadores" className={LINK_CLASS}>
+            Solicita tu lugar
+          </Link>
+        </p>
+        <p className="flex items-center justify-between gap-2 text-[var(--ink-secondary)]">
           {esMxMessages.auth.hasAccount}
-        </span>
-        <Link
-          href="/login"
-          className="spatial-focus-ring rounded-[var(--radius-control)] px-2 py-1 font-medium text-[var(--accent-secondary)] hover:underline"
-        >
-          {esMxMessages.auth.login}
-        </Link>
+          <Link href="/login" className={LINK_CLASS}>
+            {esMxMessages.auth.login}
+          </Link>
+        </p>
       </div>
-    </GlassPanel>
+    </>
   );
 }
