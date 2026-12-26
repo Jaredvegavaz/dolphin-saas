@@ -16,6 +16,7 @@ import {
   getTodayDateString,
 } from "@dolphin/domain";
 import type { KioskBootstrapData } from "@/components/hr/types";
+import { handOverDishes } from "@/lib/kitchen-assignment";
 import { requireTenantContext } from "@/lib/session";
 import {
   clockInEmployeeSchema,
@@ -312,6 +313,11 @@ export async function clockOutEmployeeAction(
       return record;
     });
 
+    await handOverDishes(
+      ctx.tenantCtx,
+      { organizationId: ctx.organization.id, locationId: updated.locationId },
+      employee.id,
+    );
     revalidatePath("/reloj");
     revalidatePath("/app/asistencia");
     const bootstrap = await loadKioskBootstrap(ctx, targetLocation.id);

@@ -8,6 +8,7 @@ import {
 import { formatModifiersText, parseModifiersJson } from "@/actions/pos-order-serializer";
 import type { TenantSessionContext } from "@/lib/session";
 import { recordDishEvents } from "./dish-events";
+import { assignFreeDishes } from "./kitchen-assignment";
 import { selectKitchenLines } from "./kitchen-lines";
 import {
   isPaperOnlyDish,
@@ -16,6 +17,7 @@ import {
   type KitchenPrinterTarget,
   type KitchenRouting,
 } from "./kitchen-routing";
+import { lockOrder } from "./order-locks";
 
 export interface KitchenDispatchScope {
   organizationId: string;
@@ -177,6 +179,7 @@ export async function dispatchToKitchens(
   input: KitchenDispatchInput,
 ): Promise<void> {
   if (input.lines.length === 0) return;
+  await lockOrder(tx, input.orderId);
   const { routing, buckets, dishes } = await groupByStation(tx, scope, input.lines);
   let nextPrepUuid = input.prepUuid;
 
@@ -243,6 +246,11 @@ export async function dispatchToKitchens(
         kdsItemStatus: { in: ["READY", "DELIVERED"] },
       },
       data: { kdsItemStatus: "IN_PREP", takenByEmployeeId: null },
+    });
+    await assignFreeDishes(tx, scope, {
+      orderId: input.orderId,
+      lineIds: dishes.filter((dish) => dish.deltaQty > 0).map((dish) => dish.orderLineId),
+      routing,
     });
   }
   await settlePaperDishes(tx, routing, input.orderId);

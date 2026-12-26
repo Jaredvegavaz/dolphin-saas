@@ -6,7 +6,7 @@ import type { TenantTxClient } from "@dolphin/db";
  * Take the lock BEFORE reading the rows it protects: under READ COMMITTED the
  * next query then sees whatever the previous holder committed. When several are
  * needed, always lock in this order so that transactions cannot deadlock:
- * table, shift, order, branch. `NO KEY UPDATE` keeps foreign-key inserts from
+ * table, shift, order, branch, kitchen. `NO KEY UPDATE` keeps foreign-key inserts from
  * waiting.
  */
 
@@ -61,4 +61,12 @@ export async function lockBranchFolios(
   locationId: string,
 ): Promise<void> {
   await tx.$executeRaw`SELECT id FROM "Location" WHERE id = ${locationId} FOR NO KEY UPDATE`;
+}
+
+/** Serializes who gets the dishes of one kitchen, so two orders do not pick the same free cook. */
+export async function lockKitchenStation(
+  tx: TenantTxClient,
+  stationId: string,
+): Promise<void> {
+  await tx.$executeRaw`SELECT id FROM "KitchenStation" WHERE id = ${stationId} FOR NO KEY UPDATE`;
 }

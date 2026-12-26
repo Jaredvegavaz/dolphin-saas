@@ -22,6 +22,12 @@ const WORK_MODES: readonly Choice<KitchenWorkMode>[] = [
     description:
       "Cada cocinero entra con su PIN en su pantalla y toca «Yo lo hago». Sabes quién hizo cada platillo y cuánto tardó.",
   },
+  {
+    value: "AUTO_ASSIGN",
+    title: "Dolphin reparte",
+    description:
+      "Cada platillo le llega a quien tenga menos trabajo pendiente. Elige quién está en esta cocina en Personal, Alineación.",
+  },
 ];
 
 export function WorkModeField({

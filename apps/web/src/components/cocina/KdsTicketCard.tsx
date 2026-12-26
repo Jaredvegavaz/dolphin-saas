@@ -35,6 +35,7 @@ export interface KdsTicketCardProps {
   /** Who has each dish; null where nobody takes dishes. */
   holderOf: (line: KdsTicketLineDto) => DishHolder | null;
   onTakeDishes: (orderId: string, lineIds: string[], intent: TakeIntent) => void;
+  onAssignDish?: (line: KdsTicketLineDto) => void;
   onStartPrep: (orderId: string) => void;
   onUpdateItemProgress: (
     orderId: string,
@@ -55,6 +56,7 @@ export function KdsTicketCard({
   pendingActionKey,
   holderOf,
   onTakeDishes,
+  onAssignDish,
   onStartPrep,
   onUpdateItemProgress,
   onAckAllergy,
@@ -216,6 +218,7 @@ export function KdsTicketCard({
               disabled={isOrderBusy}
               holder={holderOf(line)}
               onTake={(lineId, intent) => onTakeDishes(ticket.id, [lineId], intent)}
+              onAssign={onAssignDish ? () => onAssignDish(line) : undefined}
               onAdvance={(lineId, nextQty) =>
                 onUpdateItemProgress(ticket.id, lineId, nextQty)
               }
@@ -255,7 +258,7 @@ export function KdsTicketCard({
             </Button>
           ) : null}
 
-          {ticket.kdsStatus === "PENDING" && !canTake ? (
+          {ticket.kdsStatus === "PENDING" && !canTake && !tasks.isOthersWork ? (
             <Button
               type="button"
               variant="brand"

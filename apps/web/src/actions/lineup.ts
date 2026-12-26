@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createId, withTenantTransaction, type TenantTxClient } from "@dolphin/db";
 import { worksInKitchen } from "@/components/lineup/types";
+import { handOverDishes } from "@/lib/kitchen-assignment";
 import { requireTenantContext, type TenantSessionContext } from "@/lib/session";
 import { buildShiftDateTimeBounds } from "@/schemas/hr";
 import {
@@ -20,16 +21,23 @@ export type LineupActionResult = { ok: true } | { ok: false; error: string };
 
 class LineupError extends Error {}
 
-/** Whoever manages the kitchens also decides who works in them. */
+/**
+ * Whoever manages the kitchens also decides who works in them. `change` returns whose shift it was.
+ */
 async function runLineupChange(
-  change: (tx: TenantTxClient, ctx: TenantSessionContext) => Promise<void>,
+  change: (tx: TenantTxClient, ctx: TenantSessionContext) => Promise<string>,
 ): Promise<LineupActionResult> {
   const ctx = await requireTenantContext();
   if (!canManageCatalogContext(ctx)) {
     return { ok: false, error: "Solo un gerente puede cambiar la alineación" };
   }
   try {
-    await withTenantTransaction(ctx.tenantCtx, (tx) => change(tx, ctx));
+    const employeeId = await withTenantTransaction(ctx.tenantCtx, (tx) => change(tx, ctx));
+    await handOverDishes(
+      ctx.tenantCtx,
+      { organizationId: ctx.organization.id, locationId: ctx.location.id },
+      employeeId,
+    );
   } catch (error) {
     if (error instanceof LineupError) return { ok: false, error: error.message };
     return { ok: false, error: "No pudimos guardar el cambio. Intenta de nuevo." };
@@ -125,6 +133,7 @@ export async function saveLineupShiftAction(
       locationId: ctx.location.id,
       metadata: { employeeId, shiftDate, scheduleId: data.scheduleId },
     });
+    return employeeId;
   });
 }
 
@@ -155,6 +164,7 @@ export async function setLineupKitchenAction(
       locationId: ctx.location.id,
       metadata: { employeeId: shift.employeeId, kitchenStationId },
     });
+    return shift.employeeId;
   });
 }
 
@@ -177,5 +187,6 @@ export async function removeLineupShiftAction(
       locationId: ctx.location.id,
       metadata: { employeeId: shift.employeeId },
     });
+    return shift.employeeId;
   });
 }

@@ -279,6 +279,29 @@ describe("kitchens with screen, paper or both", () => {
     await clearScreens();
   });
 
+  it("never gives a paper kitchen's dishes to one cook", async () => {
+    const cook = await prisma.employee.create({
+      data: { ...branch, fullName: "Luis", posRole: "KITCHEN" },
+    });
+    await prisma.shiftAssignment.create({
+      data: {
+        ...branch,
+        employeeId: cook.id,
+        kitchenStationId: hotId,
+        shiftDate: new Date(new Date().toISOString().slice(0, 10)),
+        startsAt: new Date(Date.now() - 3_600_000),
+        endsAt: new Date(Date.now() + 3_600_000),
+      },
+    });
+    await prisma.kitchenStation.update({ where: { id: hotId }, data: { workMode: "AUTO_ASSIGN" } });
+    const orderId = await sendOrder([tacoId], "STOREFRONT");
+    const dish = await prisma.posOrderLine.findFirstOrThrow({ where: { orderId } });
+    expect(dish.takenByEmployeeId).toBeNull();
+    const ready = await kdsBumpReadyAction({ orderId });
+    expect(ready.ok && ready.data.ticket.kdsStatus).toBe("READY");
+    await clearScreens();
+  });
+
   it("goes back to the screen when its printer is deleted", async () => {
     await prisma.kitchenPrinter.delete({ where: { id: printerId } });
     const orderId = await sendOrder([tacoId]);

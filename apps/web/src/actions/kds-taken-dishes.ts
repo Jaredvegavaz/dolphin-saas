@@ -1,11 +1,11 @@
 import type { TenantTxClient } from "@dolphin/db";
 import { findDishStation } from "@/lib/dish-events";
-import { isKitchenLineDone, selectKitchenLines } from "@/lib/kitchen-lines";
+import { cooksHoldDishes, isKitchenLineDone, selectKitchenLines } from "@/lib/kitchen-lines";
 import { loadKitchenRouting } from "@/lib/kitchen-routing";
 import type { TenantSessionContext } from "@/lib/session";
 
-/** Dishes of an order still being cooked in kitchens where each cook takes their own. */
-export async function loadSelfAssignDishes(
+/** Dishes of an order, with who has each one. */
+export async function loadHeldDishes(
   tx: TenantTxClient,
   locationId: string,
   orderId: string,
@@ -38,7 +38,7 @@ export async function loadSelfAssignDishes(
     }),
     takenById: row.takenByEmployeeId,
     takenByName: row.takenByEmployee?.fullName ?? null,
-    isSelfAssign: findDishStation(routing, row, screenStationId)?.workMode === "SELF_ASSIGN",
+    hasHolder: cooksHoldDishes(findDishStation(routing, row, screenStationId)?.workMode),
   }));
 }
 
@@ -50,10 +50,10 @@ export async function findDishesHeldByOthers(
   screenStationId: string | undefined,
   lineIds?: readonly string[],
 ): Promise<{ heldBy: string | null; freeLineIds: string[] }> {
-  const dishes = await loadSelfAssignDishes(tx, ctx.location.id, orderId, screenStationId);
+  const dishes = await loadHeldDishes(tx, ctx.location.id, orderId, screenStationId);
   const wanted = dishes.filter((dish) => !lineIds || lineIds.includes(dish.id));
   const isHeld = (dish: (typeof dishes)[number]) =>
-    dish.isSelfAssign &&
+    dish.hasHolder &&
     !dish.isDone &&
     dish.takenById !== null &&
     dish.takenById !== ctx.operator?.employeeId;

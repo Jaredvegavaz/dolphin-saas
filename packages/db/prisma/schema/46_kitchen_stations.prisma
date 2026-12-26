@@ -6,6 +6,8 @@ enum KitchenWorkMode {
   TEAM_NAMED
   /// Each cook opens a screen with their PIN and takes the dishes they will cook.
   SELF_ASSIGN
+  /// Same screens, but every dish arrives already given to the cook with the least pending work.
+  AUTO_ASSIGN
 }
 
 /// A kitchen ("Cocina fría", "Barra") that works from a screen, from a printer or from both.

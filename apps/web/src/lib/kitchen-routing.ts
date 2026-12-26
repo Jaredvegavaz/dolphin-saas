@@ -57,11 +57,14 @@ export async function loadKitchenRouting(
   }
 
   return {
-    stations: stations.map(({ id, name, workMode, usesScreen, printer: own }) => {
+    stations: stations.map((station) => {
+      const { id, name, printer: own } = station;
       // A printer that is off hands its tickets to the main one instead of losing them.
       const printer = own && !own.isActive ? fallbackPrinter : own;
       // Without any printer the order must still be seen somewhere.
-      return { id, name, workMode, printer, usesScreen: usesScreen || !printer };
+      const usesScreen = station.usesScreen || !printer;
+      // Without a screen no cook could finish a dish given to them.
+      return { id, name, printer, usesScreen, workMode: usesScreen ? station.workMode : "TEAM" };
     }),
     stationIdByCategory,
     stationIdByItem,
