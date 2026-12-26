@@ -53,6 +53,7 @@ export function kdsActiveOrderWhere(locationId: string) {
     state: { not: "CANCELLED" },
     isRefund: false,
     kdsStatus: { in: ["PENDING", "IN_PREP", "READY"] },
+    kitchenOnPaper: false,
     lines: { some: { qty: { gt: 0 } } },
     OR: [
       { kdsStatus: { in: ["IN_PREP", "READY"] } },
@@ -124,11 +125,9 @@ export async function getKdsBoardBootstrap(
       }),
     ]);
 
-  const stations: KdsStationDto[] = routing.stations.map(({ id, name, workMode }) => ({
-    id,
-    name,
-    workMode,
-  }));
+  const stations: KdsStationDto[] = routing.stations
+    .filter((station) => station.usesScreen)
+    .map(({ id, name, workMode }) => ({ id, name, workMode }));
   const crew = stations.some((station) => station.workMode === "TEAM_NAMED")
     ? await loadKitchenCrew(db, ctx.location.id)
     : [];
@@ -179,6 +178,7 @@ export async function getKdsBoardBootstrap(
     operator: ctx.operator,
     canOperate: canAccessKds(ctx),
     stations,
+    isPaperOnly: routing.stations.length > 0 && stations.length === 0,
     crew,
     tickets,
     messages,

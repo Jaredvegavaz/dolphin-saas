@@ -10,6 +10,8 @@ import {
   GlassPanel,
   toast,
 } from "@dolphin/ui";
+import { useOrigin } from "@/lib/use-origin";
+import { QrCodeImage } from "./QrCodeImage";
 import type { AdminTableQrDto } from "./types";
 
 export function ConfigQrTablesTab({
@@ -26,7 +28,7 @@ export function ConfigQrTablesTab({
   qrSelfOrderEnabled: boolean;
 }) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const origin = useOrigin();
 
   async function handleCopyUrl(tableId: string, url: string) {
     try {
@@ -48,10 +50,10 @@ export function ConfigQrTablesTab({
           </div>
           <div>
             <h2 className="text-base font-semibold text-[var(--ink-primary)]">
-              Códigos QR por mesa · {branchName}
+              QR de mesas · {branchName}
             </h2>
             <p className="text-xs text-[var(--ink-secondary)]">
-              Imprime o comparte estos enlaces para que tus comensales ordenen directo a cocina.
+              Imprímelos y pon uno en cada mesa: tus clientes piden desde su celular.
             </p>
           </div>
         </div>
@@ -63,7 +65,7 @@ export function ConfigQrTablesTab({
           onClick={() => window.print()}
         >
           <Printer className="h-4 w-4" aria-hidden="true" />
-          <span>Imprimir tarjetas QR</span>
+          <span>Imprimir códigos QR</span>
         </Button>
       </div>
 
@@ -73,7 +75,7 @@ export function ConfigQrTablesTab({
           radius="control"
           className="border border-[var(--status-warning)] bg-[var(--status-warning-soft)] px-4 py-3 text-xs text-[var(--ink-primary)]"
         >
-          Activa &ldquo;Tienda publicada&rdquo; y &ldquo;Auto-pedido QR en mesa&rdquo; en la pestaña de Tienda en línea para habilitar estos enlaces.
+          Todavía no funcionan: en la pestaña Tienda en línea activa &ldquo;Tienda publicada&rdquo; y &ldquo;Auto-pedido QR en mesa&rdquo;.
         </GlassPanel>
       ) : null}
 
@@ -111,16 +113,18 @@ export function ConfigQrTablesTab({
                       {tbl.floorName} · Mesa #{tbl.tableNumber}
                     </p>
                   </div>
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--glass-plane-3)] text-[var(--accent-secondary)]">
-                    <QrCode className="h-6 w-6" aria-hidden="true" />
-                  </div>
                 </div>
 
-                <div className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--glass-plane-2)] px-3 py-2">
-                  <p className="truncate font-mono text-[11px] text-[var(--ink-secondary)]">
-                    {fullUrl}
-                  </p>
+                <div className="mx-auto w-full max-w-48">
+                  {origin ? (
+                    <QrCodeImage value={fullUrl} label={`Código QR de ${tbl.name}`} />
+                  ) : (
+                    <div className="aspect-square" />
+                  )}
                 </div>
+                <p className="text-center text-sm font-medium text-[var(--ink-primary)]">
+                  Escanéame para pedir
+                </p>
 
                 <div className="flex items-center gap-2 print:hidden">
                   <Button

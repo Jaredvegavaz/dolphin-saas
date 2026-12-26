@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { SpatialCanvas } from "@dolphin/ui";
+import { PrintBridge } from "@/components/printing/PrintBridge";
 import { requireTenantContext } from "@/lib/session";
 
 export const metadata: Metadata = {
@@ -31,6 +32,7 @@ export default async function MeserosLayout({
 
   return (
     <SpatialCanvas as="div" className="min-h-[100dvh] pb-24">
+      <PrintBridge canOpenPrinters={false} />
       {children}
     </SpatialCanvas>
   );

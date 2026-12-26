@@ -9,6 +9,7 @@ import {
   prisma,
   withTenantTransaction,
 } from "@dolphin/db";
+import { setUpNewBranch } from "@/lib/branch-setup";
 import { setOperatorCookie } from "@/lib/operator-pin";
 import { requireTenantContext, type LocationSummary } from "@/lib/session";
 import { setStaffSessionCookie } from "@/lib/staff-session-cookies";
@@ -141,11 +142,20 @@ export async function createBranchAction(
         slug: true,
         postalCode: true,
         address: true,
+        phone: true,
+        ticketHeader: true,
+        ticketFooter: true,
         timezone: true,
         taxZone: true,
         isOpen: true,
         isPrimary: true,
       },
+    });
+
+    await setUpNewBranch(tx, {
+      organizationId: ctx.organization.id,
+      locationId: location.id,
+      taxZone,
     });
 
     await tx.auditLog.create({

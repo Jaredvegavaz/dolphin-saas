@@ -104,7 +104,7 @@ export function FinanceLedgerTab({
         return;
       }
       toast.success(
-        `Contabilizado(s) ${res.data.postedSessionIds.length} corte(s) en ${res.data.createdMoves.length} póliza(s) SAT`,
+        `Cortes contabilizados: ${res.data.postedSessionIds.length}. Pólizas creadas: ${res.data.createdMoves.length}.`,
       );
       onShiftPosted(res.data.postedSessionIds, res.data.createdMoves);
     } finally {

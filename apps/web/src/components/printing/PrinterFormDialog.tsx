@@ -23,7 +23,7 @@ import {
 } from "@dolphin/ui";
 import { upsertKitchenPrinterAction } from "@/actions/printing";
 import { esMxMessages } from "@/lib/i18n";
-import { PRINTER_DRIVER_LABELS, type KitchenPrinterItem } from "./types";
+import { PRINTER_DRIVER_HELP, PRINTER_DRIVER_LABELS, type KitchenPrinterItem } from "./types";
 
 export interface PrinterFormDialogProps {
   open: boolean;
@@ -92,8 +92,8 @@ export function PrinterFormDialog({
 
       toast.success(
         editingPrinter
-          ? "Estación de impresión actualizada"
-          : "Estación de impresión creada",
+          ? "Impresora guardada"
+          : "Impresora agregada",
       );
       onOpenChange(false);
       router.refresh();
@@ -129,8 +129,8 @@ export function PrinterFormDialog({
             />
           </FormField>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <FormField label="Tipo de estación" htmlFor="printer-use-type">
+          <div className="flex flex-col gap-4">
+            <FormField label="¿Qué imprime?" htmlFor="printer-use-type">
               <Select
                 value={useType}
                 onValueChange={(v) =>
@@ -142,16 +142,16 @@ export function PrinterFormDialog({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="PREPARATION">
-                    {esMxMessages.printers.stations.prepTickets} (Cocina / Barra)
+                    {esMxMessages.printers.stations.prepTickets}
                   </SelectItem>
                   <SelectItem value="RECEIPT">
-                    {esMxMessages.printers.stations.cashierTickets} (Cobro / Corte de caja)
+                    {esMxMessages.printers.stations.cashierTickets}
                   </SelectItem>
                 </SelectContent>
               </Select>
             </FormField>
 
-            <FormField label="Driver local" htmlFor="printer-driver">
+            <FormField label="¿Cómo está conectada?" htmlFor="printer-driver">
               <Select
                 value={driverType}
                 onValueChange={(v) =>
@@ -173,6 +173,7 @@ export function PrinterFormDialog({
                   <SelectItem value="RAWBT">{PRINTER_DRIVER_LABELS.RAWBT}</SelectItem>
                 </SelectContent>
               </Select>
+              <p className="text-xs text-[var(--ink-secondary)]">{PRINTER_DRIVER_HELP[driverType]}</p>
             </FormField>
           </div>
 

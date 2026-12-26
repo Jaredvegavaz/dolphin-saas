@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search } from "lucide-react";
+import { Printer, Search } from "lucide-react";
 import {
   Button,
   Dialog,
@@ -20,6 +20,8 @@ import {
 } from "@dolphin/ui";
 import { addOrderItemAction } from "@/actions/pos-order-items";
 import { openOrCreateOrderAction } from "@/actions/pos-orders";
+import { printTextOnThisDevice } from "@/components/printing/browser-bridge";
+import { PrintBridge } from "@/components/printing/PrintBridge";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import type { AddOrderItemInput } from "@/schemas/pos";
 import { ItemCustomizerSheet } from "./ItemCustomizerSheet";
@@ -289,12 +291,20 @@ export function PosWorkspaceClient({
       >
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Ticket de venta generado</DialogTitle>
+            <DialogTitle>Cuenta cobrada</DialogTitle>
           </DialogHeader>
           <pre className="max-h-80 overflow-auto rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3 font-mono text-xs text-[var(--ink-primary)]">
             {settledReceipt ?? ""}
           </pre>
           <DialogFooter>
+            <Button
+              type="button"
+              variant="glass"
+              onClick={() => settledReceipt && void printTextOnThisDevice(settledReceipt)}
+            >
+              <Printer className="h-4 w-4" aria-hidden="true" />
+              <span>Imprimir</span>
+            </Button>
             <Button
               type="button"
               variant="primary"
@@ -315,7 +325,10 @@ export function PosWorkspaceClient({
   if (mode === "fullscreen") {
     return (
       <SpatialCanvas theme={theme} className="min-h-screen p-3 sm:p-5">
-        <div className="mx-auto w-full max-w-[1520px]">{workspaceContent}</div>
+        <div className="mx-auto flex w-full max-w-[1520px] flex-col gap-3">
+          <PrintBridge />
+          {workspaceContent}
+        </div>
       </SpatialCanvas>
     );
   }

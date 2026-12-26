@@ -175,7 +175,16 @@ export const APP_NAV_ITEMS: readonly AppNavItemConfig[] = [
     label: esMxMessages.navigation.settings,
     href: "/app/configuracion",
     icon: Settings,
-    keywords: ["ajustes", "fiscal", "impresora", "sucursales"],
+    keywords: [
+      "ajustes",
+      "configuracion",
+      "sucursal",
+      "ticket",
+      "formas de pago",
+      "propinas",
+      "tienda en linea",
+      "qr",
+    ],
   },
 ];
 
@@ -245,12 +254,19 @@ export interface VisibleNavGroup {
   items: readonly AppNavItemConfig[];
 }
 
+/** Opened from Ajustes; the menu only lists them for people who cannot open Ajustes. */
+const INSIDE_SETTINGS_NAV_IDS: readonly AppNavIconKey[] = ["kitchens", "printers"];
+
 /** Menu sections for a role, without the ones that would be empty. */
 export function getVisibleAppNavGroups(
   memberRole: MemberRole,
 ): readonly VisibleNavGroup[] {
+  const items = getVisibleAppNavItems(memberRole);
+  const hasSettings = items.some((item) => item.id === "settings");
   const visibleById = new Map(
-    getVisibleAppNavItems(memberRole).map((item) => [item.id, item]),
+    items
+      .filter((item) => !hasSettings || !INSIDE_SETTINGS_NAV_IDS.includes(item.id))
+      .map((item) => [item.id, item]),
   );
   return APP_NAV_GROUPS.map((group) => ({
     id: group.id,
@@ -275,7 +291,20 @@ export function getMobilePrimaryNavItems(
   );
 }
 
-export function resolveActiveNavId(pathname: string): AppNavIconKey {
+/** The menu entry that holds the current screen, among the ones this person sees. */
+export function resolveActiveNavId(
+  pathname: string,
+  groups: readonly VisibleNavGroup[] = [],
+): AppNavIconKey {
+  const id = resolveScreenNavId(pathname);
+  const isListed = (candidate: AppNavIconKey) =>
+    groups.some((group) => group.items.some((item) => item.id === candidate));
+  return INSIDE_SETTINGS_NAV_IDS.includes(id) && !isListed(id) && isListed("settings")
+    ? "settings"
+    : id;
+}
+
+function resolveScreenNavId(pathname: string): AppNavIconKey {
   if (pathname === "/app") return "dashboard";
   if (pathname.startsWith("/app/asistencia") || pathname.startsWith("/app/alineacion")) {
     return "staff";

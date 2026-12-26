@@ -1,7 +1,13 @@
 import { z } from "zod";
-import type { PrinterPaperSize } from "@dolphin/db";
+import type { PrinterPaperSize, Prisma } from "@dolphin/db";
 
 export const PRINTER_STALE_CLAIM_MS = 60_000;
+
+/** A ticket nobody printed by then is no longer useful: it is printed by hand from the list. */
+export const PRINT_JOB_FRESH_MS = 2 * 60 * 60_000;
+
+/** Normal printing takes seconds; after this somebody has to look at the printer. */
+export const PRINT_JOB_LATE_MS = 45_000;
 
 export const PrinterUseTypeInputSchema = z.enum(["PREPARATION", "RECEIPT"], {
   message: "Selecciona el uso de la impresora",
@@ -109,6 +115,22 @@ export type AckPrintJobInput = z.infer<typeof ackPrintJobSchema>;
 
 export function buildStaleClaimCutoff(now: Date = new Date()): Date {
   return new Date(now.getTime() - PRINTER_STALE_CLAIM_MS);
+}
+
+/** Tickets that had a printer, nobody printed and still matter. */
+export function unprintedJobsWhere(locationId: string, now: Date = new Date()) {
+  return {
+    locationId,
+    printerId: { not: null },
+    updatedAt: { gte: new Date(now.getTime() - PRINT_JOB_FRESH_MS) },
+    OR: [
+      { status: "FAILED" },
+      {
+        status: { in: ["PENDING", "CLAIMED"] },
+        createdAt: { lt: new Date(now.getTime() - PRINT_JOB_LATE_MS) },
+      },
+    ],
+  } satisfies Prisma.PrintJobWhereInput;
 }
 
 export function resolveThermalPaperSize(

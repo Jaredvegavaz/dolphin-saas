@@ -12,6 +12,8 @@ export interface KitchenStationTarget {
   workMode: KitchenWorkMode;
   /** Null when the kitchen works from its screen only. */
   printer: KitchenPrinterTarget | null;
+  /** False when it works from paper only: nobody there taps that a dish is ready. */
+  usesScreen: boolean;
 }
 
 export interface KitchenRouting {
@@ -34,6 +36,7 @@ export async function loadKitchenRouting(
       id: true,
       name: true,
       workMode: true,
+      usesScreen: true,
       printer: { select: { id: true, name: true, paperSize: true, isActive: true } },
       routes: { select: { categoryId: true, menuItemId: true } },
     },
@@ -54,13 +57,12 @@ export async function loadKitchenRouting(
   }
 
   return {
-    stations: stations.map(({ id, name, workMode, printer }) => ({
-      id,
-      name,
-      workMode,
+    stations: stations.map(({ id, name, workMode, usesScreen, printer: own }) => {
       // A printer that is off hands its tickets to the main one instead of losing them.
-      printer: printer && !printer.isActive ? fallbackPrinter : printer,
-    })),
+      const printer = own && !own.isActive ? fallbackPrinter : own;
+      // Without any printer the order must still be seen somewhere.
+      return { id, name, workMode, printer, usesScreen: usesScreen || !printer };
+    }),
     stationIdByCategory,
     stationIdByItem,
     fallbackPrinter,
@@ -77,5 +79,33 @@ export function resolveKitchenStationId(
     routing.stationIdByItem.get(dish.menuItemId) ??
     (dish.categoryId ? routing.stationIdByCategory.get(dish.categoryId) : undefined) ??
     null
+  );
+}
+
+/** Where a dish waits on screen. Null: on every kitchen screen, also when its kitchen has none. */
+export function resolveScreenStationId(
+  routing: Pick<KitchenRouting, "stations" | "stationIdByCategory" | "stationIdByItem">,
+  dish: { menuItemId: string; categoryId: string | null },
+): string | null {
+  const stationId = resolveKitchenStationId(routing, dish);
+  return routing.stations.some((station) => station.id === stationId && station.usesScreen)
+    ? stationId
+    : null;
+}
+
+/** True when the kitchen gets the dish on paper and no screen will ever mark it as ready. */
+export function isPaperOnlyDish(
+  routing: KitchenRouting,
+  dish: { menuItemId: string; categoryId: string | null },
+): boolean {
+  const stationId = resolveKitchenStationId(routing, dish);
+  if (stationId) {
+    return routing.stations.some((station) => station.id === stationId && !station.usesScreen);
+  }
+  // Without a kitchen of its own it goes to the main printer, and to the screens if there are any.
+  return (
+    routing.fallbackPrinter !== null &&
+    routing.stations.length > 0 &&
+    routing.stations.every((station) => !station.usesScreen)
   );
 }

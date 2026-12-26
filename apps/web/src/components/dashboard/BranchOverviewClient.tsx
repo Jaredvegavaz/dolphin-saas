@@ -16,8 +16,10 @@ import {
   getVisibleAppNavItems,
   type AppNavIconKey,
 } from "@/components/shell/nav-items";
+import { FirstStepsCard } from "./FirstStepsCard";
 import type { MemberRole } from "@dolphin/db";
 import type { BranchNowSummary } from "@/lib/branch-now";
+import type { FirstStep } from "@/lib/first-steps";
 import type { LocationSummary, OrganizationSummary } from "@/lib/session";
 
 export interface BranchOverviewClientProps {
@@ -25,6 +27,7 @@ export interface BranchOverviewClientProps {
   location: LocationSummary;
   memberRole: MemberRole;
   now: BranchNowSummary;
+  firstSteps: FirstStep[] | null;
   canToggleBranch: boolean;
 }
 
@@ -68,7 +71,7 @@ function buildNowCards(now: BranchNowSummary, timezone: string): NowCard[] {
             timeStyle: "short",
             timeZone: timezone,
           }).format(new Date(now.shift.openedAtIso))}`
-        : "Ábrelo para cobrar en efectivo",
+        : "Ábrelo para cobrar",
     },
   ];
 }
@@ -78,6 +81,7 @@ export function BranchOverviewClient({
   location,
   memberRole,
   now,
+  firstSteps,
   canToggleBranch,
 }: BranchOverviewClientProps) {
   const router = useRouter();
@@ -180,6 +184,8 @@ export function BranchOverviewClient({
           </div>
         </div>
       </GlassPanel>
+
+      {firstSteps ? <FirstStepsCard steps={firstSteps} /> : null}
 
       <section aria-labelledby="now-heading" className="flex flex-col gap-3">
         <h2 id="now-heading" className={SECTION_HEADING}>

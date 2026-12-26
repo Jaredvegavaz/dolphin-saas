@@ -44,7 +44,7 @@ export function MobileNav({ groups, activeId, memberRole }: MobileNavProps) {
   return (
     <nav
       aria-label="Navegación móvil"
-      className="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-lg lg:hidden"
+      className="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-lg lg:hidden print:hidden"
     >
       <GlassPanel
         plane={3}
@@ -92,9 +92,11 @@ export function MobileNav({ groups, activeId, memberRole }: MobileNavProps) {
           </SheetHeader>
           {groups.map((group) => (
             <section key={group.id} aria-label={group.label}>
-              <h3 className="px-3 pb-1 text-xs font-semibold text-[var(--ink-secondary)]">
-                {group.label}
-              </h3>
+              {group.items.length > 1 ? (
+                <h3 className="px-3 pb-1 text-xs font-semibold text-[var(--ink-secondary)]">
+                  {group.label}
+                </h3>
+              ) : null}
               <ul className="grid grid-cols-2 gap-x-2 sm:grid-cols-3">
                 {group.items.map((item) => (
                   <li key={item.id}>

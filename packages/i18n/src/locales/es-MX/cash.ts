@@ -1,12 +1,12 @@
 export const cashEsMx = {
   title: "Caja y turnos",
   session: {
-    openShift: "Abrir turno",
-    closeShift: "Cerrar turno",
+    openShift: "Abrir caja",
+    closeShift: "Cerrar caja",
     blindCount: "Cerrar caja",
     statusOpen: "Turno abierto",
     statusClosed: "Turno cerrado",
-    noActiveShift: "No hay un turno de caja abierto",
+    noActiveShift: "La caja está cerrada",
     openShiftPrompt: "Registra el fondo inicial para comenzar a cobrar",
     openingFloat: "Fondo inicial",
     cashier: "Cajero responsable",
@@ -14,8 +14,8 @@ export const cashEsMx = {
     openedAt: "Apertura",
     closedAt: "Cierre",
     notes: "Observaciones del turno",
-    confirmOpen: "Confirmar apertura de turno",
-    confirmClose: "Cerrar turno y generar corte",
+    confirmOpen: "Abrir caja",
+    confirmClose: "Cerrar caja y generar corte",
   },
   denominations: {
     title: "Conteo por denominación",

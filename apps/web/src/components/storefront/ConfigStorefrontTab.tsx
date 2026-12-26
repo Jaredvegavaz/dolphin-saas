@@ -14,6 +14,7 @@ import {
   toast,
 } from "@dolphin/ui";
 import { upsertStorefrontConfigAction } from "@/actions/storefront-admin-actions";
+import { useOrigin } from "@/lib/use-origin";
 import { ConfigDeliveryWebhookCard } from "./ConfigDeliveryWebhookCard";
 import type { AdminStorefrontConfigDto } from "./types";
 
@@ -45,7 +46,7 @@ export function ConfigStorefrontTab({
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [isSaving, startSave] = useTransition();
 
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const origin = useOrigin();
   const liveStorefrontPath = `/r/${config.slug}`;
   const liveStorefrontUrl = origin
     ? `${origin}${liveStorefrontPath}`
@@ -113,7 +114,7 @@ export function ConfigStorefrontTab({
               ? config.isPublished
                 ? "Publicada"
                 : "Pausada"
-              : "Sin guardar"}
+              : "Sin publicar"}
           </StatusPill>
         </div>
 

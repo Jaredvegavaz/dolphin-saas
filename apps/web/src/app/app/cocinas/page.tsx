@@ -25,6 +25,7 @@ export default async function KitchensPage() {
         id: true,
         name: true,
         workMode: true,
+        usesScreen: true,
         isActive: true,
         printerId: true,
         printer: { select: { name: true } },
@@ -47,6 +48,7 @@ export default async function KitchensPage() {
     <KitchensClient
       stations={stations.map(({ printer, routes, ...station }) => ({
         ...station,
+        usesScreen: station.usesScreen || !printer,
         printerName: printer?.name ?? null,
         categoryIds: routes.flatMap((route) => route.categoryId ?? []),
         dishNames: routes.flatMap((route) => route.menuItem?.name ?? []),

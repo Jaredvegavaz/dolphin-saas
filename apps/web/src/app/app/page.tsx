@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { hasMemberPermission } from "@dolphin/db";
 import { BranchOverviewClient } from "@/components/dashboard/BranchOverviewClient";
 import { getBranchNowSummary } from "@/lib/branch-now";
+import { getFirstSteps } from "@/lib/first-steps";
 import { requireTenantContext } from "@/lib/session";
 
 export const metadata: Metadata = {
@@ -12,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AppHomePage() {
   const ctx = await requireTenantContext();
-  const now = await getBranchNowSummary(ctx);
+  const [now, firstSteps] = await Promise.all([getBranchNowSummary(ctx), getFirstSteps(ctx)]);
 
   const canToggleBranch = hasMemberPermission(
     ctx.memberRole,
@@ -25,6 +26,7 @@ export default async function AppHomePage() {
       location={ctx.location}
       memberRole={ctx.memberRole}
       now={now}
+      firstSteps={firstSteps}
       canToggleBranch={canToggleBranch}
     />
   );

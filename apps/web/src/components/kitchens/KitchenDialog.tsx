@@ -14,21 +14,25 @@ import {
   DialogTitle,
   FormField,
   Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Switch,
   cn,
   toast,
 } from "@dolphin/ui";
 import { upsertKitchenStationAction } from "@/actions/kitchens";
+import { SettingRow } from "@/components/screen/SettingRow";
 import { esMxMessages } from "@/lib/i18n";
+import { KitchenOutputField } from "./KitchenOutputField";
 import { WorkModeField } from "./WorkModeField";
-import type { KitchenCategoryOption, KitchenPrinterOption, KitchenStationItem } from "./types";
+import type {
+  KitchenCategoryOption,
+  KitchenOutput,
+  KitchenPrinterOption,
+  KitchenStationItem,
+} from "./types";
 
-const NO_PRINTER = "__screen_only__";
+function currentOutput(station: KitchenStationItem | null): KitchenOutput {
+  if (!station?.printerId) return "SCREEN";
+  return station.usesScreen ? "BOTH" : "PRINTER";
+}
 
 interface KitchenFormProps {
   station: KitchenStationItem | null;
@@ -42,7 +46,11 @@ function KitchenForm({ station, stations, categories, printers, onClose }: Kitch
   const router = useRouter();
   const [name, setName] = useState(station?.name ?? "");
   const [categoryIds, setCategoryIds] = useState<string[]>(station?.categoryIds ?? []);
-  const [printerId, setPrinterId] = useState(station?.printerId ?? NO_PRINTER);
+  const [output, setOutput] = useState<KitchenOutput>(currentOutput(station));
+  const [printerId, setPrinterId] = useState<string | null>(
+    // With a single printer there is nothing to choose.
+    station?.printerId ?? (printers.length === 1 ? printers[0]!.id : null),
+  );
   const [workMode, setWorkMode] = useState(station?.workMode ?? "TEAM");
   const [isActive, setIsActive] = useState(station?.isActive ?? true);
   const [error, setError] = useState<string | null>(null);
@@ -68,12 +76,17 @@ function KitchenForm({ station, stations, categories, printers, onClose }: Kitch
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    if (output !== "SCREEN" && !printerId) {
+      setError("Elige la impresora de esta cocina, o déjala con pantalla.");
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await upsertKitchenStationAction({
         id: station?.id,
         name,
-        printerId: printerId === NO_PRINTER ? null : printerId,
+        printerId: output === "SCREEN" ? null : printerId,
+        usesScreen: output !== "PRINTER",
         categoryIds,
         workMode,
         isActive,
@@ -143,31 +156,29 @@ function KitchenForm({ station, stations, categories, printers, onClose }: Kitch
         </p>
       </fieldset>
 
-      <WorkModeField value={workMode} disabled={submitting} onChange={setWorkMode} />
+      <KitchenOutputField
+        output={output}
+        printerId={printerId}
+        printers={printerOptions}
+        disabled={submitting}
+        onOutputChange={setOutput}
+        onPrinterChange={setPrinterId}
+      />
 
-      <FormField label="Impresora">
-        <Select value={printerId} onValueChange={setPrinterId} disabled={submitting}>
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={NO_PRINTER}>Ninguna, solo pantalla</SelectItem>
-            {printerOptions.map((printer) => (
-              <SelectItem key={printer.id} value={printer.id}>
-                {printer.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </FormField>
+      {/* On paper nobody marks who cooked, so there is nothing to choose. */}
+      {output === "PRINTER" ? null : (
+        <WorkModeField value={workMode} disabled={submitting} onChange={setWorkMode} />
+      )}
 
       {station ? (
         <>
-          <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2 text-sm text-[var(--ink-primary)]">
-            <span>Cocina activa</span>
-            <Switch checked={isActive} onCheckedChange={setIsActive} disabled={submitting} />
-          </label>
-          {station.isActive ? (
+          <SettingRow
+            label="Cocina activa"
+            checked={isActive}
+            disabled={submitting}
+            onCheckedChange={setIsActive}
+          />
+          {station.isActive && station.usesScreen ? (
             <Button asChild variant="glass" className="self-start">
               <Link href={`/cocina?cocina=${station.id}`}>
                 <MonitorSmartphone className="h-4 w-4" aria-hidden="true" />
@@ -209,7 +220,7 @@ export function KitchenDialog({
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>{editing ? "Editar cocina" : "Nueva cocina"}</DialogTitle>
-          <DialogDescription>Verá en su pantalla solo los platillos que prepara.</DialogDescription>
+          <DialogDescription>Recibe solo los platillos que prepara.</DialogDescription>
         </DialogHeader>
         {station ? (
           <KitchenForm key={editing?.id ?? "new"} station={editing} {...formProps} />

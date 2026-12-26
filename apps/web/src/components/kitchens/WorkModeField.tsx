@@ -1,9 +1,9 @@
 "use client";
 
 import type { KitchenWorkMode } from "@dolphin/db";
-import { cn } from "@dolphin/ui";
+import { ChoiceField, type Choice } from "@/components/screen/ChoiceField";
 
-const WORK_MODES: { value: KitchenWorkMode; title: string; description: string }[] = [
+const WORK_MODES: readonly Choice<KitchenWorkMode>[] = [
   {
     value: "TEAM",
     title: "En equipo",
@@ -34,36 +34,13 @@ export function WorkModeField({
   onChange: (value: KitchenWorkMode) => void;
 }) {
   return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="mb-2 text-sm font-medium text-[var(--ink-primary)]">
-        ¿Cómo trabaja esta cocina?
-      </legend>
-      {WORK_MODES.map((mode) => (
-        <label
-          key={mode.value}
-          className={cn(
-            "flex min-h-11 cursor-pointer items-start gap-3 rounded-[var(--radius-control)] border px-3.5 py-2.5",
-            "focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--accent-secondary)]",
-            value === mode.value
-              ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)]"
-              : "border-[var(--border-subtle)] bg-[var(--surface-subtle)]",
-          )}
-        >
-          <input
-            type="radio"
-            name="workMode"
-            value={mode.value}
-            checked={value === mode.value}
-            disabled={disabled}
-            onChange={() => onChange(mode.value)}
-            className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent-secondary)]"
-          />
-          <span className="flex flex-col gap-0.5">
-            <span className="text-sm font-medium text-[var(--ink-primary)]">{mode.title}</span>
-            <span className="text-xs text-[var(--ink-secondary)]">{mode.description}</span>
-          </span>
-        </label>
-      ))}
-    </fieldset>
+    <ChoiceField
+      name="workMode"
+      legend="¿Cómo trabaja esta cocina?"
+      choices={WORK_MODES}
+      value={value}
+      disabled={disabled}
+      onChange={onChange}
+    />
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { ArrowLeft, MoreHorizontal } from "lucide-react";
 import {
   Button,
@@ -24,6 +25,8 @@ export interface ScreenAction {
 
 interface ScreenHeaderProps {
   title: string;
+  /** For screens reached from Ajustes: goes back to it. */
+  backHref?: string;
   /** The only red button on the screen. */
   primary?: Pick<ScreenAction, "label" | "icon" | "onSelect"> | null;
   actions?: ScreenAction[];
@@ -34,15 +37,24 @@ function actionLabel(action: ScreenAction): string {
 }
 
 /** Shared admin header: short title, secondary actions, and one primary button at the end. */
-export function ScreenHeader({ title, primary, actions = [] }: ScreenHeaderProps) {
+export function ScreenHeader({ title, backHref, primary, actions = [] }: ScreenHeaderProps) {
   const inlineActions = actions.filter((action) => !action.menuOnly);
   const hasMenuOnly = inlineActions.length < actions.length;
 
   return (
     <header className="flex flex-wrap items-center justify-between gap-2">
-      <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
-        {title}
-      </h1>
+      <div className="flex min-w-0 items-center gap-1">
+        {backHref ? (
+          <Button asChild variant="ghost" size="icon" className="-ml-2">
+            <Link href={backHref} aria-label="Volver a Ajustes">
+              <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+            </Link>
+          </Button>
+        ) : null}
+        <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
+          {title}
+        </h1>
+      </div>
       <div className="flex items-center gap-2">
         {inlineActions.map((action) => (
           <Button

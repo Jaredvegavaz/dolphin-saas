@@ -94,7 +94,7 @@ export function WaiterHeaderBar({
                   ? "Sincronizando..."
                   : isOnline
                     ? pendingQueueCount > 0
-                      ? `${pendingQueueCount} pendiente(s)`
+                      ? `${pendingQueueCount} por enviar`
                       : "En línea"
                     : `Sin conexión${pendingQueueCount > 0 ? ` · ${pendingQueueCount}` : ""}`}
               </span>

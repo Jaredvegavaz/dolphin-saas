@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Check, Copy, Eye, EyeOff, RefreshCw, Webhook } from "lucide-react";
 import { Button, GlassPanel, Separator, toast } from "@dolphin/ui";
 import { rotateDeliveryWebhookSecretAction } from "@/actions/storefront-admin-actions";
+import { useOrigin } from "@/lib/use-origin";
 import type { AdminStorefrontConfigDto } from "./types";
 
 export function ConfigDeliveryWebhookCard({
@@ -19,7 +20,7 @@ export function ConfigDeliveryWebhookCard({
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [isRotating, startRotate] = useTransition();
 
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const origin = useOrigin();
   const webhookPath = "/api/webhooks/delivery";
   const webhookUrl = origin ? `${origin}${webhookPath}` : webhookPath;
 

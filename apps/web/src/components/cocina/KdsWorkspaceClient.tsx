@@ -234,8 +234,12 @@ export function KdsWorkspaceClient({
         {orderedActiveTickets.length === 0 ? (
           <EmptyState
             icon={<ChefHat className="h-7 w-7" aria-hidden="true" />}
-            title="Cocina al corriente"
-            description="No hay pedidos pendientes o en preparación en esta estación."
+            title={board.isPaperOnly ? "Tu cocina trabaja con impresora" : "Cocina al corriente"}
+            description={
+              board.isPaperOnly
+                ? "Los pedidos salen impresos. Aquí solo aparecen los de la tienda en línea."
+                : "Los pedidos nuevos aparecen aquí."
+            }
           />
         ) : (
           <KdsTicketGrid

@@ -72,7 +72,8 @@ export function ThemeProvider({
     <ThemeContext.Provider value={value}>
       <TooltipProvider>
         {children}
-        <Toaster theme={theme === "spatial-dark" ? "dark" : "light"} />
+        {/* At the top: at the bottom it covered Cobrar and the phone menu. */}
+        <Toaster theme={theme === "spatial-dark" ? "dark" : "light"} position="top-center" />
       </TooltipProvider>
     </ThemeContext.Provider>
   );

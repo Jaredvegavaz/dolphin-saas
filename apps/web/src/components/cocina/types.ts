@@ -118,6 +118,8 @@ export interface KdsBoardBootstrap {
   operator: ActiveOperator | null;
   canOperate: boolean;
   stations: KdsStationDto[];
+  /** Every kitchen works with printed tickets, so no screen is expected to have orders. */
+  isPaperOnly: boolean;
   /** Names to tap when a kitchen asks who cooked; empty when none does. */
   crew: KitchenCrewMember[];
   tickets: KdsTicketDto[];

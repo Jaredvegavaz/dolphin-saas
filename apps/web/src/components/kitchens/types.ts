@@ -1,10 +1,15 @@
 import type { KitchenWorkMode } from "@dolphin/db";
 
+/** Where a kitchen sees its orders. */
+export type KitchenOutput = "SCREEN" | "PRINTER" | "BOTH";
+
 export interface KitchenStationItem {
   id: string;
   name: string;
   printerId: string | null;
   printerName: string | null;
+  /** False: it works from paper only. */
+  usesScreen: boolean;
   workMode: KitchenWorkMode;
   isActive: boolean;
   categoryIds: string[];

@@ -42,13 +42,21 @@ export interface PrintJobItem {
 
 export const PRINT_JOB_TYPE_LABELS: Record<PrintJobType, string> = {
   KITCHEN_DELTA: "Pedido a cocina",
-  PRE_BILL: "Pre-cuenta",
+  PRE_BILL: "Cuenta",
   CUSTOMER_RECEIPT: "Ticket de cliente",
   SHIFT_CLOSE: "Corte de caja",
 };
 
 export const PRINTER_DRIVER_LABELS: Record<PrinterDriverType, string> = {
-  BROWSER: "Impresora de este equipo",
-  WEB_USB: "Impresora térmica por USB",
-  RAWBT: "Android con RawBT (Bluetooth o USB)",
+  BROWSER: "Instalada en la computadora",
+  WEB_USB: "Térmica por cable USB",
+  RAWBT: "Tableta Android con la app RawBT",
+};
+
+export const PRINTER_DRIVER_HELP: Record<PrinterDriverType, string> = {
+  BROWSER:
+    "Funciona con cualquier impresora que ya imprima desde esa computadora, por cable o por red. El navegador puede pedir confirmar cada ticket.",
+  WEB_USB: "Sale directo, sin preguntar. Necesita Chrome o Edge en la computadora donde está el cable.",
+  RAWBT:
+    "Para impresoras Bluetooth, USB o de red. Instala la app RawBT en la tableta y elige ahí tu impresora.",
 };

@@ -297,7 +297,7 @@ export async function executeCloseCashSession(
         code: "DRAFT_ORDERS_OPEN",
         statusCode: 409,
         draftOrders: closedResult.blockedByDrafts,
-        error: `No puedes cerrar el turno: hay ${closedResult.blockedByDrafts.length} cuenta(s) sin cobrar.`,
+        error: `No puedes cerrar la caja todavía. Cuentas sin cobrar: ${closedResult.blockedByDrafts.length}.`,
       };
     }
 

@@ -124,7 +124,7 @@ export function PosTicketPanel({
         toast.error(res.error);
         return;
       }
-      toast.success(`Pedido enviado a cocina (${res.data.sentDeltaCount} cambio(s))`);
+      toast.success("Pedido enviado a cocina");
       onOrderUpdated(res.data.order);
     } finally {
       setSendingKitchen(false);

@@ -8,7 +8,7 @@ enum KitchenWorkMode {
   SELF_ASSIGN
 }
 
-/// A kitchen ("Cocina fría", "Barra") with its own screen and, optionally, its own printer.
+/// A kitchen ("Cocina fría", "Barra") that works from a screen, from a printer or from both.
 model KitchenStation {
   id             String                @id @default(cuid(2))
   organizationId String
@@ -16,9 +16,11 @@ model KitchenStation {
   locationId     String
   location       Location              @relation(fields: [locationId], references: [id], onDelete: Cascade)
   name           String
-  /// Without a printer the kitchen works from its screen only.
+  /// Prints every order it receives. Without a printer the kitchen works from its screen only.
   printerId      String?
   printer        KitchenPrinter?       @relation(fields: [printerId], references: [id], onDelete: SetNull)
+  /// False: it works from paper only. A kitchen without a printer always uses its screen.
+  usesScreen     Boolean               @default(true)
   isActive       Boolean               @default(true)
   workMode       KitchenWorkMode       @default(TEAM)
   createdAt      DateTime              @default(now())
