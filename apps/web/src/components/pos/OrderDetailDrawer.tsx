@@ -25,6 +25,7 @@ import {
   toast,
 } from "@dolphin/ui";
 import { createRefundOrderAction } from "@/actions/pos-refunds";
+import { OrderTimeline } from "./OrderTimeline";
 import { getOrderTitleWithFolio } from "./order-title";
 import {
   formatMxn,
@@ -44,12 +45,14 @@ export function OrderDetailDrawer({
   detail,
   paymentMethods,
   permissions,
+  timezone,
   onClose,
   onRefundCreated,
 }: {
   detail: OrderDetailDrawerDto | null;
   paymentMethods: PosPaymentMethodDto[];
   permissions: PosPermissionsDto;
+  timezone: string;
   onClose: () => void;
   onRefundCreated: () => void;
 }) {
@@ -218,6 +221,8 @@ export function OrderDetailDrawer({
                 <span className="tabular-nums">{formatMxn(order.totalCents)}</span>
               </div>
             </GlassPanel>
+
+            <OrderTimeline steps={detail.timeline} timezone={timezone} />
 
             {order.state === "DRAFT" ? (
               <Button asChild variant="primary">

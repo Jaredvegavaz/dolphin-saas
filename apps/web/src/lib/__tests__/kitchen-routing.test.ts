@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import { isKitchenLineDone, selectKitchenLines } from "../kitchen-lines";
 import { resolveKitchenStationId } from "../kitchen-routing";
 
-const station = (id: string) => ({ id, name: id, printer: null });
+const station = (id: string) => ({
+  id,
+  name: id,
+  workMode: "TEAM" as const,
+  printer: null,
+});
 
 describe("resolveKitchenStationId", () => {
   const routing = {

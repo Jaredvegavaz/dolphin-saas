@@ -10,6 +10,7 @@ import type {
   KdsKitchenMessageDto,
   KdsStationDto,
 } from "@/components/cocina/types";
+import { loadKitchenCrew } from "@/lib/kitchen-crew";
 import { loadKitchenRouting } from "@/lib/kitchen-routing";
 import type { TenantSessionContext } from "@/lib/session";
 import {
@@ -123,7 +124,14 @@ export async function getKdsBoardBootstrap(
       }),
     ]);
 
-  const stations: KdsStationDto[] = routing.stations.map(({ id, name }) => ({ id, name }));
+  const stations: KdsStationDto[] = routing.stations.map(({ id, name, workMode }) => ({
+    id,
+    name,
+    workMode,
+  }));
+  const crew = stations.some((station) => station.workMode === "TEAM_NAMED")
+    ? await loadKitchenCrew(db, ctx.location.id)
+    : [];
 
   const tickets = activeOrders.map((order) => serializeKdsTicket(order, routing));
 
@@ -171,6 +179,7 @@ export async function getKdsBoardBootstrap(
     operator: ctx.operator,
     canOperate: canAccessKds(ctx),
     stations,
+    crew,
     tickets,
     messages,
     shiftSummary: computeKdsShiftStats(shiftSamples),

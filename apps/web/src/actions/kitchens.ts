@@ -65,7 +65,7 @@ export async function upsertKitchenStationAction(
   const auth = await authorizeCatalogAction("manage", "No tienes permisos para editar las cocinas");
   if (!auth.ok) return auth;
   const { ctx } = auth;
-  const { id, name, printerId, isActive } = parsed.data;
+  const { id, name, printerId, workMode, isActive } = parsed.data;
   const categoryIds = [...new Set(parsed.data.categoryIds)];
   const locationId = ctx.location.id;
 
@@ -110,7 +110,7 @@ export async function upsertKitchenStationAction(
         }
       }
 
-      const fields = { name, printerId, isActive };
+      const fields = { name, printerId, workMode, isActive };
       const station = current
         ? await tx.kitchenStation.update({
             where: { id: current.id },

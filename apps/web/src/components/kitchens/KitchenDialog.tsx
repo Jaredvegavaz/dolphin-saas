@@ -25,6 +25,7 @@ import {
 } from "@dolphin/ui";
 import { upsertKitchenStationAction } from "@/actions/kitchens";
 import { esMxMessages } from "@/lib/i18n";
+import { WorkModeField } from "./WorkModeField";
 import type { KitchenCategoryOption, KitchenPrinterOption, KitchenStationItem } from "./types";
 
 const NO_PRINTER = "__screen_only__";
@@ -42,6 +43,7 @@ function KitchenForm({ station, stations, categories, printers, onClose }: Kitch
   const [name, setName] = useState(station?.name ?? "");
   const [categoryIds, setCategoryIds] = useState<string[]>(station?.categoryIds ?? []);
   const [printerId, setPrinterId] = useState(station?.printerId ?? NO_PRINTER);
+  const [workMode, setWorkMode] = useState(station?.workMode ?? "TEAM");
   const [isActive, setIsActive] = useState(station?.isActive ?? true);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -73,6 +75,7 @@ function KitchenForm({ station, stations, categories, printers, onClose }: Kitch
         name,
         printerId: printerId === NO_PRINTER ? null : printerId,
         categoryIds,
+        workMode,
         isActive,
       });
       if (!res.ok) {
@@ -139,6 +142,8 @@ function KitchenForm({ station, stations, categories, printers, onClose }: Kitch
             : "Si un platillo va a otra cocina, cámbialo al editarlo en Menú."}
         </p>
       </fieldset>
+
+      <WorkModeField value={workMode} disabled={submitting} onChange={setWorkMode} />
 
       <FormField label="Impresora">
         <Select value={printerId} onValueChange={setPrinterId} disabled={submitting}>

@@ -7,6 +7,8 @@ import type {
   WaiterActionResult,
   WaiterKitchenMessageDto,
 } from "@/components/meseros/types";
+import { dishEventAuthor } from "@/lib/dish-events";
+import { lockOrder } from "@/lib/order-locks";
 import { requireTenantContext } from "@/lib/session";
 import {
   claimReadyOrderSchema,
@@ -17,6 +19,7 @@ import {
   type RequestWaiterBillInput,
   type SendKitchenMessageInput,
 } from "@/schemas/waiter";
+import { deliverReadyLines } from "./kds-lines";
 import {
   hasEffectivePosPermission,
   resolveTerminalAndSession,
@@ -56,6 +59,7 @@ export async function claimReadyOrderAction(
 
   try {
     const res = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
+      await lockOrder(tx, parsed.data.orderId);
       const order = await tx.posOrder.findFirst({
         where: { id: parsed.data.orderId, locationId: ctx.location.id },
         include: { table: { select: { name: true } } },
@@ -84,13 +88,11 @@ export async function claimReadyOrderAction(
         },
       });
 
-      await tx.posOrderLine.updateMany({
-        where: {
-          orderId: order.id,
-          kdsItemStatus: { in: ["PENDING", "IN_PREP", "READY"] },
-        },
-        data: { kdsItemStatus: "DELIVERED" },
-      });
+      await deliverReadyLines(
+        tx,
+        { author: dishEventAuthor(ctx), doneByEmployeeId: actorEmployeeId },
+        order.id,
+      );
 
       await tx.orderKdsEvent.create({
         data: {

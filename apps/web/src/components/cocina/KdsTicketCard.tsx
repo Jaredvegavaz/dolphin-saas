@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ChefHat,
   Flame,
+  Hand,
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
@@ -18,8 +19,11 @@ import { Badge, Button, GlassPanel, cn } from "@dolphin/ui";
 import { formatKdsDurationMMSS } from "@/schemas/kds";
 import { getTicketAllergyState, toDomainKdsOrder } from "./kds-domain-adapter";
 import { KdsTicketLineRow } from "./KdsTicketLineRow";
+import { getTicketTasks, type DishHolder } from "./kds-cook";
 import type { KdsStationTicket } from "./kds-station-view";
 import type { KdsTicketLineDto } from "./types";
+
+export type TakeIntent = "TAKE" | "TAKE_OVER" | "RELEASE";
 
 export interface KdsTicketCardProps {
   view: KdsStationTicket;
@@ -28,6 +32,9 @@ export interface KdsTicketCardProps {
   nowMs: number;
   isTopPriority: boolean;
   pendingActionKey: string | null;
+  /** Who has each dish; null where nobody takes dishes. */
+  holderOf: (line: KdsTicketLineDto) => DishHolder | null;
+  onTakeDishes: (orderId: string, lineIds: string[], intent: TakeIntent) => void;
   onStartPrep: (orderId: string) => void;
   onUpdateItemProgress: (
     orderId: string,
@@ -35,7 +42,7 @@ export interface KdsTicketCardProps {
     nextCompletedQty: number,
   ) => void;
   onAckAllergy: (orderId: string) => void;
-  onBumpReady: (orderId: string) => void;
+  onBumpReady: (orderId: string, lineIds: string[]) => void;
   onPingWaiter: (orderId: string) => void;
   onRecallOrder: (orderId: string) => void;
 }
@@ -46,6 +53,8 @@ export function KdsTicketCard({
   nowMs,
   isTopPriority,
   pendingActionKey,
+  holderOf,
+  onTakeDishes,
   onStartPrep,
   onUpdateItemProgress,
   onAckAllergy,
@@ -54,6 +63,8 @@ export function KdsTicketCard({
   onRecallOrder,
 }: KdsTicketCardProps) {
   const { ticket, lines, waitingFor } = view;
+  const tasks = getTicketTasks(lines, view.targetLineIds, holderOf);
+  const canTake = tasks.takeLineIds.length > 0;
   const domainOrder = toDomainKdsOrder({ ...ticket, lines });
   const timer = computeOrderTimerState(domainOrder, nowMs);
   const progress = computeOrderCompletionProgress(domainOrder);
@@ -203,6 +214,8 @@ export function KdsTicketCard({
               stationLabel={getStationLabel(line)}
               highlightAllergens={allergy.hasAllergy}
               disabled={isOrderBusy}
+              holder={holderOf(line)}
+              onTake={(lineId, intent) => onTakeDishes(ticket.id, [lineId], intent)}
               onAdvance={(lineId, nextQty) =>
                 onUpdateItemProgress(ticket.id, lineId, nextQty)
               }
@@ -228,7 +241,21 @@ export function KdsTicketCard({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          {ticket.kdsStatus === "PENDING" ? (
+          {canTake ? (
+            <Button
+              type="button"
+              variant="brand"
+              size="md"
+              loading={isOrderBusy}
+              onClick={() => onTakeDishes(ticket.id, tasks.takeLineIds, "TAKE")}
+              className="flex-1"
+            >
+              <Hand className="h-4 w-4" aria-hidden="true" />
+              <span>{tasks.takeLineIds.length > 1 ? "Yo hago todo" : "Yo lo hago"}</span>
+            </Button>
+          ) : null}
+
+          {ticket.kdsStatus === "PENDING" && !canTake ? (
             <Button
               type="button"
               variant="brand"
@@ -240,7 +267,7 @@ export function KdsTicketCard({
               <Flame className="h-4 w-4" aria-hidden="true" />
               <span>Iniciar preparación</span>
             </Button>
-          ) : (
+          ) : tasks.finishLineIds.length > 0 && ticket.kdsStatus !== "PENDING" ? (
             <Button
               type="button"
               variant="primary"
@@ -252,7 +279,7 @@ export function KdsTicketCard({
                   ? "Confirma la alergia antes de marcar listo"
                   : "Marcar pedido como listo para recoger"
               }
-              onClick={() => onBumpReady(ticket.id)}
+              onClick={() => onBumpReady(ticket.id, tasks.finishLineIds)}
               className="flex-1"
             >
               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
@@ -260,7 +287,7 @@ export function KdsTicketCard({
                 {allergy.blocked ? "Confirma la alergia" : "Marcar listo"}
               </span>
             </Button>
-          )}
+          ) : null}
 
           <Button
             type="button"
