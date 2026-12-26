@@ -18,6 +18,9 @@ def ball(p,r,m,s=(1,1,1),rot=(0,0,0)):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=64,ring_count=32,radius=r,location=p,rotation=rot);x=bpy.context.object;x.scale=s;bpy.ops.object.shade_smooth();x.data.materials.append(m)
 
 TURN=float(sys.argv[7]) if len(sys.argv)>7 else 0.
+HIDE=float(sys.argv[8]) if len(sys.argv)>8 else 0.
+WAVE=float(sys.argv[9]) if len(sys.argv)>9 else 0.
+SWING=float(sys.argv[10]) if len(sys.argv)>10 else 0.
 KIND=sys.argv[6] if len(sys.argv)>6 else 'dolphin'
 steel=mat('steel','#F2F8FC',.16,.6);steel.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value=.25
 coral=mat('coral','#F0633F',.35,.4)
@@ -53,13 +56,13 @@ if KIND=='cutlery':
     B=sdfmesh(knife,(-.6,-.3,-1.6),(.6,.3,1.4),.014,steel);B.rotation_euler=(0,math.radians(-30),0);B.location=(0,-.14,0)
 
 if KIND=='dolphin':
-    V,F,b=sculpt.build(res,dict(sculpt.POSE,yaw=.62*(1-2*TURN)))
+    V,F,b=sculpt.build(res,dict(sculpt.hello(WAVE,SWING,TURN>.5) if WAVE else sculpt.hiding(HIDE),yaw=.62*(1-2*TURN)))
     me=bpy.data.meshes.new('d');me.from_pydata(V.tolist(),[],F.tolist());me.update()
     me.polygons.foreach_set('use_smooth',[True]*len(me.polygons))
     top,low,belly=[np.array(srgb(c)[:3]) for c in('#45B8F2','#0F86D0','#F7FBFF')]
     k=np.clip((V[:,2]+1.2)/2.4,0,1)[:,None]; blue=low*(1-k)+top*k
     w=1/(1+np.exp(-np.clip(b/.012,-40,40)))[:,None]; col=blue*(1-w)+belly*w
-    eye=sculpt.surface([.86,2,.47],[0,-1,0]); print('eye',eye)
+    eye=sculpt.surface([.86,2,.47],[0,-1,0],dict(sculpt.POSE,flip=[(.4,.1,.1,.05)]*3)); print('eye',eye)
     at=me.color_attributes.new('paint','FLOAT_COLOR','POINT');at.data.foreach_set('color',np.c_[col,np.ones(len(col))].ravel())
     o=bpy.data.objects.new('d',me);sc.collection.objects.link(o);me.materials.append(mat('vinyl','#ffffff',.34,.35,.12,True))
 cam=bpy.data.objects.new('c',bpy.data.cameras.new('c'));sc.collection.objects.link(cam);sc.camera=cam

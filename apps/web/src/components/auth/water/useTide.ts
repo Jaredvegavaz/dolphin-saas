@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type RefObject } from "react";
 import { useSpatialReducedMotion } from "@dolphin/ui";
+import { PLUNGE_EVENT } from "./strip";
 import {
   PANEL_REST,
   TIDE_SIZE,
@@ -146,6 +147,28 @@ export function useTide(rootRef: RefObject<HTMLElement | null>, side: PanelSide)
       }
     };
 
+    /** Drops thrown up on both sides of the mascot when it breaks the surface. */
+    const onPlunge = (event: Event) => {
+      if (!desktop.matches || !(event.target instanceof Element)) return;
+      const bounds = root.getBoundingClientRect();
+      const mascot = event.target.getBoundingClientRect();
+      const middle = mascot.left + mascot.width / 2 - bounds.left;
+      for (let made = 0; made < 7; made += 1) {
+        const free = pool.indexOf(null);
+        if (free < 0) return;
+        const aside = (made / 6) * 2 - 1;
+        pool[free] = {
+          x: middle + aside * mascot.width * 0.3,
+          y: (PANEL_SURFACE / TIDE_SIZE) * bounds.height,
+          vx: aside * (60 + Math.random() * 60),
+          vy: -(120 + Math.random() * 90),
+          age: 0,
+          size: 0.6 + Math.random() * 0.7,
+        };
+      }
+    };
+    root.addEventListener(PLUNGE_EVENT, onPlunge);
+
     const moveDrops = (delta: number) => {
       pool.forEach((drop, index) => {
         const element = parts.drops[index];
@@ -217,6 +240,7 @@ export function useTide(rootRef: RefObject<HTMLElement | null>, side: PanelSide)
       cancelAnimationFrame(frame);
       observer.disconnect();
       root.removeEventListener("pointermove", onPointerMove);
+      root.removeEventListener(PLUNGE_EVENT, onPlunge);
     };
     // Moving sides must not restart the loop; without motion it only redraws.
     // eslint-disable-next-line react-hooks/exhaustive-deps
