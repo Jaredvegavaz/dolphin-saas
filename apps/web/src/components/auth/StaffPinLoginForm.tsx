@@ -14,6 +14,7 @@ import { loginWithEmployeePinAction } from "@/actions/staff-auth";
 import type { DemoAccountPreset } from "@/lib/demo-auth";
 import { esMxMessages } from "@/lib/i18n";
 import { staffPinLoginSchema } from "@/schemas/staff-auth";
+import { useShyMascot } from "./water/shyness";
 
 const LAST_RESTAURANT_CODE_KEY = "dolphin:last-restaurant-code";
 const subscribeNoop = () => () => {};
@@ -37,6 +38,7 @@ export function StaffPinLoginForm({
   demoPresets = [],
 }: StaffPinLoginFormProps) {
   const router = useRouter();
+  const { typing, done } = useShyMascot();
   const savedRestaurantCode = useSyncExternalStore(
     subscribeNoop,
     readSavedRestaurantCode,
@@ -156,11 +158,14 @@ export function StaffPinLoginForm({
         value={pin}
         onValueChange={(next) => {
           setPin(next);
+          if (next) typing();
+          else done();
           if (pinError) setPinError(undefined);
         }}
-        onComplete={(completedPin) =>
-          void submitPin(restaurantCode, completedPin)
-        }
+        onComplete={(completedPin) => {
+          done();
+          void submitPin(restaurantCode, completedPin);
+        }}
         minLength={4}
         maxLength={6}
         loading={submitting}

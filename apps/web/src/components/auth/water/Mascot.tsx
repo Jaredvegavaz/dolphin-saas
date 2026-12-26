@@ -3,12 +3,15 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import Image from "next/image";
 import { cn, useSpatialReducedMotion } from "@dolphin/ui";
+import { useShyMascot } from "./shyness";
+import { LEAP_MS, showFrame, stripStyle } from "./strip";
 import type { PanelSide } from "./tide";
+import { FLIPPER_FRAMES, FLIPPER_SHEET, useFlippers } from "./useFlippers";
+import { WAVE_FRAMES, WAVE_SHEET, useGreeting } from "./useGreeting";
 import styles from "./water.module.css";
 
 const TURN_SHEET = "/mascota/delfin-giro.webp";
 const TURN_FRAMES = 17;
-const LEAP_MS = 1050;
 
 /** Share of the turn already done: it happens only while in the air. */
 function turnProgress(leap: number): number {
@@ -19,14 +22,22 @@ function turnProgress(leap: number): number {
 /**
  * The Dolphin mascot. It always looks at the form: when the panel changes
  * sides it leaps and turns in the air, using frames of the same 3D model.
+ * It greets whoever arrives, and again on each change of screen.
+ * While somebody types a password or a PIN it covers its eyes.
  */
 export function Mascot({ side, className }: { side: PanelSide; className?: string }) {
   const reduced = useSpatialReducedMotion();
   const bodyRef = useRef<HTMLDivElement>(null);
   const turnRef = useRef<HTMLDivElement>(null);
+  const waveRef = useRef<HTMLDivElement>(null);
+  const flippersRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLImageElement | null>(null);
   const lastSideRef = useRef(side);
   const frameRef = useRef(side === "left" ? 0 : TURN_FRAMES - 1);
+
+  const { covered } = useShyMascot();
+  useFlippers({ bodyRef, flippersRef, side, covered, reduced });
+  useGreeting({ bodyRef, waveRef, side, covered, reduced });
 
   useEffect(() => {
     const sheet = new window.Image();
@@ -48,12 +59,11 @@ export function Mascot({ side, className }: { side: PanelSide; className?: strin
       return;
     }
 
-    const showFrame = (frame: number) => {
+    const showTurn = (frame: number) => {
       frameRef.current = frame;
-      const row = Math.round(frame) / (TURN_FRAMES - 1);
-      turn.style.backgroundPosition = `0 ${row * 100}%`;
+      showFrame(turn, Math.round(frame), TURN_FRAMES);
     };
-    showFrame(from);
+    showTurn(from);
     body.dataset.turning = "true";
 
     // Nose up when leaving the water and nose down when falling back.
@@ -73,7 +83,7 @@ export function Mascot({ side, className }: { side: PanelSide; className?: strin
     let request = 0;
     const tick = (now: number) => {
       const progress = Math.min(1, (now - startedAt) / LEAP_MS);
-      showFrame(from + (target - from) * turnProgress(progress));
+      showTurn(from + (target - from) * turnProgress(progress));
       if (progress < 1) {
         request = requestAnimationFrame(tick);
       } else {
@@ -104,13 +114,25 @@ export function Mascot({ side, className }: { side: PanelSide; className?: strin
             className={styles.pose}
           />
         ))}
+        <div ref={waveRef} className={styles.wave} style={stripStyle(WAVE_SHEET[side], WAVE_FRAMES)} />
+        <div
+          ref={flippersRef}
+          className={styles.flippers}
+          style={stripStyle(FLIPPER_SHEET[side], FLIPPER_FRAMES)}
+        />
+        <Image
+          key={`covered-${side}`}
+          src={side === "left" ? "/mascota/delfin-derecha-tapado.webp" : "/mascota/delfin-izquierda-tapado.webp"}
+          alt=""
+          width={900}
+          height={691}
+          loading="eager"
+          className={styles.covered}
+        />
         <div
           ref={turnRef}
           className={styles.turn}
-          style={{
-            backgroundImage: `url(${TURN_SHEET})`,
-            backgroundSize: `100% ${TURN_FRAMES * 100}%`,
-          }}
+          style={stripStyle(TURN_SHEET, TURN_FRAMES)}
         />
       </div>
     </div>

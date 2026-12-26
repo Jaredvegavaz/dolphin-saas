@@ -40,6 +40,9 @@
 }
 
 .pose + .pose,
+.covered,
+.flippers,
+.wave,
 .turn {
   position: absolute;
   inset: 0;
@@ -49,12 +52,33 @@
   opacity: 1;
 }
 
+.covered {
+  width: 100%;
+  height: auto;
+  opacity: 0;
+}
+
+.flippers,
+.wave,
 .turn {
   background-repeat: no-repeat;
   opacity: 0;
 }
 
-.mascot[data-turning="true"] .pose {
+/* The last frame stays below the sharp picture, so the swap never blinks. */
+.mascot[data-waving] .wave,
+.mascot[data-flippers] .flippers,
+.mascot[data-flippers="covering"] .covered {
+  opacity: 1;
+}
+
+.mascot[data-waving] .pose,
+.mascot[data-flippers] .pose,
+.mascot[data-flippers] .wave,
+.mascot[data-turning="true"] .pose,
+.mascot[data-turning="true"] .wave,
+.mascot[data-turning="true"] .flippers,
+.mascot[data-turning="true"] .covered {
   opacity: 0;
 }
 
