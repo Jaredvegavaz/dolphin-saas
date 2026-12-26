@@ -1,4 +1,10 @@
-import { getTenantDb, PermissionDeniedError, type Prisma } from "@dolphin/db";
+import {
+  getTenantDb,
+  hasMemberPermission,
+  hasPosPermission,
+  PermissionDeniedError,
+  type Prisma,
+} from "@dolphin/db";
 import {
   getEffectivePrepTimeMinutes,
   getTodayDateString,
@@ -35,6 +41,13 @@ export function canAccessKds(ctx: TenantSessionContext): boolean {
     ctx.memberRole === "owner" ||
     ctx.memberRole === "admin"
   );
+}
+
+/** Managers move dishes between cooks. An open PIN decides, even on the owner's own tablet. */
+export function canAssignDishes(ctx: TenantSessionContext): boolean {
+  return ctx.operator
+    ? hasPosPermission(ctx.operator.posRole, "canManageCatalog")
+    : hasMemberPermission(ctx.memberRole, "canManageCatalog");
 }
 
 export function assertCanOperateKds(ctx: TenantSessionContext): void {
@@ -129,7 +142,7 @@ export async function getKdsBoardBootstrap(
     name,
     workMode,
   }));
-  const crew = stations.some((station) => station.workMode === "TEAM_NAMED")
+  const crew = stations.some((station) => station.workMode !== "TEAM")
     ? await loadKitchenCrew(db, ctx.location.id)
     : [];
 
@@ -178,6 +191,7 @@ export async function getKdsBoardBootstrap(
     memberRole: ctx.memberRole,
     operator: ctx.operator,
     canOperate: canAccessKds(ctx),
+    canAssignDishes: canAssignDishes(ctx),
     stations,
     crew,
     tickets,

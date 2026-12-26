@@ -4,6 +4,8 @@ enum DishEventType {
   /// A cook said "I am doing it", or gave the dish back.
   TAKEN
   RELEASED
+  /// Given to a cook by Dolphin (nobody recorded it) or by a manager.
+  ASSIGNED
   READY
   DELIVERED
   /// Back to preparation after being ready or delivered.

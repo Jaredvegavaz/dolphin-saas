@@ -32,6 +32,7 @@ import {
   viewTicketFromStation,
 } from "./kds-station-view";
 import type { KdsBoardBootstrap } from "./types";
+import { countPendingDishes } from "./kds-cook";
 import { KdsStationChooser } from "./KdsStationChooser";
 import { useKdsHistory } from "./useKdsHistory";
 import { useKdsLiveSync } from "./useKdsLiveSync";
@@ -122,6 +123,8 @@ export function KdsWorkspaceClient({
       return Date.parse(a.createdAtIso) - Date.parse(b.createdAtIso);
     });
   }, [cooking, whatToCookNow.alerts]);
+
+  const pendingByCook = useMemo(() => countPendingDishes(mergedTickets), [mergedTickets]);
 
   const stationPillItems = useMemo<PillBarItem[]>(() => {
     const countFor = (stationId: string) =>
@@ -249,6 +252,9 @@ export function KdsWorkspaceClient({
             pendingActionKey={pendingActionKey}
             queueOrRun={queueOrRun}
             askCook={askCook}
+            crew={board.crew}
+            pendingByCook={pendingByCook}
+            canAssignDishes={initialData.canAssignDishes}
             onNeedPin={() => setPinDialogOpen(true)}
             onPingWaiter={(orderId) => void handlePingWaiter(orderId)}
             onRecallOrder={(orderId) => recallOrder(orderId, "Pedido recuperado")}

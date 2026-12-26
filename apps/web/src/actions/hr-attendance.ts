@@ -10,6 +10,7 @@ import {
 } from "@dolphin/db";
 import { AttendanceError, computeAttendanceSplit } from "@dolphin/domain";
 import type { AttendanceRowDto } from "@/components/hr/types";
+import { handOverDishes } from "@/lib/kitchen-assignment";
 import { requireTenantContext } from "@/lib/session";
 import {
   attendanceFilterSchema,
@@ -276,6 +277,11 @@ export async function forceCheckoutAttendanceAction(
       return record;
     });
 
+    await handOverDishes(
+      ctx.tenantCtx,
+      { organizationId: ctx.organization.id, locationId: updated.locationId },
+      updated.employeeId,
+    );
     revalidatePath("/reloj");
     revalidatePath("/app/asistencia");
     return { ok: true, data: serializeAttendanceRow(updated) };

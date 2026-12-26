@@ -146,7 +146,7 @@ export async function kdsUpdateItemProgressAction(
       const { heldBy } = await findDishesHeldByOthers(tx, ctx, order.id, parsed.data.stationId, [
         line.id,
       ]);
-      if (heldBy) return { error: `Lo está haciendo ${heldBy}. Pásatelo primero.` as const };
+      if (heldBy) return { error: `Lo tiene ${heldBy}. Pásatelo primero.` as const };
 
       const totalQty = Math.max(1, Math.round(Number(line.qty)));
       const currentDone = Math.max(0, Math.round(Number(line.completedQty)));
@@ -332,7 +332,7 @@ export async function kdsBumpReadyAction(
         parsed.data.lineIds,
       );
       if (held.heldBy && held.freeLineIds.length === 0) {
-        return { error: `Lo está haciendo ${held.heldBy}. Pásatelo primero.` as const };
+        return { error: `Lo tiene ${held.heldBy}. Pásatelo primero.` as const };
       }
 
       const now = new Date();

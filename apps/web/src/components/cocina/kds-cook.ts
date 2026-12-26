@@ -1,6 +1,6 @@
-import { isKitchenLineDone } from "@/lib/kitchen-lines";
+import { cooksHoldDishes, isKitchenLineDone } from "@/lib/kitchen-lines";
 import type { KitchenCrewMember } from "@/lib/kitchen-crew";
-import type { KdsStationDto, KdsTicketLineDto } from "./types";
+import type { KdsStationDto, KdsTicketDto, KdsTicketLineDto } from "./types";
 
 /** The kitchen that wants a name before finishing these dishes, and which ones it cooked. */
 export function findKitchenAskingCook(
@@ -31,7 +31,7 @@ export function groupCrewByKitchen(
 
 export type DishHolder = "free" | "mine" | "other";
 
-/** Who has a dish, in kitchens where each cook takes their own. Null in the other kitchens. */
+/** Who has a dish, in kitchens where each cook has their own. Null in the other kitchens. */
 export function getDishHolder(
   line: KdsTicketLineDto,
   screen: {
@@ -43,7 +43,7 @@ export function getDishHolder(
 ): DishHolder | null {
   const stationId = line.stationId ?? screen.stationId;
   const station = screen.stations.find((candidate) => candidate.id === stationId);
-  if (station?.workMode !== "SELF_ASSIGN") return null;
+  if (!cooksHoldDishes(station?.workMode)) return null;
   // Taking needs a connection. Without one the cook finishes the dish directly and it counts as theirs.
   if (line.takenByEmployeeId === null) return screen.isOnline ? "free" : "mine";
   return line.takenByEmployeeId === screen.operatorId ? "mine" : "other";
@@ -76,4 +76,15 @@ export function getTicketTasks(
       .map((line) => line.id),
     isOthersWork: pending.length > 0 && pending.every((line) => holderOf(line) === "other"),
   };
+}
+
+/** Dishes each cook still has to finish in the whole branch. */
+export function countPendingDishes(tickets: readonly KdsTicketDto[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const line of tickets.flatMap((ticket) => ticket.lines)) {
+    if (!line.takenByEmployeeId || isKitchenLineDone(line)) continue;
+    const units = line.qty - line.completedQty;
+    counts.set(line.takenByEmployeeId, (counts.get(line.takenByEmployeeId) ?? 0) + units);
+  }
+  return counts;
 }

@@ -1,13 +1,18 @@
 "use client";
 
-import { toast } from "@dolphin/ui";
+import { useState } from "react";
+import { Button, toast } from "@dolphin/ui";
 import {
   kdsAckAllergyAction,
   kdsBumpReadyAction,
   kdsStartPrepAction,
   kdsUpdateItemProgressAction,
 } from "@/actions/kds";
+import { kdsAssignDishAction } from "@/actions/kds-assign";
 import { kdsTakeDishesAction } from "@/actions/kds-take";
+import { isKitchenLineDone } from "@/lib/kitchen-lines";
+import type { KitchenCrewMember } from "@/lib/kitchen-crew";
+import { KdsAssignPicker } from "./KdsAssignPicker";
 import type { useCookQuestion } from "./KdsCookPicker";
 import { KdsTicketCard, type TakeIntent } from "./KdsTicketCard";
 import { getDishHolder, getTicketTasks } from "./kds-cook";
@@ -27,6 +32,10 @@ export interface KdsTicketGridProps {
   pendingActionKey: string | null;
   queueOrRun: ReturnType<typeof useKdsLiveSync>["queueOrRun"];
   askCook: ReturnType<typeof useCookQuestion>["askCook"];
+  crew: readonly KitchenCrewMember[];
+  /** Pending dishes per cook, shown when a manager moves one. */
+  pendingByCook: ReadonlyMap<string, number>;
+  canAssignDishes: boolean;
   onNeedPin: () => void;
   onPingWaiter: (orderId: string) => void;
   onRecallOrder: (orderId: string) => void;
@@ -43,19 +52,25 @@ export function KdsTicketGrid({
   pendingActionKey,
   queueOrRun,
   askCook,
+  crew,
+  pendingByCook,
+  canAssignDishes,
   onNeedPin,
   onPingWaiter,
   onRecallOrder,
 }: KdsTicketGridProps) {
   const holderOf = (line: KdsTicketLineDto) =>
     getDishHolder(line, { stationId, stations, operatorId, isOnline });
-  const isOthersWork = (view: KdsStationTicket) =>
-    getTicketTasks(view.lines, view.targetLineIds, holderOf).isOthersWork;
-  // What this cook can do goes first; the rest stays visible in case somebody needs help.
-  const ordered = [
-    ...views.filter((view) => !isOthersWork(view)),
-    ...views.filter((view) => isOthersWork(view)),
-  ];
+  // One's own dishes first, then what anybody can take. What others have stays visible at the end
+  // in case somebody needs help.
+  const rankOf = (view: KdsStationTicket) => {
+    const pending = view.lines.filter((line) => !isKitchenLineDone(line));
+    if (pending.some((line) => line.takenByEmployeeId !== null && holderOf(line) === "mine")) {
+      return 0;
+    }
+    return getTicketTasks(view.lines, view.targetLineIds, holderOf).isOthersWork ? 2 : 1;
+  };
+  const ordered = [...views].sort((a, b) => rankOf(a) - rankOf(b));
 
   const getStationLabel = (line: KdsTicketLineDto) => {
     if (stations.length === 0) return null;
@@ -78,72 +93,116 @@ export function KdsTicketGrid({
     );
   };
 
+  const [moving, setMoving] = useState<{ orderId: string; line: KdsTicketLineDto } | null>(null);
+  const assignDish = (employeeId: string) => {
+    if (!moving) return;
+    const { orderId, line } = moving;
+    setMoving(null);
+    void queueOrRun(orderId, null, {}, () =>
+      kdsAssignDishAction({ orderId, lineId: line.id, employeeId, stationId }),
+    );
+  };
+  const needsPin =
+    !operatorId && views.some((view) => view.lines.some((line) => holderOf(line) !== null));
+
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      {ordered.map((view) => (
-        <KdsTicketCard
-          key={view.ticket.id}
-          view={view}
-          getStationLabel={getStationLabel}
-          nowMs={nowMs}
-          isTopPriority={priorityOrderId === view.ticket.id}
-          pendingActionKey={pendingActionKey}
-          holderOf={holderOf}
-          onTakeDishes={takeDishes}
-          onStartPrep={(orderId) => {
-            const scope = { orderId, stationId, lineIds: view.lines.map((l) => l.id) };
-            void queueOrRun(orderId, "kds_start_prep", scope, () => kdsStartPrepAction(scope));
-          }}
-          onUpdateItemProgress={(orderId, orderLineId, nextCompletedQty) => {
-            const finished = view.lines.filter(
-              (line) => line.id === orderLineId && nextCompletedQty > line.completedQty,
-            );
-            askCook(finished, (cookId) => {
-              const scope = { orderId, stationId, cookId };
+    <>
+      {needsPin ? (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-3">
+          <p className="text-base text-[var(--ink-primary)]">
+            Entra con tu PIN para ver primero tus platillos.
+          </p>
+          <Button type="button" variant="brand" onClick={onNeedPin}>
+            Poner mi PIN
+          </Button>
+        </div>
+      ) : null}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {ordered.map((view) => (
+          <KdsTicketCard
+            key={view.ticket.id}
+            view={view}
+            getStationLabel={getStationLabel}
+            nowMs={nowMs}
+            isTopPriority={priorityOrderId === view.ticket.id}
+            pendingActionKey={pendingActionKey}
+            holderOf={holderOf}
+            onTakeDishes={takeDishes}
+            onAssignDish={
+              canAssignDishes && isOnline
+                ? (line) => setMoving({ orderId: view.ticket.id, line })
+                : undefined
+            }
+            onStartPrep={(orderId) => {
+              const { finishLineIds: lineIds } = getTicketTasks(
+                view.lines,
+                view.lines.map((line) => line.id),
+                holderOf,
+              );
+              const scope = { orderId, stationId, lineIds };
+              void queueOrRun(orderId, "kds_start_prep", scope, () => kdsStartPrepAction(scope));
+            }}
+            onUpdateItemProgress={(orderId, orderLineId, nextCompletedQty) => {
+              const finished = view.lines.filter(
+                (line) => line.id === orderLineId && nextCompletedQty > line.completedQty,
+              );
+              askCook(finished, (cookId) => {
+                const scope = { orderId, stationId, cookId };
+                void queueOrRun(
+                  orderId,
+                  "kds_update_item_units",
+                  { ...scope, itemId: orderLineId, completedQuantity: nextCompletedQty },
+                  () =>
+                    kdsUpdateItemProgressAction({
+                      ...scope,
+                      orderLineId,
+                      targetCompletedQty: nextCompletedQty,
+                    }),
+                );
+              });
+            }}
+            onAckAllergy={(orderId) =>
               void queueOrRun(
                 orderId,
-                "kds_update_item_units",
-                { ...scope, itemId: orderLineId, completedQuantity: nextCompletedQty },
-                () =>
-                  kdsUpdateItemProgressAction({
-                    ...scope,
-                    orderLineId,
-                    targetCompletedQty: nextCompletedQty,
-                  }),
-              );
-            });
-          }}
-          onAckAllergy={(orderId) =>
-            void queueOrRun(
-              orderId,
-              "kds_ack_allergy",
-              { orderId },
-              () => kdsAckAllergyAction({ orderId }),
-              "Alergia médica confirmada",
-            )
-          }
-          onBumpReady={(orderId, lineIds) => {
-            const targets = view.lines.filter((line) => lineIds.includes(line.id));
-            const leavesOthers = lineIds.length < view.targetLineIds.length;
-            askCook(targets, (cookId) => {
-              const scope = { orderId, stationId, cookId, lineIds };
-              void queueOrRun(
-                orderId,
-                "kds_bump_ready",
-                scope,
-                () => kdsBumpReadyAction(scope),
-                stationId && view.waitingFor.length > 0
-                  ? `Tu parte está lista. Falta: ${view.waitingFor.join(", ")}`
-                  : leavesOthers
-                    ? "Tu parte está lista"
-                    : "Pedido marcado como listo",
-              );
-            });
-          }}
-          onPingWaiter={onPingWaiter}
-          onRecallOrder={onRecallOrder}
+                "kds_ack_allergy",
+                { orderId },
+                () => kdsAckAllergyAction({ orderId }),
+                "Alergia médica confirmada",
+              )
+            }
+            onBumpReady={(orderId, lineIds) => {
+              const targets = view.lines.filter((line) => lineIds.includes(line.id));
+              const leavesOthers = lineIds.length < view.targetLineIds.length;
+              askCook(targets, (cookId) => {
+                const scope = { orderId, stationId, cookId, lineIds };
+                void queueOrRun(
+                  orderId,
+                  "kds_bump_ready",
+                  scope,
+                  () => kdsBumpReadyAction(scope),
+                  stationId && view.waitingFor.length > 0
+                    ? `Tu parte está lista. Falta: ${view.waitingFor.join(", ")}`
+                    : leavesOthers
+                      ? "Tu parte está lista"
+                      : "Pedido marcado como listo",
+                );
+              });
+            }}
+            onPingWaiter={onPingWaiter}
+            onRecallOrder={onRecallOrder}
+          />
+        ))}
+      </div>
+      {moving ? (
+        <KdsAssignPicker
+          dish={moving.line}
+          stationId={moving.line.stationId ?? stationId}
+          crew={crew}
+          pendingByCook={pendingByCook}
+          onPick={assignDish}
+          onClose={() => setMoving(null)}
         />
-      ))}
-    </div>
+      ) : null}
+    </>
   );
 }

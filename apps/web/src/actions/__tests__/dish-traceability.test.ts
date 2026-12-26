@@ -338,7 +338,7 @@ describe("dish traceability", () => {
     expect(await take(first!.id, "TAKE")).toMatchObject({ ok: false, error: "luis ya lo tomó" });
     expect(
       await kdsUpdateItemProgressAction({ orderId, orderLineId: first!.id, targetCompletedQty: 2 }),
-    ).toMatchObject({ ok: false, error: "Lo está haciendo luis. Pásatelo primero." });
+    ).toMatchObject({ ok: false, error: "Lo tiene luis. Pásatelo primero." });
     // Finishing the whole order leaves what somebody else has.
     const mine = await kdsBumpReadyAction({ orderId });
     expect(mine.ok && mine.data.ticket.kdsStatus).toBe("IN_PREP");

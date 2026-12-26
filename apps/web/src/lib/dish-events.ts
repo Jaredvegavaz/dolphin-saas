@@ -4,6 +4,7 @@ import {
   type KitchenWorkMode,
   type TenantTxClient,
 } from "@dolphin/db";
+import { cooksHoldDishes } from "./kitchen-lines";
 import {
   loadKitchenRouting,
   resolveKitchenStationId,
@@ -57,8 +58,12 @@ export function resolveDishEventEmployee(
     case "READY":
       if (input.workMode === "TEAM_NAMED") return input.doneByEmployeeId;
       // Each cook works on their own screen, so finishing a dish nobody took means they made it.
-      if (input.workMode === "SELF_ASSIGN") return input.takenByEmployeeId ?? input.authorEmployeeId;
+      if (cooksHoldDishes(input.workMode)) {
+        return input.takenByEmployeeId ?? input.authorEmployeeId;
+      }
       return null;
+    case "ASSIGNED":
+      return input.takenByEmployeeId ?? null;
     case "DELIVERED":
       return input.doneByEmployeeId;
     case "STARTED":

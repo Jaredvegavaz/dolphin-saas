@@ -39,13 +39,16 @@ export function useCookQuestion(
   return { question, askCook, closeQuestion: () => setQuestion(null) };
 }
 
-function CrewButtons({
+export function CrewButtons({
   label,
   people,
+  describe,
   onPick,
 }: {
   label: string;
   people: readonly KitchenCrewMember[];
+  /** Small text next to each name. */
+  describe?: (person: KitchenCrewMember) => string;
   onPick: (employeeId: string) => void;
 }) {
   if (people.length === 0) return null;
@@ -63,6 +66,11 @@ function CrewButtons({
             onClick={() => onPick(person.employeeId)}
           >
             <span className="truncate">{person.name}</span>
+            {describe ? (
+              <span className="shrink-0 text-sm font-normal text-[var(--ink-secondary)]">
+                {describe(person)}
+              </span>
+            ) : null}
           </Button>
         ))}
       </div>

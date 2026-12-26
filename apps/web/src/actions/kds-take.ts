@@ -3,12 +3,14 @@
 import { withTenantTransaction } from "@dolphin/db";
 import type { KdsActionResult } from "@/components/cocina/types";
 import { dishEventAuthor, recordDishEvents } from "@/lib/dish-events";
+import { assignFreeDishes } from "@/lib/kitchen-assignment";
+import { loadKitchenRouting } from "@/lib/kitchen-routing";
 import { lockOrder } from "@/lib/order-locks";
 import { requireTenantContext } from "@/lib/session";
 import { kdsTakeDishesSchema, type KdsTakeDishesInput } from "@/schemas/kds";
 import { checkKdsPermission, emitKdsRealtime, revalidateKdsPaths } from "./kds-helpers";
 import { loadKdsTicketDto } from "./kds-serializer";
-import { loadSelfAssignDishes } from "./kds-taken-dishes";
+import { loadHeldDishes } from "./kds-taken-dishes";
 
 /** "Yo lo hago": the cook whose PIN is open takes dishes, or gives them back. */
 export async function kdsTakeDishesAction(rawInput: KdsTakeDishesInput): Promise<KdsActionResult> {
@@ -32,8 +34,8 @@ export async function kdsTakeDishesAction(rawInput: KdsTakeDishesInput): Promise
       });
       if (!order) return { error: "Pedido no encontrado" };
 
-      const dishes = (await loadSelfAssignDishes(tx, ctx.location.id, order.id, stationId)).filter(
-        (dish) => lineIds.includes(dish.id) && dish.isSelfAssign && !dish.isDone,
+      const dishes = (await loadHeldDishes(tx, ctx.location.id, order.id, stationId)).filter(
+        (dish) => lineIds.includes(dish.id) && dish.hasHolder && !dish.isDone,
       );
       const changing = dishes.filter((dish) => {
         if (intent === "RELEASE") return dish.takenById === cookId;
@@ -60,6 +62,19 @@ export async function kdsTakeDishesAction(rawInput: KdsTakeDishesInput): Promise
           changing.map((dish) => ({ orderLineId: dish.id, qty: dish.qty })),
           { stationId },
         );
+        if (intent === "RELEASE") {
+          await assignFreeDishes(
+            tx,
+            { organizationId: ctx.organization.id, locationId: ctx.location.id },
+            {
+              orderId: order.id,
+              lineIds: changing.map((dish) => dish.id),
+              routing: await loadKitchenRouting(tx, ctx.location.id),
+              stationId,
+              exceptEmployeeId: cookId,
+            },
+          );
+        }
         if (intent !== "RELEASE" && order.kdsStatus === "PENDING") {
           await tx.posOrder.update({
             where: { id: order.id },

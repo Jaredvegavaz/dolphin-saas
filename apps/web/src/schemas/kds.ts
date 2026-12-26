@@ -28,6 +28,12 @@ export const kdsTakeDishesSchema = kdsOrderActionBaseSchema.extend({
   intent: z.enum(["TAKE", "TAKE_OVER", "RELEASE"]),
 });
 
+export const kdsAssignDishSchema = kdsOrderActionBaseSchema.extend({
+  lineId: nonEmptyId("Platillo requerido"),
+  employeeId: nonEmptyId("Elige quién lo hará"),
+  stationId: stationIdSchema,
+});
+
 export const kdsUpdateItemProgressSchema = z
   .object({
     orderId: nonEmptyId("Falta el pedido"),
@@ -81,6 +87,7 @@ export const kdsHistoryQuerySchema = z.object({
 
 export type KdsStartPrepInput = z.infer<typeof kdsStartPrepSchema>;
 export type KdsTakeDishesInput = z.infer<typeof kdsTakeDishesSchema>;
+export type KdsAssignDishInput = z.infer<typeof kdsAssignDishSchema>;
 export type KdsUpdateItemProgressInput = z.infer<
   typeof kdsUpdateItemProgressSchema
 >;

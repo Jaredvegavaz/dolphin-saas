@@ -19,3 +19,8 @@ export function isKitchenLineDone(line: {
     Math.round(line.completedQty) >= Math.max(1, Math.round(line.qty))
   );
 }
+
+/** Kitchens where every dish belongs to one cook, who works on their own screen. */
+export function cooksHoldDishes(workMode: string | undefined): boolean {
+  return workMode === "SELF_ASSIGN" || workMode === "AUTO_ASSIGN";
+}

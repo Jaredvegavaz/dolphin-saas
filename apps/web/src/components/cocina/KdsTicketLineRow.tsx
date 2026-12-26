@@ -17,6 +17,8 @@ export interface KdsTicketLineRowProps {
   /** Null in kitchens where nobody takes dishes. */
   holder: DishHolder | null;
   onTake: (orderLineId: string, intent: "TAKE" | "TAKE_OVER" | "RELEASE") => void;
+  /** Only for managers: opens the list of cooks. */
+  onAssign?: () => void;
   onAdvance: (orderLineId: string, nextCompletedQty: number) => void;
 }
 
@@ -27,6 +29,7 @@ export function KdsTicketLineRow({
   highlightAllergens,
   holder,
   onTake,
+  onAssign,
   onAdvance,
 }: KdsTicketLineRowProps) {
   const totalQty = Math.max(1, Math.round(line.qty));
@@ -45,6 +48,7 @@ export function KdsTicketLineRow({
   const isFree = holder === "free" && !isDone;
   const isMine = holder === "mine" && !isDone && line.takenByEmployeeId !== null;
   const isOthers = holder === "other" && !isDone;
+  const canAssign = onAssign !== undefined && holder !== null && !isDone;
   const holderLabel =
     holder === null || line.takenByEmployeeId === null
       ? null
@@ -52,7 +56,7 @@ export function KdsTicketLineRow({
         ? `Lo hizo ${line.takenByName ?? "alguien más"}`
         : isMine
           ? "Lo tienes tú"
-          : `Lo está haciendo ${line.takenByName ?? "alguien más"}`;
+          : `Lo tiene ${line.takenByName ?? "alguien más"}`;
   const customizations = getLineCustomizations(line);
 
   return (
@@ -166,18 +170,35 @@ export function KdsTicketLineRow({
           </span>
         )}
       </button>
-      {isMine || isOthers ? (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          disabled={disabled}
-          className="mt-1 min-h-11"
-          aria-label={`${isMine ? "Soltar" : "Pásamelo"}: ${line.productNameSnapshot}`}
-          onClick={() => onTake(line.id, isMine ? "RELEASE" : "TAKE_OVER")}
-        >
-          {isMine ? "Soltar" : "Pásamelo"}
-        </Button>
+      {isMine || isOthers || canAssign ? (
+        <div className="mt-1 flex flex-wrap gap-1">
+          {isMine || isOthers ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={disabled}
+              className="min-h-11"
+              aria-label={`${isMine ? "Soltar" : "Pásamelo"}: ${line.productNameSnapshot}`}
+              onClick={() => onTake(line.id, isMine ? "RELEASE" : "TAKE_OVER")}
+            >
+              {isMine ? "Soltar" : "Pásamelo"}
+            </Button>
+          ) : null}
+          {canAssign ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={disabled}
+              className="min-h-11"
+              aria-label={`Dárselo a otro cocinero: ${line.productNameSnapshot}`}
+              onClick={onAssign}
+            >
+              Dárselo a…
+            </Button>
+          ) : null}
+        </div>
       ) : null}
     </li>
   );
