@@ -153,6 +153,7 @@ model PosOrder {
   @@index([sessionId])
   @@index([tableId, state])
   @@index([locationId, kdsStatus])
+  @@index([locationId, paidAt])
 }
 
 model OrderCourse {

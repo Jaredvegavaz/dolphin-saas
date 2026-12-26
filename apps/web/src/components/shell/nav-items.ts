@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  ChartColumn,
   ChefHat,
   ClipboardList,
   ConciergeBell,
@@ -32,6 +33,7 @@ export type AppNavIconKey =
   | "inventory"
   | "purchasing"
   | "customers"
+  | "ownerDay"
   | "finance"
   | "kitchens"
   | "printers"
@@ -123,6 +125,13 @@ export const APP_NAV_ITEMS: readonly AppNavItemConfig[] = [
     keywords: ["compras", "proveedores", "ordenes de compra", "reorden", "recepcion"],
   },
   {
+    id: "ownerDay",
+    label: "Mi día",
+    href: "/app/mi-dia",
+    icon: ChartColumn,
+    keywords: ["ventas", "reporte", "ganancia", "mejores horas", "sucursales", "hoy", "semana"],
+  },
+  {
     id: "customers",
     label: esMxMessages.navigation.customers,
     href: "/app/clientes",
@@ -200,7 +209,7 @@ export const APP_NAV_GROUPS: readonly AppNavGroupConfig[] = [
   {
     id: "business",
     label: esMxMessages.navigation.groups.business,
-    itemIds: ["customers", "finance", "staff"],
+    itemIds: ["ownerDay", "customers", "finance", "staff"],
   },
   {
     id: "setup",
@@ -210,6 +219,7 @@ export const APP_NAV_GROUPS: readonly AppNavGroupConfig[] = [
 ];
 
 const WAITER_HIDDEN_NAV_IDS = new Set<AppNavIconKey>([
+  "ownerDay",
   "cash",
   "inventory",
   "customers",
@@ -218,6 +228,8 @@ const WAITER_HIDDEN_NAV_IDS = new Set<AppNavIconKey>([
   "staff",
   "settings",
 ]);
+
+const CASHIER_HIDDEN_NAV_IDS = new Set<AppNavIconKey>(["kitchens", "ownerDay"]);
 
 /** Kitchen accounts live in /cocina; the main menu would send them back there. */
 export function canUseMainMenu(memberRole: MemberRole): boolean {
@@ -234,7 +246,10 @@ export function getVisibleAppNavItems(
     return APP_NAV_ITEMS.filter((item) => !WAITER_HIDDEN_NAV_IDS.has(item.id));
   }
   if (memberRole === "cashier") {
-    return APP_NAV_ITEMS.filter((item) => item.id !== "kitchens");
+    return APP_NAV_ITEMS.filter((item) => !CASHIER_HIDDEN_NAV_IDS.has(item.id));
+  }
+  if (memberRole === "manager") {
+    return APP_NAV_ITEMS.filter((item) => item.id !== "ownerDay");
   }
   return APP_NAV_ITEMS;
 }

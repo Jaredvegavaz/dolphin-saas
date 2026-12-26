@@ -35,6 +35,13 @@ describe("main menu sections", () => {
     ]);
   });
 
+  it("shows the owner's day only to owners and admins", () => {
+    const sees = (role: "owner" | "admin" | "manager" | "cashier" | "waiter") =>
+      getVisibleAppNavGroups(role).some((g) => g.items.some((item) => item.id === "ownerDay"));
+    expect([sees("owner"), sees("admin")]).toEqual([true, true]);
+    expect([sees("manager"), sees("cashier"), sees("waiter")]).toEqual([false, false, false]);
+  });
+
   it("marks Personal as active on both staff screens", () => {
     expect(resolveActiveNavId("/app/equipo")).toBe("staff");
     expect(resolveActiveNavId("/app/asistencia")).toBe("staff");

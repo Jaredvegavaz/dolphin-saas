@@ -67,6 +67,7 @@ const WAITER_RESTRICTED_APP_PREFIXES = [
   "/app/inventario",
   "/app/clientes",
   "/app/finanzas",
+  "/app/mi-dia",
   "/app/configuracion",
   "/app/caja",
 ] as const;

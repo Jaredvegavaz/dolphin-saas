@@ -10,6 +10,7 @@ import {
   toast,
 } from "@dolphin/ui";
 import { toggleBranchOpenAction } from "@/actions/branch";
+import { SalesPulseCard } from "@/components/owner-day/SalesPulseCard";
 import { NavRow } from "@/components/shell/AppSidebar";
 import {
   getVisibleAppNavGroups,
@@ -18,6 +19,7 @@ import {
 } from "@/components/shell/nav-items";
 import type { MemberRole } from "@dolphin/db";
 import type { BranchNowSummary } from "@/lib/branch-now";
+import type { SalesPulse } from "@/lib/owner-day-query";
 import type { LocationSummary, OrganizationSummary } from "@/lib/session";
 
 export interface BranchOverviewClientProps {
@@ -25,6 +27,9 @@ export interface BranchOverviewClientProps {
   location: LocationSummary;
   memberRole: MemberRole;
   now: BranchNowSummary;
+  /** Null for whoever may not see the sales. */
+  pulse: SalesPulse | null;
+  branchCount: number;
   canToggleBranch: boolean;
 }
 
@@ -78,6 +83,8 @@ export function BranchOverviewClient({
   location,
   memberRole,
   now,
+  pulse,
+  branchCount,
   canToggleBranch,
 }: BranchOverviewClientProps) {
   const router = useRouter();
@@ -180,6 +187,8 @@ export function BranchOverviewClient({
           </div>
         </div>
       </GlassPanel>
+
+      {pulse ? <SalesPulseCard pulse={pulse} branches={branchCount} /> : null}
 
       <section aria-labelledby="now-heading" className="flex flex-col gap-3">
         <h2 id="now-heading" className={SECTION_HEADING}>
