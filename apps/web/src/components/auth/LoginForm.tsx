@@ -6,9 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, KeyRound, ShieldCheck } from "lucide-react";
 import {
   Button,
-  DolphinLogo,
   FormField,
-  GlassPanel,
   Input,
   cn,
   toast,
@@ -17,6 +15,7 @@ import { signInWithEmailAction } from "@/actions/auth";
 import type { DemoAccountPreset } from "@/lib/demo-auth";
 import { esMxMessages } from "@/lib/i18n";
 import { loginSchema } from "@/schemas/auth";
+import { PasswordInput } from "./PasswordInput";
 import { StaffPinLoginForm } from "./StaffPinLoginForm";
 
 export interface LoginFormProps {
@@ -33,15 +32,18 @@ const LOGIN_MODE_TABS: ReadonlyArray<{
 }> = [
   {
     id: "owner",
-    label: "Dueño / Admin",
+    label: "Dueño o admin",
     icon: <ShieldCheck className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />,
   },
   {
     id: "staff",
-    label: "Soy empleado (PIN)",
+    label: "Soy empleado",
     icon: <KeyRound className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />,
   },
 ];
+
+const LINK_CLASS =
+  "spatial-focus-ring inline-flex min-h-11 items-center rounded-[var(--radius-control)] px-1 font-medium text-[var(--accent-secondary)] hover:underline";
 
 export function LoginForm({
   demoPresets = [],
@@ -130,17 +132,9 @@ export function LoginForm({
   }
 
   return (
-    <div className="flex w-full max-w-md flex-col">
-      <GlassPanel plane={2} radius="sheet" className="flex flex-col gap-5 p-6 sm:p-8">
-        <div className="flex flex-col gap-3">
-          <Link
-            href="/"
-            className="spatial-focus-ring inline-flex w-fit rounded-[var(--radius-control)]"
-          >
-            <DolphinLogo size="md" />
-          </Link>
+    <>
           <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-medium tracking-[-0.02em] text-[var(--ink-primary)]">
+            <h1 className="text-3xl font-semibold tracking-[-0.03em] text-[var(--ink-primary)]">
               {esMxMessages.auth.login}
             </h1>
             <p className="text-sm text-[var(--ink-secondary)]">
@@ -149,7 +143,6 @@ export function LoginForm({
                 : "Ingresa con el código de tu restaurante y tu PIN personal"}
             </p>
           </div>
-        </div>
 
         <div
           role="tablist"
@@ -171,14 +164,14 @@ export function LoginForm({
                 onClick={() => setMode(tab.id)}
                 onKeyDown={(event) => handleModeKeyDown(event, index)}
                 className={cn(
-                  "spatial-focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-control)] px-2.5 text-sm font-medium whitespace-nowrap select-none",
+                  "spatial-focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-control)] px-2.5 text-sm font-medium whitespace-nowrap select-none max-[359px]:px-1 max-[359px]:text-xs",
                   "transition-[background-color,color] duration-150 ease-[var(--ease-out)] motion-reduce:transition-none",
                   isSelected
                     ? "bg-[var(--accent-secondary)] text-[var(--accent-secondary-foreground)] shadow-[var(--elevation-1)]"
                     : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]",
                 )}
               >
-                <span className="shrink-0">{tab.icon}</span>
+                <span className="shrink-0 max-[359px]:hidden">{tab.icon}</span>
                 <span className="truncate">{tab.label}</span>
               </button>
             );
@@ -209,8 +202,7 @@ export function LoginForm({
                 error={fieldErrors.password}
                 required
               >
-                <Input
-                  type="password"
+                <PasswordInput
                   name="password"
                   autoComplete="current-password"
                   placeholder="••••••••"
@@ -232,16 +224,19 @@ export function LoginForm({
               </Button>
             </form>
 
-            <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-4 text-sm">
-              <span className="text-[var(--ink-secondary)]">
+            <div className="flex flex-col border-t border-[var(--border-subtle)] pt-3 text-sm">
+              <p className="flex items-center justify-between gap-2 text-[var(--ink-secondary)]">
                 {esMxMessages.auth.noAccount}
-              </span>
-              <Link
-                href="/socios-fundadores"
-                className="spatial-focus-ring rounded-[var(--radius-control)] px-2 py-1 font-medium text-[var(--accent-secondary)] hover:underline"
-              >
-                Solicitar un lugar
-              </Link>
+                <Link href="/socios-fundadores" className={LINK_CLASS}>
+                  Solicitar un lugar
+                </Link>
+              </p>
+              <p className="flex items-center justify-between gap-2 text-[var(--ink-secondary)]">
+                ¿Ya te invitamos?
+                <Link href="/registro" className={LINK_CLASS}>
+                  {esMxMessages.auth.register}
+                </Link>
+              </p>
             </div>
 
             {demoPresets.length > 0 && demoPassword ? (
@@ -281,7 +276,6 @@ export function LoginForm({
         ) : (
           <StaffPinLoginForm demoPresets={demoPresets} />
         )}
-      </GlassPanel>
-    </div>
+    </>
   );
 }
