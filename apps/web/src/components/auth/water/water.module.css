@@ -6,15 +6,6 @@
   --water-foam: #dff8f6;
   --water-ink: #ffffff;
   --water-ink-soft: rgba(255, 255, 255, 0.86);
-  --reef-teal-light: #7fe3e2;
-  --reef-teal: #14909b;
-  --reef-teal-dark: #07505e;
-  --reef-coral-light: #ffc0a6;
-  --reef-coral: #f0633f;
-  --reef-coral-dark: #a83214;
-  --steel-light: #ffffff;
-  --steel: #c3d6de;
-  --steel-dark: #5f8496;
 }
 
 /* The logo wordmark follows the ink token, which must be light over water. */
@@ -34,7 +25,6 @@
 .leap,
 .bob,
 .bobLate {
-  transform-box: fill-box;
   transform-origin: 50% 80%;
 }
 
