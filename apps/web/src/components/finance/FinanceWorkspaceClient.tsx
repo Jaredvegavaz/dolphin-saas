@@ -7,6 +7,7 @@ import {
   BookOpen,
   FileCheck2,
   Plus,
+  Download,
   Receipt,
 } from "lucide-react";
 import { formatCurrency, formatNumber } from "@dolphin/i18n";
@@ -27,6 +28,7 @@ import { FinanceCfdiTab } from "./FinanceCfdiTab";
 import { FinanceExpensesTab } from "./FinanceExpensesTab";
 import { FinanceLedgerTab } from "./FinanceLedgerTab";
 import { FinanceSummaryTab } from "./FinanceSummaryTab";
+import { SalesReportSheet } from "./SalesReportSheet";
 import type {
   AccountMoveDto,
   CfdiDocumentDto,
@@ -54,6 +56,7 @@ export function FinanceWorkspaceClient({
   );
   const [cfdis, setCfdis] = useState(data.cfdis);
   const [expenseSheetOpen, setExpenseSheetOpen] = useState(false);
+  const [salesReportOpen, setSalesReportOpen] = useState(false);
 
   async function refreshOverview(range: FinanceDateRangeKey) {
     setLoadingRange(true);
@@ -196,6 +199,14 @@ export function FinanceWorkspaceClient({
               <Plus className="h-4 w-4" aria-hidden="true" />
               {esMxMessages.finance.expenses.newExpense}
             </Button>
+            <Button
+              variant="glass"
+              size="sm"
+              onClick={() => setSalesReportOpen(true)}
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+              {esMxMessages.finance.salesReport.title}
+            </Button>
           </div>
         </div>
 
@@ -255,6 +266,12 @@ export function FinanceWorkspaceClient({
         timeZone={data.activeLocation.timezone}
         employees={data.employees}
         onCreated={handleExpenseCreated}
+      />
+
+      <SalesReportSheet
+        open={salesReportOpen}
+        onOpenChange={setSalesReportOpen}
+        timeZone={data.activeLocation.timezone}
       />
     </div>
   );
