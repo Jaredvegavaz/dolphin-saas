@@ -1,0 +1,117 @@
+.water {
+  --water-abyss: #06263f;
+  --water-deep: #0a4a70;
+  --water-mid: #0c7f97;
+  --water-shallow: #35c3c7;
+  --water-foam: #dff8f6;
+  --water-ink: #ffffff;
+  --water-ink-soft: rgba(255, 255, 255, 0.86);
+}
+
+/* The logo wordmark follows the ink token, which must be light over water. */
+.onWater {
+  --ink-primary: var(--water-ink);
+}
+
+.drop {
+  background: radial-gradient(
+    circle at 32% 28%,
+    var(--water-foam),
+    var(--water-shallow) 45%,
+    var(--water-mid)
+  );
+}
+
+.leap,
+.bob,
+.bobLate {
+  transform-origin: 50% 80%;
+}
+
+.mascot {
+  position: relative;
+  transform-origin: 50% 60%;
+}
+
+.pose {
+  width: 100%;
+  height: auto;
+  opacity: 0;
+}
+
+.pose + .pose,
+.turn {
+  position: absolute;
+  inset: 0;
+}
+
+.pose[data-resting="true"] {
+  opacity: 1;
+}
+
+.turn {
+  background-repeat: no-repeat;
+  opacity: 0;
+}
+
+.mascot[data-turning="true"] .pose {
+  opacity: 0;
+}
+
+.mascot[data-turning="true"] .turn {
+  opacity: 1;
+}
+
+.formIn,
+.wordsIn {
+  animation: rise 420ms var(--ease-out) 180ms backwards;
+}
+
+.leap {
+  animation: leap 5.6s ease-in-out infinite;
+}
+
+.bob {
+  animation: bob 4.4s ease-in-out infinite;
+}
+
+.bobLate {
+  animation: bob 5s ease-in-out -2.2s infinite;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes leap {
+  0%,
+  100% {
+    transform: translateY(5px) rotate(2.5deg);
+  }
+  50% {
+    transform: translateY(-9px) rotate(-3.5deg);
+  }
+}
+
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(3px) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(3deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .formIn,
+  .wordsIn,
+  .leap,
+  .bob,
+  .bobLate {
+    animation: none;
+  }
+}
