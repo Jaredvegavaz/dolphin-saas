@@ -1,6 +1,7 @@
 import { getTenantDb } from "@dolphin/db";
 import { kdsActiveOrderWhere } from "@/actions/kds-queries";
 import type { TenantSessionContext } from "@/lib/session";
+import { unprintedJobsWhere } from "@/schemas/printing";
 
 export interface BranchNowSummary {
   openOrders: number;
@@ -49,7 +50,7 @@ export async function getBranchNowSummary(
         reorderRules: { where: { locationId, isActive: true }, select: { minQty: true } },
       },
     }),
-    db.printJob.count({ where: { locationId, status: { in: ["PENDING", "FAILED"] } } }),
+    db.printJob.count({ where: unprintedJobsWhere(locationId) }),
     db.attendanceRecord.count({ where: { locationId, state: "DRAFT" } }),
   ]);
 

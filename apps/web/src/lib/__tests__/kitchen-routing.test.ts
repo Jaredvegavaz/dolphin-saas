@@ -1,12 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { isKitchenLineDone, selectKitchenLines } from "../kitchen-lines";
-import { resolveKitchenStationId } from "../kitchen-routing";
+import {
+  isPaperOnlyDish,
+  resolveKitchenStationId,
+  resolveScreenStationId,
+} from "../kitchen-routing";
 
-const station = (id: string) => ({
+const printer = { id: "p", name: "Caliente", paperSize: "MM_80" as const };
+
+const station = (id: string, usesScreen = true) => ({
   id,
   name: id,
   workMode: "TEAM" as const,
-  printer: null,
+  printer: usesScreen ? null : printer,
+  usesScreen,
 });
 
 describe("resolveKitchenStationId", () => {
@@ -35,6 +42,38 @@ describe("resolveKitchenStationId", () => {
         { menuItemId: "x", categoryId: null },
       ),
     ).toBe("hot");
+  });
+});
+
+describe("kitchens without a screen", () => {
+  const taco = { menuItemId: "taco", categoryId: "tacos" };
+  const soup = { menuItemId: "soup", categoryId: "sopas" };
+  const cake = { menuItemId: "cake", categoryId: "postres" };
+  const routing = {
+    stations: [station("cold"), station("hot", false)],
+    stationIdByCategory: new Map([
+      ["tacos", "hot"],
+      ["sopas", "cold"],
+    ]),
+    stationIdByItem: new Map<string, string>(),
+    fallbackPrinter: printer,
+  };
+
+  it("only treats the dishes of paper kitchens as paper", () => {
+    expect(isPaperOnlyDish(routing, taco)).toBe(true);
+    expect(isPaperOnlyDish(routing, soup)).toBe(false);
+  });
+
+  it("keeps a dish without a kitchen on screen while any screen is left", () => {
+    expect(isPaperOnlyDish(routing, cake)).toBe(false);
+    const allPaper = { ...routing, stations: [station("cold", false), station("hot", false)] };
+    expect(isPaperOnlyDish(allPaper, cake)).toBe(true);
+    expect(isPaperOnlyDish({ ...allPaper, fallbackPrinter: null }, cake)).toBe(false);
+  });
+
+  it("shows a paper kitchen's dish on every screen when it has to be on one", () => {
+    expect(resolveScreenStationId(routing, soup)).toBe("cold");
+    expect(resolveScreenStationId(routing, taco)).toBeNull();
   });
 });
 

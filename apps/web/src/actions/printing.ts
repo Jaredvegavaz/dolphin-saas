@@ -116,9 +116,10 @@ export async function upsertKitchenPrinterAction(
     });
 
     revalidatePath("/app/impresoras");
+    revalidatePath("/app/cocinas");
     return { ok: true, data: { printerId: printer.id } };
   } catch {
-    return { ok: false, error: "No pudimos guardar la estación de impresión" };
+    return { ok: false, error: "No pudimos guardar la impresora" };
   }
 }
 
@@ -165,6 +166,7 @@ export async function toggleKitchenPrinterActiveAction(
 
     if (!updated) return { ok: false, error: "Impresora no encontrada en esta sucursal" };
     revalidatePath("/app/impresoras");
+    revalidatePath("/app/cocinas");
     return { ok: true, data: { printerId: updated.id, isActive: updated.isActive } };
   } catch {
     return { ok: false, error: "No pudimos actualizar la impresora" };
@@ -209,6 +211,7 @@ export async function deleteKitchenPrinterAction(
 
     if (!deleted) return { ok: false, error: "Impresora no encontrada en esta sucursal" };
     revalidatePath("/app/impresoras");
+    revalidatePath("/app/cocinas");
     return { ok: true, data: { printerId: deleted } };
   } catch {
     return { ok: false, error: "No pudimos eliminar la impresora" };
@@ -237,14 +240,13 @@ export async function enqueueTestPrintJobAction(
       w.addWrappedCenter(ctx.location.name);
       w.addCenter("*** TICKET DE PRUEBA ***");
       w.addDivider("=");
-      w.addKeyValue("Estacion:", printer.name);
-      w.addKeyValue("Uso:", printer.useType);
-      w.addKeyValue("Driver:", printer.driverType);
+      w.addKeyValue("Impresora:", printer.name);
+      w.addKeyValue("Imprime:", printer.useType === "RECEIPT" ? "Cuentas" : "Pedidos");
       w.addKeyValue("Papel:", paper);
       w.addKeyValue("Fecha:", `${now.date} ${now.time}`);
       w.addDivider("-");
       w.addCenter("12345678901234567890123456789012");
-      w.addWrappedCenter("Impresión activa");
+      w.addWrappedCenter("Si puedes leer esto, ya quedó.");
       w.addDivider("=");
 
       const payloadText = w.lines.join("\n");
@@ -289,7 +291,7 @@ export async function enqueueTestPrintJobAction(
     revalidatePath("/app/impresoras");
     return { ok: true, data: { jobId: job.id } };
   } catch {
-    return { ok: false, error: "No pudimos encolar el ticket de prueba" };
+    return { ok: false, error: "No pudimos imprimir la prueba" };
   }
 }
 
@@ -297,7 +299,7 @@ export async function retryPrintJobAction(
   rawInput: RetryPrintJobInput,
 ): Promise<PrintingActionResult<{ jobId: string }>> {
   const parsed = retryPrintJobSchema.safeParse(rawInput);
-  if (!parsed.success) return { ok: false, error: "Trabajo de impresión inválido" };
+  if (!parsed.success) return { ok: false, error: "Ticket inválido" };
 
   const ctx = await requireTenantContext();
   try {
@@ -334,10 +336,10 @@ export async function retryPrintJobAction(
       return job.id;
     });
 
-    if (!retried) return { ok: false, error: "Trabajo no encontrado en esta sucursal" };
+    if (!retried) return { ok: false, error: "Ese ticket ya no existe en esta sucursal" };
     revalidatePath("/app/impresoras");
     return { ok: true, data: { jobId: retried } };
   } catch {
-    return { ok: false, error: "No pudimos reencolar el trabajo de impresión" };
+    return { ok: false, error: "No pudimos imprimir de nuevo el ticket" };
   }
 }

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createId, EmployeePosRole, prisma } from "@dolphin/db";
+import { setUpNewBranch } from "@/lib/branch-setup";
 import { hashEmployeePin, setOperatorCookie } from "@/lib/operator-pin";
 import { getServerSession } from "@/lib/session";
 import { computePinLookupHash } from "@/lib/staff-session";
@@ -104,6 +105,12 @@ export async function completeOnboardingAction(
       });
 
       await tx.$executeRaw`SELECT set_config('app.current_location_id', ${location.id}, true)`;
+
+      await setUpNewBranch(tx, {
+        organizationId: organization.id,
+        locationId: location.id,
+        taxZone,
+      });
 
       const pinLookupHash = computePinLookupHash(organization.id, managerPin);
       const employee = await tx.employee.create({

@@ -41,6 +41,16 @@ describe("main menu sections", () => {
     expect(resolveActiveNavId("/app/alineacion")).toBe("staff");
   });
 
+  it("opens kitchens and printers from Ajustes, for those who have it", () => {
+    const owner = getVisibleAppNavGroups("owner");
+    expect(owner.at(-1)?.items.map((item) => item.id)).toEqual(["settings"]);
+    expect(resolveActiveNavId("/app/cocinas", owner)).toBe("settings");
+
+    const waiter = getVisibleAppNavGroups("waiter");
+    expect(waiter.at(-1)?.items.map((item) => item.id)).toEqual(["printers"]);
+    expect(resolveActiveNavId("/app/impresoras", waiter)).toBe("printers");
+  });
+
   it("keeps four direct links on phones", () => {
     expect(getMobilePrimaryNavItems("owner").map((item) => item.id)).toEqual([
       "dashboard",

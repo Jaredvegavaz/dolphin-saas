@@ -111,9 +111,8 @@ export function FinanceSummaryTab({
               aria-hidden="true"
             />
             <span>
-              Hay{" "}
-              <strong className="tabular-nums">{pendingShiftsCount}</strong>{" "}
-              corte(s) de caja cerrado(s) pendiente(s) de contabilizar en pólizas SAT.
+              Cortes de caja por contabilizar en pólizas SAT:{" "}
+              <strong className="tabular-nums">{pendingShiftsCount}</strong>
             </span>
           </div>
           <Button variant="brand" size="sm" onClick={onGoToLedger}>

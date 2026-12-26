@@ -79,6 +79,12 @@ export function AppSidebar({ groups, activeId }: AppSidebarProps) {
         />
 
         {groups.map((group) => {
+          const [onlyItem] = group.items;
+          if (onlyItem && group.items.length === 1) {
+            return (
+              <NavRow key={group.id} item={onlyItem} active={onlyItem.id === activeId} />
+            );
+          }
           const isOpen = openState.openId === group.id;
           const listId = `nav-group-${group.id}`;
           const holdsActive = group.id === activeGroupId && activeId !== "dashboard";

@@ -106,7 +106,7 @@ export function CashDeskClient({
           <EmptyState
             icon={<Banknote className="h-6 w-6" aria-hidden="true" />}
             title="Sin cajas configuradas"
-            description="Configura una caja o terminal en esta sucursal para iniciar turnos."
+            description="Pide a soporte que active la caja de esta sucursal."
           />
         ) : terminals.length === 1 ? null : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

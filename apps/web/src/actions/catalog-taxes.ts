@@ -1,6 +1,7 @@
 "use server";
 
-import { createId, TaxCategory, withTenantTransaction } from "@dolphin/db";
+import { createId, withTenantTransaction } from "@dolphin/db";
+import { DEFAULT_MEXICAN_TAXES } from "@/lib/branch-setup";
 import {
   toggleTaxActiveSchema,
   upsertTaxSchema,
@@ -14,61 +15,6 @@ import {
   writeCatalogAuditLog,
   type CatalogActionResult,
 } from "./catalog-shared";
-
-const DEFAULT_MEXICAN_TAXES = [
-  {
-    code: "IVA_16",
-    name: "IVA 16%",
-    receiptLabel: "IVA 16%",
-    taxCategory: TaxCategory.IVA,
-    rateBps: 1600,
-    priceInclude: true,
-    includeBaseAmount: false,
-    isBaseAffected: true,
-    sequence: 20,
-    satTaxCode: "002",
-    satFactorType: "TASA",
-  },
-  {
-    code: "IVA_8",
-    name: "IVA 8% Frontera",
-    receiptLabel: "IVA 8%",
-    taxCategory: TaxCategory.IVA,
-    rateBps: 800,
-    priceInclude: true,
-    includeBaseAmount: false,
-    isBaseAffected: true,
-    sequence: 20,
-    satTaxCode: "002",
-    satFactorType: "TASA",
-  },
-  {
-    code: "IEPS_8",
-    name: "IEPS 8% (Cascada)",
-    receiptLabel: "IEPS 8%",
-    taxCategory: TaxCategory.IEPS,
-    rateBps: 800,
-    priceInclude: true,
-    includeBaseAmount: true,
-    isBaseAffected: false,
-    sequence: 10,
-    satTaxCode: "003",
-    satFactorType: "TASA",
-  },
-  {
-    code: "IVA_0",
-    name: "IVA 0%",
-    receiptLabel: "IVA 0%",
-    taxCategory: TaxCategory.IVA,
-    rateBps: 0,
-    priceInclude: true,
-    includeBaseAmount: false,
-    isBaseAffected: true,
-    sequence: 20,
-    satTaxCode: "002",
-    satFactorType: "TASA",
-  },
-] as const;
 
 export async function upsertTaxAction(
   rawInput: UpsertTaxInput,

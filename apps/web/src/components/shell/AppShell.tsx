@@ -28,6 +28,7 @@ import {
 } from "@dolphin/ui";
 import type { MemberRole } from "@dolphin/db";
 import { signOutAction } from "@/actions/auth";
+import { PrintBridge } from "@/components/printing/PrintBridge";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import {
   esMxMessages,
@@ -76,13 +77,13 @@ export function AppShell({
   const [commandOpen, setCommandOpen] = useState(false);
   const [pinModalOpen, setPinModalOpen] = useState(false);
 
-  const activeNavId = resolveActiveNavId(pathname);
   const navGroups = getVisibleAppNavGroups(memberRole);
+  const activeNavId = resolveActiveNavId(pathname, navGroups);
 
   return (
     <SpatialCanvas theme={theme} className="min-h-screen px-3 py-3 sm:px-5 sm:py-4">
       <div className="mx-auto flex w-full max-w-[1440px] gap-4 pb-20 lg:pb-4">
-        <aside className="hidden shrink-0 lg:block">
+        <aside className="hidden shrink-0 lg:block print:hidden">
           <div className="sticky top-4">
             <AppSidebar groups={navGroups} activeId={activeNavId} />
           </div>
@@ -93,15 +94,17 @@ export function AppShell({
             asChild
             plane={2}
             radius="sheet"
+            className="print:hidden"
           >
-            <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-              <div className="flex min-w-0 flex-wrap items-center gap-3">
+            <header className="flex items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-4 sm:py-3">
+              <div className="flex min-w-0 items-center gap-1 sm:gap-3">
                 <Link
                   href="/app"
-                  className="spatial-focus-ring inline-flex items-center gap-2 rounded-[var(--radius-control)] pr-1"
+                  aria-label={`${organization.name}, ir a Inicio`}
+                  className="spatial-focus-ring inline-flex min-h-11 min-w-0 shrink-0 items-center gap-2 rounded-[var(--radius-control)] pr-1 sm:shrink"
                 >
-                  <DolphinLogo size="sm" className="lg:hidden" />
-                  <span className="truncate text-sm font-semibold tracking-[-0.015em] text-[var(--ink-primary)]">
+                  <DolphinLogo size="sm" variant="markOnly" className="lg:hidden" />
+                  <span className="hidden truncate text-sm font-semibold tracking-[-0.015em] text-[var(--ink-primary)] sm:inline">
                     {organization.name}
                   </span>
                 </Link>
@@ -113,14 +116,14 @@ export function AppShell({
                 />
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
                 <Button
                   type="button"
                   variant="glass"
                   size="sm"
                   onClick={() => setCommandOpen(true)}
                   aria-label={esMxMessages.navigation.openCommandPalette}
-                  className="gap-2 px-3"
+                  className="hidden gap-2 px-3 sm:inline-flex"
                 >
                   <Search className="h-4 w-4" aria-hidden="true" />
                   <span className="hidden sm:inline text-xs text-[var(--ink-secondary)]">
@@ -136,6 +139,9 @@ export function AppShell({
                   variant="glass"
                   size="sm"
                   onClick={() => setPinModalOpen(true)}
+                  aria-label={
+                    operator ? `Operador: ${operator.fullName}. Cambiar` : "Entrar con PIN"
+                  }
                   className="gap-2 px-3"
                 >
                   <KeyRound
@@ -144,15 +150,15 @@ export function AppShell({
                   />
                   {operator ? (
                     <span className="flex items-center gap-1.5">
-                      <span className="max-w-28 truncate text-xs font-semibold">
+                      <span className="max-w-16 truncate text-xs font-semibold sm:max-w-28">
                         {operator.fullName}
                       </span>
-                      <Badge variant="available" size="sm">
+                      <Badge variant="available" size="sm" className="hidden sm:inline-flex">
                         {POS_ROLE_LABELS[operator.posRole]}
                       </Badge>
                     </span>
                   ) : (
-                    <span className="text-xs font-medium text-[var(--ink-secondary)]">
+                    <span className="hidden text-xs font-medium text-[var(--ink-secondary)] sm:inline">
                       Operador · PIN
                     </span>
                   )}
@@ -162,6 +168,7 @@ export function AppShell({
                   type="button"
                   variant="glass"
                   size="icon"
+                  className="hidden sm:inline-flex"
                   onClick={toggleTheme}
                   aria-label={esMxMessages.theme.toggle}
                   title={esMxMessages.theme.toggle}
@@ -178,7 +185,7 @@ export function AppShell({
                     <button
                       type="button"
                       aria-label="Menú de usuario"
-                      className="spatial-focus-ring inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--glass-plane-2)] px-2 py-1 pr-3 shadow-[var(--elevation-1)]"
+                      className="spatial-focus-ring inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--glass-plane-2)] px-1.5 py-1 shadow-[var(--elevation-1)] sm:px-2 sm:pr-3"
                     >
                       <Avatar size="sm">
                         <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
@@ -208,6 +215,23 @@ export function AppShell({
 
                     <DropdownMenuSeparator />
 
+                    {/* On phones the header has no room for these two buttons. */}
+                    <DropdownMenuItem
+                      className="sm:hidden"
+                      onSelect={() => setCommandOpen(true)}
+                    >
+                      <Search className="h-4 w-4" aria-hidden="true" />
+                      <span>Buscar</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem className="sm:hidden" onSelect={toggleTheme}>
+                      {theme === "spatial-dark" ? (
+                        <Sun className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <Moon className="h-4 w-4" aria-hidden="true" />
+                      )}
+                      <span>{theme === "spatial-dark" ? "Modo claro" : "Modo oscuro"}</span>
+                    </DropdownMenuItem>
+
                     {isPlatformAdmin ? (
                       <DropdownMenuItem asChild>
                         <Link href="/admin/socios">
@@ -231,6 +255,8 @@ export function AppShell({
               </div>
             </header>
           </GlassPanel>
+
+          <PrintBridge />
 
           <main className="min-w-0 flex-1">{children}</main>
         </div>

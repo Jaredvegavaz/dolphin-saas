@@ -114,7 +114,7 @@ export async function getAdminStorefrontWorkspaceBootstrap(): Promise<AdminStore
       slug: ctx.location.slug,
       postalCode: ctx.location.postalCode,
       address: ctx.location.address,
-      phone: null,
+      phone: ctx.location.phone,
       taxZone: ctx.location.taxZone,
       isOpen: ctx.location.isOpen,
     },

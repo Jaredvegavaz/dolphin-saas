@@ -131,7 +131,9 @@ export function WaiterWorkspaceClient({
       setPendingQueueCount(drainRes.remainingCount);
       if (drainRes.syncedCount > 0) {
         toast.success(
-          `${drainRes.syncedCount} ronda(s) guardadas sin conexión enviadas a cocina`,
+          drainRes.syncedCount === 1
+            ? "Se envió a cocina la ronda que guardaste sin conexión"
+            : `Se enviaron a cocina ${drainRes.syncedCount} rondas que guardaste sin conexión`,
         );
         await refreshSnapshot();
       }
@@ -229,7 +231,7 @@ export function WaiterWorkspaceClient({
       toast.success(
         res.data.alreadySynced
           ? "Ronda ya sincronizada en cocina"
-          : `Ronda enviada a cocina (${res.data.sentDeltaCount} cambio(s))`,
+          : "Ronda enviada a cocina",
       );
       await refreshSnapshot();
       return true;

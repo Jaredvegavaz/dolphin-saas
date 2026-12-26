@@ -41,6 +41,10 @@ export interface LocationSummary {
   slug: string;
   postalCode: string | null;
   address: string | null;
+  phone: string | null;
+  /** Printed under the restaurant name and at the end of every bill. */
+  ticketHeader: string | null;
+  ticketFooter: string | null;
   timezone: string;
   taxZone: TaxZone;
   isOpen: boolean;

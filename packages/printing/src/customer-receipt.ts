@@ -114,16 +114,14 @@ export function buildCustomerReceipt(
 
   w.addDivider("-");
 
-  if (data.customerName) w.addWrappedCenter(`Cliente: ${data.customerName}`);
-  if (data.tableNumber && !data.isPreBill) w.addCenter(`Mesa: ${data.tableNumber}`);
-  if (data.phone && data.orderType === "DELIVERY") w.addCenter(`Tel: ${data.phone}`);
-  if (data.address && data.orderType === "DELIVERY") w.addWrappedCenter(data.address.toUpperCase());
-
-  w.addDivider("-");
+  if (data.customerName) {
+    w.addWrappedCenter(`Cliente: ${data.customerName}`);
+    w.addDivider("-");
+  }
 
   for (const item of data.items) {
     w.addKeyValue(`${item.quantity}x ${item.name}`, formatMxnCents(item.totalPriceCents));
-    w.addKeyValue(`  ${item.quantity} UNIDAD(ES)`, formatMxnCents(item.unitPriceCents));
+    if (item.quantity > 1) w.addLine(`  ${formatMxnCents(item.unitPriceCents)} c/u`);
 
     for (const mod of item.selectedModifiers ?? []) {
       const extra = mod.priceExtraCents ?? mod.priceDelta ?? 0;

@@ -9,7 +9,9 @@ import { formatModifiersText, parseModifiersJson } from "@/actions/pos-order-ser
 import type { TenantSessionContext } from "@/lib/session";
 import { recordDishEvents } from "./dish-events";
 import { assignFreeDishes } from "./kitchen-assignment";
+import { selectKitchenLines } from "./kitchen-lines";
 import {
+  isPaperOnlyDish,
   loadKitchenRouting,
   resolveKitchenStationId,
   type KitchenPrinterTarget,
@@ -134,7 +136,7 @@ async function groupByStation(
     if (existing) return existing;
     const bucket: StationBucket = {
       stationName: station?.name ?? routing.fallbackPrinter?.name ?? "Cocina",
-      prints: station ? station.printer !== null : true,
+      prints: (station ? station.printer : routing.fallbackPrinter) !== null,
       printer: station ? station.printer : routing.fallbackPrinter,
       items: [],
       lines: [],
@@ -250,6 +252,56 @@ export async function dispatchToKitchens(
       lineIds: dishes.filter((dish) => dish.deltaQty > 0).map((dish) => dish.orderLineId),
       routing,
     });
+  }
+  await settlePaperDishes(tx, routing, input.orderId);
+}
+
+/**
+ * Kitchens that only use paper never tap "ready": their dishes count as done for the screens, so a
+ * mixed order is announced when the last screen finishes, and an all-paper order skips them. Orders
+ * the customer follows online stay on screen, because somebody has to tell them it is ready.
+ */
+async function settlePaperDishes(
+  tx: TenantTxClient,
+  routing: KitchenRouting,
+  orderId: string,
+): Promise<void> {
+  const order = await tx.posOrder.findFirst({
+    where: { id: orderId },
+    select: { source: true, kitchenOnPaper: true },
+  });
+  if (!order) return;
+  const isFollowedOnline = order.source === "STOREFRONT" || order.source === "DELIVERY_APP";
+  const sent = await tx.posOrderLine.findMany({
+    where: {
+      orderId,
+      qty: { gt: 0 },
+      kdsItemStatus: { not: "CANCELLED" },
+      OR: [{ prepLines: { some: {} } }, { comboParentLine: { prepLines: { some: {} } } }],
+    },
+    select: {
+      id: true,
+      comboParentLineId: true,
+      menuItemId: true,
+      qty: true,
+      menuItem: { select: { categoryId: true } },
+    },
+  });
+  const dishes = selectKitchenLines(sent);
+  const onPaper = isFollowedOnline
+    ? []
+    : dishes.filter((dish) =>
+        isPaperOnlyDish(routing, {
+          menuItemId: dish.menuItemId,
+          categoryId: dish.menuItem.categoryId,
+        }),
+      );
+  for (const dish of onPaper) {
+    await tx.posOrderLine.update({ where: { id: dish.id }, data: { completedQty: dish.qty } });
+  }
+  const kitchenOnPaper = dishes.length > 0 && onPaper.length === dishes.length;
+  if (kitchenOnPaper !== order.kitchenOnPaper) {
+    await tx.posOrder.update({ where: { id: orderId }, data: { kitchenOnPaper } });
   }
 }
 

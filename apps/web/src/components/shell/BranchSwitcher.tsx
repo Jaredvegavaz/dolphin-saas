@@ -60,7 +60,7 @@ export function BranchSwitcher({
             size="sm"
             loading={isPending}
             aria-label={esMxMessages.branchSwitcher.switchBranch}
-            className="max-w-64 justify-between gap-2 px-3"
+            className="min-w-0 max-w-64 justify-between gap-2 px-3"
           >
             <span className="flex min-w-0 items-center gap-2">
               <span
@@ -72,13 +72,13 @@ export function BranchSwitcher({
                 }`}
               />
               <Building2
-                className="h-4 w-4 shrink-0 text-[var(--accent-secondary)]"
+                className="hidden h-4 w-4 shrink-0 text-[var(--accent-secondary)] sm:block"
                 aria-hidden="true"
               />
               <span className="truncate font-semibold">{activeLocation.name}</span>
             </span>
             <span className="flex items-center gap-1.5">
-              <Badge variant="occupied" size="sm">
+              <Badge variant="occupied" size="sm" className="hidden sm:inline-flex">
                 {activeLocation.taxZone === "BORDER_8" ? "8%" : "16%"}
               </Badge>
               <ChevronDown

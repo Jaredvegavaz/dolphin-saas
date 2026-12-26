@@ -292,7 +292,7 @@ export function ReorderTab({
           />
           <span>
             {selectedPayload.missingSupplierCount > 0
-              ? `Hay ${selectedPayload.missingSupplierCount} insumo(s) seleccionados sin proveedor asignado.`
+              ? `Insumos seleccionados sin proveedor: ${selectedPayload.missingSupplierCount}.`
               : "Revisa las cantidades marcadas con formato inválido."}
           </span>
         </div>

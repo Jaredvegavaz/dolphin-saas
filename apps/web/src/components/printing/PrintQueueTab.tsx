@@ -46,10 +46,9 @@ export function PrintQueueTab({
         <div className="flex flex-wrap items-center gap-1.5">
           {[
             { id: "all", label: `Todos (${jobs.length})` },
-            { id: "PENDING", label: esMxMessages.printers.queue.statusPending },
-            { id: "CLAIMED", label: esMxMessages.printers.queue.statusPrinting },
-            { id: "PRINTED", label: esMxMessages.printers.queue.statusPrinted },
-            { id: "FAILED", label: esMxMessages.printers.queue.statusError },
+            { id: "PENDING", label: "Pendientes" },
+            { id: "FAILED", label: "No salieron" },
+            { id: "PRINTED", label: "Impresos" },
           ].map((opt) => (
             <Button
               key={opt.id}
@@ -73,7 +72,7 @@ export function PrintQueueTab({
         <EmptyState
           icon={<Printer className="h-6 w-6" aria-hidden="true" />}
           title={esMxMessages.printers.queue.empty}
-          description="Los tickets de cocina, cobro y corte de caja aparecerán aquí."
+          description="Aquí verás los tickets de cocina, las cuentas y los cortes de caja."
         />
       ) : (
         <div className="flex flex-col gap-2.5">
@@ -108,7 +107,6 @@ export function PrintQueueTab({
                       dateStyle: "short",
                       timeStyle: "medium",
                     })}
-                    {job.claimedByDevice ? ` · Dispositivo ${job.claimedByDevice}` : ""}
                   </p>
                   {job.errorMessage ? (
                     <p className="text-xs font-medium text-[var(--status-danger)]">
@@ -127,7 +125,7 @@ export function PrintQueueTab({
                     <Eye className="h-4 w-4" aria-hidden="true" />
                     <span>Ver ticket</span>
                   </Button>
-                  {job.status === "FAILED" || job.status === "CLAIMED" ? (
+                  {job.printerId && job.status !== "PRINTED" ? (
                     <Button
                       type="button"
                       variant="primary"

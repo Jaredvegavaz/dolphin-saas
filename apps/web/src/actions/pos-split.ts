@@ -153,6 +153,7 @@ export async function splitBillAction(
           fiscalPositionId: order.fiscalPositionId,
           splitParentOrderId: order.id,
           kdsStatus: order.kdsStatus,
+          kitchenOnPaper: order.kitchenOnPaper,
         },
       });
 

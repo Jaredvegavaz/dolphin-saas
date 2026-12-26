@@ -90,11 +90,11 @@ export default async function PrintersPage() {
 
   return (
     <PrintHubClient
-      branchName={ctx.location.name}
       timeZone={ctx.location.timezone}
       printers={printerItems}
       initialJobs={jobItems}
       canManagePrinters={canManagePrinters}
+      canOpenSettings={ctx.memberRole !== "waiter"}
     />
   );
 }

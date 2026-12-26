@@ -7,6 +7,7 @@ import { RowButton, RowList } from "@/components/screen/RowList";
 import { ScreenHeader } from "@/components/screen/ScreenHeader";
 import { esMxMessages } from "@/lib/i18n";
 import { KitchenDialog } from "./KitchenDialog";
+import { KitchenScreensSwitch } from "./KitchenScreensSwitch";
 import type { KitchenCategoryOption, KitchenPrinterOption, KitchenStationItem } from "./types";
 
 const GRID = "md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_7rem_1rem]";
@@ -16,6 +17,11 @@ function describeDishes(station: KitchenStationItem, categoryNames: ReadonlyMap<
   if (station.dishNames.length === 1) parts.push("1 platillo más");
   if (station.dishNames.length > 1) parts.push(`${station.dishNames.length} platillos más`);
   return parts.length > 0 ? parts.join(", ") : "Sin categorías";
+}
+
+function describeOutput({ usesScreen, printerName }: KitchenStationItem): string {
+  if (!printerName) return "Pantalla";
+  return usesScreen ? `Pantalla y ${printerName}` : printerName;
 }
 
 export function KitchensClient({
@@ -39,6 +45,7 @@ export function KitchensClient({
     <GlassPanel plane={2} radius="window" className="flex flex-col gap-4 p-4 sm:p-6">
       <ScreenHeader
         title={esMxMessages.navigation.kitchens}
+        backHref="/app/configuracion"
         primary={
           stations.length > 0
             ? {
@@ -50,13 +57,15 @@ export function KitchensClient({
         }
       />
 
+      {active.length > 0 ? <KitchenScreensSwitch stations={active} /> : null}
+
       {unassigned.length > 0 ? (
         <p
           role="status"
           className="rounded-[var(--radius-control)] border border-[var(--status-warning)] bg-[var(--status-warning-soft)] px-3 py-2 text-sm text-[var(--ink-primary)]"
         >
           Sin cocina: {unassigned.map((category) => category.name).join(", ")}. Sus platillos
-          aparecen en todas las cocinas.
+          llegan a todas las pantallas o a la primera impresora.
         </p>
       ) : null}
 
@@ -64,7 +73,7 @@ export function KitchensClient({
         <EmptyState
           icon={<ChefHat className="h-7 w-7" aria-hidden="true" />}
           title="Divide tu cocina"
-          description="Crea una por cada área, como cocina fría, cocina caliente o barra. Cada una tendrá su propia pantalla."
+          description="Crea una por cada área, como cocina fría, cocina caliente o barra. Cada una recibe sus pedidos en pantalla, en papel o en ambas."
           action={
             <Button type="button" variant="primary" onClick={() => setEditing("new")}>
               <Plus className="h-4 w-4" aria-hidden="true" />
@@ -76,18 +85,22 @@ export function KitchensClient({
         <RowList
           label="Cocinas"
           gridClassName={GRID}
-          columns={[{ label: "Cocina" }, { label: "Impresora" }, { label: "Estado" }]}
+          columns={[{ label: "Cocina" }, { label: "Recibe pedidos en" }, { label: "Estado" }]}
         >
           {stations.map((station) => (
             <RowButton
               key={station.id}
               gridClassName={GRID}
               title={station.name}
-              subtitle={describeDishes(station, categoryNames)}
+              subtitle={
+                active.length === 1 && active[0] === station
+                  ? "Todos los platillos"
+                  : describeDishes(station, categoryNames)
+              }
               onOpen={() => setEditing(station)}
             >
               <span className="text-xs text-[var(--ink-secondary)] md:text-sm">
-                {station.printerName ?? "Solo pantalla"}
+                {describeOutput(station)}
               </span>
               <span>
                 <Badge variant={station.isActive ? "available" : "neutral"}>

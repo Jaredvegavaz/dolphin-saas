@@ -125,7 +125,7 @@ describe("@dolphin/i18n", () => {
       expect(en.t("navigation.cash")).toBe("Cash & Shifts");
       expect(es.t("navigation.printers")).toBe("Impresoras");
       expect(en.t("navigation.printers")).toBe("Printers");
-      expect(es.t("navigation.kds")).toBe("Cocina");
+      expect(es.t("navigation.kds")).toBe("Pantalla de cocina");
       expect(en.t("navigation.kds")).toBe("Kitchen");
       expect(es.t("navigation.waiter")).toBe("Meseros");
       expect(en.t("navigation.waiter")).toBe("Waiter");
@@ -143,7 +143,7 @@ describe("@dolphin/i18n", () => {
       expect(es.t("cash.session.blindCount")).toBe("Cerrar caja");
       expect(en.t("cash.variance.title")).toBe("Overage / Shortage");
       expect(es.t("printers.config.paperWidthOption")).toBe("80mm / 58mm");
-      expect(es.t("printers.queue.statusPrinting")).toBe("En impresión");
+      expect(es.t("printers.queue.statusPrinting")).toBe("Imprimiendo");
 
       expect(es.t("kds.title")).toBe("Cocina");
       expect(en.t("kds.title")).toBe("Kitchen");

@@ -7,6 +7,7 @@ describe("kitchen schemas", () => {
     expect(upsertKitchenStationSchema.parse({ name: "  Cocina fría " })).toEqual({
       name: "Cocina fría",
       printerId: null,
+      usesScreen: true,
       workMode: "TEAM",
       categoryIds: [],
       isActive: true,

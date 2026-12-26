@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { PrintJobStatus, Prisma, withTenantTransaction } from "@dolphin/db";
-import { buildStaleClaimCutoff, claimPrintJobsSchema } from "@/schemas/printing";
+import {
+  buildStaleClaimCutoff,
+  claimPrintJobsSchema,
+  PRINT_JOB_FRESH_MS,
+} from "@/schemas/printing";
 import { getPrintApiContext } from "../../_auth";
 
 export const dynamic = "force-dynamic";
@@ -35,6 +39,8 @@ export async function POST(request: NextRequest) {
   const { deviceId, limit, printerIds } = parsed.data;
   const now = new Date();
   const staleCutoff = buildStaleClaimCutoff(now);
+  // Turning a printer on at night must not print the whole morning.
+  const freshCutoff = new Date(now.getTime() - PRINT_JOB_FRESH_MS);
 
   const result = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
     const recovered = await tx.printJob.updateMany({
@@ -42,6 +48,7 @@ export async function POST(request: NextRequest) {
         locationId: ctx.locationId,
         status: PrintJobStatus.CLAIMED,
         claimedAt: { lt: staleCutoff },
+        ...(printerIds && printerIds.length > 0 ? { printerId: { in: printerIds } } : {}),
       },
       data: {
         status: PrintJobStatus.PENDING,
@@ -62,6 +69,7 @@ export async function POST(request: NextRequest) {
         WHERE "organizationId" = ${ctx.organizationId}
           AND "locationId" = ${ctx.locationId}
           AND "status" = 'PENDING'::"PrintJobStatus"
+          AND "updatedAt" >= ${freshCutoff}
           ${printerFilter}
         ORDER BY "createdAt" ASC
         LIMIT ${limit}

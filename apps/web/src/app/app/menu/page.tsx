@@ -21,8 +21,12 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function MenuPage() {
-  const ctx = await requireTenantContext();
+export default async function MenuPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ seccion?: string | string[] }>;
+}) {
+  const [{ seccion }, ctx] = await Promise.all([searchParams, requireTenantContext()]);
   const db = getTenantDb(ctx.tenantCtx);
   const now = new Date();
 
@@ -227,6 +231,7 @@ export default async function MenuPage() {
 
   return (
     <CatalogWorkspaceClient
+      initialTab={seccion === "impuestos" ? "pricing" : "items"}
       data={{
         items,
         categories,

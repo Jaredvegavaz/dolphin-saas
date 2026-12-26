@@ -33,9 +33,15 @@ const PRIMARY: Record<MenuTab, { label: string; kind: EditorKind }> = {
   pricing: { label: "Nueva lista", kind: "pricelist" },
 };
 
-export function CatalogWorkspaceClient({ data }: { data: CatalogWorkspaceData }) {
+export function CatalogWorkspaceClient({
+  data,
+  initialTab = "items",
+}: {
+  data: CatalogWorkspaceData;
+  initialTab?: MenuTab;
+}) {
   const { canManageCatalog, canToggleSnooze } = data;
-  const [tab, setTab] = useState<MenuTab>("items");
+  const [tab, setTab] = useState<MenuTab>(initialTab);
   const [open, setOpen] = useState(false);
   const [editor, setEditor] = useState<{ kind: EditorKind; id: string | null }>({
     kind: "item",
