@@ -240,7 +240,7 @@ export async function dispatchToKitchens(
         OR: [{ id: { in: addedIds } }, { comboParentLineId: { in: addedIds } }],
         kdsItemStatus: { in: ["READY", "DELIVERED"] },
       },
-      data: { kdsItemStatus: "IN_PREP" },
+      data: { kdsItemStatus: "IN_PREP", takenByEmployeeId: null },
     });
   }
 }

@@ -5,12 +5,6 @@ import { ChefHat } from "lucide-react";
 import { computeWhatToCookNow } from "@dolphin/domain";
 import { EmptyState, toast, type PillBarItem } from "@dolphin/ui";
 import {
-  kdsAckAllergyAction,
-  kdsBumpReadyAction,
-  kdsStartPrepAction,
-  kdsUpdateItemProgressAction,
-} from "@/actions/kds";
-import {
   kdsDismissMessageAction,
   kdsMarkDeliveredAction,
   kdsPingWaiterAction,
@@ -29,7 +23,7 @@ import {
   KdsShiftSummaryModal,
 } from "./KdsModals";
 import { KdsReadyDrawer } from "./KdsReadyDrawer";
-import { KdsTicketCard } from "./KdsTicketCard";
+import { KdsTicketGrid } from "./KdsTicketGrid";
 import {
   ALL_STATIONS,
   STATION_COOKIE,
@@ -37,7 +31,7 @@ import {
   resolveStationId,
   viewTicketFromStation,
 } from "./kds-station-view";
-import type { KdsBoardBootstrap, KdsTicketLineDto } from "./types";
+import type { KdsBoardBootstrap } from "./types";
 import { KdsStationChooser } from "./KdsStationChooser";
 import { useKdsHistory } from "./useKdsHistory";
 import { useKdsLiveSync } from "./useKdsLiveSync";
@@ -74,6 +68,8 @@ export function KdsWorkspaceClient({
     queueOrRun,
   } = useKdsLiveSync(initialData, requestedStationId);
 
+  // The page reloads this right after a PIN; the board only when an order changes.
+  const { operator } = initialData;
   // A kitchen can be turned off while its screen is open; the screen then shows all of them.
   const selectedStationId = resolveStationId(requestedStationId, board.stations);
   const { historyOpen, setHistoryOpen, historyLoading, historyEvents, handleOpenHistory } =
@@ -148,16 +144,6 @@ export function KdsWorkspaceClient({
     window.history.replaceState(null, "", window.location.pathname);
   }, []);
 
-  const getStationLabel = useCallback(
-    (line: KdsTicketLineDto) => {
-      if (board.stations.length === 0) return null;
-      if (line.stationId === null) return "Sin cocina asignada";
-      if (stationId || board.stations.length === 1) return null;
-      return board.stations.find((station) => station.id === line.stationId)?.name ?? null;
-    },
-    [board.stations, stationId],
-  );
-
   const recallOrder = (orderId: string, successMessage: string) => {
     const view = viewsById.get(orderId);
     const scope = { orderId, stationId, lineIds: view && getRecallLineIds(view, selectedStationId) };
@@ -214,7 +200,7 @@ export function KdsWorkspaceClient({
       <KdsHudBar
         canOpenMenu={canOpenMenu}
         locationName={board.locationName}
-        operator={board.operator}
+        operator={operator}
         stations={stationPillItems}
         selectedStationId={selectedStationId}
         onSelectStation={handleSelectStation}
@@ -252,69 +238,21 @@ export function KdsWorkspaceClient({
             description="No hay pedidos pendientes o en preparación en esta estación."
           />
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {orderedActiveTickets.map((view) => (
-              <KdsTicketCard
-                key={view.ticket.id}
-                view={view}
-                getStationLabel={getStationLabel}
-                nowMs={nowMs}
-                isTopPriority={whatToCookNow.priorityOrderId === view.ticket.id}
-                pendingActionKey={pendingActionKey}
-                onStartPrep={(orderId) => {
-                  const scope = { orderId, stationId, lineIds: view.lines.map((l) => l.id) };
-                  void queueOrRun(orderId, "kds_start_prep", scope, () =>
-                    kdsStartPrepAction(scope),
-                  );
-                }}
-                onUpdateItemProgress={(orderId, orderLineId, nextCompletedQty) => {
-                  const finished = view.lines.filter(
-                    (line) => line.id === orderLineId && nextCompletedQty > line.completedQty,
-                  );
-                  askCook(finished, (cookId) => {
-                    const scope = { orderId, stationId, cookId };
-                    void queueOrRun(
-                      orderId,
-                      "kds_update_item_units",
-                      { ...scope, itemId: orderLineId, completedQuantity: nextCompletedQty },
-                      () =>
-                        kdsUpdateItemProgressAction({
-                          ...scope,
-                          orderLineId,
-                          targetCompletedQty: nextCompletedQty,
-                        }),
-                    );
-                  });
-                }}
-                onAckAllergy={(orderId) =>
-                  void queueOrRun(
-                    orderId,
-                    "kds_ack_allergy",
-                    { orderId },
-                    () => kdsAckAllergyAction({ orderId }),
-                    "Alergia médica confirmada",
-                  )
-                }
-                onBumpReady={(orderId) => {
-                  const targets = view.lines.filter((l) => view.targetLineIds.includes(l.id));
-                  askCook(targets, (cookId) => {
-                    const scope = { orderId, stationId, cookId, lineIds: view.targetLineIds };
-                    void queueOrRun(
-                      orderId,
-                      "kds_bump_ready",
-                      scope,
-                      () => kdsBumpReadyAction(scope),
-                      stationId && view.waitingFor.length > 0
-                        ? `Tu parte está lista. Falta: ${view.waitingFor.join(", ")}`
-                        : "Pedido marcado como listo",
-                    );
-                  });
-                }}
-                onPingWaiter={(orderId) => void handlePingWaiter(orderId)}
-                onRecallOrder={(orderId) => recallOrder(orderId, "Pedido recuperado")}
-              />
-            ))}
-          </div>
+          <KdsTicketGrid
+            views={orderedActiveTickets}
+            stations={board.stations}
+            stationId={stationId}
+            operatorId={operator?.employeeId ?? null}
+            isOnline={isOnline}
+            nowMs={nowMs}
+            priorityOrderId={whatToCookNow.priorityOrderId}
+            pendingActionKey={pendingActionKey}
+            queueOrRun={queueOrRun}
+            askCook={askCook}
+            onNeedPin={() => setPinDialogOpen(true)}
+            onPingWaiter={(orderId) => void handlePingWaiter(orderId)}
+            onRecallOrder={(orderId) => recallOrder(orderId, "Pedido recuperado")}
+          />
         )}
       </main>
 
@@ -365,7 +303,7 @@ export function KdsWorkspaceClient({
         onOpenChange={setPinDialogOpen}
         locationId={board.locationId}
         locationName={board.locationName}
-        activeOperator={board.operator}
+        activeOperator={operator}
         onSwitched={({ stationId: assignedId, mustChoose }) => {
           if (assignedId) handleSelectStation(assignedId);
           setChoosingStation(mustChoose);

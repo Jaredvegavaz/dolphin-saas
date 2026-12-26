@@ -23,6 +23,8 @@ function line(id: string, stationId: string | null, done = false): KdsTicketLine
     qty: 1,
     completedQty: done ? 1 : 0,
     kdsItemStatus: done ? "READY" : "IN_PREP",
+    takenByEmployeeId: null,
+    takenByName: null,
     modifiers: [],
     customerNote: null,
     kitchenNote: null,

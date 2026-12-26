@@ -344,6 +344,7 @@ model Employee {
   kdsEvents                OrderKdsEvent[]
   dishEvents               DishEvent[]        @relation("DishEventEmployee")
   recordedDishEvents       DishEvent[]        @relation("DishEventRecordedBy")
+  takenDishes              PosOrderLine[]     @relation("DishTaker")
   sentKitchenMessages      KitchenMessage[]   @relation("KitchenMessageSentBy")
   dismissedKitchenMessages KitchenMessage[]   @relation("KitchenMessageDismissedBy")
   expenseClaims            ExpenseClaim[]

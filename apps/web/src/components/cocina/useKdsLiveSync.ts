@@ -261,7 +261,8 @@ export function useKdsLiveSync(initialData: KdsBoardBootstrap, stationId: string
   const queueOrRun = useCallback(
     async (
       orderId: string,
-      offlineAction: KdsOfflineActionType,
+      /** Null when the action makes no sense later, so it is never queued. */
+      offlineAction: KdsOfflineActionType | null,
       offlinePayload: Record<string, unknown>,
       runServer: () => Promise<{
         ok: boolean;
@@ -270,7 +271,7 @@ export function useKdsLiveSync(initialData: KdsBoardBootstrap, stationId: string
       }>,
       successMsg?: string,
     ) => {
-      if (!isOnline) {
+      if (!isOnline && offlineAction) {
         const nextQueue = offlineQueue.enqueue({
           entityId: orderId,
           action: offlineAction,
@@ -297,6 +298,10 @@ export function useKdsLiveSync(initialData: KdsBoardBootstrap, stationId: string
         }));
         if (successMsg) toast.success(successMsg);
       } catch {
+        if (!offlineAction) {
+          toast.error("No pudimos completar la acción. Revisa tu conexión.");
+          return;
+        }
         const nextQueue = offlineQueue.enqueue({
           entityId: orderId,
           action: offlineAction,

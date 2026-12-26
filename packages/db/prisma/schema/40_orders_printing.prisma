@@ -197,6 +197,9 @@ model PosOrderLine {
   qty                   Decimal          @db.Decimal(14, 4)
   completedQty          Decimal          @default(0) @db.Decimal(14, 4)
   deliveredQty          Decimal          @default(0) @db.Decimal(14, 4)
+  /// Cook in charge of the dish, in kitchens where each one takes their own.
+  takenByEmployeeId     String?
+  takenByEmployee       Employee?        @relation("DishTaker", fields: [takenByEmployeeId], references: [id], onDelete: SetNull)
   unitPriceCents        Int
   /// Cost of one unit on the day it was sold, copied from the menu by a database trigger so no way
   /// of selling can skip it. Null: the dish had no cost. A combo with dishes costs what they cost.
@@ -222,6 +225,7 @@ model PosOrderLine {
   @@index([menuItemId])
   @@index([orderCourseId])
   @@index([comboParentLineId])
+  @@index([takenByEmployeeId])
 }
 
 model PrepOrder {

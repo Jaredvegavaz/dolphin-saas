@@ -32,6 +32,9 @@ export interface KdsTicketLineDto {
   qty: number;
   completedQty: number;
   kdsItemStatus: KdsItemStatus;
+  /** Cook in charge, in kitchens where each one takes their dishes. */
+  takenByEmployeeId: string | null;
+  takenByName: string | null;
   modifiers: string[];
   customerNote: string | null;
   kitchenNote: string | null;

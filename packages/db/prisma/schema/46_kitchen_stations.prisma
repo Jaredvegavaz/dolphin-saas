@@ -4,6 +4,8 @@ enum KitchenWorkMode {
   TEAM
   /// Finishing a dish asks who cooked it.
   TEAM_NAMED
+  /// Each cook opens a screen with their PIN and takes the dishes they will cook.
+  SELF_ASSIGN
 }
 
 /// A kitchen ("Cocina fría", "Barra") with its own screen and, optionally, its own printer.

@@ -18,6 +18,7 @@ import { createId, prisma, type EmployeePosRole } from "@dolphin/db";
 import type { TenantSessionContext } from "@/lib/session";
 import { kdsBumpReadyAction, kdsUpdateItemProgressAction } from "../kds";
 import { kdsRecallOrderAction } from "../kds-dispatch";
+import { kdsTakeDishesAction } from "../kds-take";
 import { sendKitchenDeltaAction } from "../pos-kitchen";
 import { addOrderItemAction, updateOrderLineAction } from "../pos-order-items";
 import { fetchOrderDetailAction } from "../pos-refunds";
@@ -312,5 +313,63 @@ describe("dish traceability", () => {
     const res = await kdsBumpReadyAction({ orderId, cookId: strangerId });
     expect(res.ok).toBe(true);
     expect(await events(orderId, "READY")).toMatchObject([{ employeeId: null }]);
+  });
+
+  it("credits each dish to the cook who took it", async () => {
+    await prisma.kitchenStation.update({ where: { id: hotId }, data: { workMode: "SELF_ASSIGN" } });
+    const orderId = await openOrder();
+    await order(orderId, tacoId, 2);
+    await order(orderId, tacoId, 1);
+    await send(orderId);
+    const [first] = await prisma.posOrderLine.findMany({
+      where: { orderId },
+      orderBy: { createdAt: "asc" },
+    });
+    const take = (lineId: string, intent: "TAKE" | "TAKE_OVER" | "RELEASE") =>
+      kdsTakeDishesAction({ orderId, lineIds: [lineId], intent });
+
+    mocks.ctx = baseCtx;
+    expect(await take(first!.id, "TAKE")).toMatchObject({ ok: false, error: "Entra con tu PIN para tomar platillos" });
+
+    signIn("luis", "KITCHEN");
+    expect((await take(first!.id, "TAKE")).ok).toBe(true);
+
+    signIn("beto", "MANAGER");
+    expect(await take(first!.id, "TAKE")).toMatchObject({ ok: false, error: "luis ya lo tomó" });
+    expect(
+      await kdsUpdateItemProgressAction({ orderId, orderLineId: first!.id, targetCompletedQty: 2 }),
+    ).toMatchObject({ ok: false, error: "Lo está haciendo luis. Pásatelo primero." });
+    // Finishing the whole order leaves what somebody else has.
+    const mine = await kdsBumpReadyAction({ orderId });
+    expect(mine.ok && mine.data.ticket.kdsStatus).toBe("IN_PREP");
+    expect(await events(orderId, "READY")).toMatchObject([{ employeeId: people.beto, qty: 1 }]);
+
+    // Luis left: Beto continues with the dish and gets the credit.
+    expect((await take(first!.id, "TAKE_OVER")).ok).toBe(true);
+    const rest = await kdsBumpReadyAction({ orderId });
+    expect(rest.ok && rest.data.ticket.kdsStatus).toBe("READY");
+    expect(await events(orderId, "READY")).toMatchObject([
+      { employeeId: people.beto, qty: 1 },
+      { employeeId: people.beto, qty: 2, workMode: "SELF_ASSIGN" },
+    ]);
+  });
+
+  it("gives a dish back so another cook can take it", async () => {
+    const orderId = await openOrder();
+    await order(orderId, tacoId, 1);
+    await send(orderId);
+    const line = await prisma.posOrderLine.findFirstOrThrow({ where: { orderId } });
+    const take = (intent: "TAKE" | "RELEASE") =>
+      kdsTakeDishesAction({ orderId, lineIds: [line.id], intent });
+    signIn("luis", "KITCHEN");
+    await take("TAKE");
+    signIn("beto", "MANAGER");
+    // Only its cook can give it back.
+    await take("RELEASE");
+    expect((await take("TAKE")).ok).toBe(false);
+    signIn("luis", "KITCHEN");
+    await take("RELEASE");
+    signIn("beto", "MANAGER");
+    expect((await take("TAKE")).ok).toBe(true);
   });
 });

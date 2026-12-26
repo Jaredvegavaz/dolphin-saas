@@ -79,6 +79,10 @@ function dishTitle(event: TimelineDishEvent): string {
       return name ? `${name} mandó el pedido a cocina` : "El pedido llegó a cocina";
     case "STARTED":
       return `${kitchen} empezó a preparar`;
+    case "TAKEN":
+      return name ? `${name} tomó` : `${kitchen} tomó`;
+    case "RELEASED":
+      return name ? `${name} soltó` : "Se soltó";
     case "READY":
       // Without a name the credit is the kitchen's: the bill never invents a cook.
       return name ? `${name} terminó` : `${kitchen} terminó`;

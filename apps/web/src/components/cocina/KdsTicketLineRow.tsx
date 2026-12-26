@@ -1,8 +1,9 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { cn } from "@dolphin/ui";
+import { Button, cn } from "@dolphin/ui";
 import { isKitchenLineDone } from "@/lib/kitchen-lines";
+import type { DishHolder } from "./kds-cook";
 import { getLineCustomizations } from "./kds-domain-adapter";
 import type { KdsTicketLineDto } from "./types";
 
@@ -13,6 +14,9 @@ export interface KdsTicketLineRowProps {
   disabled: boolean;
   /** Someone at the table declared an allergy, so each dish's allergens matter now. */
   highlightAllergens: boolean;
+  /** Null in kitchens where nobody takes dishes. */
+  holder: DishHolder | null;
+  onTake: (orderLineId: string, intent: "TAKE" | "TAKE_OVER" | "RELEASE") => void;
   onAdvance: (orderLineId: string, nextCompletedQty: number) => void;
 }
 
@@ -21,6 +25,8 @@ export function KdsTicketLineRow({
   stationLabel,
   disabled,
   highlightAllergens,
+  holder,
+  onTake,
   onAdvance,
 }: KdsTicketLineRowProps) {
   const totalQty = Math.max(1, Math.round(line.qty));
@@ -36,20 +42,34 @@ export function KdsTicketLineRow({
       ? "font-semibold text-[var(--status-danger)]"
       : "text-[var(--ink-secondary)]",
   );
+  const isFree = holder === "free" && !isDone;
+  const isMine = holder === "mine" && !isDone && line.takenByEmployeeId !== null;
+  const isOthers = holder === "other" && !isDone;
+  const holderLabel =
+    holder === null || line.takenByEmployeeId === null
+      ? null
+      : isDone
+        ? `Lo hizo ${line.takenByName ?? "alguien más"}`
+        : isMine
+          ? "Lo tienes tú"
+          : `Lo está haciendo ${line.takenByName ?? "alguien más"}`;
   const customizations = getLineCustomizations(line);
 
   return (
     <li>
       <button
         type="button"
-        disabled={disabled}
-        onClick={() => onAdvance(line.id, nextQty)}
+        disabled={disabled || isOthers}
+        onClick={() => (isFree ? onTake(line.id, "TAKE") : onAdvance(line.id, nextQty))}
         className={cn(
           "spatial-focus-ring flex min-h-11 w-full cursor-pointer items-start justify-between gap-3 rounded-[var(--radius-control)] border px-3 py-2.5 text-left",
           "transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] active:scale-[0.98] motion-reduce:active:scale-100",
           isDone
             ? "border-[var(--status-available)] bg-[var(--status-available-soft)]"
-            : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] spatial-hover-surface",
+            : isMine
+              ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)]"
+              : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] spatial-hover-surface",
+          isOthers && "cursor-default",
         )}
       >
         <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -73,6 +93,10 @@ export function KdsTicketLineRow({
               {line.productNameSnapshot}
             </span>
           </div>
+
+          {holderLabel ? (
+            <span className="text-sm font-medium text-[var(--ink-primary)]">{holderLabel}</span>
+          ) : null}
 
           {doneQty > 0 && !isDone ? (
             <span className="tabular-nums text-sm text-[var(--ink-secondary)]">
@@ -124,18 +148,37 @@ export function KdsTicketLineRow({
           ) : null}
         </div>
 
-        <span
-          className={cn(
-            "mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-pill)] border",
-            isDone
-              ? "border-[var(--status-available)] bg-[var(--status-available)] text-[var(--accent-secondary-foreground)]"
-              : "border-[var(--border-subtle)] bg-[var(--glass-plane-1)] text-[var(--ink-muted)]",
-          )}
-          aria-hidden="true"
-        >
-          <Check className="h-4 w-4" />
-        </span>
+        {isFree ? (
+          <span className="mt-0.5 inline-flex min-h-7 shrink-0 items-center rounded-[var(--radius-pill)] border border-[var(--accent-secondary)] px-2.5 text-sm font-semibold text-[var(--ink-primary)]">
+            Yo lo hago
+          </span>
+        ) : isOthers ? null : (
+          <span
+            className={cn(
+              "mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-pill)] border",
+              isDone
+                ? "border-[var(--status-available)] bg-[var(--status-available)] text-[var(--accent-secondary-foreground)]"
+                : "border-[var(--border-subtle)] bg-[var(--glass-plane-1)] text-[var(--ink-muted)]",
+            )}
+            aria-hidden="true"
+          >
+            <Check className="h-4 w-4" />
+          </span>
+        )}
       </button>
+      {isMine || isOthers ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          disabled={disabled}
+          className="mt-1 min-h-11"
+          aria-label={`${isMine ? "Soltar" : "Pásamelo"}: ${line.productNameSnapshot}`}
+          onClick={() => onTake(line.id, isMine ? "RELEASE" : "TAKE_OVER")}
+        >
+          {isMine ? "Soltar" : "Pásamelo"}
+        </Button>
+      ) : null}
     </li>
   );
 }

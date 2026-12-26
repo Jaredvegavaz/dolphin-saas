@@ -28,3 +28,52 @@ export function groupCrewByKitchen(
     others: crew.filter((person) => person.stationId !== stationId),
   };
 }
+
+export type DishHolder = "free" | "mine" | "other";
+
+/** Who has a dish, in kitchens where each cook takes their own. Null in the other kitchens. */
+export function getDishHolder(
+  line: KdsTicketLineDto,
+  screen: {
+    stationId: string | undefined;
+    stations: readonly KdsStationDto[];
+    operatorId: string | null;
+    isOnline: boolean;
+  },
+): DishHolder | null {
+  const stationId = line.stationId ?? screen.stationId;
+  const station = screen.stations.find((candidate) => candidate.id === stationId);
+  if (station?.workMode !== "SELF_ASSIGN") return null;
+  // Taking needs a connection. Without one the cook finishes the dish directly and it counts as theirs.
+  if (line.takenByEmployeeId === null) return screen.isOnline ? "free" : "mine";
+  return line.takenByEmployeeId === screen.operatorId ? "mine" : "other";
+}
+
+export interface TicketTasks {
+  /** Dishes nobody has taken yet. */
+  takeLineIds: string[];
+  /** What "Marcar listo" finishes on this screen. */
+  finishLineIds: string[];
+  /** Everything pending here is in someone else's hands. */
+  isOthersWork: boolean;
+}
+
+export function getTicketTasks(
+  lines: readonly KdsTicketLineDto[],
+  targetLineIds: readonly string[],
+  holderOf: (line: KdsTicketLineDto) => DishHolder | null,
+): TicketTasks {
+  const isPending = (line: KdsTicketLineDto) => !isKitchenLineDone(line);
+  const pending = lines.filter(isPending);
+  return {
+    takeLineIds: pending.filter((line) => holderOf(line) === "free").map((line) => line.id),
+    finishLineIds: lines
+      .filter((line) => {
+        if (!targetLineIds.includes(line.id)) return false;
+        const holder = holderOf(line);
+        return !isPending(line) || holder === null || holder === "mine";
+      })
+      .map((line) => line.id),
+    isOthersWork: pending.length > 0 && pending.every((line) => holderOf(line) === "other"),
+  };
+}

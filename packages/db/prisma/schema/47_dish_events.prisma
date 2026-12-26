@@ -1,6 +1,9 @@
 enum DishEventType {
   SENT
   STARTED
+  /// A cook said "I am doing it", or gave the dish back.
+  TAKEN
+  RELEASED
   READY
   DELIVERED
   /// Back to preparation after being ready or delivered.

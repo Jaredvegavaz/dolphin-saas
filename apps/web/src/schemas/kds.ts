@@ -21,6 +21,13 @@ export const kdsStartPrepSchema = kdsOrderActionBaseSchema.extend({
   stationId: stationIdSchema,
 });
 
+export const kdsTakeDishesSchema = kdsOrderActionBaseSchema.extend({
+  lineIds: z.array(nonEmptyId("Platillo requerido")).min(1).max(200),
+  stationId: stationIdSchema,
+  /** TAKE_OVER also takes what someone else already has; RELEASE gives back one's own. */
+  intent: z.enum(["TAKE", "TAKE_OVER", "RELEASE"]),
+});
+
 export const kdsUpdateItemProgressSchema = z
   .object({
     orderId: nonEmptyId("Falta el pedido"),
@@ -73,6 +80,7 @@ export const kdsHistoryQuerySchema = z.object({
 });
 
 export type KdsStartPrepInput = z.infer<typeof kdsStartPrepSchema>;
+export type KdsTakeDishesInput = z.infer<typeof kdsTakeDishesSchema>;
 export type KdsUpdateItemProgressInput = z.infer<
   typeof kdsUpdateItemProgressSchema
 >;

@@ -16,6 +16,12 @@ const WORK_MODES: { value: KitchenWorkMode; title: string; description: string }
     description:
       "Al terminar un platillo se toca quién lo hizo. Sabes cuántos preparó cada quien.",
   },
+  {
+    value: "SELF_ASSIGN",
+    title: "Cada quien toma",
+    description:
+      "Cada cocinero entra con su PIN en su pantalla y toca «Yo lo hago». Sabes quién hizo cada platillo y cuánto tardó.",
+  },
 ];
 
 export function WorkModeField({

@@ -27,6 +27,7 @@ import {
   setKitchenLineProgress,
   startKitchenLines,
 } from "./kds-lines";
+import { findDishesHeldByOthers } from "./kds-taken-dishes";
 import { loadKdsTicketDto } from "./kds-serializer";
 
 export async function kdsStartPrepAction(
@@ -141,6 +142,11 @@ export async function kdsUpdateItemProgressAction(
       });
       if (!line)
         return { error: "Platillo no encontrado en el pedido" as const };
+
+      const { heldBy } = await findDishesHeldByOthers(tx, ctx, order.id, parsed.data.stationId, [
+        line.id,
+      ]);
+      if (heldBy) return { error: `Lo está haciendo ${heldBy}. Pásatelo primero.` as const };
 
       const totalQty = Math.max(1, Math.round(Number(line.qty)));
       const currentDone = Math.max(0, Math.round(Number(line.completedQty)));
@@ -318,6 +324,17 @@ export async function kdsBumpReadyAction(
         return { ticket: unchanged };
       }
 
+      const held = await findDishesHeldByOthers(
+        tx,
+        ctx,
+        order.id,
+        parsed.data.stationId,
+        parsed.data.lineIds,
+      );
+      if (held.heldBy && held.freeLineIds.length === 0) {
+        return { error: `Lo está haciendo ${held.heldBy}. Pásatelo primero.` as const };
+      }
+
       const now = new Date();
       // With several kitchens, each one finishes its own dishes; the last one closes the order.
       const isOrderDone = await finishKitchenLines(
@@ -325,7 +342,7 @@ export async function kdsBumpReadyAction(
         await kitchenActor(tx, ctx, parsed.data),
         order.id,
         "READY",
-        parsed.data.lineIds,
+        held.heldBy ? held.freeLineIds : parsed.data.lineIds,
       );
 
       await tx.posOrder.update({

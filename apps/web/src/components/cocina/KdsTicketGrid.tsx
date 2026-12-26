@@ -1,0 +1,149 @@
+"use client";
+
+import { toast } from "@dolphin/ui";
+import {
+  kdsAckAllergyAction,
+  kdsBumpReadyAction,
+  kdsStartPrepAction,
+  kdsUpdateItemProgressAction,
+} from "@/actions/kds";
+import { kdsTakeDishesAction } from "@/actions/kds-take";
+import type { useCookQuestion } from "./KdsCookPicker";
+import { KdsTicketCard, type TakeIntent } from "./KdsTicketCard";
+import { getDishHolder, getTicketTasks } from "./kds-cook";
+import type { KdsStationTicket } from "./kds-station-view";
+import type { KdsStationDto, KdsTicketLineDto } from "./types";
+import type { useKdsLiveSync } from "./useKdsLiveSync";
+
+export interface KdsTicketGridProps {
+  /** Orders to cook, the most urgent first. */
+  views: readonly KdsStationTicket[];
+  stations: readonly KdsStationDto[];
+  stationId: string | undefined;
+  operatorId: string | null;
+  isOnline: boolean;
+  nowMs: number;
+  priorityOrderId: string | null;
+  pendingActionKey: string | null;
+  queueOrRun: ReturnType<typeof useKdsLiveSync>["queueOrRun"];
+  askCook: ReturnType<typeof useCookQuestion>["askCook"];
+  onNeedPin: () => void;
+  onPingWaiter: (orderId: string) => void;
+  onRecallOrder: (orderId: string) => void;
+}
+
+export function KdsTicketGrid({
+  views,
+  stations,
+  stationId,
+  operatorId,
+  isOnline,
+  nowMs,
+  priorityOrderId,
+  pendingActionKey,
+  queueOrRun,
+  askCook,
+  onNeedPin,
+  onPingWaiter,
+  onRecallOrder,
+}: KdsTicketGridProps) {
+  const holderOf = (line: KdsTicketLineDto) =>
+    getDishHolder(line, { stationId, stations, operatorId, isOnline });
+  const isOthersWork = (view: KdsStationTicket) =>
+    getTicketTasks(view.lines, view.targetLineIds, holderOf).isOthersWork;
+  // What this cook can do goes first; the rest stays visible in case somebody needs help.
+  const ordered = [
+    ...views.filter((view) => !isOthersWork(view)),
+    ...views.filter((view) => isOthersWork(view)),
+  ];
+
+  const getStationLabel = (line: KdsTicketLineDto) => {
+    if (stations.length === 0) return null;
+    if (line.stationId === null) return "Sin cocina asignada";
+    if (stationId || stations.length === 1) return null;
+    return stations.find((station) => station.id === line.stationId)?.name ?? null;
+  };
+
+  const takeDishes = (orderId: string, lineIds: string[], intent: TakeIntent) => {
+    if (!operatorId) {
+      onNeedPin();
+      return;
+    }
+    if (!isOnline) {
+      toast.warning("Se requiere conexión para cambiar quién hace el platillo");
+      return;
+    }
+    void queueOrRun(orderId, null, {}, () =>
+      kdsTakeDishesAction({ orderId, lineIds, stationId, intent }),
+    );
+  };
+
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {ordered.map((view) => (
+        <KdsTicketCard
+          key={view.ticket.id}
+          view={view}
+          getStationLabel={getStationLabel}
+          nowMs={nowMs}
+          isTopPriority={priorityOrderId === view.ticket.id}
+          pendingActionKey={pendingActionKey}
+          holderOf={holderOf}
+          onTakeDishes={takeDishes}
+          onStartPrep={(orderId) => {
+            const scope = { orderId, stationId, lineIds: view.lines.map((l) => l.id) };
+            void queueOrRun(orderId, "kds_start_prep", scope, () => kdsStartPrepAction(scope));
+          }}
+          onUpdateItemProgress={(orderId, orderLineId, nextCompletedQty) => {
+            const finished = view.lines.filter(
+              (line) => line.id === orderLineId && nextCompletedQty > line.completedQty,
+            );
+            askCook(finished, (cookId) => {
+              const scope = { orderId, stationId, cookId };
+              void queueOrRun(
+                orderId,
+                "kds_update_item_units",
+                { ...scope, itemId: orderLineId, completedQuantity: nextCompletedQty },
+                () =>
+                  kdsUpdateItemProgressAction({
+                    ...scope,
+                    orderLineId,
+                    targetCompletedQty: nextCompletedQty,
+                  }),
+              );
+            });
+          }}
+          onAckAllergy={(orderId) =>
+            void queueOrRun(
+              orderId,
+              "kds_ack_allergy",
+              { orderId },
+              () => kdsAckAllergyAction({ orderId }),
+              "Alergia médica confirmada",
+            )
+          }
+          onBumpReady={(orderId, lineIds) => {
+            const targets = view.lines.filter((line) => lineIds.includes(line.id));
+            const leavesOthers = lineIds.length < view.targetLineIds.length;
+            askCook(targets, (cookId) => {
+              const scope = { orderId, stationId, cookId, lineIds };
+              void queueOrRun(
+                orderId,
+                "kds_bump_ready",
+                scope,
+                () => kdsBumpReadyAction(scope),
+                stationId && view.waitingFor.length > 0
+                  ? `Tu parte está lista. Falta: ${view.waitingFor.join(", ")}`
+                  : leavesOthers
+                    ? "Tu parte está lista"
+                    : "Pedido marcado como listo",
+              );
+            });
+          }}
+          onPingWaiter={onPingWaiter}
+          onRecallOrder={onRecallOrder}
+        />
+      ))}
+    </div>
+  );
+}

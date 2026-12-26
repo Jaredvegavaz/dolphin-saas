@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { findKitchenAskingCook, groupCrewByKitchen } from "../kds-cook";
+import {
+  findKitchenAskingCook,
+  getDishHolder,
+  getTicketTasks,
+  groupCrewByKitchen,
+} from "../kds-cook";
 import type { KdsStationDto, KdsTicketLineDto } from "../types";
 
 const STATIONS: KdsStationDto[] = [
@@ -34,4 +39,28 @@ it("puts whoever works in that kitchen today first", () => {
   const luis = { employeeId: "1", name: "Luis", stationId: "hot" };
   const beto = { employeeId: "2", name: "Beto", stationId: null };
   expect(groupCrewByKitchen([beto, luis], "hot")).toEqual({ here: [luis], others: [beto] });
+});
+
+describe("dishes each cook takes", () => {
+  const stations: KdsStationDto[] = [{ id: "bar", name: "Barra", workMode: "SELF_ASSIGN" }];
+  const screen = { stationId: undefined, stations, operatorId: "luis", isOnline: true };
+  const dish = (id: string, takenByEmployeeId: string | null, completedQty = 0) =>
+    ({ ...line("bar", completedQty), id, takenByEmployeeId }) as KdsTicketLineDto;
+
+  it("tells free dishes from one's own and other people's", () => {
+    expect(getDishHolder(dish("a", null), screen)).toBe("free");
+    expect(getDishHolder(dish("a", "luis"), screen)).toBe("mine");
+    expect(getDishHolder(dish("a", "beto"), screen)).toBe("other");
+    expect(getDishHolder({ ...dish("a", null), stationId: null }, screen)).toBeNull();
+  });
+
+  it("lets a cook finish a free dish without connection", () => {
+    expect(getDishHolder(dish("a", null), { ...screen, isOnline: false })).toBe("mine");
+  });
+
+  it("finishes one's own dishes only", () => {
+    const lines = [dish("mine", "luis"), dish("other", "beto"), dish("free", null)];
+    const tasks = getTicketTasks(lines, ["mine", "other", "free"], (l) => getDishHolder(l, screen));
+    expect(tasks).toEqual({ takeLineIds: ["free"], finishLineIds: ["mine"], isOthersWork: false });
+  });
 });
