@@ -6,10 +6,12 @@ import { cn } from "@dolphin/ui";
 
 /** Collapsed area for advanced fields. Fields stay mounted, so their values are always sent. */
 export function MoreOptions({
+  title = "Más opciones",
   hint,
   hasErrors = false,
   children,
 }: {
+  title?: string;
   hint: string;
   /** Keeps the area open while one of its fields needs a correction. */
   hasErrors?: boolean;
@@ -29,7 +31,7 @@ export function MoreOptions({
         className="spatial-focus-ring flex min-h-11 items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-subtle)] px-3.5 py-2 text-left"
       >
         <span className="flex flex-col">
-          <span className="text-sm font-medium text-[var(--ink-primary)]">Más opciones</span>
+          <span className="text-sm font-medium text-[var(--ink-primary)]">{title}</span>
           <span className="text-xs text-[var(--ink-secondary)]">{hint}</span>
         </span>
         <ChevronDown

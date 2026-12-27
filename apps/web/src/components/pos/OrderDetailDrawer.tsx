@@ -229,7 +229,7 @@ export function OrderDetailDrawer({
                 <Link
                   href={
                     order.tableId && !order.splitParentOrderId
-                      ? `/app/mesas/${order.tableId}`
+                      ? `/pos?tableId=${order.tableId}`
                       : `/pos?orderId=${order.id}`
                   }
                 >

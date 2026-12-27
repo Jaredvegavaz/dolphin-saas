@@ -7,7 +7,6 @@ import { auth } from "@/lib/auth";
 import { signInPathFor } from "@/lib/device";
 import { forgetDevice, rememberDevice } from "@/lib/device-cookie";
 import { clearOperatorCookie } from "@/lib/operator-pin";
-import { canUseMainMenu } from "@/components/shell/nav-items";
 import { requireTenantContext, type TenantSessionContext } from "@/lib/session";
 import { clearStaffSessionCookie } from "@/lib/staff-session-cookies";
 import { deviceUseSchema, type DeviceUseInput } from "@/schemas/device";
@@ -22,7 +21,7 @@ const NOT_ALLOWED = {
 } as const;
 
 function canSetUpDevice(ctx: TenantSessionContext): boolean {
-  return canUseMainMenu(ctx.memberRole) && ctx.memberRole !== "waiter";
+  return ctx.memberRole !== "kitchen" && ctx.memberRole !== "waiter";
 }
 
 async function auditDevice(ctx: TenantSessionContext, use: string | null): Promise<void> {

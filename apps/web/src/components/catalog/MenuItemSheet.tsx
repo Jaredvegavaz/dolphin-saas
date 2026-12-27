@@ -18,18 +18,20 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
-  Textarea,
   toast,
 } from "@dolphin/ui";
+import { upsertCategoryAction } from "@/actions/catalog-categories";
 import { upsertMenuItemAction } from "@/actions/catalog-items";
+import { MoreOptions } from "@/components/screen/MoreOptions";
 import { esMxMessages } from "@/lib/i18n";
-import { ITEM_TYPE_LABELS } from "./catalog-utils";
-import { KitchenSelect } from "./KitchenSelect";
+import { upsertCategorySchema } from "@/schemas/catalog";
+import { DishAvailability, type DishAvailabilityHandlers } from "./DishAvailability";
 import { MenuItemAdvancedFields } from "./MenuItemAdvancedFields";
 import { MenuItemComboEditor } from "./MenuItemComboEditor";
 import {
   buildMenuItemPayload,
   createInitialMenuItemDraft,
+  NEW_CATEGORY_SENTINEL,
   NO_CATEGORY_SENTINEL,
   type MenuItemFormDraft,
 } from "./menu-item-form-helpers";
@@ -42,7 +44,17 @@ import type {
   CatalogTaxDto,
 } from "./types";
 
-const ITEM_TYPE_OPTIONS: readonly MenuItemType[] = ["CONSUMABLE", "SERVICE", "COMBO"];
+function describeChoices(draft: MenuItemFormDraft): string {
+  const sizes = draft.variants.length;
+  const groups = draft.modifierGroupIds.length;
+  if (sizes === 0 && groups === 0) return "Media orden, término de la carne, salsas, extras";
+  return [
+    sizes > 0 ? `${sizes} ${sizes === 1 ? "tamaño" : "tamaños"}` : null,
+    groups > 0 ? `${groups} ${groups === 1 ? "grupo de opciones" : "grupos de opciones"}` : null,
+  ]
+    .filter(Boolean)
+    .join(" y ");
+}
 
 function MenuItemSheetForm({
   item,
@@ -51,6 +63,8 @@ function MenuItemSheetForm({
   modifierGroups,
   comboChoices,
   kitchens,
+  newItemType,
+  availability,
   onClose,
 }: {
   item: CatalogMenuItemDto | null;
@@ -59,12 +73,15 @@ function MenuItemSheetForm({
   modifierGroups: CatalogModifierGroupDto[];
   comboChoices: CatalogMenuItemDto[];
   kitchens: CatalogKitchenDto[];
+  newItemType: MenuItemType;
+  availability: DishAvailabilityHandlers;
   onClose: () => void;
 }) {
   const router = useRouter();
   const [draft, setDraft] = useState<MenuItemFormDraft>(() =>
-    createInitialMenuItemDraft(item, taxes),
+    createInitialMenuItemDraft(item, taxes, newItemType),
   );
+  const [newCategory, setNewCategory] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
 
@@ -84,9 +101,21 @@ function MenuItemSheetForm({
   const categoryKitchenId = categories.find((c) => c.id === draft.categoryId)?.kitchenStationId;
   const categoryKitchen = kitchens.find((kitchen) => kitchen.id === categoryKitchenId);
 
+  const createsCategory = draft.categoryId === NEW_CATEGORY_SENTINEL;
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const built = buildMenuItemPayload(draft, item);
+    const category = createsCategory
+      ? upsertCategorySchema.safeParse({ name: newCategory })
+      : null;
+    if (category && !category.success) {
+      setErrors({ newCategory: "Escribe el nombre de la categoría" });
+      return;
+    }
+    const built = buildMenuItemPayload(
+      createsCategory ? { ...draft, categoryId: NO_CATEGORY_SENTINEL } : draft,
+      item,
+    );
     if (!built.ok) {
       setErrors(built.errors);
       toast.error(built.message);
@@ -96,6 +125,18 @@ function MenuItemSheetForm({
     setErrors({});
     setSubmitting(true);
     try {
+      if (category?.success) {
+        const created = await upsertCategoryAction(category.data);
+        if (!created.ok) {
+          toast.error(created.error);
+          setSubmitting(false);
+          return;
+        }
+        built.data.categoryId = created.data.categoryId;
+        // If the dish fails to save, a retry must not create the category again.
+        update("categoryId", created.data.categoryId);
+        router.refresh();
+      }
       const res = await upsertMenuItemAction(built.data);
       if (!res.ok) {
         toast.error(res.error);
@@ -120,6 +161,8 @@ function MenuItemSheetForm({
 
   return (
     <form onSubmit={handleSubmit} noValidate className="mt-5 flex flex-col gap-5">
+      {item ? <DishAvailability item={item} {...availability} /> : null}
+
       <FormField label={esMxMessages.catalog.items.name} error={errors.name} required>
         <Input
           placeholder={esMxMessages.catalog.items.namePlaceholder}
@@ -162,61 +205,23 @@ function MenuItemSheetForm({
                   {cat.name}
                 </SelectItem>
               ))}
+              <SelectItem value={NEW_CATEGORY_SENTINEL}>Crear una categoría</SelectItem>
             </SelectContent>
           </Select>
         </FormField>
-
-        <FormField label="Tipo" error={errors.itemType}>
-          <Select
-            value={draft.itemType}
-            onValueChange={(val) => update("itemType", val as MenuItemType)}
-            disabled={submitting}
-          >
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {ITEM_TYPE_OPTIONS.map((type) => (
-                <SelectItem key={type} value={type}>
-                  {ITEM_TYPE_LABELS[type]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </FormField>
-
-        {draft.itemType === "COMBO" ? null : (
-          <KitchenSelect
-            kitchens={kitchens}
-            value={draft.kitchenStationId}
-            defaultLabel={
-              categoryKitchen ? `${categoryKitchen.name} (por su categoría)` : "Todas las cocinas"
-            }
-            disabled={submitting}
-            onChange={(stationId) => update("kitchenStationId", stationId)}
-          />
-        )}
       </div>
 
-      <FormField label={esMxMessages.catalog.items.description} error={errors.description}>
-        <Textarea
-          rows={2}
-          placeholder={esMxMessages.catalog.items.descriptionPlaceholder}
-          value={draft.description}
-          onChange={(e) => update("description", e.target.value)}
-          disabled={submitting}
-        />
-      </FormField>
-
-      <FormField label="Foto (enlace)" error={errors.imageUrl}>
-        <Input
-          type="url"
-          placeholder="https://..."
-          value={draft.imageUrl}
-          onChange={(e) => update("imageUrl", e.target.value)}
-          disabled={submitting}
-        />
-      </FormField>
+      {createsCategory ? (
+        <FormField label="Nombre de la categoría" error={errors.newCategory} required>
+          <Input
+            autoFocus
+            placeholder={esMxMessages.catalog.categories.namePlaceholder}
+            value={newCategory}
+            onChange={(e) => setNewCategory(e.target.value)}
+            disabled={submitting}
+          />
+        </FormField>
+      ) : null}
 
       {draft.itemType === "COMBO" ? (
         <>
@@ -234,24 +239,32 @@ function MenuItemSheetForm({
         </>
       ) : null}
 
-      <MenuItemVariantsAndModifiers
-        variants={draft.variants}
-        onVariantsChange={(next) => update("variants", next)}
-        modifierGroups={modifierGroups}
-        selectedModifierGroupIds={draft.modifierGroupIds}
-        onToggleModifierGroup={toggleModifierGroup}
-        disabled={submitting}
-      />
-      {errors.variants ? (
-        <p role="alert" className="text-xs font-medium text-[var(--status-danger)]">
-          {errors.variants}
-        </p>
-      ) : null}
+      <MoreOptions
+        title="Tamaños y opciones"
+        hint={describeChoices(draft)}
+        hasErrors={Boolean(errors.variants)}
+      >
+        <MenuItemVariantsAndModifiers
+          variants={draft.variants}
+          onVariantsChange={(next) => update("variants", next)}
+          modifierGroups={modifierGroups}
+          selectedModifierGroupIds={draft.modifierGroupIds}
+          onToggleModifierGroup={toggleModifierGroup}
+          disabled={submitting}
+        />
+        {errors.variants ? (
+          <p role="alert" className="text-xs font-medium text-[var(--status-danger)]">
+            {errors.variants}
+          </p>
+        ) : null}
+      </MoreOptions>
 
       <MenuItemAdvancedFields
         draft={draft}
         errors={errors}
         taxes={taxes}
+        kitchens={kitchens}
+        categoryKitchenName={categoryKitchen?.name ?? null}
         disabled={submitting}
         onUpdate={update}
       />
@@ -277,6 +290,8 @@ export function MenuItemSheet({
   modifierGroups,
   comboChoices,
   kitchens,
+  newItemType = "CONSUMABLE",
+  availability,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -286,28 +301,39 @@ export function MenuItemSheet({
   modifierGroups: CatalogModifierGroupDto[];
   comboChoices: CatalogMenuItemDto[];
   kitchens: CatalogKitchenDto[];
+  newItemType?: MenuItemType;
+  availability: DishAvailabilityHandlers;
 }) {
+  const isNewCombo = !item && newItemType === "COMBO";
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="max-w-2xl">
         <SheetHeader>
           <SheetTitle>
-            {item ? esMxMessages.catalog.items.edit : esMxMessages.catalog.items.new}
+            {item
+              ? esMxMessages.catalog.items.edit
+              : isNewCombo
+                ? "Nuevo combo"
+                : esMxMessages.catalog.items.new}
           </SheetTitle>
           <SheetDescription>
-            Con nombre y precio ya lo puedes vender.
+            {isNewCombo
+              ? "Junta varios platillos en un solo precio."
+              : "Con nombre y precio ya lo puedes vender."}
           </SheetDescription>
         </SheetHeader>
 
         {open ? (
           <MenuItemSheetForm
-            key={item?.id ?? "new"}
+            key={item?.id ?? newItemType}
             item={item}
             categories={categories}
             taxes={taxes}
             modifierGroups={modifierGroups}
             comboChoices={comboChoices}
             kitchens={kitchens}
+            newItemType={newItemType}
+            availability={availability}
             onClose={() => onOpenChange(false)}
           />
         ) : null}

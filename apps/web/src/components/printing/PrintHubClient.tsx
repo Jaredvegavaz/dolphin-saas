@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState, useTransition } from "react";
+import { useCallback, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import {
@@ -49,8 +49,7 @@ export function PrintHubClient({
   const device = usePrintDevice();
   const [isPending, startTransition] = useTransition();
   const [polledJobs, setPolledJobs] = useState<PrintJobItem[] | null>(null);
-  const [formOpen, setFormOpen] = useState(false);
-  const [editingPrinter, setEditingPrinter] = useState<KitchenPrinterItem | null>(null);
+  const [editing, setEditing] = useState<KitchenPrinterItem | "new" | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<KitchenPrinterItem | null>(null);
   const [previewJob, setPreviewJob] = useState<PrintJobItem | null>(null);
 
@@ -68,20 +67,6 @@ export function PrintHubClient({
   }, []);
 
   useLiveRefresh("print", refreshQueue);
-
-  const lastPrintedAt = useMemo(() => {
-    const latest = new Map<string, string>();
-    // Newest first, so the first one found for each printer is the last it printed.
-    for (const { printerId, printedAt } of jobs) {
-      if (printerId && printedAt && !latest.has(printerId)) latest.set(printerId, printedAt);
-    }
-    return latest;
-  }, [jobs]);
-
-  function openForm(printer: KitchenPrinterItem | null) {
-    setEditingPrinter(printer);
-    setFormOpen(true);
-  }
 
   function handleTestPrint(printerId: string) {
     startTransition(async () => {
@@ -107,6 +92,7 @@ export function PrintHubClient({
         return;
       }
       toast.success("El ticket se volverá a imprimir");
+      setPreviewJob(null);
       await refreshQueue();
     });
   }
@@ -134,7 +120,7 @@ export function PrintHubClient({
             ? {
                 label: esMxMessages.printers.stations.new,
                 icon: <Plus className="h-4 w-4" aria-hidden="true" />,
-                onSelect: () => openForm(null),
+                onSelect: () => setEditing("new"),
               }
             : null
         }
@@ -143,43 +129,38 @@ export function PrintHubClient({
 
       <PrinterList
         printers={printers}
-        lastPrintedAt={lastPrintedAt}
-        timeZone={timeZone}
         canManagePrinters={canManagePrinters}
         isPending={isPending}
         onTestPrint={handleTestPrint}
-        onEdit={openForm}
-        onDelete={setDeleteTarget}
+        onOpen={setEditing}
       />
-      {printers.length > 0 || jobs.length > 0 ? (
-        <PrintQueue
-          jobs={jobs}
-          timeZone={timeZone}
-          isPending={isPending}
-          onRefresh={() => void refreshQueue()}
-          onPreview={setPreviewJob}
-          onRetry={handleRetry}
-        />
-      ) : null}
+      <PrintQueue jobs={jobs} timeZone={timeZone} onOpen={setPreviewJob} />
 
       <PrinterFormDialog
-        // A fresh form per printer; reusing it left the fields of the previous one.
-        key={formOpen ? (editingPrinter?.id ?? "new") : "closed"}
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        editingPrinter={editingPrinter}
+        printer={editing}
+        isTesting={isPending}
+        onTestPrint={handleTestPrint}
+        onDelete={(printer) => {
+          setEditing(null);
+          setDeleteTarget(printer);
+        }}
+        onClose={() => setEditing(null)}
       />
-      <TicketPreviewModal job={previewJob} onClose={() => setPreviewJob(null)} />
+      <TicketPreviewModal
+        job={previewJob}
+        isPending={isPending}
+        onRetry={handleRetry}
+        onClose={() => setPreviewJob(null)}
+      />
 
       <Dialog open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Eliminar impresora</DialogTitle>
+            <DialogTitle>¿Eliminar {deleteTarget?.name}?</DialogTitle>
             <DialogDescription>
-              ¿Seguro que quieres eliminar &ldquo;{deleteTarget?.name}&rdquo;?
               {deleteTarget && deleteTarget.kitchenNames.length > 0
-                ? ` Estas cocinas volverán a usar su pantalla: ${deleteTarget.kitchenNames.join(", ")}.`
-                : ""}
+                ? `Estas cocinas volverán a usar su pantalla: ${deleteTarget.kitchenNames.join(", ")}.`
+                : "Ya no saldrán tickets en ella."}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

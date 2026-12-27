@@ -99,7 +99,7 @@ export const esMxMessages = {
     kitchen: "Cocina",
     kds: "Pantalla de cocina",
     menu: "Menú",
-    cash: "Caja y turnos",
+    cash: "Caja",
     printers: "Impresoras",
     kitchens: "Cocinas",
     kitchensAndPrinters: "Cocinas e impresoras",
@@ -128,7 +128,7 @@ export const esMxMessages = {
     empty: "Sin resultados para tu búsqueda",
     shortcutHint: "Presiona ⌘K o Ctrl+K",
     groups: {
-      navigation: "Navegación",
+      navigation: "Ir a",
       quickActions: "Acciones rápidas",
       branches: "Sucursales",
       staff: "Personal",

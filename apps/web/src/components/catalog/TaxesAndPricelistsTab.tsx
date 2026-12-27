@@ -2,11 +2,11 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Pencil, Percent, Tag } from "lucide-react";
+import { Percent, Tag } from "lucide-react";
 import { formatDateInTimezone } from "@dolphin/domain";
-import { Badge, Button, EmptyState, GlassPanel, Switch, toast } from "@dolphin/ui";
-import { togglePricelistActiveAction } from "@/actions/catalog-pricelists";
-import { seedDefaultMexicanTaxesAction, toggleTaxActiveAction } from "@/actions/catalog-taxes";
+import { Badge, Button, EmptyState, toast } from "@dolphin/ui";
+import { seedDefaultMexicanTaxesAction } from "@/actions/catalog-taxes";
+import { RowButton, RowList } from "@/components/screen/RowList";
 import { esMxMessages } from "@/lib/i18n";
 import {
   describeRuleEffect,
@@ -15,7 +15,7 @@ import {
 } from "./catalog-utils";
 import type { CatalogPricelistRuleDto, CatalogWorkspaceData } from "./types";
 
-type ToggleResult = { ok: true; data: { isActive: boolean } } | { ok: false; error: string };
+const ROW_GRID = "md:grid-cols-[minmax(0,1fr)_auto_1rem]";
 
 export function TaxesAndPricelistsTab({
   data,
@@ -26,10 +26,9 @@ export function TaxesAndPricelistsTab({
   onEditTax: (taxId: string) => void;
   onEditPricelist: (pricelistId: string) => void;
 }) {
-  const { taxes, pricelists, activeLocation, categories, items, canManageCatalog } = data;
+  const { taxes, pricelists, activeLocation, categories, items } = data;
   const router = useRouter();
   const [seedingTaxes, setSeedingTaxes] = useState(false);
-  const [busyId, setBusyId] = useState<string | null>(null);
 
   const targetNames = useMemo(() => {
     const map = new Map<string, string>();
@@ -62,26 +61,6 @@ export function TaxesAndPricelistsTab({
     }
   }
 
-  async function handleToggle(
-    row: { id: string; name: string },
-    action: () => Promise<ToggleResult>,
-  ) {
-    setBusyId(row.id);
-    try {
-      const res = await action();
-      if (!res.ok) {
-        toast.error(res.error);
-        return;
-      }
-      toast.success(`${row.name}: ${res.data.isActive ? "activo" : "inactivo"}`);
-      router.refresh();
-    } catch {
-      toast.error("No pudimos guardar el cambio");
-    } finally {
-      setBusyId(null);
-    }
-  }
-
   function formatWindow(rule: CatalogPricelistRuleDto): string {
     const format = (iso: string) =>
       formatDateInTimezone(iso, activeLocation.timezone, { dateStyle: "short", timeStyle: "short" });
@@ -93,39 +72,22 @@ export function TaxesAndPricelistsTab({
       .join(" ");
   }
 
-  /** On/off and edit for managers; everyone else only sees what is turned off. */
-  function renderControls(
-    row: { id: string; name: string; isActive: boolean },
-    action: () => Promise<ToggleResult>,
-    onEdit: () => void,
-  ) {
-    if (!canManageCatalog) {
-      return row.isActive ? null : (
-        <Badge variant="neutral" size="sm" dot>
-          {esMxMessages.common.inactive}
-        </Badge>
-      );
-    }
-    return (
-      <div className="flex shrink-0 items-center gap-1">
-        <Switch
-          checked={row.isActive}
-          disabled={busyId === row.id}
-          onCheckedChange={() => handleToggle(row, action)}
-          aria-label={`${row.name}: activo`}
-        />
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          shape="control"
-          onClick={onEdit}
-          aria-label={`Editar ${row.name}`}
-        >
-          <Pencil className="h-4 w-4 text-[var(--ink-secondary)]" aria-hidden="true" />
-        </Button>
-      </div>
-    );
+  function describeRules(rules: readonly CatalogPricelistRuleDto[]): string {
+    if (rules.length === 0) return "Sin reglas: no cambia ningún precio";
+    return rules
+      .map((rule) => {
+        const target = rule.targetId
+          ? (targetNames.get(rule.targetId) ?? PRICELIST_SCOPE_LABELS[rule.scope])
+          : PRICELIST_SCOPE_LABELS[rule.scope];
+        return [
+          `${target}: ${describeRuleEffect(rule)}`,
+          rule.minQty > 1 ? `desde ${rule.minQty} piezas` : null,
+          formatWindow(rule) || null,
+        ]
+          .filter(Boolean)
+          .join(", ");
+      })
+      .join(". ");
   }
 
   return (
@@ -147,60 +109,19 @@ export function TaxesAndPricelistsTab({
             description="Todo se vende al precio de cada platillo."
           />
         ) : (
-          <ul className="grid gap-3 md:grid-cols-2">
+          <RowList label={esMxMessages.catalog.pricelists.title}>
             {pricelists.map((list) => (
-              <li key={list.id}>
-                <GlassPanel plane={1} radius="card" className="flex h-full flex-col gap-2 py-3 pr-2 pl-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex min-w-0 flex-col gap-0.5">
-                      <h3 className="text-base font-semibold text-[var(--ink-primary)]">
-                        {list.name}
-                      </h3>
-                      <p className="text-sm text-[var(--ink-secondary)]">
-                        {list.locationName ?? esMxMessages.branchSwitcher.allBranches}
-                      </p>
-                    </div>
-                    {renderControls(
-                      list,
-                      () =>
-                        togglePricelistActiveAction({
-                          pricelistId: list.id,
-                          isActive: !list.isActive,
-                        }),
-                      () => onEditPricelist(list.id),
-                    )}
-                  </div>
-
-                  <ul className="flex flex-col gap-1 border-t border-[var(--border-subtle)] pt-2 pr-2">
-                    {list.rules.length === 0 ? (
-                      <li className="text-sm text-[var(--ink-secondary)]">
-                        Sin reglas: no cambia ningún precio.
-                      </li>
-                    ) : null}
-                    {list.rules.map((rule) => {
-                      const target = rule.targetId
-                        ? (targetNames.get(rule.targetId) ?? PRICELIST_SCOPE_LABELS[rule.scope])
-                        : PRICELIST_SCOPE_LABELS[rule.scope];
-                      const conditions = [
-                        rule.minQty > 1 ? `desde ${rule.minQty} piezas` : null,
-                        formatWindow(rule) || null,
-                      ].filter(Boolean);
-                      return (
-                        <li key={rule.id} className="tabular-nums text-sm text-[var(--ink-primary)]">
-                          {target}: <span className="font-medium">{describeRuleEffect(rule)}</span>
-                          {conditions.length > 0 ? (
-                            <span className="text-[var(--ink-secondary)]">
-                              , {conditions.join(", ")}
-                            </span>
-                          ) : null}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </GlassPanel>
-              </li>
+              <RowButton
+                key={list.id}
+                gridClassName={ROW_GRID}
+                title={list.name}
+                subtitle={[list.locationName, describeRules(list.rules)].filter(Boolean).join(" · ")}
+                onOpen={() => onEditPricelist(list.id)}
+              >
+                <ActiveState isActive={list.isActive} />
+              </RowButton>
             ))}
-          </ul>
+          </RowList>
         )}
       </section>
 
@@ -209,7 +130,7 @@ export function TaxesAndPricelistsTab({
           <h2 id="menu-taxes" className="text-base font-semibold text-[var(--ink-primary)]">
             {esMxMessages.catalog.taxes.title}
           </h2>
-          {canManageCatalog && taxes.length < 4 ? (
+          {taxes.length < 4 ? (
             <Button
               type="button"
               variant="glass"
@@ -229,39 +150,39 @@ export function TaxesAndPricelistsTab({
             description="Carga los de México o crea los tuyos. Sin impuestos no puedes facturar bien."
           />
         ) : (
-          <ul className="grid gap-3 md:grid-cols-2">
+          <RowList label={esMxMessages.catalog.taxes.title}>
             {taxes.map((tax) => (
-              <li key={tax.id}>
-                <GlassPanel
-                  plane={1}
-                  radius="card"
-                  className="flex h-full items-center justify-between gap-3 py-3 pr-2 pl-4"
-                >
-                  <div className="flex min-w-0 flex-col gap-0.5">
-                    <h3 className="text-base font-semibold text-[var(--ink-primary)]">{tax.name}</h3>
-                    <p className="tabular-nums text-sm text-[var(--ink-secondary)]">
-                      {[
-                        tax.name.includes(formatPercentFromBps(tax.rateBps))
-                          ? null
-                          : formatPercentFromBps(tax.rateBps),
-                        tax.priceInclude ? "Incluido en el precio" : "Se suma al precio",
-                        `${tax.linkedItemCount} ${tax.linkedItemCount === 1 ? "platillo" : "platillos"}`,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </p>
-                  </div>
-                  {renderControls(
-                    tax,
-                    () => toggleTaxActiveAction({ taxId: tax.id, isActive: !tax.isActive }),
-                    () => onEditTax(tax.id),
-                  )}
-                </GlassPanel>
-              </li>
+              <RowButton
+                key={tax.id}
+                gridClassName={ROW_GRID}
+                title={tax.name}
+                subtitle={[
+                  tax.name.includes(formatPercentFromBps(tax.rateBps))
+                    ? null
+                    : formatPercentFromBps(tax.rateBps),
+                  tax.priceInclude ? "Incluido en el precio" : "Se suma al precio",
+                  `${tax.linkedItemCount} ${tax.linkedItemCount === 1 ? "platillo" : "platillos"}`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+                onOpen={() => onEditTax(tax.id)}
+              >
+                <ActiveState isActive={tax.isActive} />
+              </RowButton>
             ))}
-          </ul>
+          </RowList>
         )}
       </section>
     </div>
+  );
+}
+
+function ActiveState({ isActive }: { isActive: boolean }) {
+  return isActive ? (
+    <span className="hidden md:block" />
+  ) : (
+    <Badge variant="neutral" size="sm" dot>
+      {esMxMessages.common.inactive}
+    </Badge>
   );
 }

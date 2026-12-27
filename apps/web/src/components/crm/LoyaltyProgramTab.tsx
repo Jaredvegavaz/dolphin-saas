@@ -2,19 +2,11 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Award, CheckCircle2, Sparkles } from "lucide-react";
-import { formatCurrency, formatDateTime, formatNumber } from "@dolphin/i18n";
-import {
-  Badge,
-  Button,
-  FormField,
-  GlassPanel,
-  Input,
-  StatusPill,
-  Switch,
-  toast,
-} from "@dolphin/ui";
+import { formatCurrency, formatNumber } from "@dolphin/i18n";
+import { Button, FormField, Input, toast } from "@dolphin/ui";
 import { upsertLoyaltyProgramAction } from "@/actions/crm-loyalty";
+import { MoreOptions } from "@/components/screen/MoreOptions";
+import { SettingRow } from "@/components/screen/SettingRow";
 import { esMxMessages } from "@/lib/i18n";
 import { formatCentsToInput, parsePesosToCents } from "@/schemas/crm";
 import type { LoyaltyProgramDto } from "./types";
@@ -52,10 +44,10 @@ export function LoyaltyProgramTab({
 
   const earnCents = parsePesosToCents(earnPesos);
   const redeemCents = parsePesosToCents(redeemPesos);
-  const pointsPer100Mxn =
-    earnCents && earnCents > 0 ? Math.floor(10_000 / earnCents) : 0;
-  const hundredPointsValueCents =
-    redeemCents && redeemCents > 0 ? redeemCents * 100 : 0;
+  // The rule told with one bill, which is easier to judge than two rates.
+  const exampleCents = 50_000;
+  const examplePoints = earnCents && earnCents > 0 ? Math.floor(exampleCents / earnCents) : 0;
+  const exampleValueCents = examplePoints * (redeemCents ?? 0);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -65,15 +57,15 @@ export function LoyaltyProgramTab({
     const parsedExpiry = hasExpiry ? Number.parseInt(expiryDays, 10) : null;
 
     if (parsedEarn === null || parsedEarn < 100) {
-      toast.error("Ingresa un consumo válido por punto (mínimo $1.00 MXN)");
+      toast.error("Escribe por cuánto se gana un punto (mínimo $1)");
       return;
     }
     if (parsedRedeem === null || parsedRedeem < 1) {
-      toast.error("Ingresa un valor de canje válido (mínimo $0.01 MXN)");
+      toast.error("Escribe cuánto vale cada punto");
       return;
     }
     if (!Number.isInteger(parsedMinRedeem) || parsedMinRedeem < 0) {
-      toast.error("El mínimo de puntos para canjear debe ser un entero >= 0");
+      toast.error("Los puntos mínimos deben ser un número entero");
       return;
     }
     if (
@@ -82,7 +74,7 @@ export function LoyaltyProgramTab({
         !Number.isInteger(parsedExpiry) ||
         parsedExpiry < 1)
     ) {
-      toast.error("Ingresa una vigencia válida en días (mínimo 1 día)");
+      toast.error("Escribe en cuántos días se vencen");
       return;
     }
 
@@ -111,48 +103,19 @@ export function LoyaltyProgramTab({
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
-      <GlassPanel plane={1} radius="card" className="p-5">
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-base font-semibold text-[var(--ink-primary)]">
-                {esMxMessages.loyalty.settings.title}
-              </h2>
-              <p className="text-xs text-[var(--ink-secondary)]">
-                {esMxMessages.loyalty.subtitle}
-              </p>
-            </div>
+    <form onSubmit={handleSubmit} className="flex max-w-xl flex-col gap-4">
+      <SettingRow
+        label="Dar puntos a mis clientes"
+        description="Juntan puntos en cada compra y los usan para pagar menos."
+        checked={isActive}
+        disabled={!canManageLoyalty}
+        onCheckedChange={setIsActive}
+      />
 
-            <div className="flex items-center gap-2.5">
-              <span className="text-sm font-medium text-[var(--ink-primary)]">
-                {esMxMessages.loyalty.settings.enabled}
-              </span>
-              <Switch
-                checked={isActive}
-                onCheckedChange={setIsActive}
-                disabled={!canManageLoyalty}
-                aria-label={esMxMessages.loyalty.settings.enabled}
-              />
-            </div>
-          </div>
-
-          <FormField label="Nombre del club o programa" required>
-            <Input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              disabled={!canManageLoyalty}
-              placeholder="Ej. Club Marea"
-              required
-            />
-          </FormField>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <FormField
-              label="Consumo por 1 punto ($ MXN)"
-              hint="Monto requerido para otorgar 1 punto"
-              required
-            >
+      {isActive ? (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField label="Dan 1 punto por cada" required>
               <Input
                 value={earnPesos}
                 onChange={(e) => setEarnPesos(e.target.value)}
@@ -162,12 +125,7 @@ export function LoyaltyProgramTab({
                 required
               />
             </FormField>
-
-            <FormField
-              label="Valor de 1 punto al canjear ($ MXN)"
-              hint={esMxMessages.loyalty.settings.redeemRateHint}
-              required
-            >
+            <FormField label="Cada punto vale" required>
               <Input
                 value={redeemPesos}
                 onChange={(e) => setRedeemPesos(e.target.value)}
@@ -178,12 +136,23 @@ export function LoyaltyProgramTab({
               />
             </FormField>
           </div>
+          <p className="tabular-nums text-sm text-[var(--ink-secondary)]">
+            En una cuenta de {formatCurrency(exampleCents)}, tu cliente gana{" "}
+            {formatNumber(examplePoints)} puntos, que valen {formatCurrency(exampleValueCents)} en su
+            siguiente visita.
+          </p>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <FormField
-              label={esMxMessages.loyalty.settings.minPointsToRedeem}
-              required
-            >
+          <MoreOptions hint="Nombre, mínimo para usarlos y vencimiento">
+            <FormField label="Nombre del programa" required>
+              <Input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                disabled={!canManageLoyalty}
+                placeholder="Ej. Club Marea"
+                required
+              />
+            </FormField>
+            <FormField label="Puntos mínimos para usarlos" required>
               <Input
                 type="number"
                 min={0}
@@ -195,116 +164,35 @@ export function LoyaltyProgramTab({
                 required
               />
             </FormField>
-
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-[var(--ink-primary)]">
-                  {esMxMessages.loyalty.settings.expirationDays}
-                </span>
-                <Switch
-                  checked={hasExpiry}
-                  onCheckedChange={setHasExpiry}
-                  disabled={!canManageLoyalty}
-                  aria-label="Habilitar vigencia de puntos"
-                />
-              </div>
-              <Input
-                type="number"
-                min={1}
-                max={3650}
-                step={1}
-                value={hasExpiry ? expiryDays : ""}
-                placeholder="Sin vencimiento"
-                onChange={(e) => setExpiryDays(e.target.value)}
-                disabled={!canManageLoyalty || !hasExpiry}
-                className="tabular-nums"
-              />
-            </div>
-          </div>
-
-          {canManageLoyalty ? (
-            <div className="flex justify-end pt-2">
-              <Button
-                type="submit"
-                variant="primary"
-                className="min-h-11"
-                disabled={submitting}
-              >
-                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                <span>
-                  {submitting
-                    ? "Guardando..."
-                    : esMxMessages.loyalty.settings.saveSettings}
-                </span>
-              </Button>
-            </div>
-          ) : null}
-        </form>
-      </GlassPanel>
-
-      <GlassPanel plane={1} radius="card" className="flex flex-col gap-4 p-5">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Award
-              className="h-5 w-5 text-[var(--accent-secondary)]"
-              aria-hidden="true"
+            <SettingRow
+              label="Los puntos se vencen"
+              checked={hasExpiry}
+              disabled={!canManageLoyalty}
+              onCheckedChange={setHasExpiry}
             />
-            <h3 className="text-base font-semibold text-[var(--ink-primary)]">
-              Resumen de equivalencias
-            </h3>
-          </div>
-          <StatusPill variant={isActive ? "available" : "neutral"}>
-            {isActive ? "Activo" : "Pausado"}
-          </StatusPill>
-        </div>
-
-        <div className="flex flex-col gap-3">
-          <div className="rounded-[var(--radius-control)] bg-[var(--surface-subtle)] p-3.5">
-            <span className="text-xs text-[var(--ink-muted)]">
-              {esMxMessages.loyalty.settings.earnRule}
-            </span>
-            <p className="tabular-nums mt-1 text-sm font-semibold text-[var(--ink-primary)]">
-              {formatNumber(pointsPer100Mxn)} pts por cada $100.00 MXN
-            </p>
-            <p className="tabular-nums mt-0.5 text-xs text-[var(--ink-secondary)]">
-              1 punto por cada{" "}
-              {earnCents !== null ? formatCurrency(earnCents) : "—"} de consumo
-            </p>
-          </div>
-
-          <div className="rounded-[var(--radius-control)] bg-[var(--surface-subtle)] p-3.5">
-            <span className="text-xs text-[var(--ink-muted)]">
-              {esMxMessages.loyalty.settings.redeemRule}
-            </span>
-            <p className="tabular-nums mt-1 text-sm font-semibold text-[var(--ink-primary)]">
-              100 pts ={" "}
-              {redeemCents !== null
-                ? formatCurrency(hundredPointsValueCents)
-                : "—"}{" "}
-              en cuenta
-            </p>
-            <p className="tabular-nums mt-0.5 text-xs text-[var(--ink-secondary)]">
-              Canje mínimo desde {minRedeemPoints || "0"} pts
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-[var(--ink-muted)]">
-            <Badge variant="neutral" size="sm">
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>
-                {hasExpiry
-                  ? `Vencimiento a ${expiryDays || "365"} días`
-                  : "Puntos sin vencimiento"}
-              </span>
-            </Badge>
-            {program ? (
-              <span className="tabular-nums">
-                Actualizado: {formatDateTime(program.updatedAtIso)}
-              </span>
+            {hasExpiry ? (
+              <FormField label="Se vencen después de (días)">
+                <Input
+                  type="number"
+                  min={1}
+                  max={3650}
+                  step={1}
+                  value={expiryDays}
+                  onChange={(e) => setExpiryDays(e.target.value)}
+                  disabled={!canManageLoyalty}
+                  className="tabular-nums"
+                />
+              </FormField>
             ) : null}
-          </div>
-        </div>
-      </GlassPanel>
-    </div>
+          </MoreOptions>
+        </>
+      ) : null}
+
+      {canManageLoyalty ? (
+        <Button type="submit" variant="primary" loading={submitting} className="self-start">
+          Guardar
+        </Button>
+      ) : null}
+    </form>
   );
 }

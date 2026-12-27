@@ -42,7 +42,7 @@ export default async function TeamPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <StaffSectionTabs active="team" />
+      <StaffSectionTabs active="team" hiddenFeatures={ctx.organization.hiddenFeatures} />
       <TeamManagerClient
         organizationSlug={ctx.organization.slug}
         employees={rows}

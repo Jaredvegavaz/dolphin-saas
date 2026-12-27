@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Button,
@@ -20,14 +21,18 @@ import {
   toast,
 } from "@dolphin/ui";
 import { openOrCreateOrderAction } from "@/actions/pos-orders";
-import { mergeTablesAction, transferTableOrderAction } from "@/actions/pos-table-transfer";
+import { mergeTablesAction, unmergeTableAction } from "@/actions/pos-table-transfer";
 import type { FloorPlanTableDto } from "./types";
 
 export function OpenTableDialog({
   table,
+  canMerge,
+  onMerge,
   onClose,
 }: {
   table: FloorPlanTableDto | null;
+  canMerge: boolean;
+  onMerge: (table: FloorPlanTableDto) => void;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -48,7 +53,7 @@ export function OpenTableDialog({
         return;
       }
       onClose();
-      router.push(`/app/mesas/${table.id}`);
+      router.push(`/pos?tableId=${table.id}`);
     } finally {
       setOpening(false);
     }
@@ -58,15 +63,10 @@ export function OpenTableDialog({
     <Dialog open={table !== null} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle>Abrir {table?.name}</DialogTitle>
-          <DialogDescription>
-            Indica el número de comensales para abrir la cuenta.
-          </DialogDescription>
+          <DialogTitle>{table?.name}</DialogTitle>
+          <DialogDescription>¿Cuántas personas son?</DialogDescription>
         </DialogHeader>
-        <div className="mt-4 flex flex-col items-center gap-3 py-2">
-          <span className="text-sm font-medium text-[var(--ink-secondary)]">
-            Comensales (capacidad {table?.seats ?? 4})
-          </span>
+        <div className="mt-4 flex justify-center py-2">
           <QuantityStepper
             value={guestCount}
             min={1}
@@ -75,9 +75,11 @@ export function OpenTableDialog({
           />
         </div>
         <DialogFooter>
-          <Button type="button" variant="ghost" onClick={onClose}>
-            Cancelar
-          </Button>
+          {canMerge ? (
+            <Button type="button" variant="ghost" onClick={() => table && onMerge(table)}>
+              Unir a otra mesa
+            </Button>
+          ) : null}
           <Button type="button" variant="primary" loading={opening} onClick={handleOpenTable}>
             Abrir mesa
           </Button>
@@ -87,54 +89,103 @@ export function OpenTableDialog({
   );
 }
 
-export function MergeOrTransferDialog({
-  mode,
-  sourceTable,
+/** Joins a free table to another one, so both share an account. */
+export function MergeTableDialog({
+  table,
   tables,
   onClose,
 }: {
-  mode: "merge" | "transfer" | null;
-  sourceTable: FloorPlanTableDto | null;
+  table: FloorPlanTableDto | null;
   tables: FloorPlanTableDto[];
   onClose: () => void;
 }) {
   const router = useRouter();
-  const [targetTableId, setTargetTableId] = useState("");
+  const [mainTableId, setMainTableId] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const candidates = tables.filter((t) => t.id !== table?.id && t.parentTableId === null);
 
-  const candidates = tables.filter((t) => {
-    if (!sourceTable || t.id === sourceTable.id) return false;
-    if (t.parentTableId !== null) return false;
-    if (mode === "transfer") return t.status === "FREE";
-    return true;
-  });
+  function close() {
+    setMainTableId("");
+    onClose();
+  }
 
   async function handleConfirm() {
-    if (!sourceTable || !targetTableId) return;
+    if (!table || !mainTableId) return;
     setSubmitting(true);
     try {
-      if (mode === "merge") {
-        const res = await mergeTablesAction({
-          childTableId: sourceTable.id,
-          parentTableId: targetTableId,
-        });
-        if (!res.ok) {
-          toast.error(res.error);
-          return;
-        }
-        toast.success(`${sourceTable.name} unida correctamente`);
-      } else if (mode === "transfer" && sourceTable.activeOrderId) {
-        const res = await transferTableOrderAction({
-          orderId: sourceTable.activeOrderId,
-          targetTableId,
-        });
-        if (!res.ok) {
-          toast.error(res.error);
-          return;
-        }
-        toast.success("Cuenta movida de mesa");
+      const res = await mergeTablesAction({ childTableId: table.id, parentTableId: mainTableId });
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
       }
-      setTargetTableId("");
+      toast.success("Mesas unidas");
+      close();
+      router.refresh();
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <Dialog open={table !== null} onOpenChange={(open) => !open && close()}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Unir {table?.name}</DialogTitle>
+          <DialogDescription>Las dos mesas van a compartir la misma cuenta.</DialogDescription>
+        </DialogHeader>
+        <FormField label="¿Con cuál mesa?" className="mt-4">
+          <Select value={mainTableId} onValueChange={setMainTableId}>
+            <SelectTrigger>
+              <SelectValue placeholder="Selecciona una mesa" />
+            </SelectTrigger>
+            <SelectContent>
+              {candidates.map((t) => (
+                <SelectItem key={t.id} value={t.id}>
+                  {t.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </FormField>
+        <DialogFooter>
+          <Button type="button" variant="ghost" onClick={close}>
+            Cancelar
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            disabled={!mainTableId}
+            loading={submitting}
+            onClick={handleConfirm}
+          >
+            Unir mesas
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** What to do with a table that is joined to another one. */
+export function SplitTableDialog({
+  table,
+  onClose,
+}: {
+  table: FloorPlanTableDto | null;
+  onClose: () => void;
+}) {
+  const router = useRouter();
+  const [submitting, setSubmitting] = useState(false);
+
+  async function handleSplit() {
+    if (!table) return;
+    setSubmitting(true);
+    try {
+      const res = await unmergeTableAction({ tableId: table.id });
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
       onClose();
       router.refresh();
     } finally {
@@ -143,63 +194,22 @@ export function MergeOrTransferDialog({
   }
 
   return (
-    <Dialog
-      open={mode !== null && sourceTable !== null}
-      onOpenChange={(o) => {
-        if (!o) {
-          setTargetTableId("");
-          onClose();
-        }
-      }}
-    >
-      <DialogContent className="max-w-md">
+    <Dialog open={table !== null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle>
-            {mode === "merge"
-              ? `Unir ${sourceTable?.name ?? "mesa"} con mesa principal`
-              : `Mover cuenta de ${sourceTable?.name ?? "mesa"}`}
-          </DialogTitle>
+          <DialogTitle>{table?.name}</DialogTitle>
           <DialogDescription>
-            {mode === "merge"
-              ? "La mesa secundaria quedará acoplada a la mesa principal elegida."
-              : "Mueve todos los platillos a otra mesa libre."}
+            Está unida a {table?.parentTableName} y comparten la cuenta.
           </DialogDescription>
         </DialogHeader>
-
-        <div className="mt-4">
-          <FormField label={mode === "merge" ? "Mesa principal" : "Mesa destino libre"}>
-            <Select value={targetTableId} onValueChange={setTargetTableId}>
-              <SelectTrigger>
-                <SelectValue placeholder="Selecciona una mesa" />
-              </SelectTrigger>
-              <SelectContent>
-                {candidates.map((t) => (
-                  <SelectItem key={t.id} value={t.id}>
-                    {t.name} ({t.seats} sillas)
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </FormField>
-          {candidates.length === 0 ? (
-            <p className="mt-2 text-xs text-[var(--status-danger)]">
-              No hay mesas disponibles para esta acción.
-            </p>
-          ) : null}
-        </div>
-
         <DialogFooter>
-          <Button type="button" variant="ghost" onClick={onClose}>
-            Cancelar
+          <Button type="button" variant="glass" loading={submitting} onClick={handleSplit}>
+            Separar
           </Button>
-          <Button
-            type="button"
-            variant="primary"
-            disabled={!targetTableId}
-            loading={submitting}
-            onClick={handleConfirm}
-          >
-            Confirmar
+          <Button asChild variant="primary">
+            <Link href={`/pos?tableId=${table?.parentTableId ?? ""}`}>
+              Abrir {table?.parentTableName}
+            </Link>
           </Button>
         </DialogFooter>
       </DialogContent>

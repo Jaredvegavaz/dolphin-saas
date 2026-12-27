@@ -2,15 +2,9 @@
 
 import { useCallback, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, CheckCircle2, Sparkles } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import { formatCentsToMxn, toDecimal } from "@dolphin/domain";
-import {
-  Badge,
-  Button,
-  EmptyState,
-  GlassPanel,
-  toast,
-} from "@dolphin/ui";
+import { Button, EmptyState, toast } from "@dolphin/ui";
 import { generateReorderPosAction } from "@/actions/purchasing-orders";
 import { esMxMessages } from "@/lib/i18n";
 import { parsePositiveQtyString } from "@/schemas/purchasing";
@@ -20,14 +14,12 @@ import {
 } from "./ReorderSupplierCard";
 import type {
   ReorderSuggestionDto,
-  ReorderSummaryDto,
   ReorderSupplierGroupDto,
   SupplierDto,
 } from "./types";
 
 interface ReorderTabProps {
   groups: ReorderSupplierGroupDto[];
-  summary: ReorderSummaryDto;
   suppliers: SupplierDto[];
   canManagePurchasing: boolean;
   onGeneratedOrders: () => void;
@@ -35,7 +27,6 @@ interface ReorderTabProps {
 
 export function ReorderTab({
   groups,
-  summary,
   suppliers,
   canManagePurchasing,
   onGeneratedOrders,
@@ -161,17 +152,6 @@ export function ReorderTab({
     });
   };
 
-  const toggleGroup = (group: ReorderSupplierGroupDto, checked: boolean) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      for (const item of group.items) {
-        if (checked) next.add(item.itemId);
-        else next.delete(item.itemId);
-      }
-      return next;
-    });
-  };
-
   const stepQty = (item: ReorderSuggestionDto, delta: number) => {
     const current = Number(
       qtyOverrides[item.itemId] ?? item.suggestedPurchaseQty,
@@ -180,6 +160,12 @@ export function ReorderTab({
     const next = Math.max(1, Math.round((base + delta) * 1000) / 1000);
     setQtyOverrides((prev) => ({ ...prev, [item.itemId]: String(next) }));
   };
+
+  // One order per supplier.
+  const supplierCount = Math.max(
+    1,
+    new Set(selectedPayload.list.map((line) => line.supplierId)).size,
+  );
 
   const submitDraftPos = (
     payloadItems: Array<{
@@ -191,9 +177,7 @@ export function ReorderTab({
     }>,
   ) => {
     if (payloadItems.length === 0) {
-      toast.error(
-        "Selecciona al menos un insumo con proveedor y cantidad válidos",
-      );
+      toast.error("Marca al menos un insumo");
       return;
     }
     startTransition(async () => {
@@ -202,11 +186,10 @@ export function ReorderTab({
         toast.error(res.error);
         return;
       }
-      const folios = res.data.createdOrders
-        .map((o) => o.orderNumber)
-        .join(", ");
       toast.success(
-        `Se generaron ${res.data.createdOrders.length} órdenes borrador: ${folios}`,
+        res.data.createdOrders.length === 1
+          ? "Pedido creado. Ábrelo para enviarlo a tu proveedor."
+          : `${res.data.createdOrders.length} pedidos creados. Ábrelos para enviarlos.`,
       );
       router.refresh();
       onGeneratedOrders();
@@ -215,112 +198,60 @@ export function ReorderTab({
 
   if (groups.length === 0) {
     return (
-      <GlassPanel plane={1} radius="card" className="p-4">
-        <EmptyState
-          icon={<CheckCircle2 className="h-7 w-7" />}
-          title={esMxMessages.purchasing.reorder.allGood}
-          description={`Se evaluaron ${summary.evaluatedCount} reglas de reorden activas en esta sucursal y todas tienen cobertura suficiente.`}
-        />
-      </GlassPanel>
+      <EmptyState
+        icon={<CheckCircle2 className="h-6 w-6" aria-hidden="true" />}
+        title={esMxMessages.purchasing.reorder.allGood}
+        description="Cuando un insumo llegue a su mínimo, aparece aquí con la cantidad sugerida."
+      />
     );
   }
 
+  const problem =
+    selectedPayload.missingSupplierCount > 0
+      ? "Elige a quién comprarle lo que marcaste."
+      : selectedPayload.invalidQtyCount > 0
+        ? "Revisa las cantidades marcadas."
+        : null;
+
   return (
     <div className="flex flex-col gap-4">
-      <GlassPanel
-        plane={1}
-        radius="card"
-        className="flex flex-wrap items-center justify-between gap-4 p-4"
-      >
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Badge variant="neutral" size="md">
-            {summary.evaluatedCount} insumos evaluados
-          </Badge>
-          {summary.countsByUrgency.STOCKOUT > 0 ? (
-            <Badge variant="danger" size="md" dot>
-              {summary.countsByUrgency.STOCKOUT} sin existencias
-            </Badge>
-          ) : null}
-          {summary.countsByUrgency.BELOW_MIN > 0 ? (
-            <Badge variant="warning" size="md" dot>
-              {summary.countsByUrgency.BELOW_MIN} debajo del mínimo
-            </Badge>
-          ) : null}
-          {summary.countsByUrgency.LEAD_RISK > 0 ? (
-            <Badge variant="occupied" size="md" dot>
-              {summary.countsByUrgency.LEAD_RISK} riesgo por entrega
-            </Badge>
-          ) : null}
-        </div>
+      {groups.map((group) => (
+        <ReorderSupplierCard
+          key={group.supplierId}
+          group={group}
+          activeSuppliers={activeSuppliers}
+          selectedIds={selectedIds}
+          canManagePurchasing={canManagePurchasing}
+          resolveItemDraft={resolveItemDraft}
+          onToggleItem={toggleItem}
+          onSupplierChange={(itemId, supplierId) => {
+            setSupplierOverrides((prev) => ({ ...prev, [itemId]: supplierId }));
+            toggleItem(itemId, true);
+          }}
+          onQtyChange={(itemId, qty) => setQtyOverrides((prev) => ({ ...prev, [itemId]: qty }))}
+          onStepQty={stepQty}
+        />
+      ))}
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="text-right">
-            <p className="text-xs text-[var(--ink-muted)]">
-              Selección estimada
+      {canManagePurchasing ? (
+        <div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-3 border-t border-[var(--border-subtle)] bg-[var(--glass-plane-2)] py-3">
+          {problem ? (
+            <p role="status" className="mr-auto text-sm text-[var(--status-warning)]">
+              {problem}
             </p>
-            <p className="tabular-nums text-base font-semibold text-[var(--ink-primary)]">
-              {formatCentsToMxn(selectedPayload.totalCents)}
-            </p>
-          </div>
-          {canManagePurchasing ? (
-            <Button
-              variant="primary"
-              loading={isPending}
-              disabled={
-                selectedPayload.list.length === 0 ||
-                selectedPayload.missingSupplierCount > 0 ||
-                selectedPayload.invalidQtyCount > 0
-              }
-              onClick={() => submitDraftPos(selectedPayload.list)}
-            >
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
-              <span>
-                Generar órdenes de compra borrador (
-                {selectedPayload.list.length})
-              </span>
-            </Button>
           ) : null}
-        </div>
-      </GlassPanel>
-
-      {selectedPayload.missingSupplierCount > 0 ||
-      selectedPayload.invalidQtyCount > 0 ? (
-        <div className="flex items-center gap-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--status-warning-soft)] px-4 py-2.5 text-sm text-[var(--ink-primary)]">
-          <AlertTriangle
-            className="h-4 w-4 shrink-0 text-[var(--status-warning)]"
-            aria-hidden="true"
-          />
-          <span>
-            {selectedPayload.missingSupplierCount > 0
-              ? `Insumos seleccionados sin proveedor: ${selectedPayload.missingSupplierCount}.`
-              : "Revisa las cantidades marcadas con formato inválido."}
-          </span>
+          <Button
+            type="button"
+            variant="primary"
+            loading={isPending}
+            disabled={selectedPayload.list.length === 0 || problem !== null}
+            onClick={() => submitDraftPos(selectedPayload.list)}
+          >
+            {supplierCount === 1 ? "Crear pedido" : `Crear ${supplierCount} pedidos`} por{" "}
+            {formatCentsToMxn(selectedPayload.totalCents)}
+          </Button>
         </div>
       ) : null}
-
-      <div className="flex flex-col gap-4">
-        {groups.map((group) => (
-          <ReorderSupplierCard
-            key={group.supplierId}
-            group={group}
-            activeSuppliers={activeSuppliers}
-            selectedIds={selectedIds}
-            canManagePurchasing={canManagePurchasing}
-            isPending={isPending}
-            resolveItemDraft={resolveItemDraft}
-            onToggleGroup={toggleGroup}
-            onToggleItem={toggleItem}
-            onSupplierChange={(itemId, supplierId) =>
-              setSupplierOverrides((prev) => ({ ...prev, [itemId]: supplierId }))
-            }
-            onQtyChange={(itemId, qty) =>
-              setQtyOverrides((prev) => ({ ...prev, [itemId]: qty }))
-            }
-            onStepQty={stepQty}
-            onGenerateGroup={submitDraftPos}
-          />
-        ))}
-      </div>
     </div>
   );
 }

@@ -16,7 +16,7 @@ export default async function BranchSettingsPage() {
     <BranchSettingsForm
       key={ctx.location.id}
       organizationName={ctx.organization.name}
-      canRenameRestaurant={hasMemberPermission(ctx.memberRole, "canManageTeam")}
+      canManageBranches={hasMemberPermission(ctx.memberRole, "canManageTeam")}
       location={ctx.location}
     />
   );

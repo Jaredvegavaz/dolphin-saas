@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ChefHat, Plus } from "lucide-react";
-import { Badge, Button, EmptyState, GlassPanel } from "@dolphin/ui";
+import { Button, EmptyState, GlassPanel } from "@dolphin/ui";
 import { RowButton, RowList } from "@/components/screen/RowList";
 import { KitchenPrinterLinks } from "@/components/kitchens/KitchenPrinterLinks";
 import { ScreenHeader } from "@/components/screen/ScreenHeader";
@@ -11,7 +11,7 @@ import { KitchenDialog } from "./KitchenDialog";
 import { KitchenScreensSwitch } from "./KitchenScreensSwitch";
 import type { KitchenCategoryOption, KitchenPrinterOption, KitchenStationItem } from "./types";
 
-const GRID = "md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_7rem_1rem]";
+const GRID = "md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_5rem_1rem]";
 
 function describeDishes(station: KitchenStationItem, categoryNames: ReadonlyMap<string, string>) {
   const parts = station.categoryIds.flatMap((id) => categoryNames.get(id) ?? []);
@@ -83,11 +83,7 @@ export function KitchensClient({
           }
         />
       ) : (
-        <RowList
-          label="Cocinas"
-          gridClassName={GRID}
-          columns={[{ label: "Cocina" }, { label: "Recibe pedidos en" }, { label: "Estado" }]}
-        >
+        <RowList label="Cocinas">
           {stations.map((station) => (
             <RowButton
               key={station.id}
@@ -103,10 +99,8 @@ export function KitchensClient({
               <span className="text-xs text-[var(--ink-secondary)] md:text-sm">
                 {describeOutput(station)}
               </span>
-              <span>
-                <Badge variant={station.isActive ? "available" : "neutral"}>
-                  {station.isActive ? "Activa" : "Inactiva"}
-                </Badge>
+              <span className="text-xs text-[var(--ink-muted)] md:text-sm">
+                {station.isActive ? "" : "Apagada"}
               </span>
             </RowButton>
           ))}

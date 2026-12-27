@@ -121,14 +121,6 @@ export function InventoryWorkspaceClient({ data }: { data: InventoryWorkspaceDat
           className="self-start"
         />
 
-        {!canManageInventory ? (
-          <p className="text-sm text-[var(--ink-secondary)]">
-            {canOperateFloor
-              ? "Los insumos, las recetas y los ajustes de conteo los cambia un gerente."
-              : "Solo puedes consultar. Pide a un gerente si necesitas registrar algo."}
-          </p>
-        ) : null}
-
         {tab === "stock" ? (
           <StockListTab
             items={data.items}

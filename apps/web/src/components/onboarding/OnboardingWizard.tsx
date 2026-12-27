@@ -1,370 +1,256 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Building2,
-  Check,
-  MapPin,
-  ShieldCheck,
-} from "lucide-react";
-import {
-  Badge,
-  Button,
-  DolphinLogo,
-  FormField,
-  GlassPanel,
-  Input,
-  PinPad,
-  toast,
-} from "@dolphin/ui";
+import { ArrowLeft } from "lucide-react";
+import { Button, cn, DolphinLogo, FormField, GlassPanel, Input, PinPad, toast } from "@dolphin/ui";
+import type { z } from "zod";
 import { completeOnboardingAction } from "@/actions/onboarding";
+import { SettingRow } from "@/components/screen/SettingRow";
 import { esMxMessages, t } from "@/lib/i18n";
+import type { ServiceStyle } from "@/lib/restaurant-features";
 import {
-  onboardingStep1Schema,
-  onboardingStep2Schema,
-  onboardingStep3Schema,
-  slugifyRestaurant,
+  onboardingBranchSchema,
+  onboardingNameSchema,
+  onboardingPinSchema,
+  onboardingServiceSchema,
+  type OnboardingInput,
 } from "@/schemas/onboarding";
 
-export interface OnboardingWizardProps {
-  userName: string;
+const STEPS = ["name", "service", "branch", "pin"] as const;
+type Step = (typeof STEPS)[number];
+
+const HEADINGS: Record<Exclude<Step, "pin">, { title: string; hint: string }> = {
+  name: { title: "¿Cómo se llama tu restaurante?", hint: "Así va a salir en tus tickets." },
+  service: {
+    title: "¿Cómo vendes?",
+    hint: "Elige todas las que uses. Con esto te mostramos solo lo que necesitas.",
+  },
+  branch: { title: "¿Dónde está?", hint: "Si tienes más sucursales, las agregas después." },
+};
+
+const SERVICE_CHOICES: readonly { id: ServiceStyle; title: string; description: string }[] = [
+  { id: "tables", title: "En mesas", description: "Los clientes se sientan y los atienden." },
+  { id: "counter", title: "En mostrador", description: "Piden y pagan en la caja." },
+  { id: "delivery", title: "A domicilio", description: "Reciben su pedido en casa." },
+];
+
+function readErrors(schema: z.ZodType, values: unknown): Record<string, string> {
+  const parsed = schema.safeParse(values);
+  if (parsed.success) return {};
+  return Object.fromEntries(
+    parsed.error.issues.map((issue) => [String(issue.path[0] ?? ""), issue.message]),
+  );
 }
 
-type TaxZoneValue = "GENERAL_16" | "BORDER_8";
-
-export function OnboardingWizard({ userName }: OnboardingWizardProps) {
+/** First visit of a new restaurant: one question per screen. */
+export function OnboardingWizard({ userName }: { userName: string }) {
   const router = useRouter();
-  const [step, setStep] = useState<1 | 2 | 3>(1);
-
-  const [restaurantName, setRestaurantName] = useState("");
-  const [slug, setSlug] = useState("");
-  const [slugEdited, setSlugEdited] = useState(false);
-
-  const [locationName, setLocationName] = useState("Sucursal Matriz");
-  const [postalCode, setPostalCode] = useState("");
-  const [taxZone, setTaxZone] = useState<TaxZoneValue>("GENERAL_16");
-  const [address, setAddress] = useState("");
-
-  const [managerPin, setManagerPin] = useState("");
-  const [pinError, setPinError] = useState<string | undefined>();
+  const [stepIndex, setStepIndex] = useState(0);
+  const [form, setForm] = useState<OnboardingInput>({
+    restaurantName: "",
+    serviceStyles: [],
+    locationName: "Matriz",
+    postalCode: "",
+    taxZone: "GENERAL_16",
+    address: "",
+    managerPin: "",
+  });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
+  const step = STEPS[stepIndex] ?? "name";
 
-  function handleRestaurantNameChange(value: string) {
-    setRestaurantName(value);
-    if (!slugEdited) {
-      setSlug(slugifyRestaurant(value));
-    }
-  }
-
-  function handleNextStep1() {
-    const parsed = onboardingStep1Schema.safeParse({ restaurantName, slug });
-    if (!parsed.success) {
-      const next: Record<string, string> = {};
-      for (const issue of parsed.error.issues) {
-        const key = String(issue.path[0] ?? "");
-        if (key) next[key] = issue.message;
-      }
-      setErrors(next);
-      return;
-    }
+  function update(patch: Partial<OnboardingInput>) {
+    setForm((prev) => ({ ...prev, ...patch }));
     setErrors({});
-    setStep(2);
   }
 
-  function handleNextStep2() {
-    const parsed = onboardingStep2Schema.safeParse({
-      locationName,
-      postalCode,
-      taxZone,
-      address,
+  function toggleService(id: ServiceStyle) {
+    update({
+      serviceStyles: form.serviceStyles.includes(id)
+        ? form.serviceStyles.filter((style) => style !== id)
+        : [...form.serviceStyles, id],
     });
-    if (!parsed.success) {
-      const next: Record<string, string> = {};
-      for (const issue of parsed.error.issues) {
-        const key = String(issue.path[0] ?? "");
-        if (key) next[key] = issue.message;
-      }
-      setErrors(next);
-      return;
-    }
-    setErrors({});
-    setStep(3);
   }
 
-  async function handleFinish(pinValue: string) {
-    const step3 = onboardingStep3Schema.safeParse({ managerPin: pinValue });
-    if (!step3.success) {
-      setPinError(step3.error.issues[0]?.message ?? "PIN inválido");
-      return;
-    }
+  function goBack() {
+    setErrors({});
+    setStepIndex((index) => index - 1);
+  }
 
-    setPinError(undefined);
+  function handleNext(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const schemas = {
+      name: onboardingNameSchema,
+      service: onboardingServiceSchema,
+      branch: onboardingBranchSchema,
+      pin: onboardingPinSchema,
+    };
+    const found = readErrors(schemas[step], form);
+    setErrors(found);
+    if (Object.keys(found).length === 0) setStepIndex((index) => index + 1);
+  }
+
+  async function handleFinish(managerPin: string) {
+    const found = readErrors(onboardingPinSchema, { managerPin });
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
     setSubmitting(true);
-
     try {
-      const result = await completeOnboardingAction({
-        restaurantName,
-        slug,
-        locationName,
-        postalCode,
-        taxZone,
-        address,
-        managerPin: pinValue,
-      });
-
+      const result = await completeOnboardingAction({ ...form, managerPin });
       if (!result.ok) {
         toast.error(result.error);
-        if (result.error.toLowerCase().includes("identificador")) {
-          setErrors({ slug: result.error });
-          setStep(1);
-        }
         setSubmitting(false);
         return;
       }
-
-      toast.success("¡Restaurante listo para operar!");
       router.push(result.redirectTo);
       router.refresh();
     } catch {
-      toast.error("No pudimos completar la configuración.");
+      toast.error("No pudimos guardar. Revisa tu conexión e intenta de nuevo.");
       setSubmitting(false);
     }
   }
 
-  const stepsMeta = [
-    { num: 1 as const, label: esMxMessages.onboarding.stepRestaurant, icon: Building2 },
-    { num: 2 as const, label: esMxMessages.onboarding.stepBranch, icon: MapPin },
-    { num: 3 as const, label: "PIN de gerente", icon: ShieldCheck },
-  ];
-
   return (
-    <GlassPanel
-      plane={2}
-      radius="window"
-      className="flex w-full max-w-2xl flex-col gap-6 p-6 sm:p-8"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <GlassPanel plane={2} radius="window" className="flex w-full max-w-lg flex-col gap-6 p-6 sm:p-8">
+      <div className="flex items-center justify-between gap-4">
         <DolphinLogo size="md" />
-        <Badge variant="occupied" size="md">
-          {t("onboarding.stepProgress", { current: step, total: 3 })}
-        </Badge>
+        <span className="text-sm tabular-nums text-[var(--ink-muted)]">
+          {t("onboarding.stepProgress", { current: stepIndex + 1, total: STEPS.length })}
+        </span>
       </div>
 
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
-          Hola, {userName} — configuremos tu restaurante
-        </h1>
-        <p className="text-sm text-[var(--ink-secondary)]">
-          {esMxMessages.onboarding.welcomeSubtitle}
-        </p>
-      </div>
-
-      <div className="grid grid-cols-3 gap-2" aria-label="Progreso de configuración">
-        {stepsMeta.map((item) => {
-          const Icon = item.icon;
-          const isCurrent = item.num === step;
-          const isDone = item.num < step;
-          return (
-            <div
-              key={item.num}
-              className={`flex min-h-11 items-center gap-2 rounded-[var(--radius-card)] border px-3 py-2 text-xs font-medium transition-colors duration-150 ${
-                isCurrent
-                  ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)] text-[var(--ink-primary)]"
-                  : isDone
-                    ? "border-[var(--border-subtle)] bg-[var(--status-available-soft)] text-[var(--ink-primary)]"
-                    : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)]"
-              }`}
-            >
-              {isDone ? (
-                <Check
-                  className="h-4 w-4 shrink-0 text-[var(--status-available)]"
-                  aria-hidden="true"
-                />
-              ) : (
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-              )}
-              <span className="truncate">{item.label}</span>
-            </div>
-          );
-        })}
-      </div>
-
-      {step === 1 ? (
-        <div className="flex flex-col gap-4">
-          <FormField
-            label={esMxMessages.onboarding.restaurantName}
-            error={errors.restaurantName}
-            required
-          >
-            <Input
-              placeholder={esMxMessages.onboarding.restaurantNamePlaceholder}
-              value={restaurantName}
-              onChange={(event) => handleRestaurantNameChange(event.target.value)}
-            />
-          </FormField>
-
-          <FormField
-            label="Dirección de tu enlace"
-            hint={`Vista previa de tienda y QR: /r/${slug || "tu-restaurante"}`}
-            error={errors.slug}
-            required
-          >
-            <Input
-              placeholder="tacos-el-guero"
-              value={slug}
-              onChange={(event) => {
-                setSlugEdited(true);
-                setSlug(slugifyRestaurant(event.target.value));
-              }}
-            />
-          </FormField>
-
-          <div className="flex justify-end pt-2">
-            <Button type="button" variant="primary" size="lg" onClick={handleNextStep1}>
-              <span>{esMxMessages.common.next}</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Button>
-          </div>
-        </div>
-      ) : null}
-
-      {step === 2 ? (
-        <div className="flex flex-col gap-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FormField
-              label={esMxMessages.onboarding.branchName}
-              error={errors.locationName}
-              required
-            >
-              <Input
-                placeholder={esMxMessages.onboarding.branchNamePlaceholder}
-                value={locationName}
-                onChange={(event) => setLocationName(event.target.value)}
-              />
-            </FormField>
-
-            <FormField
-              label="Código postal"
-              error={errors.postalCode}
-              required
-            >
-              <Input
-                tabularNums
-                inputMode="numeric"
-                maxLength={5}
-                placeholder="06700"
-                value={postalCode}
-                onChange={(event) =>
-                  setPostalCode(event.target.value.replace(/\D/g, "").slice(0, 5))
-                }
-              />
-            </FormField>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-[var(--ink-primary)]">
-              Zona fiscal (IVA)
-            </span>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={() => setTaxZone("GENERAL_16")}
-                className={`spatial-focus-ring flex min-h-14 cursor-pointer flex-col items-start gap-1 rounded-[var(--radius-card)] border p-4 text-left transition-[transform,background-color,border-color] duration-150 ${
-                  taxZone === "GENERAL_16"
-                    ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)]"
-                    : "border-[var(--border-subtle)] bg-[var(--glass-plane-1)]"
-                }`}
-              >
-                <span className="text-sm font-semibold text-[var(--ink-primary)]">
-                  General · IVA 16%
-                </span>
-                <span className="text-xs text-[var(--ink-secondary)]">
-                  Resto de la República Mexicana
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setTaxZone("BORDER_8")}
-                className={`spatial-focus-ring flex min-h-14 cursor-pointer flex-col items-start gap-1 rounded-[var(--radius-card)] border p-4 text-left transition-[transform,background-color,border-color] duration-150 ${
-                  taxZone === "BORDER_8"
-                    ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)]"
-                    : "border-[var(--border-subtle)] bg-[var(--glass-plane-1)]"
-                }`}
-              >
-                <span className="text-sm font-semibold text-[var(--ink-primary)]">
-                  Frontera · IVA 8%
-                </span>
-                <span className="text-xs text-[var(--ink-secondary)]">
-                  Estímulo Región Fronteriza Norte y Sur
-                </span>
-              </button>
-            </div>
-          </div>
-
-          <FormField
-            label={`${esMxMessages.onboarding.branchAddress} (${esMxMessages.common.optional})`}
-            error={errors.address}
-          >
-            <Input
-              placeholder={esMxMessages.onboarding.branchAddressPlaceholder}
-              value={address}
-              onChange={(event) => setAddress(event.target.value)}
-            />
-          </FormField>
-
-          <div className="flex items-center justify-between gap-3 pt-2">
-            <Button
-              type="button"
-              variant="glass"
-              size="lg"
-              onClick={() => setStep(1)}
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              <span>{esMxMessages.common.back}</span>
-            </Button>
-            <Button type="button" variant="primary" size="lg" onClick={handleNextStep2}>
-              <span>{esMxMessages.common.next}</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Button>
-          </div>
-        </div>
-      ) : null}
-
-      {step === 3 ? (
+      {step === "pin" ? (
         <div className="flex flex-col items-center gap-5">
           <PinPad
-            title="Define tu PIN de gerente"
-            subtitle="Elige de 4 a 6 dígitos para entrar rápidamente"
-            value={managerPin}
-            onValueChange={(next) => {
-              setManagerPin(next);
-              if (pinError) setPinError(undefined);
-            }}
+            title="Crea tu PIN"
+            subtitle="De 4 a 6 números. Con él entras rápido en cualquier equipo de tu restaurante."
+            value={form.managerPin}
+            onValueChange={(managerPin) => update({ managerPin })}
             onComplete={handleFinish}
             loading={submitting}
-            error={pinError}
-            submitLabel={esMxMessages.onboarding.finishSetup}
+            error={errors.managerPin}
+            submitLabel="Empezar"
             clearLabel={esMxMessages.pinPad.clear}
             backspaceLabel={esMxMessages.pinPad.backspace}
           />
-
-          <Button
-            type="button"
-            variant="ghost"
-            size="md"
-            disabled={submitting}
-            onClick={() => setStep(2)}
-          >
+          <Button type="button" variant="ghost" disabled={submitting} onClick={goBack}>
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span>{esMxMessages.common.back}</span>
+            {esMxMessages.common.back}
           </Button>
         </div>
-      ) : null}
+      ) : (
+        <form key={step} onSubmit={handleNext} noValidate className="flex flex-col gap-5">
+          <div className="flex flex-col gap-1">
+            {step === "name" ? (
+              <p className="text-sm text-[var(--ink-secondary)]">Hola, {userName}</p>
+            ) : null}
+            <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
+              {HEADINGS[step].title}
+            </h1>
+            <p className="text-sm text-[var(--ink-secondary)]">{HEADINGS[step].hint}</p>
+          </div>
+
+          {step === "name" ? (
+            <FormField label="Nombre" error={errors.restaurantName}>
+              <Input
+                autoFocus
+                placeholder={esMxMessages.onboarding.restaurantNamePlaceholder}
+                value={form.restaurantName}
+                onChange={(event) => update({ restaurantName: event.target.value })}
+              />
+            </FormField>
+          ) : null}
+
+          {step === "service" ? (
+            <fieldset className="flex flex-col gap-2">
+              <legend className="sr-only">{HEADINGS.service.title}</legend>
+              {SERVICE_CHOICES.map((choice) => {
+                const checked = form.serviceStyles.includes(choice.id);
+                return (
+                  <label
+                    key={choice.id}
+                    className={cn(
+                      "flex min-h-16 cursor-pointer items-center gap-4 rounded-[var(--radius-control)] border px-4 py-3",
+                      "focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--accent-primary)]",
+                      checked
+                        ? "border-[var(--accent-primary)] bg-[var(--accent-primary-soft)]"
+                        : "border-[var(--border-subtle)]",
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleService(choice.id)}
+                      className="h-5 w-5 shrink-0 accent-[var(--accent-primary)]"
+                    />
+                    <span className="flex flex-col">
+                      <span className="text-base font-medium text-[var(--ink-primary)]">
+                        {choice.title}
+                      </span>
+                      <span className="text-sm text-[var(--ink-secondary)]">
+                        {choice.description}
+                      </span>
+                    </span>
+                  </label>
+                );
+              })}
+              {errors.serviceStyles ? (
+                <p role="alert" className="text-sm text-[var(--status-danger)]">
+                  {errors.serviceStyles}
+                </p>
+              ) : null}
+            </fieldset>
+          ) : null}
+
+          {step === "branch" ? (
+            <>
+              <FormField label="Código postal" error={errors.postalCode}>
+                <Input
+                  autoFocus
+                  tabularNums
+                  inputMode="numeric"
+                  maxLength={5}
+                  placeholder="06700"
+                  value={form.postalCode}
+                  onChange={(event) =>
+                    update({ postalCode: event.target.value.replace(/\D/g, "").slice(0, 5) })
+                  }
+                />
+              </FormField>
+              <FormField label="Dirección (opcional)" error={errors.address}>
+                <Input
+                  placeholder={esMxMessages.onboarding.branchAddressPlaceholder}
+                  value={form.address}
+                  onChange={(event) => update({ address: event.target.value })}
+                />
+              </FormField>
+              <SettingRow
+                label="Cobro IVA de frontera (8%)"
+                description="Solo si tienes el estímulo fiscal de zona fronteriza."
+                checked={form.taxZone === "BORDER_8"}
+                onCheckedChange={(isBorder) =>
+                  update({ taxZone: isBorder ? "BORDER_8" : "GENERAL_16" })
+                }
+              />
+            </>
+          ) : null}
+
+          <div className="flex items-center justify-between gap-3">
+            {stepIndex > 0 ? (
+              <Button type="button" variant="ghost" className="-ml-3" onClick={goBack}>
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                {esMxMessages.common.back}
+              </Button>
+            ) : (
+              <span />
+            )}
+            <Button type="submit" variant="primary" size="lg">
+              Continuar
+            </Button>
+          </div>
+        </form>
+      )}
     </GlassPanel>
   );
 }

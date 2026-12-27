@@ -4,7 +4,6 @@ import { Trash2 } from "lucide-react";
 import {
   Button,
   FormField,
-  GlassPanel,
   Input,
   Select,
   SelectContent,
@@ -48,108 +47,73 @@ export function CreatePoLineRow({
     : uoms;
 
   return (
-    <GlassPanel plane={1} radius="card" className="flex flex-col gap-3 p-3.5">
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex-1">
-          <Select
-            value={line.itemId}
-            onValueChange={(val) => onItemChange(line.key, val)}
-          >
-            <SelectTrigger aria-label="Insumo">
-              <SelectValue placeholder="Insumo" />
+    <li className="flex items-start gap-1 py-3">
+      <div className="grid min-w-0 flex-1 gap-2.5 sm:grid-cols-[minmax(0,1fr)_5rem_8rem_7rem]">
+        <FormField label="Insumo" htmlFor={`${line.key}-item`}>
+          <Select value={line.itemId} onValueChange={(val) => onItemChange(line.key, val)}>
+            <SelectTrigger id={`${line.key}-item`}>
+              <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {items.map((it) => (
                 <SelectItem key={it.id} value={it.id}>
                   {it.name}
-                  {it.sku ? ` (${it.sku})` : ""}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
-        </div>
-        {canRemove ? (
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Eliminar línea"
-            onClick={() => onRemoveLine(line.key)}
-          >
-            <Trash2
-              className="h-4 w-4 text-[var(--status-danger)]"
-              aria-hidden="true"
-            />
-          </Button>
-        ) : null}
-      </div>
+        </FormField>
 
-      <div className="grid gap-2.5 sm:grid-cols-4">
-        <FormField label="Cantidad">
+        <FormField label="Cantidad" htmlFor={`${line.key}-qty`}>
           <Input
-            type="text"
+            id={`${line.key}-qty`}
             inputMode="decimal"
             tabularNums
             value={line.orderedQty}
-            onChange={(e) =>
-              onPatchLine(line.key, { orderedQty: e.target.value })
-            }
+            onChange={(e) => onPatchLine(line.key, { orderedQty: e.target.value })}
           />
         </FormField>
 
-        <FormField label="Unidad">
-          <div>
-            <Select
-              value={line.purchaseUomId}
-              onValueChange={(val) =>
-                onPatchLine(line.key, { purchaseUomId: val })
-              }
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {allowedUoms.map((u) => (
-                  <SelectItem key={u.id} value={u.id}>
-                    {u.symbol} ({u.name})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+        <FormField label="Unidad" htmlFor={`${line.key}-uom`}>
+          <Select
+            value={line.purchaseUomId}
+            onValueChange={(val) => onPatchLine(line.key, { purchaseUomId: val })}
+          >
+            <SelectTrigger id={`${line.key}-uom`}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {allowedUoms.map((u) => (
+                <SelectItem key={u.id} value={u.id}>
+                  {u.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </FormField>
 
-        <FormField label="Precio ($ MXN)">
+        <FormField label="Precio" htmlFor={`${line.key}-price`}>
           <Input
-            type="text"
+            id={`${line.key}-price`}
             inputMode="decimal"
             tabularNums
             value={line.unitPricePesos}
-            onChange={(e) =>
-              onPatchLine(line.key, { unitPricePesos: e.target.value })
-            }
+            onChange={(e) => onPatchLine(line.key, { unitPricePesos: e.target.value })}
           />
         </FormField>
-
-        <FormField label="IVA">
-          <div>
-            <Select
-              value={String(line.taxRateBps)}
-              onValueChange={(val) =>
-                onPatchLine(line.key, { taxRateBps: Number(val) })
-              }
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="0">0% Exento</SelectItem>
-                <SelectItem value="1600">IVA 16%</SelectItem>
-                <SelectItem value="800">IVA 8%</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </FormField>
       </div>
-    </GlassPanel>
+      {canRemove ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="mt-6"
+          aria-label={`Quitar ${itemOpt?.name ?? "insumo"}`}
+          onClick={() => onRemoveLine(line.key)}
+        >
+          <Trash2 className="h-4 w-4" aria-hidden="true" />
+        </Button>
+      ) : null}
+    </li>
   );
 }

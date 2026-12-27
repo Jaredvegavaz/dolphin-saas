@@ -4,10 +4,10 @@ import { GlassPanel, cn } from "@dolphin/ui";
 
 interface RowListProps {
   label: string;
-  /** Column titles, shown from tablet width up. */
-  columns: ReadonlyArray<{ label: string; align?: "right" }>;
+  /** Column titles, shown from tablet width up. Leave them out when the values explain themselves. */
+  columns?: ReadonlyArray<{ label: string; align?: "right" }>;
   /** Tailwind grid template shared by the titles and every row. */
-  gridClassName: string;
+  gridClassName?: string;
   children: ReactNode;
 }
 
@@ -15,20 +15,22 @@ interface RowListProps {
 export function RowList({ label, columns, gridClassName, children }: RowListProps) {
   return (
     <GlassPanel plane={1} radius="card" className="overflow-hidden">
-      <div
-        aria-hidden="true"
-        className={cn(
-          "hidden items-center gap-x-4 border-b border-[var(--border-subtle)] px-4 py-2.5 text-xs font-medium text-[var(--ink-secondary)] md:grid",
-          gridClassName,
-        )}
-      >
-        {columns.map((column) => (
-          <span key={column.label} className={cn(column.align === "right" && "text-right")}>
-            {column.label}
-          </span>
-        ))}
-        <span />
-      </div>
+      {columns ? (
+        <div
+          aria-hidden="true"
+          className={cn(
+            "hidden items-center gap-x-4 border-b border-[var(--border-subtle)] px-4 py-2.5 text-xs font-medium text-[var(--ink-secondary)] md:grid",
+            gridClassName,
+          )}
+        >
+          {columns.map((column) => (
+            <span key={column.label} className={cn(column.align === "right" && "text-right")}>
+              {column.label}
+            </span>
+          ))}
+          <span />
+        </div>
+      ) : null}
       <ul aria-label={label} className="divide-y divide-[var(--border-subtle)]">
         {children}
       </ul>
@@ -39,14 +41,23 @@ export function RowList({ label, columns, gridClassName, children }: RowListProp
 interface RowButtonProps {
   gridClassName: string;
   title: string;
-  subtitle: ReactNode;
+  subtitle?: ReactNode;
+  /** Picture or initials before the title. */
+  leading?: ReactNode;
   onOpen: () => void;
   /** Cells for the remaining columns; they stack at the right on phones. */
-  children: ReactNode;
+  children?: ReactNode;
 }
 
 /** The whole row is the touch target and opens the record. */
-export function RowButton({ gridClassName, title, subtitle, onOpen, children }: RowButtonProps) {
+export function RowButton({
+  gridClassName,
+  title,
+  subtitle,
+  leading,
+  onOpen,
+  children,
+}: RowButtonProps) {
   return (
     <li>
       <button
@@ -57,9 +68,14 @@ export function RowButton({ gridClassName, title, subtitle, onOpen, children }: 
           gridClassName,
         )}
       >
-        <span className="flex min-w-0 flex-col">
-          <span className="text-sm font-semibold text-[var(--ink-primary)]">{title}</span>
-          <span className="text-xs text-[var(--ink-secondary)]">{subtitle}</span>
+        <span className="flex min-w-0 items-center gap-3">
+          {leading}
+          <span className="flex min-w-0 flex-col">
+            <span className="text-sm font-semibold text-[var(--ink-primary)]">{title}</span>
+            {subtitle ? (
+              <span className="text-xs text-[var(--ink-secondary)]">{subtitle}</span>
+            ) : null}
+          </span>
         </span>
         <span className="flex flex-col items-end gap-1 md:contents">{children}</span>
         <ChevronRight

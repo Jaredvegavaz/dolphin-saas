@@ -3,26 +3,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Menu } from "lucide-react";
-import {
-  cn,
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@dolphin/ui";
-import type { MemberRole } from "@dolphin/db";
+import { cn, Sheet, SheetContent, SheetHeader, SheetTitle } from "@dolphin/ui";
 import { esMxMessages } from "@/lib/i18n";
 import { NavRow } from "./AppSidebar";
-import {
-  getMobilePrimaryNavItems,
-  type AppNavIconKey,
-  type VisibleNavGroup,
-} from "./nav-items";
+import { getPhoneMenu, type AppNavIconKey, type NavAccess } from "./nav-items";
 
 export interface MobileNavProps {
-  groups: readonly VisibleNavGroup[];
+  access: NavAccess;
   activeId: AppNavIconKey;
-  memberRole: MemberRole;
 }
 
 const TAB_CLASS =
@@ -34,11 +22,11 @@ function tabTone(active: boolean): string {
     : "text-[var(--ink-muted)]";
 }
 
-/** Phone and portrait tablet menu: the four daily screens plus "Más", which holds every section. */
-export function MobileNav({ groups, activeId, memberRole }: MobileNavProps) {
+/** Phone and portrait tablet menu: the four daily screens plus "Más", which holds the rest. */
+export function MobileNav({ access, activeId }: MobileNavProps) {
   const [moreOpen, setMoreOpen] = useState(false);
-  const primaryItems = getMobilePrimaryNavItems(memberRole);
-  const activeIsPrimary = primaryItems.some((item) => item.id === activeId);
+  const { bar, more } = getPhoneMenu(access);
+  const activeIsInBar = bar.some((item) => item.id === activeId);
 
   return (
     <nav
@@ -46,21 +34,18 @@ export function MobileNav({ groups, activeId, memberRole }: MobileNavProps) {
       className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--glass-plane-2)] pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden"
     >
       <div className="mx-auto flex max-w-lg items-center gap-1 px-2 py-1.5">
-        {primaryItems.map((item) => {
+        {bar.map((item) => {
           const active = item.id === activeId;
           const Icon = item.icon;
           return (
             <Link
               key={item.id}
               href={item.href}
-              aria-label={item.label}
               aria-current={active ? "page" : undefined}
               className={cn(TAB_CLASS, tabTone(active))}
             >
               <Icon className="h-5 w-5" aria-hidden="true" />
-              <span className="max-w-full truncate">
-                {item.shortLabel ?? item.label}
-              </span>
+              <span className="max-w-full truncate">{item.label}</span>
             </Link>
           );
         })}
@@ -69,7 +54,7 @@ export function MobileNav({ groups, activeId, memberRole }: MobileNavProps) {
           aria-haspopup="dialog"
           aria-expanded={moreOpen}
           onClick={() => setMoreOpen(true)}
-          className={cn(TAB_CLASS, tabTone(!activeIsPrimary))}
+          className={cn(TAB_CLASS, tabTone(!activeIsInBar))}
         >
           <Menu className="h-5 w-5" aria-hidden="true" />
           <span>{esMxMessages.navigation.more}</span>
@@ -79,32 +64,23 @@ export function MobileNav({ groups, activeId, memberRole }: MobileNavProps) {
       <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
         <SheetContent
           side="bottom"
-          className="max-h-[85dvh] gap-5"
+          className="max-h-[85dvh] gap-3"
           aria-describedby={undefined}
         >
           <SheetHeader>
-            <SheetTitle>{esMxMessages.navigation.allSections}</SheetTitle>
+            <SheetTitle>{esMxMessages.navigation.more}</SheetTitle>
           </SheetHeader>
-          {groups.map((group) => (
-            <section key={group.id} aria-label={group.label}>
-              {group.items.length > 1 ? (
-                <h3 className="px-3 pb-1 text-xs font-semibold text-[var(--ink-secondary)]">
-                  {group.label}
-                </h3>
-              ) : null}
-              <ul className="grid grid-cols-2 gap-x-2 sm:grid-cols-3">
-                {group.items.map((item) => (
-                  <li key={item.id}>
-                    <NavRow
-                      item={item}
-                      active={item.id === activeId}
-                      onNavigate={() => setMoreOpen(false)}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
+          <ul className="flex flex-col">
+            {more.map((item) => (
+              <li key={item.id}>
+                <NavRow
+                  item={item}
+                  active={item.id === activeId}
+                  onNavigate={() => setMoreOpen(false)}
+                />
+              </li>
+            ))}
+          </ul>
         </SheetContent>
       </Sheet>
     </nav>

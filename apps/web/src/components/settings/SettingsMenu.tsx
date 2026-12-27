@@ -9,16 +9,16 @@ import {
   Printer,
   ReceiptText,
   Store,
-  Users,
+  ToggleRight,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { GlassPanel } from "@dolphin/ui";
 
 export type SettingsLinkId =
+  | "features"
   | "device"
   | "branch"
-  | "staff"
   | "kitchens"
   | "printers"
   | "ticket"
@@ -38,7 +38,7 @@ const GROUPS: readonly { label: string; links: readonly SettingsLink[] }[] = [
     label: "Tu restaurante",
     links: [
       { id: "branch", href: "/app/configuracion/sucursal", title: "Datos de la sucursal", icon: Store },
-      { id: "staff", href: "/app/equipo", title: "Personal y PIN", icon: Users },
+      { id: "features", href: "/app/configuracion/funciones", title: "Funciones", icon: ToggleRight },
     ],
   },
   {
@@ -60,7 +60,7 @@ const GROUPS: readonly { label: string; links: readonly SettingsLink[] }[] = [
   {
     label: "Pedidos en línea",
     links: [
-      { id: "storefront", href: "/app/configuracion/tienda", title: "Tienda, zonas y QR de mesas", icon: Globe },
+      { id: "storefront", href: "/app/configuracion/tienda", title: "Página para pedir", icon: Globe },
     ],
   },
 ];

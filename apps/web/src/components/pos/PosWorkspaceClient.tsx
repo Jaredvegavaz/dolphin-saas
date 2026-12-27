@@ -1,49 +1,55 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Printer } from "lucide-react";
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  SpatialCanvas,
-  cn,
-  toast,
-} from "@dolphin/ui";
+import { SpatialCanvas, cn, toast } from "@dolphin/ui";
 import { addOrderItemAction } from "@/actions/pos-order-items";
 import { openOrCreateOrderAction } from "@/actions/pos-orders";
-import { printTextOnThisDevice } from "@/components/printing/browser-bridge";
 import { PrintBridge } from "@/components/printing/PrintBridge";
+import type { NavAccess } from "@/components/shell/nav-items";
+import { RegisterBar } from "@/components/shell/RegisterBar";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import type { AddOrderItemInput } from "@/schemas/pos";
+import type { SettledSale } from "./CheckoutDialog";
 import { ItemCustomizerSheet } from "./ItemCustomizerSheet";
+import { OpenAccountsMenu } from "./OpenAccountsMenu";
 import { PosMobileAccountBar } from "./PosMobileAccountBar";
 import { PosMenuBrowser } from "./PosMenuBrowser";
-import { PosTopBar, TableAccountHeader } from "./PosWorkspaceHeader";
 import { PosTicketPanel, type DraftOrderSettings } from "./PosTicketPanel";
+import { SettledSaleDialog } from "./SettledSaleDialog";
 import {
   type PosCatalogItemDto,
   type PosOrderDetailDto,
   type PosWorkspaceBootstrap,
 } from "./types";
 
+function createDraft(
+  { activeOrder, terminal }: PosWorkspaceBootstrap,
+  tableId: string | null,
+): DraftOrderSettings {
+  return {
+    serviceType: activeOrder?.serviceType ?? (tableId ? "DINE_IN" : "TAKEOUT"),
+    tableId: activeOrder?.tableId ?? tableId,
+    guestCount: activeOrder?.guestCount ?? 2,
+    pricelistId: activeOrder?.pricelistId ?? terminal?.defaultPricelistId ?? null,
+    customerName: activeOrder?.customerName ?? "",
+    customerPhone: activeOrder?.customerPhone ?? "",
+  };
+}
+
+/** The one screen where every account is taken and charged, at a table or not. */
 export function PosWorkspaceClient({
   bootstrap,
-  mode,
-  initialTableId,
-  personName = "",
-  canOpenMenu = true,
+  access,
+  initialTableId = null,
+  personName,
 }: {
   bootstrap: PosWorkspaceBootstrap;
-  mode: "table" | "fullscreen";
-  initialTableId?: string;
+  access: NavAccess;
+  /** Opened from the floor plan: after charging, the person goes back to it. */
+  initialTableId?: string | null;
   /** Who signed in; a person identified with their PIN goes first. */
-  personName?: string;
-  canOpenMenu?: boolean;
+  personName: string;
 }) {
   const router = useRouter();
   const { theme } = useTheme();
@@ -52,22 +58,16 @@ export function PosWorkspaceClient({
     bootstrap.activeOrder,
   );
   const [customizingItem, setCustomizingItem] = useState<PosCatalogItemDto | null>(null);
-  const [settledReceipt, setSettledReceipt] = useState<string | null>(null);
+  const [settledSale, setSettledSale] = useState<SettledSale | null>(null);
   const [addingItemId, setAddingItemId] = useState<string | null>(null);
 
-  const initialTable = initialTableId
-    ? bootstrap.tables.find((t) => t.id === initialTableId)
-    : undefined;
+  const [draftSettings, setDraftSettings] = useState(() => createDraft(bootstrap, initialTableId));
 
-  const [draftSettings, setDraftSettings] = useState<DraftOrderSettings>(() => ({
-    serviceType: bootstrap.activeOrder?.serviceType ?? (initialTable ? "DINE_IN" : "TAKEOUT"),
-    tableId: bootstrap.activeOrder?.tableId ?? initialTable?.id ?? null,
-    guestCount: bootstrap.activeOrder?.guestCount ?? 2,
-    pricelistId:
-      bootstrap.activeOrder?.pricelistId ?? bootstrap.terminal?.defaultPricelistId ?? null,
-    customerName: bootstrap.activeOrder?.customerName ?? "",
-    customerPhone: bootstrap.activeOrder?.customerPhone ?? "",
-  }));
+  const usesTables = !access.hiddenFeatures.includes("tables");
+  const allergensByItem = useMemo(
+    () => new Map(bootstrap.items.map((item) => [item.id, item.allergenTags])),
+    [bootstrap.items],
+  );
 
   function isComplexItem(item: PosCatalogItemDto): boolean {
     return (
@@ -79,14 +79,15 @@ export function PosWorkspaceClient({
 
   async function ensureActiveOrderId(): Promise<string | null> {
     if (activeOrder) return activeOrder.id;
-    if (draftSettings.serviceType === "DINE_IN" && !draftSettings.tableId) {
-      toast.error("Selecciona una mesa o cambia el servicio a Para llevar");
+    const isDineIn = draftSettings.serviceType === "DINE_IN";
+    if (isDineIn && usesTables && !draftSettings.tableId) {
+      toast.error("Selecciona una mesa o cambia a Para llevar");
       return null;
     }
     const res = await openOrCreateOrderAction({
       serviceType: draftSettings.serviceType,
-      tableId: draftSettings.serviceType === "DINE_IN" ? draftSettings.tableId : null,
-      guestCount: draftSettings.guestCount,
+      tableId: isDineIn ? draftSettings.tableId : null,
+      guestCount: isDineIn && usesTables ? draftSettings.guestCount : 1,
       pricelistId: draftSettings.pricelistId,
       customerName: draftSettings.customerName || null,
       customerPhone: draftSettings.customerPhone || null,
@@ -101,7 +102,7 @@ export function PosWorkspaceClient({
 
   async function submitItemToOrder(payload: Omit<AddOrderItemInput, "orderId">): Promise<boolean> {
     if (!bootstrap.permissions.canTakeOrders) {
-      toast.error("Tu operador actual no tiene permiso para agregar platillos");
+      toast.error("Tu puesto no permite agregar platillos");
       return false;
     }
     setAddingItemId(payload.menuItemId);
@@ -136,41 +137,57 @@ export function PosWorkspaceClient({
     });
   }
 
-  const isFullscreen = mode === "fullscreen";
-  const workspaceContent = (
-    <div
-      className={cn(
-        "flex flex-col lg:min-h-[480px]",
-        isFullscreen ? "lg:min-h-0 lg:flex-1" : "gap-4 lg:h-[calc(100dvh-4.5rem)]",
-        activeOrder && "pb-20 lg:pb-0",
-      )}
-    >
-      {isFullscreen ? null : (
-        <TableAccountHeader
-          tableName={initialTable?.name ?? "Mesa"}
-          activeOrderId={activeOrder?.id ?? null}
-        />
-      )}
+  function startNewAccount() {
+    setActiveOrder(null);
+    setDraftSettings(createDraft(bootstrap, null));
+    router.push("/pos");
+  }
 
-      <div
+  function handleSettledClose() {
+    setSettledSale(null);
+    if (initialTableId) router.push("/app/mesas");
+    else startNewAccount();
+    router.refresh();
+  }
+
+  return (
+    <SpatialCanvas theme={theme} className="flex min-h-dvh flex-col lg:h-dvh">
+      <RegisterBar
+        access={access}
+        locationName={bootstrap.locationName}
+        personName={bootstrap.activeOperatorName ?? personName}
+        shiftMissing={!bootstrap.activeSession}
+      />
+      <div className="shrink-0 empty:hidden">
+        <PrintBridge />
+      </div>
+      <main
         className={cn(
-          "grid lg:min-h-0 lg:flex-1",
-          isFullscreen
-            ? "gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_23.5rem] lg:gap-0 lg:p-0 xl:grid-cols-[minmax(0,1fr)_25rem]"
-            : "gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]",
+          "grid gap-4 p-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_23.5rem] lg:gap-0 lg:p-0 xl:grid-cols-[minmax(0,1fr)_25rem]",
+          activeOrder && "pb-24 lg:pb-0",
         )}
       >
+        <h1 className="sr-only">Vender</h1>
         <PosMenuBrowser
           bootstrap={bootstrap}
           order={activeOrder}
           addingItemId={addingItemId}
-          flush={isFullscreen}
+          accounts={
+            bootstrap.openOrders.length > 0 || activeOrder ? (
+              <OpenAccountsMenu
+                orders={bootstrap.openOrders}
+                activeOrderId={activeOrder?.id ?? null}
+                onNewAccount={startNewAccount}
+              />
+            ) : null
+          }
           onSelect={handleDishTap}
         />
 
-        <div ref={ticketRef} className="scroll-mt-3 lg:min-h-0">
+        <div ref={ticketRef} className="scroll-mt-32 lg:min-h-0">
           <PosTicketPanel
-            mode={mode}
+            usesTables={usesTables}
+            allergensByItem={allergensByItem}
             taxZone={bootstrap.taxZone}
             tables={bootstrap.tables}
             pricelists={bootstrap.pricelists}
@@ -182,23 +199,15 @@ export function PosWorkspaceClient({
             draftSettings={draftSettings}
             onDraftSettingsChange={setDraftSettings}
             onOrderUpdated={setActiveOrder}
-            onOrderSettled={(receiptText) => {
+            onOrderSettled={(sale) => {
               setActiveOrder(null);
-              if (receiptText) setSettledReceipt(receiptText);
-              else if (mode === "table") router.push("/app/mesas");
-              else router.refresh();
+              setSettledSale(sale);
             }}
           />
         </div>
-      </div>
+      </main>
 
-      {activeOrder ? (
-        <PosMobileAccountBar
-          order={activeOrder}
-          ticketRef={ticketRef}
-          aboveAppNav={mode === "table"}
-        />
-      ) : null}
+      {activeOrder ? <PosMobileAccountBar order={activeOrder} ticketRef={ticketRef} /> : null}
 
       <ItemCustomizerSheet
         item={customizingItem}
@@ -208,62 +217,11 @@ export function PosWorkspaceClient({
         onConfirm={submitItemToOrder}
       />
 
-      <Dialog
-        open={settledReceipt !== null}
-        onOpenChange={(o) => {
-          if (!o) {
-            setSettledReceipt(null);
-            if (mode === "table") router.push("/app/mesas");
-            else router.refresh();
-          }
-        }}
-      >
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Cuenta cobrada</DialogTitle>
-          </DialogHeader>
-          <pre className="max-h-80 overflow-auto rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3 font-mono text-xs text-[var(--ink-primary)]">
-            {settledReceipt ?? ""}
-          </pre>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="glass"
-              onClick={() => settledReceipt && void printTextOnThisDevice(settledReceipt)}
-            >
-              <Printer className="h-4 w-4" aria-hidden="true" />
-              <span>Imprimir</span>
-            </Button>
-            <Button
-              type="button"
-              variant="primary"
-              onClick={() => {
-                setSettledReceipt(null);
-                if (mode === "table") router.push("/app/mesas");
-                else router.refresh();
-              }}
-            >
-              {mode === "table" ? "Volver a mesas" : "Nueva cuenta"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
-  );
-
-  if (!isFullscreen) return workspaceContent;
-  return (
-    <SpatialCanvas theme={theme} className="flex min-h-dvh flex-col lg:h-dvh">
-      <PosTopBar
-        bootstrap={bootstrap}
-        activeOrderId={activeOrder?.id ?? null}
-        personName={bootstrap.activeOperatorName ?? personName}
-        canOpenMenu={canOpenMenu}
+      <SettledSaleDialog
+        sale={settledSale}
+        nextLabel={initialTableId ? "Volver a mesas" : "Nueva cuenta"}
+        onClose={handleSettledClose}
       />
-      <div className="shrink-0 empty:hidden">
-        <PrintBridge />
-      </div>
-      <main className="flex min-h-0 flex-1 flex-col">{workspaceContent}</main>
     </SpatialCanvas>
   );
 }

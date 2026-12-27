@@ -16,10 +16,12 @@ import {
 export function PosTicketLines({
   order,
   permissions,
+  allergensByItem,
   onOrderUpdated,
 }: {
   order: PosOrderDetailDto;
   permissions: PosPermissionsDto;
+  allergensByItem: ReadonlyMap<string, readonly string[]>;
   onOrderUpdated: (nextOrder: PosOrderDetailDto) => void;
 }) {
   const [openLineId, setOpenLineId] = useState<string | null>(null);
@@ -102,6 +104,7 @@ export function PosTicketLines({
         key={line.id}
         line={line}
         comboChildren={childrenByParent.get(line.id) ?? []}
+        allergens={allergensByItem.get(line.menuItemId) ?? []}
         minQty={permissions.canVoidOrDiscount ? 0 : Math.ceil(line.sentQty)}
         busy={busyId === line.id}
         open={openLineId === line.id}
@@ -115,7 +118,7 @@ export function PosTicketLines({
   if (visibleLines.length === 0) {
     return (
       <p className="py-10 text-center text-sm text-[var(--ink-muted)]">
-        Toca un platillo del menú para agregarlo.
+        Toca los platillos que pidan.
       </p>
     );
   }

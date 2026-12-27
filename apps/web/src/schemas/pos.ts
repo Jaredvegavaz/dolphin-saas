@@ -73,46 +73,28 @@ export const posServiceTypeSchema = z.enum(["DINE_IN", "TAKEOUT", "DELIVERY"], {
   message: "Tipo de servicio inválido",
 });
 
-export const openOrCreateOrderSchema = z
-  .object({
-    serviceType: posServiceTypeSchema,
-    tableId: z.string().trim().nullable().optional(),
-    guestCount: z.number().int().min(1).max(100).default(1),
-    pricelistId: nonEmptyId("Lista de precios inválida").nullable().optional(),
-    customerName: z.string().trim().max(100).nullable().optional(),
-    customerPhone: z.string().trim().max(30).nullable().optional(),
-    clientUuid: nonEmptyId("UUID de cliente inválido").optional(),
-  })
-  .refine(
-    (v) => v.serviceType !== "DINE_IN" || (typeof v.tableId === "string" && v.tableId.length > 0),
-    {
-      message: "Las órdenes en comedor requieren una mesa asignada",
-      path: ["tableId"],
-    },
-  );
+export const openOrCreateOrderSchema = z.object({
+  serviceType: posServiceTypeSchema,
+  /** Asked for on DINE_IN by the action, unless the restaurant works without tables. */
+  tableId: z.string().trim().min(1, "Selecciona una mesa").nullable().optional(),
+  guestCount: z.number().int().min(1).max(100).default(1),
+  pricelistId: nonEmptyId("Lista de precios inválida").nullable().optional(),
+  customerName: z.string().trim().max(100).nullable().optional(),
+  customerPhone: z.string().trim().max(30).nullable().optional(),
+  clientUuid: nonEmptyId("UUID de cliente inválido").optional(),
+});
 
-export const updateOrderContextSchema = z
-  .object({
-    orderId: nonEmptyId("Falta el pedido"),
-    serviceType: posServiceTypeSchema.optional(),
-    tableId: z.string().trim().nullable().optional(),
-    guestCount: z.number().int().min(1).max(100).optional(),
-    pricelistId: nonEmptyId("Lista de precios inválida").nullable().optional(),
-    customerName: z.string().trim().max(100).nullable().optional(),
-    customerPhone: z.string().trim().max(30).nullable().optional(),
-    kitchenNote: z.string().trim().max(300).nullable().optional(),
-    hasAllergy: z.boolean().optional(),
-  })
-  .refine(
-    (v) =>
-      v.serviceType !== "DINE_IN" ||
-      v.tableId === undefined ||
-      (v.tableId !== null && v.tableId.length > 0),
-    {
-      message: "Las órdenes en comedor no pueden quedar sin mesa",
-      path: ["tableId"],
-    },
-  );
+export const updateOrderContextSchema = z.object({
+  orderId: nonEmptyId("Falta el pedido"),
+  serviceType: posServiceTypeSchema.optional(),
+  tableId: z.string().trim().min(1, "Selecciona una mesa").nullable().optional(),
+  guestCount: z.number().int().min(1).max(100).optional(),
+  pricelistId: nonEmptyId("Lista de precios inválida").nullable().optional(),
+  customerName: z.string().trim().max(100).nullable().optional(),
+  customerPhone: z.string().trim().max(30).nullable().optional(),
+  kitchenNote: z.string().trim().max(300).nullable().optional(),
+  hasAllergy: z.boolean().optional(),
+});
 
 export const modifierSelectionSchema = z.object({
   groupId: nonEmptyId("Grupo de opciones requerido"),

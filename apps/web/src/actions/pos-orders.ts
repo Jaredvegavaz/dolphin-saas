@@ -51,6 +51,11 @@ export async function openOrCreateOrderAction(
     throw err;
   }
 
+  const usesTables = !ctx.organization.hiddenFeatures.includes("tables");
+  if (parsed.data.serviceType === "DINE_IN" && !parsed.data.tableId && usesTables) {
+    return { ok: false, error: "Selecciona una mesa para comer aquí" };
+  }
+
   try {
     const res = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
       let resolvedTableId: string | null = null;
@@ -229,8 +234,8 @@ export async function updateOrderContextAction(
         if (conflict) {
           return { error: `La mesa ${tbl.name} ya tiene una cuenta abierta` as const };
         }
-      } else {
-        return { error: "Selecciona una mesa para servicio en comedor" as const };
+      } else if (!ctx.organization.hiddenFeatures.includes("tables")) {
+        return { error: "Selecciona una mesa para comer aquí" as const };
       }
 
       const nextPricelistId =

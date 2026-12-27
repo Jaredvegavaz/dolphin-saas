@@ -72,8 +72,7 @@ describe("POS floor & table schemas", () => {
 });
 
 describe("POS order & line schemas", () => {
-  it("requires non-empty tableId for DINE_IN on openOrCreateOrderSchema", () => {
-    expect(openOrCreateOrderSchema.safeParse({ serviceType: "DINE_IN", tableId: null }).success).toBe(false);
+  it("rejects a blank tableId and fills the defaults on openOrCreateOrderSchema", () => {
     expect(openOrCreateOrderSchema.safeParse({ serviceType: "DINE_IN", tableId: "   " }).success).toBe(false);
 
     const dineIn = openOrCreateOrderSchema.parse({
@@ -87,9 +86,9 @@ describe("POS order & line schemas", () => {
     expect(openOrCreateOrderSchema.safeParse({ serviceType: "DELIVERY" }).success).toBe(true);
   });
 
-  it("validates updateOrderContextSchema refine for DINE_IN when tableId is provided", () => {
+  it("validates updateOrderContextSchema for DINE_IN", () => {
     expect(
-      updateOrderContextSchema.safeParse({ orderId: "ord_1", serviceType: "DINE_IN", tableId: null }).success,
+      updateOrderContextSchema.safeParse({ orderId: "ord_1", serviceType: "DINE_IN", tableId: "" }).success,
     ).toBe(false);
     expect(updateOrderContextSchema.safeParse({ orderId: "ord_1", serviceType: "DINE_IN" }).success).toBe(true);
     expect(

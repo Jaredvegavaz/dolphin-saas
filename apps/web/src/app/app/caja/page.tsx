@@ -16,7 +16,7 @@ import type {
 import { enforceAppRoleGuard, requireTenantContext } from "@/lib/session";
 
 export const metadata: Metadata = {
-  title: "Caja y turnos",
+  title: "Caja",
 };
 
 export const dynamic = "force-dynamic";

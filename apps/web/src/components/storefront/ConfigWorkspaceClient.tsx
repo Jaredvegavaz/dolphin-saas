@@ -1,82 +1,71 @@
 "use client";
 
 import { useState } from "react";
-import { Globe, MapPin, QrCode } from "lucide-react";
-import { GlassPanel, PillBar, type PillBarItem } from "@dolphin/ui";
+import { GlassPanel, PillBar } from "@dolphin/ui";
 import { ScreenHeader } from "@/components/screen/ScreenHeader";
 import { ConfigDeliveryZonesTab } from "./ConfigDeliveryZonesTab";
 import { ConfigQrTablesTab } from "./ConfigQrTablesTab";
 import { ConfigStorefrontTab } from "./ConfigStorefrontTab";
 import type { AdminStorefrontWorkspaceBootstrapDto } from "./types";
 
-type ConfigTabId = "storefront" | "zones" | "qr";
+type TabId = "storefront" | "zones" | "qr";
 
 export function ConfigWorkspaceClient({
   bootstrap,
+  usesTables,
 }: {
   bootstrap: AdminStorefrontWorkspaceBootstrapDto;
+  usesTables: boolean;
 }) {
-  const [activeTab, setActiveTab] = useState<ConfigTabId>("storefront");
+  const [tab, setTab] = useState<TabId>("storefront");
   const [storefront, setStorefront] = useState(bootstrap.storefront);
 
-  const tabItems: PillBarItem[] = [
-    {
-      id: "storefront",
-      label: "Tienda en línea",
-      icon: <Globe className="h-4 w-4" aria-hidden="true" />,
-    },
-    {
-      id: "zones",
-      label: "Zonas de entrega",
-      count: bootstrap.deliveryZones.length,
-      icon: <MapPin className="h-4 w-4" aria-hidden="true" />,
-    },
-    {
-      id: "qr",
-      label: "QR de mesas",
-      count: bootstrap.tables.length,
-      icon: <QrCode className="h-4 w-4" aria-hidden="true" />,
-    },
-  ];
+  // Zones and table codes only matter once their way of ordering is on.
+  const tabs: Array<{ id: TabId; label: string }> = [{ id: "storefront", label: "Tu página" }];
+  if (storefront.deliveryEnabled) tabs.push({ id: "zones", label: "Zonas de entrega" });
+  if (usesTables && storefront.qrSelfOrderEnabled) tabs.push({ id: "qr", label: "QR de mesas" });
+  const activeTab = tabs.some((item) => item.id === tab) ? tab : "storefront";
 
   return (
-    <div className="flex flex-col gap-5">
-      <GlassPanel plane={2} radius="window" className="flex flex-col gap-4 p-4 sm:p-6 print:hidden">
-        <ScreenHeader title="Tienda, zonas y QR" backHref="/app/configuracion" />
-        <PillBar
-          items={tabItems}
-          value={activeTab}
-          onValueChange={(id) => setActiveTab(id as ConfigTabId)}
-          ariaLabel="Secciones de la tienda en línea"
-        />
-      </GlassPanel>
+    <GlassPanel
+      plane={2}
+      radius="window"
+      className="flex flex-col gap-4 p-4 sm:p-6 print:border-0 print:p-0"
+    >
+      <div className="flex flex-col gap-4 print:hidden">
+        <ScreenHeader title="Pedidos en línea" backHref="/app/configuracion" />
+        {tabs.length > 1 ? (
+          <PillBar
+            items={tabs}
+            value={activeTab}
+            onValueChange={(id) => setTab(id as TabId)}
+            ariaLabel="Secciones de pedidos en línea"
+            className="max-w-full self-start"
+          />
+        ) : null}
+      </div>
 
       {activeTab === "storefront" ? (
         <ConfigStorefrontTab
-          initialConfig={storefront}
-          branchName={bootstrap.activeLocation.name}
+          config={storefront}
+          usesTables={usesTables}
           canManage={bootstrap.canManageStorefront}
-          onConfigSaved={setStorefront}
+          onSaved={setStorefront}
         />
       ) : null}
-
       {activeTab === "zones" ? (
         <ConfigDeliveryZonesTab
           initialZones={bootstrap.deliveryZones}
-          branchName={bootstrap.activeLocation.name}
           canManage={bootstrap.canManageStorefront}
         />
       ) : null}
-
       {activeTab === "qr" ? (
         <ConfigQrTablesTab
           tables={bootstrap.tables}
           slug={storefront.slug}
-          branchName={bootstrap.activeLocation.name}
           isPublished={storefront.isPublished}
-          qrSelfOrderEnabled={storefront.qrSelfOrderEnabled}
         />
       ) : null}
-    </div>
+    </GlassPanel>
   );
 }

@@ -16,11 +16,13 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  cn,
   toast,
 } from "@dolphin/ui";
 import { createShiftAssignmentAction } from "@/actions/hr-assignments";
 import { POS_ROLE_LABELS } from "@/lib/i18n";
 import type { LocationSummary } from "@/lib/session";
+import { formatHour } from "./format";
 import type {
   HrAdminEmployeeDto,
   ShiftAssignmentDto,
@@ -50,10 +52,9 @@ export function AssignShiftDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Asignar turno a colaborador</DialogTitle>
+          <DialogTitle>Asignar turno</DialogTitle>
           <DialogDescription>
-            Vincula una plantilla de horario o define un turno puntual para el
-            reloj checador.
+            Quién trabaja, qué día y a qué hora.
           </DialogDescription>
         </DialogHeader>
 
@@ -97,19 +98,17 @@ function AssignShiftFormBody({
       employees.find((e) => e.isActive && e.locationId === defaultLocationId)
         ?.id ?? "",
   );
-  const [scheduleId, setScheduleId] = useState("CUSTOM");
+  const activeBranchEmployees = employees.filter((e) => e.isActive && e.locationId === locationId);
+  const activeBranchSchedules = schedules.filter((s) => s.isActive && s.locationId === locationId);
+  const firstSchedule = activeBranchSchedules[0];
+  const [scheduleId, setScheduleId] = useState(firstSchedule?.id ?? "CUSTOM");
   const [shiftDate, setShiftDate] = useState(defaultDate);
-  const [startTimeHHMM, setStartTimeHHMM] = useState("08:00");
-  const [endTimeHHMM, setEndTimeHHMM] = useState("16:00");
-  const [unpaidBreakMinutes, setUnpaidBreakMinutes] = useState("30");
+  const [startTimeHHMM, setStartTimeHHMM] = useState(firstSchedule?.startTimeHHMM ?? "08:00");
+  const [endTimeHHMM, setEndTimeHHMM] = useState(firstSchedule?.endTimeHHMM ?? "16:00");
+  const [unpaidBreakMinutes, setUnpaidBreakMinutes] = useState(
+    String(firstSchedule?.unpaidBreakMinutes ?? 30),
+  );
   const [submitting, setSubmitting] = useState(false);
-
-  const activeBranchEmployees = employees.filter(
-    (e) => e.isActive && e.locationId === locationId,
-  );
-  const activeBranchSchedules = schedules.filter(
-    (s) => s.isActive && s.locationId === locationId,
-  );
 
   function handleLocationChange(nextLocId: string) {
     setLocationId(nextLocId);
@@ -147,7 +146,7 @@ function AssignShiftFormBody({
         toast.error(res.error);
         return;
       }
-      toast.success("Turno asignado correctamente");
+      toast.success("Turno asignado");
       onCreated(res.data);
       onClose();
     } finally {
@@ -157,13 +156,9 @@ function AssignShiftFormBody({
 
   return (
     <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4">
-      <div className="grid gap-4 sm:grid-cols-2">
+      {locations.length > 1 ? (
         <FormField label="Sucursal" required>
-          <Select
-            value={locationId}
-            onValueChange={handleLocationChange}
-            disabled={submitting}
-          >
+          <Select value={locationId} onValueChange={handleLocationChange} disabled={submitting}>
             <SelectTrigger>
               <SelectValue />
             </SelectTrigger>
@@ -176,26 +171,16 @@ function AssignShiftFormBody({
             </SelectContent>
           </Select>
         </FormField>
+      ) : null}
 
-        <FormField label="Fecha del turno" required>
-          <Input
-            type="date"
-            value={shiftDate}
-            onChange={(e) => setShiftDate(e.target.value)}
-            disabled={submitting}
-            className="tabular-nums"
-          />
-        </FormField>
-      </div>
-
-      <FormField label="Colaborador" required>
+      <FormField label="Persona" required>
         <Select
           value={employeeId}
           onValueChange={setEmployeeId}
           disabled={submitting || activeBranchEmployees.length === 0}
         >
           <SelectTrigger>
-            <SelectValue placeholder="Selecciona un colaborador" />
+            <SelectValue placeholder="Elige a alguien" />
           </SelectTrigger>
           <SelectContent>
             {activeBranchEmployees.map((emp) => (
@@ -207,75 +192,75 @@ function AssignShiftFormBody({
         </Select>
       </FormField>
 
-      <FormField label="Plantilla de horario (opcional)">
-        <Select
-          value={scheduleId}
-          onValueChange={handleTemplateChange}
-          disabled={submitting}
-        >
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="CUSTOM">Turno personalizado</SelectItem>
-            {activeBranchSchedules.map((sched) => (
-              <SelectItem key={sched.id} value={sched.id}>
-                {sched.name} ({sched.startTimeHHMM} – {sched.endTimeHHMM})
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </FormField>
-
-      <div className="grid gap-4 sm:grid-cols-3">
-        <FormField label="Entrada" required>
+      <div className={cn("grid gap-4", activeBranchSchedules.length > 0 && "sm:grid-cols-2")}>
+        <FormField label="Día" required>
           <Input
-            type="time"
-            value={startTimeHHMM}
-            onChange={(e) => setStartTimeHHMM(e.target.value)}
+            type="date"
+            value={shiftDate}
+            onChange={(e) => setShiftDate(e.target.value)}
             disabled={submitting}
             className="tabular-nums"
           />
         </FormField>
-
-        <FormField label="Salida" required>
-          <Input
-            type="time"
-            value={endTimeHHMM}
-            onChange={(e) => setEndTimeHHMM(e.target.value)}
-            disabled={submitting}
-            className="tabular-nums"
-          />
-        </FormField>
-
-        <FormField label="Descanso (min)" required>
-          <Input
-            type="number"
-            min={0}
-            max={180}
-            value={unpaidBreakMinutes}
-            onChange={(e) => setUnpaidBreakMinutes(e.target.value)}
-            disabled={submitting}
-            className="tabular-nums"
-          />
-        </FormField>
+        {activeBranchSchedules.length > 0 ? (
+          <FormField label="Horario" required>
+            <Select value={scheduleId} onValueChange={handleTemplateChange} disabled={submitting}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {activeBranchSchedules.map((sched) => (
+                  <SelectItem key={sched.id} value={sched.id}>
+                    {sched.name} ({formatHour(sched.startTimeHHMM)} a{" "}
+                    {formatHour(sched.endTimeHHMM)})
+                  </SelectItem>
+                ))}
+                <SelectItem value="CUSTOM">Otra hora</SelectItem>
+              </SelectContent>
+            </Select>
+          </FormField>
+        ) : null}
       </div>
 
+      {scheduleId === "CUSTOM" ? (
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+          <FormField label="Entrada" required>
+            <Input
+              type="time"
+              value={startTimeHHMM}
+              onChange={(e) => setStartTimeHHMM(e.target.value)}
+              disabled={submitting}
+              className="tabular-nums"
+            />
+          </FormField>
+          <FormField label="Salida" required>
+            <Input
+              type="time"
+              value={endTimeHHMM}
+              onChange={(e) => setEndTimeHHMM(e.target.value)}
+              disabled={submitting}
+              className="tabular-nums"
+            />
+          </FormField>
+          <FormField label="Descanso (min)" required>
+            <Input
+              type="number"
+              min={0}
+              max={180}
+              value={unpaidBreakMinutes}
+              onChange={(e) => setUnpaidBreakMinutes(e.target.value)}
+              disabled={submitting}
+              className="tabular-nums"
+            />
+          </FormField>
+        </div>
+      ) : null}
+
       <DialogFooter>
-        <Button
-          type="button"
-          variant="glass"
-          onClick={onClose}
-          disabled={submitting}
-        >
+        <Button type="button" variant="glass" onClick={onClose} disabled={submitting}>
           Cancelar
         </Button>
-        <Button
-          type="submit"
-          variant="primary"
-          loading={submitting}
-          disabled={!employeeId}
-        >
+        <Button type="submit" variant="primary" loading={submitting} disabled={!employeeId}>
           Asignar turno
         </Button>
       </DialogFooter>

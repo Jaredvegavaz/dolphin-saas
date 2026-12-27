@@ -18,10 +18,11 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Switch,
   toast,
 } from "@dolphin/ui";
 import { upsertLoyaltyCouponAction } from "@/actions/crm-loyalty";
+import { MoreOptions } from "@/components/screen/MoreOptions";
+import { SettingRow } from "@/components/screen/SettingRow";
 import { esMxMessages } from "@/lib/i18n";
 import {
   formatBpsToPercentInput,
@@ -36,15 +37,18 @@ interface CouponFormDialogProps {
   onOpenChange: (open: boolean) => void;
   coupon: LoyaltyCouponDto | null;
   onSaved: (coupon: LoyaltyCouponDto) => void;
+  onDelete: (() => void) | null;
 }
 
 function CouponFormContent({
   coupon,
   onSaved,
+  onDelete,
   onClose,
 }: {
   coupon: LoyaltyCouponDto | null;
   onSaved: (coupon: LoyaltyCouponDto) => void;
+  onDelete: (() => void) | null;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -105,7 +109,7 @@ function CouponFormContent({
       trimmedMax &&
       (maxUses === null || !Number.isInteger(maxUses) || maxUses < 1)
     ) {
-      toast.error("El límite de usos debe ser un entero >= 1");
+      toast.error("Los usos deben ser un número entero, mínimo 1");
       return;
     }
 
@@ -143,19 +147,28 @@ function CouponFormContent({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <FormField label={esMxMessages.loyalty.coupons.code} required>
+    <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4">
+      <FormField label="Código" hint="Es lo que escribe o dice el cliente" required>
+        <Input
+          value={code}
+          onChange={(e) => setCode(e.target.value.toUpperCase())}
+          placeholder={esMxMessages.loyalty.coupons.codePlaceholder}
+          className="uppercase"
+          required
+        />
+      </FormField>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField label="Descuento" required>
           <Input
-            value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase())}
-            placeholder={esMxMessages.loyalty.coupons.codePlaceholder}
-            className="font-mono uppercase"
+            value={discountInput}
+            onChange={(e) => setDiscountInput(e.target.value)}
+            className="tabular-nums"
+            inputMode="decimal"
             required
           />
         </FormField>
-
-        <FormField label={esMxMessages.loyalty.coupons.discountType}>
+        <FormField label="En">
           <Select
             value={discountType}
             onValueChange={(val) => {
@@ -167,112 +180,80 @@ function CouponFormContent({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="PERCENT">
-                {esMxMessages.loyalty.coupons.typePercent}
-              </SelectItem>
-              <SelectItem value="FIXED_CENTS">
-                {esMxMessages.loyalty.coupons.typeFixed}
-              </SelectItem>
+              <SelectItem value="PERCENT">Porcentaje (%)</SelectItem>
+              <SelectItem value="FIXED_CENTS">Pesos ($)</SelectItem>
             </SelectContent>
           </Select>
         </FormField>
       </div>
 
-      <FormField label="Descripción">
-        <Input
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          placeholder="Ej. 15% en tu primer pedido en línea"
-        />
-      </FormField>
-
-      <div className="grid gap-3 sm:grid-cols-3">
-        <FormField
-          label={
-            discountType === "PERCENT"
-              ? "Descuento (%)"
-              : "Descuento ($ MXN)"
-          }
-          required
-        >
+      <MoreOptions hint="Compra mínima, número de usos, fechas y descripción">
+        <FormField label="Descripción">
           <Input
-            value={discountInput}
-            onChange={(e) => setDiscountInput(e.target.value)}
-            className="tabular-nums"
-            inputMode="decimal"
-            required
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Ej. 15% en tu primer pedido en línea"
           />
         </FormField>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField label="Compra mínima">
+            <Input
+              value={minOrderInput}
+              onChange={(e) => setMinOrderInput(e.target.value)}
+              className="tabular-nums"
+              inputMode="decimal"
+            />
+          </FormField>
+          <FormField label="Cuántas veces se puede usar">
+            <Input
+              type="number"
+              min={1}
+              step={1}
+              value={maxUsesInput}
+              onChange={(e) => setMaxUsesInput(e.target.value)}
+              placeholder={esMxMessages.loyalty.coupons.unlimitedUses}
+              className="tabular-nums"
+            />
+          </FormField>
+          <FormField label={esMxMessages.loyalty.coupons.validFrom}>
+            <Input
+              type="date"
+              value={startsAt}
+              onChange={(e) => setStartsAt(e.target.value)}
+              className="tabular-nums"
+            />
+          </FormField>
+          <FormField label={esMxMessages.loyalty.coupons.validUntil}>
+            <Input
+              type="date"
+              value={endsAt}
+              onChange={(e) => setEndsAt(e.target.value)}
+              className="tabular-nums"
+            />
+          </FormField>
+        </div>
+        {onDelete ? (
+          <Button
+            type="button"
+            variant="ghost"
+            className="-ml-3 self-start text-[var(--status-danger)]"
+            onClick={onDelete}
+          >
+            Eliminar cupón
+          </Button>
+        ) : null}
+      </MoreOptions>
 
-        <FormField label={`${esMxMessages.loyalty.coupons.minOrderAmount} ($)`}>
-          <Input
-            value={minOrderInput}
-            onChange={(e) => setMinOrderInput(e.target.value)}
-            className="tabular-nums"
-            inputMode="decimal"
-          />
-        </FormField>
+      {coupon ? (
+        <SettingRow label="Se puede usar" checked={isActive} onCheckedChange={setIsActive} />
+      ) : null}
 
-        <FormField label={esMxMessages.loyalty.coupons.maxUses}>
-          <Input
-            type="number"
-            min={1}
-            step={1}
-            value={maxUsesInput}
-            onChange={(e) => setMaxUsesInput(e.target.value)}
-            placeholder={esMxMessages.loyalty.coupons.unlimitedUses}
-            className="tabular-nums"
-          />
-        </FormField>
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <FormField label={esMxMessages.loyalty.coupons.validFrom}>
-          <Input
-            type="date"
-            value={startsAt}
-            onChange={(e) => setStartsAt(e.target.value)}
-            className="tabular-nums"
-          />
-        </FormField>
-
-        <FormField label={esMxMessages.loyalty.coupons.validUntil}>
-          <Input
-            type="date"
-            value={endsAt}
-            onChange={(e) => setEndsAt(e.target.value)}
-            className="tabular-nums"
-          />
-        </FormField>
-      </div>
-
-      <div className="flex items-center justify-between rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2.5">
-        <span className="text-sm font-medium text-[var(--ink-primary)]">
-          Cupón activo para canje
-        </span>
-        <Switch
-          checked={isActive}
-          onCheckedChange={setIsActive}
-          aria-label="Cupón activo"
-        />
-      </div>
-
-      <DialogFooter className="pt-2">
-        <Button
-          type="button"
-          variant="glass"
-          className="min-h-11"
-          onClick={onClose}
-        >
+      <DialogFooter>
+        <Button type="button" variant="glass" onClick={onClose}>
           {esMxMessages.common.cancel}
         </Button>
-        <Button
-          type="submit"
-          variant="primary"
-          className="min-h-11"
-          disabled={submitting}
-        >
-          {submitting ? "Guardando..." : esMxMessages.loyalty.coupons.saveCoupon}
+        <Button type="submit" variant="primary" loading={submitting}>
+          Guardar
         </Button>
       </DialogFooter>
     </form>
@@ -284,6 +265,7 @@ export function CouponFormDialog({
   onOpenChange,
   coupon,
   onSaved,
+  onDelete,
 }: CouponFormDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -295,7 +277,7 @@ export function CouponFormDialog({
               : esMxMessages.loyalty.coupons.create}
           </DialogTitle>
           <DialogDescription>
-            Configura códigos promocionales por porcentaje o monto fijo con reglas de vigencia y consumo mínimo.
+            Un código que baja el precio de la cuenta.
           </DialogDescription>
         </DialogHeader>
 
@@ -304,6 +286,7 @@ export function CouponFormDialog({
             key={coupon?.id ?? "new"}
             coupon={coupon}
             onSaved={onSaved}
+            onDelete={onDelete}
             onClose={() => onOpenChange(false)}
           />
         ) : null}

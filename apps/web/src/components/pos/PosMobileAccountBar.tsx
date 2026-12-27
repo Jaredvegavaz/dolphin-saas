@@ -2,18 +2,16 @@
 
 import { useEffect, useState, type RefObject } from "react";
 import { ReceiptText } from "lucide-react";
-import { Button, cn, useSpatialReducedMotion } from "@dolphin/ui";
+import { Button, useSpatialReducedMotion } from "@dolphin/ui";
 import { formatMxn, type PosOrderDetailDto } from "./types";
 
 /** Phone and portrait-tablet shortcut to the account, which sits below the dishes. */
 export function PosMobileAccountBar({
   order,
   ticketRef,
-  aboveAppNav,
 }: {
   order: PosOrderDetailDto;
   ticketRef: RefObject<HTMLDivElement | null>;
-  aboveAppNav: boolean;
 }) {
   const reducedMotion = useSpatialReducedMotion();
   const [ticketVisible, setTicketVisible] = useState(false);
@@ -35,14 +33,7 @@ export function PosMobileAccountBar({
   if (ticketVisible) return null;
 
   return (
-    <div
-      className={cn(
-        "fixed inset-x-3 z-30 lg:hidden",
-        aboveAppNav
-          ? "bottom-[calc(5.75rem+env(safe-area-inset-bottom))]"
-          : "bottom-[calc(0.75rem+env(safe-area-inset-bottom))]",
-      )}
-    >
+    <div className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 lg:hidden">
       <Button
         type="button"
         variant="primary"

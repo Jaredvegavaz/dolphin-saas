@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Search } from "lucide-react";
 import { cn, DishTile, EmptyState, Input, PillBar } from "@dolphin/ui";
 import {
@@ -33,14 +33,14 @@ export function PosMenuBrowser({
   bootstrap,
   order,
   addingItemId,
-  flush,
+  accounts,
   onSelect,
 }: {
   bootstrap: PosWorkspaceBootstrap;
   order: PosOrderDetailDto | null;
   addingItemId: string | null;
-  /** Full screen: the columns touch the edges and scroll on their own. */
-  flush: boolean;
+  /** Buttons to change to another account, next to the search. */
+  accounts: ReactNode;
   onSelect: (item: PosCatalogItemDto) => void;
 }) {
   const [categoryId, setCategoryId] = useState(ALL);
@@ -55,12 +55,11 @@ export function PosMenuBrowser({
       : categoryId === ALL || item.categoryId === categoryId,
   );
   const categories = [
-    { id: ALL, label: "Todo", count: bootstrap.items.length },
-    ...bootstrap.categories.map((category) => ({
-      id: category.id,
-      label: category.name,
-      count: bootstrap.items.filter((item) => item.categoryId === category.id).length,
-    })),
+    { id: ALL, label: "Todo" },
+    // An empty category is a dead end in the middle of a sale.
+    ...bootstrap.categories
+      .filter((category) => bootstrap.items.some((item) => item.categoryId === category.id))
+      .map((category) => ({ id: category.id, label: category.name })),
   ];
 
   function chooseCategory(id: string) {
@@ -73,10 +72,7 @@ export function PosMenuBrowser({
       <div
         role="group"
         aria-label="Categorías del menú"
-        className={cn(
-          "hidden w-48 shrink-0 flex-col gap-0.5 overflow-y-auto lg:flex xl:w-52",
-          flush ? "px-3 py-4" : "pr-4",
-        )}
+        className="hidden w-48 shrink-0 flex-col gap-0.5 overflow-y-auto px-3 py-4 lg:flex xl:w-52"
       >
         {categories.map((category) => {
           const selected = !q && category.id === categoryId;
@@ -94,34 +90,34 @@ export function PosMenuBrowser({
               )}
             >
               <span className="min-w-0 break-words">{category.label}</span>
-              <span className="text-sm font-normal tabular-nums text-[var(--ink-muted)]">
-                {category.count}
-              </span>
             </button>
           );
         })}
       </div>
 
-      <div className={cn("flex min-w-0 flex-1 flex-col gap-3 lg:min-h-0", flush && "lg:pt-4")}>
-        <div className={cn("relative shrink-0", flush && "lg:mr-4 lg:ml-1")}>
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3.5 h-5 w-5 -translate-y-1/2 text-[var(--ink-muted)]"
-            aria-hidden="true"
-          />
-          <Input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Buscar platillo o clave"
-            aria-label="Buscar platillo o clave"
-            className="min-h-12 pl-11"
-          />
+      <div className="flex min-w-0 flex-1 flex-col gap-3 lg:min-h-0 lg:pt-4">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 lg:mr-4 lg:ml-1">
+          <div className="relative min-w-44 flex-1">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3.5 h-5 w-5 -translate-y-1/2 text-[var(--ink-muted)]"
+              aria-hidden="true"
+            />
+            <Input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Buscar platillo"
+              aria-label="Buscar platillo o clave"
+              className="min-h-12 pl-11"
+            />
+          </div>
+          {accounts}
         </div>
         <PillBar
           ariaLabel="Categorías del menú"
           className="lg:hidden"
           value={q ? "" : categoryId}
           onValueChange={chooseCategory}
-          items={categories.map(({ id, label }) => ({ id, label }))}
+          items={categories}
         />
 
         {visible.length === 0 ? (
@@ -133,10 +129,7 @@ export function PosMenuBrowser({
           />
         ) : (
           <div
-            className={cn(
-              "grid grid-cols-2 gap-3 p-0.5 sm:grid-cols-3 lg:min-h-0 lg:auto-rows-max lg:grid-cols-2 lg:overflow-y-auto 2xl:grid-cols-3",
-              flush && "lg:grid-cols-3 lg:pr-4 lg:pb-4 lg:pl-1 xl:grid-cols-4 2xl:grid-cols-5",
-            )}
+            className="grid grid-cols-2 gap-3 p-0.5 sm:grid-cols-3 lg:min-h-0 lg:auto-rows-max lg:overflow-y-auto lg:pr-4 lg:pb-4 lg:pl-1 xl:grid-cols-4 2xl:grid-cols-5"
           >
             {visible.map((item) => (
               <DishTile
@@ -145,7 +138,8 @@ export function PosMenuBrowser({
                 price={formatMenuPrice(item.basePriceCents)}
                 quantity={pieces.get(item.id) ?? 0}
                 note={describeChoices(item)}
-                allergens={item.allergenTags}
+                // Only matters when someone at the table is allergic; a warning on every dish is noise.
+                allergens={order?.hasAllergy ? item.allergenTags : undefined}
                 soldOut={item.snoozed}
                 soldOutLabel={item.snoozeReason ? `Agotado: ${item.snoozeReason}` : "Agotado"}
                 disabled={addingItemId === item.id}

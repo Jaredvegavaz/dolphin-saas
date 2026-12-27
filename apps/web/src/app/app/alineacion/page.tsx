@@ -9,7 +9,7 @@ import { enforceAppRoleGuard, requireTenantContext } from "@/lib/session";
 import { isoDateSchema } from "@/schemas/hr";
 
 export const metadata: Metadata = {
-  title: "Alineación",
+  title: "Quién atiende hoy",
 };
 
 export const dynamic = "force-dynamic";
@@ -73,7 +73,7 @@ export default async function LineupPage({
 
   return (
     <div className="flex flex-col gap-4">
-      <StaffSectionTabs active="lineup" />
+      <StaffSectionTabs active="lineup" hiddenFeatures={ctx.organization.hiddenFeatures} />
       <LineupClient
         data={{
           date,

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { restaurantFeatureSchema } from "@/lib/restaurant-features";
 import { POSTAL_CODE_REGEX, TaxZoneInputSchema } from "./onboarding";
 
 const optionalText = (max: number, message: string) =>
@@ -110,3 +111,10 @@ export const updatePaymentMethodSchema = z.object({
 });
 
 export type UpdatePaymentMethodInput = z.infer<typeof updatePaymentMethodSchema>;
+
+export const setRestaurantFeatureSchema = z.object({
+  feature: restaurantFeatureSchema,
+  inUse: z.boolean(),
+});
+
+export type SetRestaurantFeatureInput = z.infer<typeof setRestaurantFeatureSchema>;

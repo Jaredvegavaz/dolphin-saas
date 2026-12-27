@@ -33,7 +33,11 @@ export function describeAccount(order: AccountInput): string {
       ? null
       : SERVICE_LABELS[order.serviceType].toLowerCase(),
     order.customerName && order.customerName.trim() !== title ? order.customerName.trim() : null,
-    order.guestCount === 1 ? "1 persona" : `${order.guestCount} personas`,
+    order.serviceType === "DINE_IN"
+      ? order.guestCount === 1
+        ? "1 persona"
+        : `${order.guestCount} personas`
+      : null,
     order.operatorName ? `atiende ${order.operatorName}` : null,
     order.pricelistName ? `precios ${order.pricelistName}` : null,
   ]

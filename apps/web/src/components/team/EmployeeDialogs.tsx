@@ -18,7 +18,7 @@ import {
   resetEmployeePinAction,
   toggleEmployeeActiveAction,
 } from "@/actions/employee";
-import { esMxMessages } from "@/lib/i18n";
+import { esMxMessages, POS_ROLE_LABELS } from "@/lib/i18n";
 import { resetEmployeePinSchema } from "@/schemas/employee";
 
 export interface EmployeeRow {
@@ -32,6 +32,71 @@ export interface EmployeeRow {
   locationName: string;
   isActive: boolean;
   hasPin: boolean;
+}
+
+/** Who the person is and the two things that can change: the PIN and whether they come in. */
+export function EmployeeDialog({
+  employee,
+  canManageTeam,
+  showBranch,
+  onClose,
+  onChangePin,
+  onToggle,
+}: {
+  employee: EmployeeRow | null;
+  canManageTeam: boolean;
+  showBranch: boolean;
+  onClose: () => void;
+  onChangePin: (employee: EmployeeRow) => void;
+  onToggle: (employee: EmployeeRow) => void;
+}) {
+  if (!employee) return null;
+  const facts = [
+    { label: "Puesto", value: POS_ROLE_LABELS[employee.posRole] },
+    { label: "Sucursal", value: showBranch ? employee.locationName : null },
+    { label: "Teléfono", value: employee.phone },
+    { label: "Correo", value: employee.email },
+    { label: "Código de empleado", value: employee.badgeCode },
+  ].filter((fact) => fact.value);
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>{employee.fullName}</DialogTitle>
+          <DialogDescription>
+            {!employee.isActive
+              ? "Ya no puede entrar a Dolphin."
+              : employee.hasPin
+                ? "Entra con su PIN."
+                : "Todavía no puede entrar: le falta su PIN."}
+          </DialogDescription>
+        </DialogHeader>
+
+        <dl className="mt-4 divide-y divide-[var(--border-subtle)] text-sm">
+          {facts.map((fact) => (
+            <div key={fact.label} className="flex justify-between gap-4 py-2.5">
+              <dt className="text-[var(--ink-secondary)]">{fact.label}</dt>
+              <dd className="text-right font-medium text-[var(--ink-primary)]">{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
+
+        {canManageTeam ? (
+          <DialogFooter className="mt-4">
+            <Button type="button" variant="ghost" onClick={() => onToggle(employee)}>
+              {employee.isActive ? "Quitar acceso" : "Dejar entrar otra vez"}
+            </Button>
+            {employee.isActive ? (
+              <Button type="button" variant="primary" onClick={() => onChangePin(employee)}>
+                {employee.hasPin ? "Cambiar PIN" : "Crear PIN"}
+              </Button>
+            ) : null}
+          </DialogFooter>
+        ) : null}
+      </DialogContent>
+    </Dialog>
+  );
 }
 
 export function ResetPinDialog({
@@ -90,9 +155,9 @@ export function ResetPinDialog({
     >
       <DialogContent className="max-w-sm">
         <DialogHeader className="text-center">
-          <DialogTitle>Restablecer PIN</DialogTitle>
+          <DialogTitle>PIN nuevo</DialogTitle>
           <DialogDescription>
-            {employee ? `Nuevo PIN para ${employee.fullName}` : ""}
+            {employee ? `${employee.fullName} entrará con este PIN desde ahora.` : ""}
           </DialogDescription>
         </DialogHeader>
 
@@ -106,7 +171,7 @@ export function ResetPinDialog({
             onComplete={handleComplete}
             loading={submitting}
             error={error}
-            submitLabel="Guardar nuevo PIN"
+            submitLabel="Guardar PIN"
             clearLabel={esMxMessages.pinPad.clear}
             backspaceLabel={esMxMessages.pinPad.backspace}
             className="border-0 bg-transparent p-2 shadow-none"
@@ -148,8 +213,8 @@ export function ToggleEmployeeDialog({
       }
       toast.success(
         nextActive
-          ? `${employee.fullName} reactivado`
-          : `${employee.fullName} desactivado`,
+          ? `${employee.fullName} ya puede entrar`
+          : `${employee.fullName} ya no puede entrar`,
       );
       onClose();
       router.refresh();
@@ -165,12 +230,12 @@ export function ToggleEmployeeDialog({
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {nextActive ? "Reactivar empleado" : "Desactivar empleado"}
+            {nextActive ? "¿Dejar entrar otra vez?" : "¿Quitar acceso?"}
           </DialogTitle>
           <DialogDescription>
             {nextActive
               ? `${employee.fullName} volverá a poder entrar con su PIN.`
-              : `${employee.fullName} ya no podrá iniciar sesión con PIN hasta que lo reactives.`}
+              : `${employee.fullName} ya no podrá entrar. Sus ventas se conservan.`}
           </DialogDescription>
         </DialogHeader>
 
@@ -189,7 +254,7 @@ export function ToggleEmployeeDialog({
             loading={submitting}
             onClick={handleConfirm}
           >
-            {nextActive ? "Reactivar" : "Desactivar"}
+            {nextActive ? "Dejar entrar" : "Quitar acceso"}
           </Button>
         </DialogFooter>
       </DialogContent>

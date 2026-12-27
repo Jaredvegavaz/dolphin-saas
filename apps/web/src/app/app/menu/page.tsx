@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { getTenantDb } from "@dolphin/db";
-import {
-  canManageCatalogContext,
-  canToggleSnoozeContext,
-} from "@/actions/catalog-shared";
+import { canManageCatalogContext } from "@/actions/catalog-shared";
 import { CatalogWorkspaceClient } from "@/components/catalog/CatalogWorkspaceClient";
 import type {
   CatalogCategoryDto,
@@ -27,6 +25,7 @@ export default async function MenuPage({
   searchParams: Promise<{ seccion?: string | string[] }>;
 }) {
   const [{ seccion }, ctx] = await Promise.all([searchParams, requireTenantContext()]);
+  if (!canManageCatalogContext(ctx)) redirect("/app");
   const db = getTenantDb(ctx.tenantCtx);
   const now = new Date();
 
@@ -231,7 +230,7 @@ export default async function MenuPage({
 
   return (
     <CatalogWorkspaceClient
-      initialTab={seccion === "impuestos" ? "pricing" : "items"}
+      screen={seccion === "impuestos" ? "pricing" : "menu"}
       data={{
         items,
         categories,
@@ -242,8 +241,6 @@ export default async function MenuPage({
         kitchens: kitchenRouting.stations.map(({ id, name }) => ({ id, name })),
         locations: ctx.locations,
         activeLocation: ctx.location,
-        canManageCatalog: canManageCatalogContext(ctx),
-        canToggleSnooze: canToggleSnoozeContext(ctx),
       }}
     />
   );

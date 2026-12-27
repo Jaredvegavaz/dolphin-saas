@@ -1,35 +1,27 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { Plus } from "lucide-react";
 import { Button, FormField, GlassPanel, Input } from "@dolphin/ui";
 import { updateBranchSettingsAction } from "@/actions/settings";
-import { ChoiceField, type Choice } from "@/components/screen/ChoiceField";
 import { FormError } from "@/components/screen/FormError";
 import { ScreenHeader } from "@/components/screen/ScreenHeader";
+import { CreateBranchDialog } from "@/components/shell/CreateBranchDialog";
 import type { LocationSummary } from "@/lib/session";
+import { TaxZoneField } from "./TaxZoneField";
 import { useSettingsSave } from "./useSettingsSave";
-
-type TaxZone = LocationSummary["taxZone"];
-
-const TAX_ZONES: readonly Choice<TaxZone>[] = [
-  { value: "GENERAL_16", title: "IVA 16%", description: "La mayor parte del país." },
-  {
-    value: "BORDER_8",
-    title: "IVA 8%",
-    description: "Solo si tienes el estímulo fiscal de zona fronteriza.",
-  },
-];
 
 export function BranchSettingsForm({
   organizationName,
-  canRenameRestaurant,
+  canManageBranches,
   location,
 }: {
   organizationName: string;
-  canRenameRestaurant: boolean;
+  canManageBranches: boolean;
   location: LocationSummary;
 }) {
   const { saving, error, save } = useSettingsSave();
+  const [addingBranch, setAddingBranch] = useState(false);
   const [form, setForm] = useState({
     organizationName,
     name: location.name,
@@ -53,16 +45,33 @@ export function BranchSettingsForm({
 
   return (
     <GlassPanel plane={2} radius="window" className="flex flex-col gap-5 p-4 sm:p-6">
-      <ScreenHeader title="Datos de la sucursal" backHref="/app/configuracion" />
+      <ScreenHeader
+        title="Datos de la sucursal"
+        backHref="/app/configuracion"
+        actions={
+          canManageBranches
+            ? [
+                {
+                  id: "add-branch",
+                  label: "Agregar otra sucursal",
+                  icon: <Plus className="h-4 w-4" aria-hidden="true" />,
+                  onSelect: () => setAddingBranch(true),
+                  menuOnly: true,
+                },
+              ]
+            : []
+        }
+      />
+      <CreateBranchDialog open={addingBranch} onOpenChange={setAddingBranch} />
       <form onSubmit={handleSubmit} noValidate className="flex max-w-xl flex-col gap-4">
         <FormField
           label="Nombre del restaurante"
           required
-          hint={canRenameRestaurant ? undefined : "Solo el dueño puede cambiarlo."}
+          hint={canManageBranches ? undefined : "Solo el dueño puede cambiarlo."}
         >
           <Input
             {...field("organizationName")}
-            disabled={saving || !canRenameRestaurant}
+            disabled={saving || !canManageBranches}
             maxLength={80}
           />
         </FormField>
@@ -78,10 +87,7 @@ export function BranchSettingsForm({
         <FormField label="Código postal" required>
           <Input {...field("postalCode")} inputMode="numeric" maxLength={5} />
         </FormField>
-        <ChoiceField
-          name="taxZone"
-          legend="¿Qué IVA cobras?"
-          choices={TAX_ZONES}
+        <TaxZoneField
           value={form.taxZone}
           disabled={saving}
           onChange={(taxZone) => setForm((prev) => ({ ...prev, taxZone }))}

@@ -93,12 +93,11 @@ export function OperatorPinModal({
     >
       <DialogContent className="max-w-sm">
         <DialogHeader className="text-center">
-          <DialogTitle>Cambio rápido de operador</DialogTitle>
+          <DialogTitle>¿Quién está usando la caja?</DialogTitle>
           <DialogDescription>
-            Sucursal: {locationName}
             {activeOperator
-              ? ` · Actual: ${activeOperator.fullName}`
-              : ""}
+              ? `Ahora está ${activeOperator.fullName}. Escribe tu PIN para entrar tú.`
+              : `Escribe tu PIN para entrar a ${locationName}.`}
           </DialogDescription>
         </DialogHeader>
 
@@ -128,7 +127,7 @@ export function OperatorPinModal({
               className="w-full"
             >
               <Lock className="h-4 w-4" aria-hidden="true" />
-              <span>Bloquear operador actual</span>
+              <span>Bloquear</span>
             </Button>
           ) : null}
         </div>

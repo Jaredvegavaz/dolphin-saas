@@ -3,7 +3,7 @@ import { getAdminStorefrontWorkspaceBootstrap } from "@/actions/storefront-admin
 import { ConfigWorkspaceClient } from "@/components/storefront/ConfigWorkspaceClient";
 import { enforceAppRoleGuard, requireTenantContext } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Tienda en línea" };
+export const metadata: Metadata = { title: "Pedidos en línea" };
 export const dynamic = "force-dynamic";
 
 export default async function StorefrontSettingsPage() {
@@ -11,5 +11,10 @@ export default async function StorefrontSettingsPage() {
   enforceAppRoleGuard(ctx.memberRole, "/app/configuracion");
   const bootstrap = await getAdminStorefrontWorkspaceBootstrap();
 
-  return <ConfigWorkspaceClient bootstrap={bootstrap} />;
+  return (
+    <ConfigWorkspaceClient
+      bootstrap={bootstrap}
+      usesTables={!ctx.organization.hiddenFeatures.includes("tables")}
+    />
+  );
 }

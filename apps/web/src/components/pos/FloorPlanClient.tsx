@@ -11,9 +11,8 @@ import {
   toast,
 } from "@dolphin/ui";
 import { updateTableLayoutAction } from "@/actions/pos-floor";
-import { unmergeTableAction } from "@/actions/pos-table-transfer";
 import { ScreenHeader, type ScreenAction } from "@/components/screen/ScreenHeader";
-import { MergeOrTransferDialog, OpenTableDialog } from "./FloorPlanActionDialogs";
+import { MergeTableDialog, OpenTableDialog, SplitTableDialog } from "./FloorPlanActionDialogs";
 import { CreateFloorDialog, CreateTableDialog } from "./FloorPlanDialogs";
 import { FloorTableTile } from "./FloorTableTile";
 import {
@@ -61,10 +60,8 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
   const [floorDialogOpen, setFloorDialogOpen] = useState(false);
   const [tableDialogOpen, setTableDialogOpen] = useState(false);
   const [openingTable, setOpeningTable] = useState<FloorPlanTableDto | null>(null);
-  const [actionModal, setActionModal] = useState<{
-    mode: "merge" | "transfer";
-    table: FloorPlanTableDto;
-  } | null>(null);
+  const [mergingTable, setMergingTable] = useState<FloorPlanTableDto | null>(null);
+  const [joinedTable, setJoinedTable] = useState<FloorPlanTableDto | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [moving, setMoving] = useState(false);
 
@@ -126,6 +123,7 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
             id: "edit",
             label: "Editar plano",
             icon: planIcon,
+            menuOnly: true,
             onSelect: () => setEditMode(true),
           },
         ];
@@ -134,28 +132,18 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
   function handleSelectTable(table: FloorPlanTableDto) {
     if (editMode) return;
     if (table.status === "MERGED" && table.parentTableId) {
-      router.push(`/app/mesas/${table.parentTableId}`);
+      setJoinedTable(table);
       return;
     }
     if (table.activeOrderId) {
-      router.push(`/app/mesas/${table.id}`);
+      router.push(`/pos?tableId=${table.id}`);
       return;
     }
     if (!data.permissions.canTakeOrders) {
-      toast.error("Tu operador actual no tiene permiso para abrir mesas");
+      toast.error("Tu puesto no permite abrir mesas");
       return;
     }
     setOpeningTable(table);
-  }
-
-  async function handleUnmerge(tableId: string) {
-    const res = await unmergeTableAction({ tableId });
-    if (!res.ok) {
-      toast.error(res.error);
-      return;
-    }
-    toast.success("Mesa separada correctamente");
-    router.refresh();
   }
 
   /** Moves a table by whole grid cells. Dropping onto an occupied cell swaps the two tables. */
@@ -221,7 +209,7 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
           <p className="tabular-nums text-sm text-[var(--ink-secondary)]">
             {editMode
               ? "Usa las flechas para mover cada mesa"
-              : `${freeCount} libres · ${occupiedCount} ocupadas`}
+              : `${freeCount} libres, ${occupiedCount} ocupadas`}
           </p>
         </div>
       ) : null}
@@ -229,12 +217,12 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
       {data.floors.length === 0 ? (
         <EmptyState
           icon={<LayoutGrid className="h-6 w-6" aria-hidden="true" />}
-          title="Sin salones configurados en esta sucursal"
-          description="Crea tu primer salón y agrega mesas para operar el plano de mesas."
+          title="Todavía no hay mesas"
+          description="Crea tu salón y agrega las mesas que tienes."
           action={
             data.permissions.canManageLayout ? (
               <Button type="button" variant="primary" onClick={() => setFloorDialogOpen(true)}>
-                Crear primer salón
+                Crear salón
               </Button>
             ) : undefined
           }
@@ -243,7 +231,7 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
         <EmptyState
           icon={<LayoutGrid className="h-6 w-6" aria-hidden="true" />}
           title={`El salón ${activeFloor?.name ?? ""} aún no tiene mesas`}
-          description="Agrega mesas para comenzar a asignar comensales y pedidos."
+          description="Agrega las mesas que tienes en este salón."
           action={
             data.permissions.canManageLayout ? (
               <Button type="button" variant="primary" onClick={() => setTableDialogOpen(true)}>
@@ -301,12 +289,8 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
                       table={tbl}
                       placement={layout.byId.get(tbl.id) ?? null}
                       editMode={editMode}
-                      canTakeOrders={data.permissions.canTakeOrders}
                       nowMs={nowMs}
                       onSelect={handleSelectTable}
-                      onMerge={(t) => setActionModal({ mode: "merge", table: t })}
-                      onUnmerge={(id) => void handleUnmerge(id)}
-                      onTransfer={(t) => setActionModal({ mode: "transfer", table: t })}
                       onMove={(t, dc, dr) => void handleMoveTable(t, dc, dr)}
                     />
                   ))}
@@ -321,12 +305,8 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
                 key={tbl.id}
                 table={tbl}
                 editMode={editMode}
-                canTakeOrders={data.permissions.canTakeOrders}
                 nowMs={nowMs}
                 onSelect={handleSelectTable}
-                onMerge={(t) => setActionModal({ mode: "merge", table: t })}
-                onUnmerge={(id) => void handleUnmerge(id)}
-                onTransfer={(t) => setActionModal({ mode: "transfer", table: t })}
                 onMove={(t, dc, dr) => void handleMoveTable(t, dc, dr)}
               />
             ))}
@@ -343,13 +323,21 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
         nextTableNumber={nextTableNumber}
         tables={data.tables}
       />
-      <OpenTableDialog table={openingTable} onClose={() => setOpeningTable(null)} />
-      <MergeOrTransferDialog
-        mode={actionModal?.mode ?? null}
-        sourceTable={actionModal?.table ?? null}
-        tables={data.tables}
-        onClose={() => setActionModal(null)}
+      <OpenTableDialog
+        table={openingTable}
+        canMerge={data.tables.length > 1}
+        onMerge={(table) => {
+          setOpeningTable(null);
+          setMergingTable(table);
+        }}
+        onClose={() => setOpeningTable(null)}
       />
+      <MergeTableDialog
+        table={mergingTable}
+        tables={data.tables}
+        onClose={() => setMergingTable(null)}
+      />
+      <SplitTableDialog table={joinedTable} onClose={() => setJoinedTable(null)} />
     </GlassPanel>
   );
 }

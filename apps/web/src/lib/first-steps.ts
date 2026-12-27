@@ -6,6 +6,8 @@ export interface FirstStep {
   id: "menu" | "tables" | "kitchen" | "staff" | "cash" | "sale";
   title: string;
   description: string;
+  /** What the button of the next step says. */
+  action: string;
   href: string;
   done: boolean;
 }
@@ -33,32 +35,36 @@ export async function getFirstSteps(ctx: TenantSessionContext): Promise<FirstSte
     db.posSession.findFirst({ where: { locationId }, select: { id: true } }),
   ]);
 
-  return [
+  const steps: FirstStep[] = [
     {
       id: "menu",
       title: "Agrega tus platillos",
-      description: "Con su nombre, precio y categoría.",
+      description: "Con nombre y precio basta. Empieza con los que más vendes.",
+      action: "Agregar platillos",
       href: "/app/menu",
       done: dish !== null,
     },
     {
       id: "tables",
       title: "Acomoda tus mesas",
-      description: "Si solo vendes para llevar, sáltate este paso.",
+      description: "Dibuja tu salón para abrir cuentas por mesa.",
+      action: "Acomodar mesas",
       href: "/app/mesas",
       done: table !== null,
     },
     {
       id: "kitchen",
       title: "Elige cómo recibe pedidos tu cocina",
-      description: "En pantalla, en papel o en ambas; por equipo o por persona.",
+      description: "En una pantalla, en papel o en ambas.",
+      action: "Elegir",
       href: "/app/cocinas",
       done: kitchenChange !== null,
     },
     {
       id: "staff",
-      title: "Da de alta a tu personal",
-      description: "Cada quien entra con su PIN.",
+      title: "Agrega a tu equipo",
+      description: "Cada quien entra con su PIN. Si trabajas solo, déjalo para después.",
+      action: "Agregar personas",
       href: "/app/equipo",
       done: employees > 1,
     },
@@ -66,6 +72,7 @@ export async function getFirstSteps(ctx: TenantSessionContext): Promise<FirstSte
       id: "cash",
       title: "Abre tu caja",
       description: "Cuenta el efectivo con el que empiezas el día.",
+      action: "Abrir caja",
       href: "/app/caja",
       done: shift !== null,
     },
@@ -73,8 +80,11 @@ export async function getFirstSteps(ctx: TenantSessionContext): Promise<FirstSte
       id: "sale",
       title: "Cobra tu primera cuenta",
       description: "Haz una de prueba para ver todo el recorrido.",
+      action: "Vender",
       href: "/pos",
       done: false,
     },
   ];
+  const usesTables = !ctx.organization.hiddenFeatures.includes("tables");
+  return steps.filter((step) => step.id !== "tables" || usesTables);
 }

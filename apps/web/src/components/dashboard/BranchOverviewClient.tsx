@@ -3,11 +3,14 @@
 import { useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronRight, CircleCheck, FileChartColumn } from "lucide-react";
-import { Button, GlassPanel, Switch, toast } from "@dolphin/ui";
+import { ChevronRight, CircleCheck } from "lucide-react";
+import { GlassPanel, Switch, toast } from "@dolphin/ui";
 import { toggleBranchOpenAction } from "@/actions/branch";
-import { getVisibleAppNavItems, type AppNavIconKey } from "@/components/shell/nav-items";
-import type { MemberRole } from "@dolphin/db";
+import {
+  getVisibleAppNavItems,
+  type AppNavIconKey,
+  type NavAccess,
+} from "@/components/shell/nav-items";
 import type { BranchNowSummary } from "@/lib/branch-now";
 import type { BranchSales } from "@/lib/branch-sales-periods";
 import type { DayOverview } from "@/lib/day-overview";
@@ -19,7 +22,7 @@ import { FirstStepsCard } from "./FirstStepsCard";
 
 export interface BranchOverviewClientProps {
   location: LocationSummary;
-  memberRole: MemberRole;
+  access: NavAccess;
   now: BranchNowSummary;
   /** Null for people who may not see the money of the day. */
   day: DayOverview | null;
@@ -60,7 +63,7 @@ function buildNowFigures(now: BranchNowSummary, timezone: string): NowFigure[] {
 
 export function BranchOverviewClient({
   location,
-  memberRole,
+  access,
   now,
   day,
   branchSales,
@@ -71,7 +74,7 @@ export function BranchOverviewClient({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const visibleItems = new Map(
-    getVisibleAppNavItems(memberRole).map((item) => [item.id, item]),
+    getVisibleAppNavItems(access).map((item) => [item.id, item]),
   );
   const today = new Date(todayIso);
   const formatToday = (options: Intl.DateTimeFormatOptions) =>
@@ -90,14 +93,29 @@ export function BranchOverviewClient({
       }
       toast.success(
         nextOpen
-          ? `${location.name} marcada como abierta`
-          : `${location.name} marcada como cerrada`,
+          ? "Ya recibes pedidos en línea"
+          : "Pausaste los pedidos en línea",
       );
       router.refresh();
     });
   }
 
-  const toReview = <ToReview now={now} visibleItems={visibleItems} />;
+  const showsSchedules = !access.hiddenFeatures.includes("schedules");
+  const toReview = (
+    <ToReview now={now} visibleItems={visibleItems} showsSchedules={showsSchedules} />
+  );
+
+  // Until the first sale every figure is a zero, so the screen is only the way to get there.
+  if (firstSteps) {
+    return (
+      <div className="flex flex-col gap-4">
+        <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
+          Vamos a tu primera venta
+        </h1>
+        <FirstStepsCard steps={firstSteps} />
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -110,29 +128,21 @@ export function BranchOverviewClient({
             {formatToday({ weekday: "long", day: "numeric", month: "long" })}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="flex min-h-11 items-center gap-3 text-sm font-medium text-[var(--ink-primary)]">
-            {location.isOpen ? "Sucursal abierta" : "Sucursal cerrada"}
+        {/* Being open or closed only changes whether the online store takes orders. */}
+        {access.hiddenFeatures.includes("online") ? null : (
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium text-[var(--ink-primary)]">
+            Recibir pedidos en línea
             <Switch
               checked={location.isOpen}
               disabled={!canToggleBranch || isPending}
               onCheckedChange={handleToggleBranch}
-              aria-label="Cambiar estado abierta o cerrada de la sucursal"
+              aria-label="Recibir pedidos en línea"
             />
-          </span>
-          {memberRole === "owner" || memberRole === "admin" ? (
-            <Button asChild variant="glass" size="sm">
-              <Link href="/app/finanzas">
-                <FileChartColumn className="h-4 w-4" aria-hidden="true" />
-                Ver finanzas
-              </Link>
-            </Button>
-          ) : null}
-        </div>
+          </label>
+        )}
       </header>
 
-      {firstSteps ? <FirstStepsCard steps={firstSteps} /> : null}
-      {day && !firstSteps ? <DayFigures day={day} weekday={weekday} /> : null}
+      {day ? <DayFigures day={day} weekday={weekday} /> : null}
 
       <GlassPanel asChild plane={1} radius="card">
         <section aria-labelledby="now-heading" className="flex flex-col">
@@ -164,7 +174,7 @@ export function BranchOverviewClient({
         </section>
       </GlassPanel>
 
-      {day && !firstSteps ? <DayDetail day={day} weekday={weekday} aside={toReview} /> : toReview}
+      {day ? <DayDetail day={day} weekday={weekday} aside={toReview} /> : toReview}
       {branchSales.length > 1 ? (
         <BranchSalesCard branches={branchSales} activeId={location.id} />
       ) : null}
@@ -176,9 +186,11 @@ export function BranchOverviewClient({
 function ToReview({
   now,
   visibleItems,
+  showsSchedules,
 }: {
   now: BranchNowSummary;
   visibleItems: ReadonlyMap<AppNavIconKey, unknown>;
+  showsSchedules: boolean;
 }) {
   const tasks = (
     [
@@ -199,7 +211,7 @@ function ToReview({
       {
         navId: "staff",
         href: "/app/asistencia",
-        count: now.attendanceToValidate,
+        count: showsSchedules ? now.attendanceToValidate : 0,
         one: "asistencia por validar",
         many: "asistencias por validar",
       },
@@ -221,7 +233,7 @@ function ToReview({
               className="h-5 w-5 shrink-0 text-[var(--status-available)]"
               aria-hidden="true"
             />
-            Todo al día en esta sucursal.
+            Todo al día.
           </p>
         ) : (
           <ul className="divide-y divide-[var(--border-subtle)]">

@@ -11,6 +11,7 @@ import {
 } from "@dolphin/db";
 import { auth } from "./auth";
 import { getVerifiedOperator, type ActiveOperator } from "./operator-pin";
+import { parseHiddenFeatures, type RestaurantFeature } from "./restaurant-features";
 import {
   resolveStaffSessionContext,
   TENANT_LOCATION_SELECT,
@@ -33,6 +34,8 @@ export interface OrganizationSummary {
   rfc: string | null;
   legalName: string | null;
   regimenFiscal: string | null;
+  /** Parts of Dolphin this restaurant does not use. */
+  hiddenFeatures: RestaurantFeature[];
 }
 
 export interface LocationSummary {
@@ -224,6 +227,7 @@ async function resolveSessionState(): Promise<SessionResolution> {
         rfc: org.rfc,
         legalName: org.legalName,
         regimenFiscal: org.regimenFiscal,
+        hiddenFeatures: parseHiddenFeatures(org.hiddenFeatures),
       },
       memberRole,
       location: resolvedLocation,

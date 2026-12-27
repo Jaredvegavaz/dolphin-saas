@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { LayoutDashboard, LogOut, Moon, Sun, User } from "lucide-react";
+import { LogOut, Moon, Sun, User, type LucideIcon } from "lucide-react";
 import {
   Button,
   DropdownMenu,
@@ -12,13 +12,20 @@ import {
 import { signOutAction } from "@/actions/auth";
 import { useTheme } from "@/components/theme/ThemeProvider";
 
+export interface StationLink {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+}
+
 /** Who is on a station (caja, cocina, meseros), with the way out for the next person. */
 export function StationMenu({
   personName,
-  canOpenMenu,
+  links = [],
 }: {
   personName: string;
-  canOpenMenu: boolean;
+  /** Screens this person opens now and then. */
+  links?: readonly StationLink[];
 }) {
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === "spatial-dark";
@@ -37,14 +44,14 @@ export function StationMenu({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
-        {canOpenMenu ? (
-          <DropdownMenuItem asChild>
-            <Link href="/app">
-              <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
-              <span>Ir a la administración</span>
+        {links.map(({ href, label, icon: Icon }) => (
+          <DropdownMenuItem key={href} asChild>
+            <Link href={href}>
+              <Icon className="h-4 w-4" aria-hidden="true" />
+              <span>{label}</span>
             </Link>
           </DropdownMenuItem>
-        ) : null}
+        ))}
         <DropdownMenuItem onSelect={toggleTheme}>
           {isDark ? (
             <Sun className="h-4 w-4" aria-hidden="true" />

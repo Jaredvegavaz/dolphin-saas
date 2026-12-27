@@ -1,10 +1,10 @@
 "use client";
 
-import { Send, Split } from "lucide-react";
+import { Send } from "lucide-react";
 import { Button } from "@dolphin/ui";
 import { formatMxn, type PosOrderDetailDto } from "./types";
 
-/** Total and account buttons; stays in view while the dishes above scroll. */
+/** Total and what comes next: send what the kitchen has not seen, then charge. */
 export function PosTicketFooter({
   order,
   billTotalCents,
@@ -12,26 +12,24 @@ export function PosTicketFooter({
   canSettlePayments,
   sendingKitchen,
   onSendKitchen,
-  onSplit,
   onCheckout,
 }: {
-  order: PosOrderDetailDto | null;
+  order: PosOrderDetailDto;
   billTotalCents: number;
   unsentDeltaCount: number;
   canSettlePayments: boolean;
   sendingKitchen: boolean;
   onSendKitchen: () => void;
-  onSplit: () => void;
   onCheckout: () => void;
 }) {
-  const hasBill = order !== null && billTotalCents > 0;
   return (
     <div className="flex shrink-0 flex-col gap-3 border-t border-[var(--border-subtle)] pt-3">
-      <dl className="flex flex-col gap-1 text-sm text-[var(--ink-muted)]">
-        <AmountRow label="Subtotal" cents={order?.subtotalExclCents ?? 0} />
-        <AmountRow label="Impuestos" cents={order?.taxCents ?? 0} />
-        {order && order.discountCents > 0 ? (
-          <AmountRow label="Descuento" cents={-order.discountCents} />
+      <dl className="flex flex-col gap-1">
+        {order.discountCents > 0 ? (
+          <div className="flex justify-between gap-3 text-sm text-[var(--ink-muted)]">
+            <dt>Descuento</dt>
+            <dd className="tabular-nums">{formatMxn(-order.discountCents)}</dd>
+          </div>
         ) : null}
         <div className="flex items-baseline justify-between gap-3 text-[var(--ink-primary)]">
           <dt className="text-base font-semibold">Total</dt>
@@ -41,50 +39,29 @@ export function PosTicketFooter({
         </div>
       </dl>
 
-      <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-2">
+      {unsentDeltaCount > 0 ? (
         <Button
           type="button"
-          variant="glass"
+          variant="brand"
           size="lg"
-          className="px-3 text-sm"
-          disabled={!order || unsentDeltaCount === 0}
+          className="w-full"
           loading={sendingKitchen}
           onClick={onSendKitchen}
         >
           <Send className="h-5 w-5" aria-hidden="true" />
-          Enviar a cocina{unsentDeltaCount > 0 ? ` (${unsentDeltaCount})` : ""}
+          Enviar a cocina ({unsentDeltaCount})
         </Button>
-        <Button
-          type="button"
-          variant="glass"
-          size="lg"
-          className="px-3 text-sm"
-          disabled={!hasBill}
-          onClick={onSplit}
-        >
-          <Split className="h-5 w-5" aria-hidden="true" />
-          Dividir
-        </Button>
-      </div>
+      ) : null}
       <Button
         type="button"
         variant="primary"
         size="lg"
         className="min-h-16 w-full text-lg"
-        disabled={!hasBill || !canSettlePayments}
+        disabled={billTotalCents <= 0 || !canSettlePayments}
         onClick={onCheckout}
       >
-        {hasBill ? `Cobrar ${formatMxn(billTotalCents)}` : "Cobrar"}
+        {billTotalCents > 0 ? `Cobrar ${formatMxn(billTotalCents)}` : "Cobrar"}
       </Button>
-    </div>
-  );
-}
-
-function AmountRow({ label, cents }: { label: string; cents: number }) {
-  return (
-    <div className="flex justify-between gap-3">
-      <dt>{label}</dt>
-      <dd className="tabular-nums text-[var(--ink-primary)]">{formatMxn(cents)}</dd>
     </div>
   );
 }

@@ -19,25 +19,19 @@ export function slugifyRestaurant(rawName: string): string {
     .slice(0, 60);
 }
 
-export const onboardingStep1Schema = z.object({
+export const onboardingNameSchema = z.object({
   restaurantName: z
     .string()
     .trim()
-    .min(2, "El nombre comercial debe tener al menos 2 caracteres")
-    .max(80, "El nombre comercial no debe exceder 80 caracteres"),
-  slug: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .min(2, "La ruta debe tener al menos 2 caracteres")
-    .max(60, "La ruta no debe exceder 60 caracteres")
-    .regex(
-      SLUG_REGEX,
-      "Usa solo minúsculas, números y guiones (ej. casa-marea)",
-    ),
+    .min(2, "Escribe el nombre de tu restaurante")
+    .max(80, "El nombre no debe exceder 80 caracteres"),
 });
 
-export const onboardingStep2Schema = z.object({
+export const onboardingServiceSchema = z.object({
+  serviceStyles: z.array(z.enum(["tables", "counter", "delivery"])).min(1, "Elige al menos una"),
+});
+
+export const onboardingBranchSchema = z.object({
   locationName: z
     .string()
     .trim()
@@ -56,15 +50,16 @@ export const onboardingStep2Schema = z.object({
     .or(z.literal("")),
 });
 
-export const onboardingStep3Schema = z.object({
+export const onboardingPinSchema = z.object({
   managerPin: z
     .string()
     .trim()
-    .regex(PIN_REGEX, "El PIN de gerente debe tener entre 4 y 6 dígitos"),
+    .regex(PIN_REGEX, "Tu PIN debe tener entre 4 y 6 dígitos"),
 });
 
-export const onboardingSchema = onboardingStep1Schema
-  .merge(onboardingStep2Schema)
-  .merge(onboardingStep3Schema);
+export const onboardingSchema = onboardingNameSchema
+  .merge(onboardingServiceSchema)
+  .merge(onboardingBranchSchema)
+  .merge(onboardingPinSchema);
 
 export type OnboardingInput = z.infer<typeof onboardingSchema>;

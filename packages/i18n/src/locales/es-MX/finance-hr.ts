@@ -1,5 +1,5 @@
 export const financeEsMx = {
-  title: "Finanzas y contabilidad",
+  title: "Finanzas",
   subtitle: "Estado de resultados, flujo de efectivo, pólizas SAT y gastos",
   tabs: {
     summary: "Resumen",
@@ -27,25 +27,25 @@ export const financeEsMx = {
     closingBalance: "Saldo final",
   },
   expenses: {
-    title: "Gastos y facturas",
+    title: "Gastos",
     newExpense: "Registrar gasto",
     editExpense: "Editar gasto",
     empty: "No hay gastos registrados en este periodo",
     description: "Concepto",
     amount: "Monto",
     taxAmount: "IVA",
-    category: "Cuenta / Categoría",
+    category: "Tipo de gasto",
     supplier: "Proveedor",
     date: "Fecha",
     invoiceFolio: "Folio o factura",
     taxDeductible: "Deducible fiscalmente",
     deductible: "Deducible",
     nonDeductible: "No deducible",
-    paymentSource: "Fuente de pago",
+    paymentSource: "¿Con qué se pagó?",
     sources: {
-      cashDrawer: "Caja chica / Efectivo",
-      bank: "Cuenta bancaria / Transferencia",
-      reimburse: "Por reembolsar al empleado",
+      cashDrawer: "Efectivo de la caja",
+      bank: "Banco o transferencia",
+      reimburse: "Lo pagó un empleado",
     },
     statuses: {
       recorded: "Registrado",
@@ -53,7 +53,7 @@ export const financeEsMx = {
       cancelled: "Cancelado",
     },
     saveExpense: "Guardar gasto",
-    saved: "Gasto registrado correctamente",
+    saved: "Gasto guardado",
   },
   accounts: {
     title: "Catálogo de cuentas SAT",
@@ -93,9 +93,9 @@ export const cfdiEsMx = {
   subtitle: "Configuración fiscal, factura global y timbrado ante el SAT",
   comingSoon: {
     badge: "Próximamente",
-    title: "La facturación CFDI 4.0 estará disponible próximamente",
+    title: "Pronto podrás facturar desde aquí",
     description:
-      "dolphin todavía no emite facturas. Mientras tanto, factura tus ventas con tu proveedor actual.",
+      "Dolphin todavía no hace facturas. Por ahora, sigue facturando como lo haces hoy.",
   },
   issuer: {
     title: "Datos fiscales del emisor",

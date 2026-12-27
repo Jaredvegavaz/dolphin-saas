@@ -16,6 +16,8 @@ import {
   toast,
 } from "@dolphin/ui";
 import { upsertSupplierAction } from "@/actions/purchasing-suppliers";
+import { MoreOptions } from "@/components/screen/MoreOptions";
+import { SettingRow } from "@/components/screen/SettingRow";
 import { esMxMessages } from "@/lib/i18n";
 import type { SupplierDto } from "./types";
 
@@ -39,6 +41,7 @@ export function SupplierFormDialog({
   );
   const [leadDays, setLeadDays] = useState(String(supplier?.leadDays ?? 1));
   const [notes, setNotes] = useState(supplier?.notes ?? "");
+  const [isActive, setIsActive] = useState(supplier?.isActive ?? true);
 
   const handleSave = () => {
     const payInt = Number.parseInt(paymentDays || "0", 10);
@@ -62,7 +65,7 @@ export function SupplierFormDialog({
         paymentDays: payInt,
         leadDays: leadInt,
         notes: notes || null,
-        isActive: supplier?.isActive ?? true,
+        isActive,
       });
       if (!res.ok) {
         toast.error(res.error);
@@ -84,7 +87,7 @@ export function SupplierFormDialog({
               : esMxMessages.purchasing.suppliers.new}
           </DialogTitle>
           <DialogDescription>
-            Datos fiscales, contacto y tiempos de entrega del proveedor.
+            Con el nombre basta. Después agregas lo que te vende.
           </DialogDescription>
         </DialogHeader>
 
@@ -93,11 +96,28 @@ export function SupplierFormDialog({
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Ej. Mariscos del Pacífico S.A. de C.V."
+              placeholder="Ej. Mariscos del Pacífico"
             />
           </FormField>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <FormField label={esMxMessages.purchasing.suppliers.phone}>
+            <Input
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="55 4120 8800"
+            />
+          </FormField>
+
+          <MoreOptions hint="Correo, RFC, crédito, entrega y notas">
+            <FormField label={esMxMessages.purchasing.suppliers.email}>
+              <Input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="pedidos@proveedor.mx"
+              />
+            </FormField>
             <FormField label={esMxMessages.purchasing.suppliers.rfc}>
               <Input
                 value={taxId}
@@ -105,57 +125,48 @@ export function SupplierFormDialog({
                 placeholder="MPA180312KL9"
               />
             </FormField>
-            <FormField label={esMxMessages.purchasing.suppliers.phone}>
-              <Input
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="+52 55 4120 8800"
+            <div className="grid gap-3 sm:grid-cols-2">
+              <FormField label={esMxMessages.purchasing.suppliers.paymentTerms}>
+                <Input
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={365}
+                  tabularNums
+                  value={paymentDays}
+                  onChange={(e) => setPaymentDays(e.target.value)}
+                />
+              </FormField>
+              <FormField label="Días en entregar">
+                <Input
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={90}
+                  tabularNums
+                  value={leadDays}
+                  onChange={(e) => setLeadDays(e.target.value)}
+                />
+              </FormField>
+            </div>
+            <FormField label="Notas">
+              <Textarea
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                rows={2}
+                placeholder="Días de reparto, pedido mínimo, horario"
               />
             </FormField>
-          </div>
+          </MoreOptions>
 
-          <FormField label={esMxMessages.purchasing.suppliers.email}>
-            <Input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="pedidos@proveedor.mx"
+          {supplier ? (
+            <SettingRow
+              label="Le compro a este proveedor"
+              description="Si lo apagas, deja de aparecer al pedir. Su historial se queda."
+              checked={isActive}
+              onCheckedChange={setIsActive}
             />
-          </FormField>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <FormField label={esMxMessages.purchasing.suppliers.paymentTerms}>
-              <Input
-                type="number"
-                inputMode="numeric"
-                min={0}
-                max={365}
-                tabularNums
-                value={paymentDays}
-                onChange={(e) => setPaymentDays(e.target.value)}
-              />
-            </FormField>
-            <FormField label={esMxMessages.purchasing.suppliers.leadTimeDays}>
-              <Input
-                type="number"
-                inputMode="numeric"
-                min={0}
-                max={90}
-                tabularNums
-                value={leadDays}
-                onChange={(e) => setLeadDays(e.target.value)}
-              />
-            </FormField>
-          </div>
-
-          <FormField label="Notas de entrega / pedidos">
-            <Textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              rows={2}
-              placeholder="Días de reparto, pedido mínimo, horario..."
-            />
-          </FormField>
+          ) : null}
         </div>
 
         <DialogFooter className="mt-5">
@@ -163,7 +174,7 @@ export function SupplierFormDialog({
             Cancelar
           </Button>
           <Button variant="primary" loading={isPending} onClick={handleSave}>
-            Guardar proveedor
+            Guardar
           </Button>
         </DialogFooter>
       </DialogContent>

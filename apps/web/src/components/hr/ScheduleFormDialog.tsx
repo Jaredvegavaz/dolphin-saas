@@ -16,10 +16,11 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Switch,
   toast,
 } from "@dolphin/ui";
 import { upsertShiftScheduleAction } from "@/actions/hr-schedules";
+import { MoreOptions } from "@/components/screen/MoreOptions";
+import { SettingRow } from "@/components/screen/SettingRow";
 import type { LocationSummary } from "@/lib/session";
 import { DAY_OF_WEEK_ITEMS } from "@/schemas/hr";
 import type { ShiftScheduleDto } from "./types";
@@ -31,6 +32,7 @@ export function ScheduleFormDialog({
   locations,
   defaultLocationId,
   onSaved,
+  onDelete,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -38,17 +40,17 @@ export function ScheduleFormDialog({
   locations: LocationSummary[];
   defaultLocationId: string;
   onSaved: (schedule: ShiftScheduleDto) => void;
+  onDelete: (schedule: ShiftScheduleDto) => void;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>
-            {editing ? "Editar horario" : "Nueva plantilla de horario"}
+            {editing ? "Editar horario" : "Nuevo horario"}
           </DialogTitle>
           <DialogDescription>
-            Define jornadas recurrentes (Matutino, Vespertino, Nocturno) por
-            sucursal.
+            Guárdalo una vez y asígnalo a quien quieras.
           </DialogDescription>
         </DialogHeader>
 
@@ -60,6 +62,7 @@ export function ScheduleFormDialog({
             defaultLocationId={defaultLocationId}
             onClose={() => onOpenChange(false)}
             onSaved={onSaved}
+            onDelete={onDelete}
           />
         ) : null}
       </DialogContent>
@@ -73,12 +76,14 @@ function ScheduleFormBody({
   defaultLocationId,
   onClose,
   onSaved,
+  onDelete,
 }: {
   editing: ShiftScheduleDto | null;
   locations: LocationSummary[];
   defaultLocationId: string;
   onClose: () => void;
   onSaved: (schedule: ShiftScheduleDto) => void;
+  onDelete: (schedule: ShiftScheduleDto) => void;
 }) {
   const [locationId, setLocationId] = useState(
     () => editing?.locationId ?? defaultLocationId,
@@ -125,9 +130,7 @@ function ScheduleFormBody({
         toast.error(res.error);
         return;
       }
-      toast.success(
-        editing ? "Horario actualizado" : "Plantilla de horario creada",
-      );
+      toast.success("Horario guardado");
       onSaved(res.data);
       onClose();
     } finally {
@@ -137,39 +140,18 @@ function ScheduleFormBody({
 
   return (
     <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <FormField label="Nombre del horario" required>
-          <Input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Ej. Matutino"
-            maxLength={60}
-            disabled={submitting}
-          />
-        </FormField>
+      <FormField label="Nombre" required>
+        <Input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Ej. Mañana"
+          maxLength={60}
+          disabled={submitting}
+        />
+      </FormField>
 
-        <FormField label="Sucursal" required>
-          <Select
-            value={locationId}
-            onValueChange={setLocationId}
-            disabled={submitting}
-          >
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {locations.map((loc) => (
-                <SelectItem key={loc.id} value={loc.id}>
-                  {loc.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </FormField>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-3">
-        <FormField label="Hora de entrada" required>
+      <div className="grid grid-cols-2 gap-4">
+        <FormField label="Entrada" required>
           <Input
             type="time"
             value={startTimeHHMM}
@@ -178,8 +160,7 @@ function ScheduleFormBody({
             className="tabular-nums"
           />
         </FormField>
-
-        <FormField label="Hora de salida" required>
+        <FormField label="Salida" required>
           <Input
             type="time"
             value={endTimeHHMM}
@@ -188,21 +169,9 @@ function ScheduleFormBody({
             className="tabular-nums"
           />
         </FormField>
-
-        <FormField label="Descanso no pagado (min)" required>
-          <Input
-            type="number"
-            min={0}
-            max={180}
-            value={unpaidBreakMinutes}
-            onChange={(e) => setUnpaidBreakMinutes(e.target.value)}
-            disabled={submitting}
-            className="tabular-nums"
-          />
-        </FormField>
       </div>
 
-      <FormField label="Días aplicables" required>
+      <FormField label="Días" required>
         <div className="flex flex-wrap gap-2">
           {DAY_OF_WEEK_ITEMS.map((day) => {
             const active = daysOfWeek.includes(day.value);
@@ -224,29 +193,62 @@ function ScheduleFormBody({
         </div>
       </FormField>
 
-      <div className="flex items-center justify-between rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-3">
-        <span className="text-sm font-medium text-[var(--ink-primary)]">
-          Horario activo para asignaciones
-        </span>
-        <Switch
+      <MoreOptions
+        hint={
+          locations.length > 1 ? "Descanso, sucursal y pausar este horario" : "Descanso y pausar este horario"
+        }
+      >
+        <FormField label="Minutos de descanso que no se pagan" required>
+          <Input
+            type="number"
+            min={0}
+            max={180}
+            value={unpaidBreakMinutes}
+            onChange={(e) => setUnpaidBreakMinutes(e.target.value)}
+            disabled={submitting}
+            className="tabular-nums"
+          />
+        </FormField>
+        {locations.length > 1 ? (
+          <FormField label="Sucursal" required>
+            <Select value={locationId} onValueChange={setLocationId} disabled={submitting}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {locations.map((loc) => (
+                  <SelectItem key={loc.id} value={loc.id}>
+                    {loc.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FormField>
+        ) : null}
+        <SettingRow
+          label="Se puede asignar"
           checked={isActive}
-          onCheckedChange={setIsActive}
           disabled={submitting}
-          aria-label="Horario activo"
+          onCheckedChange={setIsActive}
         />
-      </div>
+        {editing ? (
+          <Button
+            type="button"
+            variant="ghost"
+            className="-ml-3 self-start text-[var(--status-danger)]"
+            onClick={() => onDelete(editing)}
+          >
+            Eliminar horario
+          </Button>
+        ) : null}
+      </MoreOptions>
 
       <DialogFooter>
-        <Button
-          type="button"
-          variant="glass"
-          onClick={onClose}
-          disabled={submitting}
-        >
+        <Button type="button" variant="glass" onClick={onClose} disabled={submitting}>
           Cancelar
         </Button>
         <Button type="submit" variant="primary" loading={submitting}>
-          {editing ? "Guardar cambios" : "Crear horario"}
+          Guardar
         </Button>
       </DialogFooter>
     </form>

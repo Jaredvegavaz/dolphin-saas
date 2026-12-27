@@ -38,10 +38,13 @@ export interface MenuItemFormDraft {
 }
 
 export const NO_CATEGORY_SENTINEL = "__no_category__";
+/** The category typed in the form is created together with the dish. */
+export const NEW_CATEGORY_SENTINEL = "__new_category__";
 
 export function createInitialMenuItemDraft(
   item: CatalogMenuItemDto | null,
   taxes: CatalogTaxDto[],
+  newItemType: MenuItemType = "CONSUMABLE",
 ): MenuItemFormDraft {
   if (!item) {
     const defaultIva = taxes.find((t) => t.code === "IVA_16" && t.isActive);
@@ -52,7 +55,7 @@ export function createInitialMenuItemDraft(
       sku: "",
       barcode: "",
       imageUrl: "",
-      itemType: "CONSUMABLE",
+      itemType: newItemType,
       basePricePesos: "",
       costPesos: "0.00",
       prepTimeMinutes: "8",

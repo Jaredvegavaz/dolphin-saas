@@ -6,11 +6,13 @@ import { ensureBorderFiscalPosition } from "@/lib/branch-setup";
 import {
   createPaymentMethodSchema,
   PAYMENT_KINDS,
+  setRestaurantFeatureSchema,
   updateBranchSettingsSchema,
   updatePaymentMethodSchema,
   updateRegisterSettingsSchema,
   updateTicketSettingsSchema,
   type CreatePaymentMethodInput,
+  type SetRestaurantFeatureInput,
   type UpdateBranchSettingsInput,
   type UpdatePaymentMethodInput,
   type UpdateRegisterSettingsInput,
@@ -73,6 +75,46 @@ export async function updateBranchSettingsAction(
     return { ok: true, data: undefined };
   } catch {
     return { ok: false, error: "No pudimos guardar los datos de la sucursal" };
+  }
+}
+
+/** Shows or puts away one part of Dolphin for the whole restaurant. Its data is never touched. */
+export async function setRestaurantFeatureAction(
+  rawInput: SetRestaurantFeatureInput,
+): Promise<CatalogActionResult> {
+  const parsed = setRestaurantFeatureSchema.safeParse(rawInput);
+  if (!parsed.success) return { ok: false, error: CHECK_FIELDS };
+  const auth = await authorizeCatalogAction("manage", DENIED);
+  if (!auth.ok) return auth;
+  const { ctx } = auth;
+  if (!hasMemberPermission(ctx.memberRole, "canManageTeam")) {
+    return { ok: false, error: "Solo el dueño puede elegir las funciones del restaurante" };
+  }
+  const { feature, inUse } = parsed.data;
+
+  try {
+    await withTenantTransaction(ctx.tenantCtx, async (tx) => {
+      const { hiddenFeatures } = await tx.organization.findUniqueOrThrow({
+        where: { id: ctx.organization.id },
+        select: { hiddenFeatures: true },
+      });
+      const others = hiddenFeatures.filter((hidden) => hidden !== feature);
+      await tx.organization.update({
+        where: { id: ctx.organization.id },
+        data: { hiddenFeatures: inUse ? others : [...others, feature] },
+      });
+      await writeCatalogAuditLog(tx, ctx, {
+        action: inUse ? "organization.feature_shown" : "organization.feature_hidden",
+        entityType: "Organization",
+        entityId: ctx.organization.id,
+        metadata: { feature },
+      });
+    });
+    revalidatePath("/app", "layout");
+    revalidatePath("/pos");
+    return { ok: true, data: undefined };
+  } catch {
+    return { ok: false, error: "No pudimos guardar el cambio" };
   }
 }
 

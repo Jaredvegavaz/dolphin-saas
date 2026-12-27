@@ -12,7 +12,6 @@ import {
 import {
   Button,
   FormField,
-  GlassPanel,
   Input,
   Select,
   SelectContent,
@@ -34,6 +33,7 @@ import {
   parsePesosToCents,
   parsePositiveQtyString,
 } from "@/schemas/purchasing";
+import { MoreOptions } from "@/components/screen/MoreOptions";
 import { CreatePoLineRow, type DraftPoLine } from "./CreatePoLineRow";
 import type {
   PurchasingItemOptionDto,
@@ -162,9 +162,15 @@ export function CreatePoSheet({
         unitPricePesos: formatCentsToInput(
           priceEntry?.unitPriceCents ?? initialItem.lastCostCents ?? 0,
         ),
-        taxRateBps: 0,
+        taxRateBps: prev[0]?.taxRateBps ?? 0,
       },
     ]);
+  };
+
+  // One rate for the whole order: what a supplier charges rarely changes from line to line.
+  const taxValue = String(lines[0]?.taxRateBps ?? 0);
+  const handleTaxChange = (value: string) => {
+    setLines((prev) => prev.map((l) => ({ ...l, taxRateBps: Number(value) })));
   };
 
   const totals = useMemo(() => {
@@ -188,7 +194,7 @@ export function CreatePoSheet({
 
   const handleSubmit = () => {
     if (!supplierId) {
-      toast.error("Selecciona un proveedor");
+      toast.error("Elige un proveedor");
       return;
     }
     const parsedLines: Array<{
@@ -203,11 +209,11 @@ export function CreatePoSheet({
       const qty = parsePositiveQtyString(line.orderedQty);
       const unitPriceCents = parsePesosToCents(line.unitPricePesos);
       if (!qty) {
-        toast.error("Revisa las cantidades ingresadas (deben ser > 0)");
+        toast.error("Escribe cuánto vas a pedir de cada insumo");
         return;
       }
       if (unitPriceCents === null) {
-        toast.error("Revisa los precios unitarios ingresados");
+        toast.error("Revisa los precios");
         return;
       }
       parsedLines.push({
@@ -231,7 +237,7 @@ export function CreatePoSheet({
         toast.error(res.error);
         return;
       }
-      toast.success(`Orden ${res.data.orderNumber} creada en borrador`);
+      toast.success("Pedido guardado. Mándaselo a tu proveedor cuando esté listo.");
       onOpenChange(false);
       router.refresh();
     });
@@ -241,60 +247,27 @@ export function CreatePoSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full max-w-2xl">
         <SheetHeader>
-          <SheetTitle>Nueva orden de compra</SheetTitle>
-          <SheetDescription>
-            Crea un pedido manual en borrador. Al confirmarlo con el proveedor
-            se sumará al tránsito de sucursal.
-          </SheetDescription>
+          <SheetTitle>Nuevo pedido</SheetTitle>
+          <SheetDescription>Qué le vas a pedir y a quién.</SheetDescription>
         </SheetHeader>
 
         <div className="mt-5 flex flex-col gap-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <FormField label="Proveedor" required>
-              <div>
-                <Select value={supplierId} onValueChange={handleSupplierChange}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Seleccionar proveedor" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {activeSuppliers.map((sup) => (
-                      <SelectItem key={sup.id} value={sup.id}>
-                        {sup.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </FormField>
-
-            <FormField label="Entrega esperada">
-              <Input
-                type="date"
-                value={expectedDate}
-                onChange={(e) => setExpectedDate(e.target.value)}
-              />
-            </FormField>
-          </div>
-
-          <FormField label="Referencia / Cotización de proveedor">
-            <Input
-              value={vendorRef}
-              onChange={(e) => setVendorRef(e.target.value)}
-              placeholder="Ej. COT-8841"
-            />
+          <FormField label="Proveedor" htmlFor="po-supplier" required>
+            <Select value={supplierId} onValueChange={handleSupplierChange}>
+              <SelectTrigger id="po-supplier">
+                <SelectValue placeholder="Elige un proveedor" />
+              </SelectTrigger>
+              <SelectContent>
+                {activeSuppliers.map((sup) => (
+                  <SelectItem key={sup.id} value={sup.id}>
+                    {sup.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </FormField>
 
-          <div className="flex items-center justify-between pt-1">
-            <span className="text-sm font-semibold text-[var(--ink-primary)]">
-              Insumos ({lines.length})
-            </span>
-            <Button variant="glass" size="sm" onClick={addLine}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>Agregar línea</span>
-            </Button>
-          </div>
-
-          <div className="flex flex-col gap-3">
+          <ul className="flex flex-col divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
             {lines.map((line) => (
               <CreatePoLineRow
                 key={line.key}
@@ -304,48 +277,72 @@ export function CreatePoSheet({
                 uoms={uoms}
                 onItemChange={handleItemChange}
                 onPatchLine={patchLine}
-                onRemoveLine={(key) =>
-                  setLines((prev) => prev.filter((l) => l.key !== key))
-                }
+                onRemoveLine={(key) => setLines((prev) => prev.filter((l) => l.key !== key))}
               />
             ))}
-          </div>
-
-          <FormField label="Observaciones">
-            <Textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Horario de descarga en puerta de cocina..."
-              rows={2}
-            />
-          </FormField>
-
-          <GlassPanel
-            plane={1}
-            radius="card"
-            className="flex flex-col gap-1.5 p-3.5"
+          </ul>
+          <Button
+            type="button"
+            variant="ghost"
+            className="-mt-2 -ml-3 self-start"
+            onClick={addLine}
           >
-            <div className="tabular-nums flex justify-between text-xs text-[var(--ink-secondary)]">
-              <span>Subtotal</span>
-              <span>{formatCentsToMxn(totals.subtotalCents)}</span>
-            </div>
-            <div className="tabular-nums flex justify-between text-xs text-[var(--ink-secondary)]">
-              <span>Impuestos</span>
-              <span>{formatCentsToMxn(totals.taxCents)}</span>
-            </div>
-            <div className="tabular-nums flex justify-between text-base font-semibold text-[var(--ink-primary)]">
-              <span>Total estimado</span>
-              <span>{formatCentsToMxn(totals.totalCents)}</span>
-            </div>
-          </GlassPanel>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>Agregar otro insumo</span>
+          </Button>
+
+          <MoreOptions hint="Fecha de entrega, IVA y notas">
+            <FormField label="¿Cuándo debe llegar?" htmlFor="po-expected">
+              <Input
+                id="po-expected"
+                type="date"
+                value={expectedDate}
+                onChange={(e) => setExpectedDate(e.target.value)}
+              />
+            </FormField>
+            <FormField label="IVA de este pedido" htmlFor="po-tax">
+              <Select value={taxValue} onValueChange={handleTaxChange}>
+                <SelectTrigger id="po-tax">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="0">Sin IVA</SelectItem>
+                  <SelectItem value="1600">16%</SelectItem>
+                  <SelectItem value="800">8%</SelectItem>
+                </SelectContent>
+              </Select>
+            </FormField>
+            <FormField label="Número de cotización" htmlFor="po-ref">
+              <Input id="po-ref" value={vendorRef} onChange={(e) => setVendorRef(e.target.value)} />
+            </FormField>
+            <FormField label="Notas" htmlFor="po-notes">
+              <Textarea
+                id="po-notes"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Ej. Entregar por la puerta de atrás"
+                rows={2}
+              />
+            </FormField>
+          </MoreOptions>
+
+          <p className="tabular-nums flex justify-between text-lg font-semibold text-[var(--ink-primary)]">
+            <span>Total</span>
+            <span>{formatCentsToMxn(totals.totalCents)}</span>
+          </p>
+          {totals.taxCents > 0 ? (
+            <p className="tabular-nums -mt-3 text-right text-sm text-[var(--ink-secondary)]">
+              Incluye {formatCentsToMxn(totals.taxCents)} de IVA
+            </p>
+          ) : null}
         </div>
 
         <SheetFooter className="mt-6">
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+          <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
-          <Button variant="primary" loading={isPending} onClick={handleSubmit}>
-            Guardar orden borrador
+          <Button type="button" variant="primary" loading={isPending} onClick={handleSubmit}>
+            Guardar pedido
           </Button>
         </SheetFooter>
       </SheetContent>

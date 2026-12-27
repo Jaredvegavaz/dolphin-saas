@@ -20,6 +20,7 @@ function describeKitchenState(line: PosOrderLineDto): string | null {
 export function PosTicketLine({
   line,
   comboChildren,
+  allergens,
   minQty,
   busy,
   open,
@@ -29,6 +30,7 @@ export function PosTicketLine({
 }: {
   line: PosOrderLineDto;
   comboChildren: readonly PosOrderLineDto[];
+  allergens: readonly string[];
   minQty: number;
   busy: boolean;
   open: boolean;
@@ -115,6 +117,9 @@ export function PosTicketLine({
                 Guardar
               </Button>
             </form>
+            {allergens.length > 0 ? (
+              <p className="text-sm text-[var(--ink-muted)]">Contiene: {allergens.join(", ")}</p>
+            ) : null}
           </>
         ) : null}
       </div>

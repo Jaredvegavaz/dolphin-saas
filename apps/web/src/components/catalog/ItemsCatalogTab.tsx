@@ -1,19 +1,17 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { UtensilsCrossed } from "lucide-react";
-import { EmptyState, toast } from "@dolphin/ui";
-import { toggleMenuItemActiveAction } from "@/actions/catalog-items";
-import { unsnoozeMenuItemAction } from "@/actions/catalog-snooze";
+import { Badge, EmptyState } from "@dolphin/ui";
 import { ListToolbar } from "@/components/screen/ListToolbar";
+import { RowButton, RowList } from "@/components/screen/RowList";
 import { esMxMessages } from "@/lib/i18n";
-import { groupByCategory } from "./catalog-utils";
-import { MenuItemCard } from "./MenuItemCard";
-import { SnoozeItemDialog } from "./SnoozeItemDialog";
+import { formatMenuPrice, groupByCategory } from "./catalog-utils";
 import type { CatalogCategoryDto, CatalogMenuItemDto, CatalogWorkspaceData } from "./types";
 
 const ALL = "all";
+/** A shorter menu is read at a glance, without searching. */
+const SEARCH_FROM_ITEMS = 8;
 type StatusFilter = "all" | "available" | "snoozed" | "inactive";
 type TypeFilter = "all" | "dish" | "combo";
 
@@ -31,14 +29,11 @@ export function ItemsCatalogTab({
   data: CatalogWorkspaceData;
   onEdit: (itemId: string) => void;
 }) {
-  const { items, categories, kitchens, activeLocation, canManageCatalog, canToggleSnooze } = data;
-  const router = useRouter();
+  const { items, categories, kitchens } = data;
   const [categoryId, setCategoryId] = useState(ALL);
   const [status, setStatus] = useState<StatusFilter>(ALL);
   const [type, setType] = useState<TypeFilter>(ALL);
   const [query, setQuery] = useState("");
-  const [snoozeTarget, setSnoozeTarget] = useState<CatalogMenuItemDto | null>(null);
-  const [busyItemId, setBusyItemId] = useState<string | null>(null);
 
   const categoryById = useMemo(
     () => new Map<string, CatalogCategoryDto>(categories.map((c) => [c.id, c])),
@@ -71,31 +66,22 @@ export function ItemsCatalogTab({
     return stationId ? (kitchenNames.get(stationId) ?? null) : null;
   }
 
-  async function runOnItem(
-    item: CatalogMenuItemDto,
-    action: () => Promise<{ ok: true } | { ok: false; error: string }>,
-    success: string,
-  ) {
-    setBusyItemId(item.id);
-    try {
-      const res = await action();
-      if (!res.ok) {
-        toast.error(res.error);
-        return;
-      }
-      toast.success(success);
-      router.refresh();
-    } catch {
-      toast.error("No pudimos cambiar el platillo");
-    } finally {
-      setBusyItemId(null);
-    }
+  function describeItem(item: CatalogMenuItemDto): string {
+    const sizes = item.variants.length;
+    return [
+      item.itemType === "COMBO" ? "Combo" : null,
+      sizes > 0 ? `${sizes} ${sizes === 1 ? "tamaño" : "tamaños"}` : null,
+      kitchenNameOf(item),
+    ]
+      .filter(Boolean)
+      .join(" · ");
   }
 
   const count = (value: StatusFilter) => items.filter((item) => matchesStatus(item, value)).length;
 
   return (
     <div className="flex flex-col gap-4">
+      {items.length >= SEARCH_FROM_ITEMS ? (
       <ListToolbar
         search={{ value: query, label: "Buscar platillo o código", onChange: setQuery }}
         filters={[
@@ -108,7 +94,7 @@ export function ItemsCatalogTab({
               { value: ALL, label: "Todos", count: items.length },
               { value: "available", label: "Disponibles", count: count("available") },
               { value: "snoozed", label: "Agotados", count: count("snoozed") },
-              { value: "inactive", label: "Inactivos", count: count("inactive") },
+              { value: "inactive", label: "Fuera del menú", count: count("inactive") },
             ],
             onChange: (value) => setStatus(value as StatusFilter),
           },
@@ -137,6 +123,7 @@ export function ItemsCatalogTab({
           },
         ]}
       />
+      ) : null}
 
       {sections.length === 0 ? (
         <EmptyState
@@ -163,52 +150,55 @@ export function ItemsCatalogTab({
               id={`menu-section-${section.id}`}
               className="text-base font-semibold text-[var(--ink-primary)]"
             >
-              {section.name}{" "}
-              <span className="tabular-nums text-sm font-normal text-[var(--ink-secondary)]">
-                {section.items.length}
-              </span>
+              {section.name}
             </h2>
-            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <RowList label={section.name}>
               {section.items.map((item) => (
-                <li key={item.id}>
-                  <MenuItemCard
-                    item={item}
-                    kitchenName={kitchenNameOf(item)}
-                    timezone={activeLocation.timezone}
-                    busy={busyItemId === item.id}
-                    canManageCatalog={canManageCatalog}
-                    canToggleSnooze={canToggleSnooze}
-                    onEdit={() => onEdit(item.id)}
-                    onSnooze={() => setSnoozeTarget(item)}
-                    onUnsnooze={() =>
-                      runOnItem(
-                        item,
-                        () => unsnoozeMenuItemAction({ menuItemId: item.id }),
-                        `Ya hay ${item.name} en ${activeLocation.name}`,
-                      )
-                    }
-                    onActivate={() =>
-                      runOnItem(
-                        item,
-                        () => toggleMenuItemActiveAction({ menuItemId: item.id, isActive: true }),
-                        `"${item.name}" activado`,
-                      )
-                    }
-                  />
-                </li>
+                <RowButton
+                  key={item.id}
+                  gridClassName="md:grid-cols-[minmax(0,1fr)_auto_7rem_1rem]"
+                  title={item.name}
+                  subtitle={describeItem(item)}
+                  leading={
+                    item.imageUrl ? (
+                      <img
+                        src={item.imageUrl}
+                        alt=""
+                        loading="lazy"
+                        className="h-10 w-10 shrink-0 rounded-[var(--radius-control)] object-cover"
+                      />
+                    ) : null
+                  }
+                  onOpen={() => onEdit(item.id)}
+                >
+                  <ItemState item={item} />
+                  <span className="tabular-nums text-right text-sm font-medium text-[var(--ink-primary)]">
+                    {formatMenuPrice(item)}
+                  </span>
+                </RowButton>
               ))}
-            </ul>
+            </RowList>
           </section>
         ))
       )}
-
-      {canToggleSnooze ? (
-        <SnoozeItemDialog
-          item={snoozeTarget}
-          locationName={activeLocation.name}
-          onClose={() => setSnoozeTarget(null)}
-        />
-      ) : null}
     </div>
+  );
+}
+
+/** Nothing to say while the dish can be sold. */
+function ItemState({ item }: { item: CatalogMenuItemDto }) {
+  if (!item.isActive) {
+    return (
+      <Badge variant="neutral" size="sm" dot>
+        Fuera del menú
+      </Badge>
+    );
+  }
+  return item.activeSnooze ? (
+    <Badge variant="danger" size="sm" dot>
+      Agotado
+    </Badge>
+  ) : (
+    <span className="hidden md:block" />
   );
 }

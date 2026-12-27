@@ -17,7 +17,7 @@ export const FINANCE_DATE_RANGE_LABELS: Record<FinanceDateRangeKey, string> = {
   today: "Hoy",
   "7d": "7 días",
   "30d": "30 días",
-  month: "Mes actual",
+  month: "Este mes",
 };
 
 export const JOURNAL_FILTER_CODES = ["ALL", "VENT", "COMP", "CAJA", "BANC"] as const;
@@ -42,31 +42,31 @@ export interface ExpenseCategoryMeta {
 export const EXPENSE_CATEGORIES: readonly ExpenseCategoryMeta[] = [
   {
     code: "601.54.01",
-    label: "601.54.01 — Limpieza y suministros",
+    label: "Limpieza y suministros",
     satName: "Limpieza y suministros",
     isDeductible: true,
-    hint: "Insumos de limpieza, sanitización y consumibles deducibles",
+    hint: "Jabón, bolsas, servilletas y lo que se acaba",
   },
   {
     code: "601.56.01",
-    label: "601.56.01 — Mantenimiento y conservación",
+    label: "Reparaciones y mantenimiento",
     satName: "Mantenimiento y conservación",
     isDeductible: true,
-    hint: "Reparación de equipo de cocina, refrigeración e instalaciones",
+    hint: "Equipo de cocina, refrigeradores y local",
   },
   {
     code: "601.83.01",
-    label: "601.83.01 — Caja chica no deducible",
+    label: "Compras sin factura",
     satName: "Gastos no deducibles (sin CFDI)",
     isDeductible: false,
-    hint: "Compras menores sin factura fiscal o comprobante CFDI",
+    hint: "No se pueden deducir de impuestos",
   },
   {
     code: "115.02.01",
-    label: "115.02.01 — Materia prima",
+    label: "Ingredientes y bebidas",
     satName: "Materia prima",
     isDeductible: true,
-    hint: "Insumos directos de alimentos, perecederos y bebidas",
+    hint: "Lo que usas para preparar tus platillos",
   },
 ] as const;
 
@@ -208,6 +208,16 @@ export const postShiftToLedgerSchema = z.object({
 
 export type PostShiftToLedgerInput = z.infer<typeof postShiftToLedgerSchema>;
 
+/** Takes the 16% IVA out of a total, so subtotal and IVA always add up to what was paid. */
+export function splitExpenseTotal(
+  totalCents: number,
+  includesIva16: boolean,
+): { subtotalCents: number; ivaCents: number } {
+  if (!includesIva16) return { subtotalCents: totalCents, ivaCents: 0 };
+  const subtotalCents = Math.round((totalCents * 100) / 116);
+  return { subtotalCents, ivaCents: totalCents - subtotalCents };
+}
+
 export const recordExpenseSchema = z
   .object({
     categoryAccountCode: z.enum(EXPENSE_CATEGORY_CODES),
@@ -225,9 +235,10 @@ export const recordExpenseSchema = z
           !Number.isNaN(Date.parse(`${val}T12:00:00.000Z`)),
         { message: "Fecha de gasto inválida (AAAA-MM-DD)" },
       ),
-    subtotalCents: z
+    /** What was paid, taxes included: the figure people have at hand. */
+    totalCents: z
       .number()
-      .int("El subtotal debe ser entero en centavos")
+      .int("El total debe ser entero en centavos")
       .min(1, "El monto del gasto debe ser mayor a $0.00")
       .max(100_000_000, "El monto excede el máximo permitido"),
     includeIva16: z.boolean().default(false),

@@ -4,7 +4,6 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { DolphinLogo, SpatialCanvas } from "@dolphin/ui";
-import type { MemberRole } from "@dolphin/db";
 import { PrintBridge } from "@/components/printing/PrintBridge";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import type { ActiveOperator } from "@/lib/operator-pin";
@@ -18,12 +17,22 @@ import { AppCommandPalette } from "./AppCommandPalette";
 import { AppSidebar } from "./AppSidebar";
 import { BranchSwitcher, type BranchSwitcherProps } from "./BranchSwitcher";
 import { MobileNav } from "./MobileNav";
-import { getVisibleAppNavGroups, resolveActiveNavId } from "./nav-items";
+import {
+  canUseBackOffice,
+  getMainMenu,
+  resolveActiveNavId,
+  type NavAccess,
+} from "./nav-items";
 import { OperatorPinModal } from "./OperatorPinModal";
+import { RegisterBar } from "./RegisterBar";
+
+const REGISTER_SCREENS = ["/app/pedidos", "/app/mesas", "/app/caja"];
 
 export interface AppShellProps {
   organization: OrganizationSummary;
-  memberRole: MemberRole;
+  access: NavAccess;
+  /** This computer is the register: its screens keep the register tabs, whoever is signed in. */
+  isRegisterDevice: boolean;
   canManageBranches: boolean;
   isPlatformAdmin: boolean;
   location: LocationSummary;
@@ -35,7 +44,8 @@ export interface AppShellProps {
 
 export function AppShell({
   organization,
-  memberRole,
+  access,
+  isRegisterDevice,
   canManageBranches,
   isPlatformAdmin,
   location,
@@ -49,17 +59,39 @@ export function AppShell({
   const [commandOpen, setCommandOpen] = useState(false);
   const [pinModalOpen, setPinModalOpen] = useState(false);
 
-  const navGroups = getVisibleAppNavGroups(memberRole);
-  const activeNavId = resolveActiveNavId(pathname, navGroups);
+  const showsRegisterTabs =
+    !canUseBackOffice(access.memberRole) ||
+    (isRegisterDevice && REGISTER_SCREENS.some((screen) => pathname.startsWith(screen)));
+  if (showsRegisterTabs) {
+    return (
+      <SpatialCanvas theme={theme} className="flex min-h-dvh flex-col">
+        <RegisterBar
+          access={access}
+          locationName={location.name}
+          personName={operator?.fullName ?? user.name}
+        />
+        <div className="mx-auto flex w-full max-w-[1240px] flex-1 flex-col gap-4 px-4 py-5 sm:px-6 lg:px-8">
+          <PrintBridge className="rounded-[var(--radius-card)]" />
+          <main className="min-w-0 flex-1">{children}</main>
+        </div>
+      </SpatialCanvas>
+    );
+  }
+
+  const menu = getMainMenu(access);
+  const activeNavId = resolveActiveNavId(pathname);
 
   const accountProps: AccountMenuProps = {
     user,
-    memberRole,
+    memberRole: access.memberRole,
+    workScreens: menu.workScreens,
     operator,
     isPlatformAdmin,
     onSearch: () => setCommandOpen(true),
     onChangeOperator: () => setPinModalOpen(true),
   };
+  // With one branch there is nothing to switch; a new one is added from Ajustes.
+  const hasBranches = locations.length > 1;
   const branchProps: BranchSwitcherProps = {
     activeLocation: location,
     locations,
@@ -71,10 +103,10 @@ export function AppShell({
       <div className="flex min-h-dvh w-full">
         <AppSidebar
           organizationName={organization.name}
-          groups={navGroups}
+          menu={menu}
           activeId={activeNavId}
           onSearch={() => setCommandOpen(true)}
-          branchSwitcher={<BranchSwitcher {...branchProps} className="w-full" />}
+          branchSwitcher={hasBranches ? <BranchSwitcher {...branchProps} className="w-full" /> : null}
           accountMenu={<AccountMenu {...accountProps} />}
         />
 
@@ -88,7 +120,13 @@ export function AppShell({
               >
                 <DolphinLogo size="sm" variant="markOnly" />
               </Link>
-              <BranchSwitcher {...branchProps} />
+              {hasBranches ? (
+                <BranchSwitcher {...branchProps} />
+              ) : (
+                <span className="truncate text-base font-semibold text-[var(--ink-primary)]">
+                  {organization.name}
+                </span>
+              )}
             </div>
             <AccountMenu {...accountProps} compact />
           </header>
@@ -100,12 +138,12 @@ export function AppShell({
         </div>
       </div>
 
-      <MobileNav groups={navGroups} activeId={activeNavId} memberRole={memberRole} />
+      <MobileNav access={access} activeId={activeNavId} />
 
       <AppCommandPalette
         open={commandOpen}
         onOpenChange={setCommandOpen}
-        memberRole={memberRole}
+        access={access}
         locations={locations}
         activeLocationId={location.id}
         onOpenOperatorModal={() => setPinModalOpen(true)}

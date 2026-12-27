@@ -50,12 +50,14 @@ function CategoryForm({
   courseTemplates,
   kitchens,
   onClose,
+  onDelete,
 }: {
   category: CatalogCategoryDto | null;
   categories: CatalogCategoryDto[];
   courseTemplates: CatalogCourseTemplateDto[];
   kitchens: CatalogKitchenDto[];
   onClose: () => void;
+  onDelete: () => void;
 }) {
   const router = useRouter();
   const [name, setName] = useState(category?.name ?? "");
@@ -244,6 +246,17 @@ function CategoryForm({
             </SelectContent>
           </Select>
         </FormField>
+        {category ? (
+          <Button
+            type="button"
+            variant="ghost"
+            className="-ml-3 self-start text-[var(--status-danger)]"
+            disabled={submitting}
+            onClick={onDelete}
+          >
+            Eliminar categoría
+          </Button>
+        ) : null}
       </MoreOptions>
 
       <DialogFooter>
@@ -273,7 +286,9 @@ export function CategoryDialog({
   courseTemplates: CatalogCourseTemplateDto[];
   kitchens: CatalogKitchenDto[];
 }) {
+  const [deleteTarget, setDeleteTarget] = useState<CatalogCategoryDto | null>(null);
   return (
+    <>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
@@ -295,14 +310,20 @@ export function CategoryDialog({
             courseTemplates={courseTemplates}
             kitchens={kitchens}
             onClose={() => onOpenChange(false)}
+            onDelete={() => {
+              onOpenChange(false);
+              setDeleteTarget(category);
+            }}
           />
         ) : null}
       </DialogContent>
     </Dialog>
+    <DeleteCategoryDialog category={deleteTarget} onClose={() => setDeleteTarget(null)} />
+    </>
   );
 }
 
-export function DeleteCategoryDialog({
+function DeleteCategoryDialog({
   category,
   onClose,
 }: {

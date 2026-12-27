@@ -14,7 +14,7 @@ import {
 import { requestPreBillAction } from "@/actions/pos-checkout";
 import { sendKitchenDeltaAction } from "@/actions/pos-kitchen";
 import { openOrCreateOrderAction, updateOrderContextAction } from "@/actions/pos-orders";
-import { CheckoutDialog } from "./CheckoutDialog";
+import { CheckoutDialog, type SettledSale } from "./CheckoutDialog";
 import { PosTicketContextBar, type DraftOrderSettings } from "./PosTicketContextBar";
 import { AddCourseControl } from "./AddCourseControl";
 import { AllergyControl } from "./AllergyControl";
@@ -37,7 +37,8 @@ import {
 export type { DraftOrderSettings } from "./PosTicketContextBar";
 
 export function PosTicketPanel({
-  mode,
+  usesTables,
+  allergensByItem,
   taxZone,
   tables,
   pricelists,
@@ -51,7 +52,9 @@ export function PosTicketPanel({
   onOrderUpdated,
   onOrderSettled,
 }: {
-  mode: "table" | "fullscreen";
+  usesTables: boolean;
+  /** What each dish contains, shown when its line is opened. */
+  allergensByItem: ReadonlyMap<string, readonly string[]>;
   taxZone: TaxZoneDto;
   tables: FloorPlanTableDto[];
   pricelists: PosPricelistDto[];
@@ -63,7 +66,7 @@ export function PosTicketPanel({
   draftSettings: DraftOrderSettings;
   onDraftSettingsChange: (next: DraftOrderSettings) => void;
   onOrderUpdated: (nextOrder: PosOrderDetailDto | null) => void;
-  onOrderSettled: (receiptText: string | null) => void;
+  onOrderSettled: (sale: SettledSale) => void;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [editingService, setEditingService] = useState(false);
@@ -84,8 +87,10 @@ export function PosTicketPanel({
 
   const orderId = order?.id;
   const lineCount = order?.lines.length ?? 0;
-  // Once there are dishes, the service details fold so the dishes get the room.
-  const isServiceOpen = editingService || lineCount === 0;
+  // An open account says this in its heading; the fields come back only to change them.
+  const isServiceOpen = editingService || !order;
+  const canNameAccount =
+    order !== null && order.serviceType !== "DINE_IN" && !order.customerName && !editingService;
   const lastSeen = useRef({ orderId, lineCount });
 
   // Brings the dish just added into view; other changes leave the scroll alone.
@@ -143,7 +148,6 @@ export function PosTicketPanel({
         toast.error(res.error);
         return;
       }
-      toast.success("Pre-cuenta generada y enviada a impresión");
       onOrderUpdated(res.data.order);
       setReceiptModalText(res.data.receiptText);
     } finally {
@@ -152,10 +156,6 @@ export function PosTicketPanel({
   }
 
   async function handleCreateBlankOrder() {
-    if (draftSettings.serviceType === "DINE_IN" && !draftSettings.tableId) {
-      toast.error("Selecciona primero una mesa disponible");
-      return;
-    }
     const res = await openOrCreateOrderAction({
       serviceType: draftSettings.serviceType,
       tableId: draftSettings.serviceType === "DINE_IN" ? draftSettings.tableId : null,
@@ -176,10 +176,8 @@ export function PosTicketPanel({
       <section
         aria-label="Cuenta"
         className={cn(
-          "flex flex-col gap-3 bg-[var(--glass-plane-2)] p-4 lg:h-full",
-          mode === "fullscreen"
-            ? "rounded-[var(--radius-card)] shadow-[var(--surface-line)] lg:rounded-none lg:border-l lg:border-[var(--border-subtle)] lg:px-5 lg:shadow-none"
-            : "rounded-[var(--radius-card)] shadow-[var(--surface-line)]",
+          "flex flex-col gap-3 rounded-[var(--radius-card)] bg-[var(--glass-plane-2)] p-4 shadow-[var(--surface-line)]",
+          "lg:h-full lg:rounded-none lg:border-l lg:border-[var(--border-subtle)] lg:px-5 lg:shadow-none",
         )}
       >
         <header className="flex shrink-0 items-start justify-between gap-3">
@@ -188,8 +186,17 @@ export function PosTicketPanel({
               {order ? getOrderTitle(order) : "Nueva cuenta"}
             </h2>
             <p className="text-sm text-[var(--ink-muted)]">
-              {order ? describeAccount(order) : "Toca un platillo para abrirla"}
+              {order ? describeAccount(order) : "Toca un platillo para empezar"}
             </p>
+            {canNameAccount ? (
+              <button
+                type="button"
+                onClick={() => setEditingService(true)}
+                className="spatial-focus-ring -mx-1 inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-control)] px-1 text-sm font-medium text-[var(--accent-primary)]"
+              >
+                Poner nombre
+              </button>
+            ) : null}
             {order?.billRequested || taxZone === "BORDER_8" ? (
               <p className="text-sm font-medium text-[var(--status-warning)]">
                 {[
@@ -203,7 +210,9 @@ export function PosTicketPanel({
           </div>
           {order ? (
             <AccountOptions
-              canPrintBill={billTotalCents > 0}
+              hasBill={billTotalCents > 0}
+              atTable={order.tableId !== null}
+              onSplit={() => setSplitOpen(true)}
               busy={requestingPreBill}
               hasAllergy={order.hasAllergy}
               onPrintBill={() => void handleRequestPreBill()}
@@ -219,18 +228,16 @@ export function PosTicketPanel({
           className="flex flex-col gap-3 border-t border-[var(--border-subtle)] pt-3 lg:-mx-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-2"
         >
           {isServiceOpen ? (
-            <div>
-              <PosTicketContextBar
-                mode={mode}
-                tables={tables}
-                pricelists={pricelists}
-                order={order}
-                draftSettings={draftSettings}
-                onDraftSettingsChange={onDraftSettingsChange}
-                onSyncContext={(patch) => void syncContext(patch)}
-                onDone={lineCount > 0 ? () => setEditingService(false) : undefined}
-              />
-            </div>
+            <PosTicketContextBar
+              usesTables={usesTables}
+              tables={tables}
+              pricelists={pricelists}
+              order={order}
+              draftSettings={draftSettings}
+              onDraftSettingsChange={onDraftSettingsChange}
+              onSyncContext={(patch) => void syncContext(patch)}
+              onDone={order ? () => setEditingService(false) : undefined}
+            />
           ) : null}
 
           {order ? (
@@ -244,6 +251,7 @@ export function PosTicketPanel({
               <PosTicketLines
                 order={order}
                 permissions={permissions}
+                allergensByItem={allergensByItem}
                 onOrderUpdated={onOrderUpdated}
               />
               {addingCourse ? (
@@ -254,32 +262,31 @@ export function PosTicketPanel({
                 />
               ) : null}
             </>
-          ) : (
+          ) : draftSettings.serviceType === "DINE_IN" && draftSettings.tableId ? (
             <Button
               type="button"
-              variant="ghost"
-              size="sm"
-              className="self-start"
+              variant="glass"
               onClick={handleCreateBlankOrder}
             >
-              Abrir cuenta sin platillos
+              Ocupar la mesa sin pedir todavía
             </Button>
-          )}
+          ) : null}
         </div>
 
-        <PosTicketFooter
-          order={order}
-          billTotalCents={billTotalCents}
-          unsentDeltaCount={unsentDeltaCount}
-          canSettlePayments={permissions.canSettlePayments}
-          sendingKitchen={sendingKitchen}
-          onSendKitchen={handleSendKitchen}
-          onSplit={() => setSplitOpen(true)}
-          onCheckout={() => {
-            setPresetCheckoutAmount(null);
-            setCheckoutOpen(true);
-          }}
-        />
+        {order && lineCount > 0 ? (
+          <PosTicketFooter
+            order={order}
+            billTotalCents={billTotalCents}
+            unsentDeltaCount={unsentDeltaCount}
+            canSettlePayments={permissions.canSettlePayments}
+            sendingKitchen={sendingKitchen}
+            onSendKitchen={handleSendKitchen}
+            onCheckout={() => {
+              setPresetCheckoutAmount(null);
+              setCheckoutOpen(true);
+            }}
+          />
+        ) : null}
       </section>
 
       {order ? (
@@ -306,10 +313,8 @@ export function PosTicketPanel({
             terminal={terminal}
             activeSession={activeSession}
             presetAmountCents={presetCheckoutAmount}
-            onSettled={(nextOrder, settled, receiptText) => {
-              if (settled) onOrderSettled(receiptText);
-              else onOrderUpdated(nextOrder);
-            }}
+            onPartialPayment={onOrderUpdated}
+            onSettled={onOrderSettled}
           />
         </>
       ) : null}
@@ -320,7 +325,7 @@ export function PosTicketPanel({
       >
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Pre-cuenta generada</DialogTitle>
+            <DialogTitle>Cuenta para el cliente</DialogTitle>
           </DialogHeader>
           <pre className="max-h-80 overflow-auto rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3 font-mono text-xs text-[var(--ink-primary)]">
             {receiptModalText ?? ""}

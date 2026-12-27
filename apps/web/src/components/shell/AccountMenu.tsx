@@ -19,12 +19,15 @@ import { useTheme } from "@/components/theme/ThemeProvider";
 import { esMxMessages, getInitials, MEMBER_ROLE_LABELS, POS_ROLE_LABELS } from "@/lib/i18n";
 import type { ActiveOperator } from "@/lib/operator-pin";
 import type { SessionUserSummary } from "@/lib/session";
+import type { AppNavItemConfig } from "./nav-items";
 
 export interface AccountMenuProps {
   user: SessionUserSummary;
   memberRole: MemberRole;
   operator: ActiveOperator | null;
   isPlatformAdmin: boolean;
+  /** Waiters' and kitchen screens, for whoever wants a look at them. */
+  workScreens: readonly AppNavItemConfig[];
   /** Phones only have room for the initials. */
   compact?: boolean;
   onSearch: () => void;
@@ -37,6 +40,7 @@ export function AccountMenu({
   memberRole,
   operator,
   isPlatformAdmin,
+  workScreens,
   compact = false,
   onSearch,
   onChangeOperator,
@@ -85,6 +89,15 @@ export function AccountMenu({
           </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        {workScreens.map(({ id, href, label, icon: Icon }) => (
+          <DropdownMenuItem key={id} asChild>
+            <Link href={href}>
+              <Icon className="h-4 w-4" aria-hidden="true" />
+              <span>{label}</span>
+            </Link>
+          </DropdownMenuItem>
+        ))}
+        {workScreens.length > 0 ? <DropdownMenuSeparator /> : null}
         <DropdownMenuItem onSelect={onChangeOperator}>
           <KeyRound className="h-4 w-4" aria-hidden="true" />
           <span>{operator ? "Cambiar de persona" : "Entrar con PIN"}</span>

@@ -1,43 +1,26 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  Award,
-  Cake,
-  Clock,
-  Eye,
-  Pencil,
-  Phone,
-  Plus,
-  Search,
-  Sparkles,
-  Users,
-} from "lucide-react";
-import { formatCurrency, formatDate, formatNumber } from "@dolphin/i18n";
-import {
-  Avatar,
-  AvatarFallback,
-  Badge,
-  Button,
-  EmptyState,
-  GlassPanel,
-  Input,
-  PillBar,
-  StatusPill,
-  type PillBarItem,
-} from "@dolphin/ui";
+import { Users } from "lucide-react";
+import { formatCurrency, formatNumber } from "@dolphin/i18n";
+import { Avatar, AvatarFallback, EmptyState } from "@dolphin/ui";
+import { ListToolbar } from "@/components/screen/ListToolbar";
+import { RowButton, RowList } from "@/components/screen/RowList";
 import { esMxMessages, getInitials } from "@/lib/i18n";
-import {
-  matchesCustomerSegment,
-  type CustomerSegmentKey,
-} from "@/schemas/crm";
+import { matchesCustomerSegment, type CustomerSegmentKey } from "@/schemas/crm";
 import { CustomerDetailDrawer } from "./CustomerDetailDrawer";
 import { CustomerFormSheet } from "./CustomerFormSheet";
-import type {
-  CrmLocationOptionDto,
-  CrmPermissionsDto,
-  CustomerRowDto,
-} from "./types";
+import type { CrmLocationOptionDto, CrmPermissionsDto, CustomerRowDto } from "./types";
+
+const GRID = "md:grid-cols-[minmax(0,1fr)_7rem_8rem_7rem_1rem]";
+
+const SEGMENTS: ReadonlyArray<{ value: CustomerSegmentKey; label: string }> = [
+  { value: "all", label: "Todos" },
+  { value: "frequent", label: "Vienen seguido (3 visitas o más)" },
+  { value: "vip", label: "Gastan más (más de $2,000)" },
+  { value: "birthdayMonth", label: "Cumplen años este mes" },
+  { value: "inactive30d", label: "Llevan un mes sin venir" },
+];
 
 interface CustomersTabProps {
   customers: CustomerRowDto[];
@@ -45,16 +28,10 @@ interface CustomersTabProps {
   activeLocation: CrmLocationOptionDto;
   permissions: CrmPermissionsDto;
   serverNowIso: string;
+  creating: boolean;
+  onCreatingChange: (creating: boolean) => void;
   onCustomersChange: (next: CustomerRowDto[]) => void;
 }
-
-const SEGMENT_LABELS: Record<CustomerSegmentKey, string> = {
-  all: "Todos",
-  vip: "VIP >$2,000",
-  frequent: "Frecuentes >=3 visitas",
-  birthdayMonth: "Cumpleaños del mes",
-  inactive30d: "Inactivos >30d",
-};
 
 export function CustomersTab({
   customers,
@@ -62,331 +39,134 @@ export function CustomersTab({
   activeLocation,
   permissions,
   serverNowIso,
+  creating,
+  onCreatingChange,
   onCustomersChange,
 }: CustomersTabProps) {
   const [segment, setSegment] = useState<CustomerSegmentKey>("all");
   const [search, setSearch] = useState("");
-  const [formOpen, setFormOpen] = useState(false);
-  const [editingCustomer, setEditingCustomer] = useState<CustomerRowDto | null>(
-    null,
-  );
-  const [detailCustomerId, setDetailCustomerId] = useState<string | null>(null);
-  const [detailOpen, setDetailOpen] = useState(false);
+  const [editing, setEditing] = useState<CustomerRowDto | null>(null);
+  const [openCustomerId, setOpenCustomerId] = useState<string | null>(null);
 
-  const serverNow = useMemo(() => new Date(serverNowIso), [serverNowIso]);
+  const visibleCustomers = useMemo(() => {
+    const needle = search.trim().toLowerCase();
+    const now = new Date(serverNowIso);
+    return customers.filter(
+      (customer) =>
+        matchesCustomerSegment(customer, segment, now, activeLocation.timezone) &&
+        [
+          customer.fullName,
+          customer.phoneE164,
+          customer.email,
+          customer.loyaltyCardCode,
+          ...customer.tags,
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(needle),
+    );
+  }, [activeLocation.timezone, customers, search, segment, serverNowIso]);
 
-  const segmentCounts = useMemo(() => {
-    const counts: Record<CustomerSegmentKey, number> = {
-      all: customers.length,
-      vip: 0,
-      frequent: 0,
-      birthdayMonth: 0,
-      inactive30d: 0,
-    };
-    for (const c of customers) {
-      if (matchesCustomerSegment(c, "vip", serverNow, activeLocation.timezone)) {
-        counts.vip += 1;
-      }
-      if (
-        matchesCustomerSegment(
-          c,
-          "frequent",
-          serverNow,
-          activeLocation.timezone,
-        )
-      ) {
-        counts.frequent += 1;
-      }
-      if (
-        matchesCustomerSegment(
-          c,
-          "birthdayMonth",
-          serverNow,
-          activeLocation.timezone,
-        )
-      ) {
-        counts.birthdayMonth += 1;
-      }
-      if (
-        matchesCustomerSegment(
-          c,
-          "inactive30d",
-          serverNow,
-          activeLocation.timezone,
-        )
-      ) {
-        counts.inactive30d += 1;
-      }
-    }
-    return counts;
-  }, [activeLocation.timezone, customers, serverNow]);
-
-  const segmentItems: PillBarItem[] = [
-    {
-      id: "all",
-      label: SEGMENT_LABELS.all,
-      count: segmentCounts.all,
-      icon: <Users className="h-4 w-4" aria-hidden="true" />,
-    },
-    {
-      id: "vip",
-      label: SEGMENT_LABELS.vip,
-      count: segmentCounts.vip,
-      icon: <Sparkles className="h-4 w-4" aria-hidden="true" />,
-    },
-    {
-      id: "frequent",
-      label: SEGMENT_LABELS.frequent,
-      count: segmentCounts.frequent,
-      icon: <Award className="h-4 w-4" aria-hidden="true" />,
-    },
-    {
-      id: "birthdayMonth",
-      label: SEGMENT_LABELS.birthdayMonth,
-      count: segmentCounts.birthdayMonth,
-      icon: <Cake className="h-4 w-4" aria-hidden="true" />,
-    },
-    {
-      id: "inactive30d",
-      label: SEGMENT_LABELS.inactive30d,
-      count: segmentCounts.inactive30d,
-      icon: <Clock className="h-4 w-4" aria-hidden="true" />,
-    },
-  ];
-
-  const filteredCustomers = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return customers.filter((c) => {
-      if (!matchesCustomerSegment(c, segment, serverNow, activeLocation.timezone)) {
-        return false;
-      }
-      if (!q) return true;
-      return (
-        c.fullName.toLowerCase().includes(q) ||
-        (c.phoneE164?.toLowerCase().includes(q) ?? false) ||
-        (c.email?.toLowerCase().includes(q) ?? false) ||
-        (c.loyaltyCardCode?.toLowerCase().includes(q) ?? false) ||
-        c.tags.some((t) => t.toLowerCase().includes(q))
-      );
-    });
-  }, [activeLocation.timezone, customers, search, segment, serverNow]);
-
-  const handleCustomerSaved = (saved: CustomerRowDto) => {
-    const exists = customers.some((c) => c.id === saved.id);
-    if (exists) {
-      onCustomersChange(customers.map((c) => (c.id === saved.id ? saved : c)));
-    } else {
-      onCustomersChange([saved, ...customers]);
-    }
-  };
+  function handleSaved(saved: CustomerRowDto) {
+    const exists = customers.some((customer) => customer.id === saved.id);
+    onCustomersChange(
+      exists
+        ? customers.map((customer) => (customer.id === saved.id ? saved : customer))
+        : [saved, ...customers],
+    );
+  }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="relative w-full sm:w-80">
-          <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]"
-            aria-hidden="true"
-          />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={esMxMessages.crm.searchPlaceholder}
-            aria-label={esMxMessages.crm.searchPlaceholder}
-            className="pl-9"
-          />
-        </div>
+    <div className="flex flex-col gap-3">
+      {customers.length > 0 ? (
+        <ListToolbar
+          search={{ value: search, label: "Buscar por nombre o teléfono", onChange: setSearch }}
+          filters={[
+            {
+              id: "segment",
+              label: "Mostrar",
+              value: segment,
+              defaultValue: "all",
+              options: SEGMENTS,
+              onChange: (value) => setSegment(value as CustomerSegmentKey),
+            },
+          ]}
+        />
+      ) : null}
 
-        {permissions.canEditCustomers ? (
-          <Button
-            variant="primary"
-            className="min-h-11"
-            onClick={() => {
-              setEditingCustomer(null);
-              setFormOpen(true);
-            }}
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>{esMxMessages.crm.newCustomer}</span>
-          </Button>
-        ) : null}
-      </div>
-
-      <PillBar
-        items={segmentItems}
-        value={segment}
-        onValueChange={(val) => setSegment(val as CustomerSegmentKey)}
-        ariaLabel="Segmentos de clientes"
-      />
-
-      {filteredCustomers.length === 0 ? (
-        <GlassPanel plane={1} radius="card" className="p-4">
-          <EmptyState
-            icon={<Users className="h-7 w-7" />}
-            title={esMxMessages.crm.empty}
-            description="Ajusta el filtro de segmento o crea un nuevo perfil de cliente con su teléfono para comenzar a acumular visitas."
-          />
-        </GlassPanel>
+      {visibleCustomers.length === 0 ? (
+        <EmptyState
+          icon={<Users className="h-6 w-6" aria-hidden="true" />}
+          title={customers.length === 0 ? esMxMessages.crm.empty : "Ningún cliente coincide"}
+          description={
+            customers.length === 0
+              ? "Con su nombre y teléfono basta para que empiece a juntar puntos."
+              : "Cambia la búsqueda o quita los filtros."
+          }
+        />
       ) : (
-        <div className="grid gap-3 lg:grid-cols-2">
-          {filteredCustomers.map((customer) => {
-            const isVip = matchesCustomerSegment(
-              customer,
-              "vip",
-              serverNow,
-              activeLocation.timezone,
-            );
-            const isBirthday = matchesCustomerSegment(
-              customer,
-              "birthdayMonth",
-              serverNow,
-              activeLocation.timezone,
-            );
-            const isInactive = matchesCustomerSegment(
-              customer,
-              "inactive30d",
-              serverNow,
-              activeLocation.timezone,
-            );
-
-            return (
-              <GlassPanel
-                key={customer.id}
-                plane={1}
-                radius="card"
-                className="flex flex-col justify-between gap-3.5 p-4 sm:p-5"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="flex items-start gap-3">
-                    <Avatar className="h-11 w-11 shrink-0">
-                      <AvatarFallback>
-                        {getInitials(customer.fullName)}
-                      </AvatarFallback>
-                    </Avatar>
-
-                    <div className="flex flex-col gap-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-base font-semibold text-[var(--ink-primary)]">
-                          {customer.fullName}
-                        </h3>
-                        {isVip ? (
-                          <Badge variant="available" size="sm">
-                            VIP
-                          </Badge>
-                        ) : null}
-                        {isBirthday ? (
-                          <Badge variant="warning" size="sm">
-                            Cumpleaños
-                          </Badge>
-                        ) : null}
-                        {isInactive ? (
-                          <StatusPill variant="danger">&gt;30d inactivo</StatusPill>
-                        ) : null}
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2.5 text-xs text-[var(--ink-secondary)]">
-                        {customer.phoneE164 ? (
-                          <span className="tabular-nums inline-flex items-center gap-1">
-                            <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-                            {customer.phoneE164}
-                          </span>
-                        ) : null}
-                        {customer.loyaltyCardCode ? (
-                          <span className="font-mono text-[var(--ink-muted)]">
-                            {customer.loyaltyCardCode}
-                          </span>
-                        ) : null}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="pl-14 sm:ml-auto sm:pl-0 sm:text-right">
-                    <p className="tabular-nums text-base font-semibold text-[var(--ink-primary)]">
-                      {formatNumber(customer.pointsBalance)} pts
-                    </p>
-                    <p className="tabular-nums text-xs text-[var(--ink-muted)]">
-                      {formatNumber(customer.totalVisits)} visitas ·{" "}
-                      {formatCurrency(customer.totalSpendCents)}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2.5">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {customer.tags.slice(0, 4).map((tag) => (
-                      <Badge key={tag} variant="neutral" size="sm">
-                        {tag}
-                      </Badge>
-                    ))}
-                    {customer.lastVisitAtIso ? (
-                      <span className="tabular-nums text-xs text-[var(--ink-muted)]">
-                        Última visita:{" "}
-                        {formatDate(customer.lastVisitAtIso, {
-                          timeZone: activeLocation.timezone,
-                        })}
-                      </span>
-                    ) : null}
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    {permissions.canEditCustomers ? (
-                      <Button
-                        type="button"
-                        variant="glass"
-                        size="sm"
-                        className="min-h-11"
-                        onClick={() => {
-                          setEditingCustomer(customer);
-                          setFormOpen(true);
-                        }}
-                      >
-                        <Pencil className="h-4 w-4" aria-hidden="true" />
-                        <span>{esMxMessages.common.edit}</span>
-                      </Button>
-                    ) : null}
-
-                    <Button
-                      type="button"
-                      variant="glass"
-                      size="sm"
-                      className="min-h-11"
-                      onClick={() => {
-                        setDetailCustomerId(customer.id);
-                        setDetailOpen(true);
-                      }}
-                    >
-                      <Eye className="h-4 w-4" aria-hidden="true" />
-                      <span>{esMxMessages.crm.actions.viewProfile}</span>
-                    </Button>
-                  </div>
-                </div>
-              </GlassPanel>
-            );
-          })}
-        </div>
+        <RowList
+          label={esMxMessages.crm.title}
+          gridClassName={GRID}
+          columns={[
+            { label: "Cliente" },
+            { label: "Visitas", align: "right" },
+            { label: "Ha gastado", align: "right" },
+            { label: "Puntos", align: "right" },
+          ]}
+        >
+          {visibleCustomers.map((customer) => (
+            <RowButton
+              key={customer.id}
+              gridClassName={GRID}
+              title={customer.fullName}
+              subtitle={<span className="tabular-nums">{customer.phoneE164 ?? customer.email}</span>}
+              leading={
+                <Avatar className="hidden h-10 w-10 shrink-0 sm:flex">
+                  <AvatarFallback>{getInitials(customer.fullName)}</AvatarFallback>
+                </Avatar>
+              }
+              onOpen={() => setOpenCustomerId(customer.id)}
+            >
+              <span className="tabular-nums hidden text-right text-sm text-[var(--ink-secondary)] md:block">
+                {formatNumber(customer.totalVisits)}
+              </span>
+              <span className="tabular-nums text-right text-sm text-[var(--ink-secondary)]">
+                {formatCurrency(customer.totalSpendCents)}
+              </span>
+              <span className="tabular-nums text-right text-sm font-semibold text-[var(--ink-primary)]">
+                {formatNumber(customer.pointsBalance)}
+                <span className="font-normal md:hidden"> puntos</span>
+              </span>
+            </RowButton>
+          ))}
+        </RowList>
       )}
 
       <CustomerFormSheet
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        customer={editingCustomer}
+        open={creating || editing !== null}
+        onOpenChange={(open) => {
+          if (open) return;
+          setEditing(null);
+          onCreatingChange(false);
+        }}
+        customer={editing}
         locations={locations}
         activeLocationId={activeLocation.id}
-        onSaved={handleCustomerSaved}
+        onSaved={handleSaved}
       />
 
       <CustomerDetailDrawer
-        customerId={detailCustomerId}
-        open={detailOpen}
-        onOpenChange={setDetailOpen}
+        customerId={openCustomerId}
+        open={openCustomerId !== null}
+        onOpenChange={(open) => !open && setOpenCustomerId(null)}
         canEditCustomers={permissions.canEditCustomers}
         canAdjustPoints={permissions.canAdjustPoints}
-        onEditCustomer={(cust) => {
-          setDetailOpen(false);
-          setEditingCustomer(cust);
-          setFormOpen(true);
+        onEditCustomer={(customer) => {
+          setOpenCustomerId(null);
+          setEditing(customer);
         }}
-        onCustomerUpdated={handleCustomerSaved}
+        onCustomerUpdated={handleSaved}
       />
     </div>
   );

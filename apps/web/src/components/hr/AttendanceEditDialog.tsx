@@ -20,7 +20,7 @@ import {
   updateAttendanceDraftAction,
 } from "@/actions/hr-attendance";
 import { refuseAttendanceAction } from "@/actions/hr-attendance-approvals";
-import { formatMinutesAsHours } from "@/schemas/hr";
+import { describeMinutes } from "@/schemas/hr";
 import type { AttendanceRowDto } from "./types";
 
 export type AttendanceDialogMode = "edit" | "forceCheckout" | "refuse";
@@ -44,15 +44,15 @@ export function AttendanceEditDialog({
 
   const title =
     mode === "forceCheckout"
-      ? "Cierre automático de turno olvidado"
+      ? "¿A qué hora salió?"
       : mode === "refuse"
         ? "Rechazar asistencia"
-        : "Editar descanso y notas";
+        : "Corregir asistencia";
 
   const description =
     mode === "forceCheckout"
-      ? `${record.employeeName} · Entrada ${formatDateInTimezone(record.checkInAtIso, timezone, { hour: "2-digit", minute: "2-digit", hour12: false })}`
-      : `${record.employeeName} · ${record.locationName}`;
+      ? `${record.employeeName} entró a las ${formatDateInTimezone(record.checkInAtIso, timezone, { hour: "numeric", minute: "2-digit" })}`
+      : record.employeeName;
 
   return (
     <Dialog open={Boolean(record)} onOpenChange={(open) => !open && onClose()}>
@@ -150,7 +150,7 @@ function AttendanceEditForm({
           toast.error(res.error);
           return;
         }
-        toast.success("Salida automática registrada (AUTO_CHECKOUT)");
+        toast.success("Salida registrada");
         onUpdated(res.data);
         onClose();
         return;
@@ -165,7 +165,7 @@ function AttendanceEditForm({
           toast.error(res.error);
           return;
         }
-        toast.success("Asistencia marcada como rechazada");
+        toast.success("Asistencia rechazada");
         onUpdated(res.data);
         onClose();
         return;
@@ -180,7 +180,7 @@ function AttendanceEditForm({
         toast.error(res.error);
         return;
       }
-      toast.success("Registro de asistencia actualizado");
+      toast.success("Asistencia corregida");
       onUpdated(res.data);
       onClose();
     } finally {
@@ -191,7 +191,7 @@ function AttendanceEditForm({
   return (
     <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4">
       {mode === "forceCheckout" ? (
-        <FormField label="Hora de salida estimada" required>
+        <FormField label="Hora de salida" required>
           <Input
             type="time"
             value={checkoutTime}
@@ -217,30 +217,17 @@ function AttendanceEditForm({
       ) : null}
 
       {previewSplit ? (
-        <div className="grid grid-cols-3 gap-2 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3 text-center text-xs">
-          <div>
-            <p className="text-[var(--ink-secondary)]">Trabajado</p>
-            <p className="tabular-nums text-sm font-semibold text-[var(--ink-primary)]">
-              {formatMinutesAsHours(previewSplit.workedMinutes)}
-            </p>
-          </div>
-          <div>
-            <p className="text-[var(--ink-secondary)]">Regulares</p>
-            <p className="tabular-nums text-sm font-semibold text-[var(--ink-primary)]">
-              {formatMinutesAsHours(previewSplit.regularMinutes)}
-            </p>
-          </div>
-          <div>
-            <p className="text-[var(--ink-secondary)]">Extra</p>
-            <p className="tabular-nums text-sm font-semibold text-[var(--accent-primary)]">
-              {formatMinutesAsHours(previewSplit.overtimeMinutes)}
-            </p>
-          </div>
-        </div>
+        <p className="tabular-nums text-sm text-[var(--ink-secondary)]">
+          Trabajó {describeMinutes(previewSplit.workedMinutes)}
+          {previewSplit.overtimeMinutes > 0
+            ? `, de las que ${describeMinutes(previewSplit.overtimeMinutes)} son extra`
+            : ""}
+          .
+        </p>
       ) : null}
 
       <FormField
-        label={mode === "refuse" ? "Motivo del rechazo" : "Notas de revisión"}
+        label={mode === "refuse" ? "¿Por qué?" : "Notas (opcional)"}
         required={mode === "refuse"}
       >
         <Textarea
@@ -248,8 +235,8 @@ function AttendanceEditForm({
           onChange={(e) => setNotes(e.target.value)}
           placeholder={
             mode === "refuse"
-              ? "Ej. Entrada duplicada o horario fuera de turno autorizado"
-              : "Notas opcionales del turno..."
+              ? "Ej. Registró su entrada dos veces"
+              : "Ej. Salió antes por una cita médica"
           }
           maxLength={240}
           rows={3}
@@ -272,10 +259,10 @@ function AttendanceEditForm({
           loading={submitting}
         >
           {mode === "forceCheckout"
-            ? "Cerrar turno (Auto)"
+            ? "Guardar salida"
             : mode === "refuse"
-              ? "Confirmar rechazo"
-              : "Guardar cambios"}
+              ? "Rechazar"
+              : "Guardar"}
         </Button>
       </DialogFooter>
     </form>

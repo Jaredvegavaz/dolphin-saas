@@ -17,10 +17,12 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  cn,
   toast,
 } from "@dolphin/ui";
 import type { EmployeePosRole } from "@dolphin/db";
 import { createEmployeeAction } from "@/actions/employee";
+import { MoreOptions } from "@/components/screen/MoreOptions";
 import { esMxMessages, POS_ROLE_LABELS } from "@/lib/i18n";
 import type { LocationSummary } from "@/lib/session";
 import { createEmployeeSchema } from "@/schemas/employee";
@@ -97,7 +99,7 @@ export function CreateEmployeeDialog({
         setSubmitting(false);
         return;
       }
-      toast.success(`Empleado "${fullName}" registrado con su PIN`);
+      toast.success(`${fullName} ya puede entrar con su PIN`);
       resetForm();
       onOpenChange(false);
       router.refresh();
@@ -112,9 +114,9 @@ export function CreateEmployeeDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Nuevo integrante del equipo</DialogTitle>
+          <DialogTitle>Agregar empleado</DialogTitle>
           <DialogDescription>
-            Asigna sucursal, puesto y un PIN de 4 a 6 dígitos.
+            Entrará con el PIN que le pongas aquí.
           </DialogDescription>
         </DialogHeader>
 
@@ -128,7 +130,7 @@ export function CreateEmployeeDialog({
             />
           </FormField>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className={cn("grid gap-4", locations.length > 1 && "sm:grid-cols-2")}>
             <FormField label="Puesto" error={errors.posRole} required>
               <Select
                 value={posRole}
@@ -148,6 +150,7 @@ export function CreateEmployeeDialog({
               </Select>
             </FormField>
 
+            {locations.length > 1 ? (
             <FormField label="Sucursal" error={errors.locationId} required>
               <Select
                 value={locationId}
@@ -166,6 +169,7 @@ export function CreateEmployeeDialog({
                 </SelectContent>
               </Select>
             </FormField>
+            ) : null}
           </div>
 
           <FormField
@@ -187,6 +191,10 @@ export function CreateEmployeeDialog({
             />
           </FormField>
 
+          <MoreOptions
+            hint="Teléfono y correo"
+            hasErrors={Boolean(errors.email || errors.phone)}
+          >
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField
               label={`Correo (${esMxMessages.common.optional})`}
@@ -213,6 +221,7 @@ export function CreateEmployeeDialog({
               />
             </FormField>
           </div>
+          </MoreOptions>
 
           <DialogFooter className="mt-2">
             <Button
@@ -224,7 +233,7 @@ export function CreateEmployeeDialog({
               {esMxMessages.common.cancel}
             </Button>
             <Button type="submit" variant="primary" loading={submitting}>
-              Guardar empleado
+              Agregar
             </Button>
           </DialogFooter>
         </form>

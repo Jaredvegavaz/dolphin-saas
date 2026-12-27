@@ -2,13 +2,10 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { PackageCheck, Warehouse } from "lucide-react";
 import { formatCentsToMxn, toDecimal } from "@dolphin/domain";
 import {
-  Badge,
   Button,
   FormField,
-  GlassPanel,
   Input,
   Select,
   SelectContent,
@@ -18,13 +15,12 @@ import {
   Sheet,
   SheetContent,
   SheetDescription,
-  SheetFooter,
   SheetHeader,
   SheetTitle,
-  Switch,
   toast,
 } from "@dolphin/ui";
 import { postGoodsReceiptAction } from "@/actions/purchasing-receiving";
+import { SettingRow } from "@/components/screen/SettingRow";
 import { esMxMessages } from "@/lib/i18n";
 import {
   formatCentsToInput,
@@ -112,7 +108,7 @@ export function ReceivePoSheet({
 
   const handleConfirm = () => {
     if (!effectiveZoneId) {
-      toast.error("Selecciona la zona destino de almacén");
+      toast.error("Elige dónde se guarda");
       return;
     }
 
@@ -164,206 +160,110 @@ export function ReceivePoSheet({
     });
   };
 
+  const someMissing = order.lines.some((line) => {
+    const received = Number(lineInputs[line.id]?.receivedQty ?? line.remainingQty);
+    return Number.isFinite(received) && received < line.remainingQty;
+  });
+
   return (
     <Sheet open={Boolean(order)} onOpenChange={(next) => !next && onClose()}>
-      <SheetContent side="right" className="w-full max-w-2xl">
+      <SheetContent side="right" className="max-w-xl">
         <SheetHeader>
-          <SheetTitle className="flex items-center gap-2">
-            <PackageCheck
-              className="h-5 w-5 text-[var(--accent-secondary)]"
-              aria-hidden="true"
-            />
-            <span>
-              {esMxMessages.purchasing.receiving.title} · {order.orderNumber}
-            </span>
-          </SheetTitle>
+          <SheetTitle>¿Qué llegó de {order.supplierName}?</SheetTitle>
           <SheetDescription>
-            {order.supplierName} —{" "}
-            {esMxMessages.purchasing.receiving.subtitle}.
+            Ya pusimos lo que pediste. Cambia solo lo que llegó distinto.
           </SheetDescription>
         </SheetHeader>
 
-        <div className="mt-5 flex flex-col gap-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <FormField label={esMxMessages.purchasing.receiving.targetZone} required>
-              <div>
-                <Select value={effectiveZoneId} onValueChange={setDestZoneId}>
-                  <SelectTrigger>
-                    <Warehouse className="h-4 w-4 text-[var(--ink-secondary)]" aria-hidden="true" />
-                    <SelectValue placeholder="Zona destino" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {internalZones.map((zone) => (
-                      <SelectItem key={zone.id} value={zone.id}>
-                        {zone.name}
-                        {zone.isDefaultStock ? " (Principal)" : ""}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </FormField>
-
-            <FormField label={esMxMessages.purchasing.receiving.invoiceRef}>
-              <Input
-                value={deliveryNoteRef}
-                onChange={(e) => setDeliveryNoteRef(e.target.value)}
-                placeholder="Ej. REM-4420 / Factura B-91"
-              />
-            </FormField>
-          </div>
-
-          <GlassPanel
-            plane={1}
-            radius="card"
-            className="flex items-center justify-between gap-4 p-3.5"
-          >
-            <div className="flex flex-col gap-0.5">
-              <span className="text-sm font-medium text-[var(--ink-primary)]">
-                {closePartial
-                  ? esMxMessages.purchasing.receiving.closePartial
-                  : `Dejar pendiente (${esMxMessages.purchasing.receiving.backorder})`}
-              </span>
-              <span className="text-xs text-[var(--ink-secondary)]">
-                {closePartial
-                  ? esMxMessages.purchasing.receiving.closePartialHint
-                  : esMxMessages.purchasing.receiving.backorderHint}
-              </span>
-            </div>
-            <Switch
-              checked={closePartial}
-              onCheckedChange={setClosePartial}
-              aria-label="Cerrar orden parcial al recibir"
-            />
-          </GlassPanel>
-
-          <div className="flex flex-col gap-3">
+        <div className="mt-4 flex flex-col gap-5">
+          <ul className="divide-y divide-[var(--border-subtle)]">
             {order.lines.map((line) => {
               const state = lineInputs[line.id] ?? {
                 receivedQty: String(line.remainingQty),
                 unitCostPesos: formatCentsToInput(line.unitPriceCents),
               };
-              const recNum = Number(state.receivedQty);
-              const isShort =
-                Number.isFinite(recNum) &&
-                recNum < line.remainingQty &&
-                line.remainingQty > 0;
-
               return (
-                <GlassPanel
-                  key={line.id}
-                  plane={1}
-                  radius="card"
-                  className="flex flex-col gap-3 p-3.5"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <p className="font-medium text-[var(--ink-primary)]">
-                        {line.itemName}
-                      </p>
-                      <p className="tabular-nums text-xs text-[var(--ink-secondary)]">
-                        Pedido:{" "}
-                        {formatQty(line.orderedQty, line.purchaseUomSymbol)} ·{" "}
-                        Previo:{" "}
-                        {formatQty(line.receivedQty, line.purchaseUomSymbol)} ·{" "}
-                        Pendiente:{" "}
-                        <strong className="text-[var(--ink-primary)]">
-                          {formatQty(line.remainingQty, line.purchaseUomSymbol)}
-                        </strong>
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                      {isShort ? (
-                        <Badge variant="warning" size="sm">
-                          Faltante
-                        </Badge>
-                      ) : null}
-                      <Button
-                        variant="glass"
-                        size="sm"
-                        onClick={() =>
-                          updateLine(line.id, {
-                            receivedQty: String(line.remainingQty),
-                          })
-                        }
-                      >
-                        Todo
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() =>
-                          updateLine(line.id, { receivedQty: "0" })
-                        }
-                      >
-                        0
-                      </Button>
-                    </div>
-                  </div>
-
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <FormField
-                      label={`${esMxMessages.purchasing.receiving.receivedNow} (${line.purchaseUomSymbol})`}
-                    >
+                <li key={line.id} className="flex flex-col gap-2 py-3">
+                  <span className="text-sm font-semibold text-[var(--ink-primary)]">
+                    {line.itemName}
+                  </span>
+                  <div className="grid grid-cols-2 gap-3">
+                    <FormField label={`Llegó (${line.purchaseUomSymbol})`}>
                       <Input
-                        type="text"
                         inputMode="decimal"
                         tabularNums
                         value={state.receivedQty}
-                        onChange={(e) =>
-                          updateLine(line.id, { receivedQty: e.target.value })
-                        }
+                        onChange={(e) => updateLine(line.id, { receivedQty: e.target.value })}
                       />
                     </FormField>
-
-                    <FormField
-                      label={`${esMxMessages.purchasing.receiving.unitPrice} ($ MXN / ${line.purchaseUomSymbol})`}
-                    >
+                    <FormField label={`Precio por ${line.purchaseUomSymbol}`}>
                       <Input
-                        type="text"
                         inputMode="decimal"
                         tabularNums
                         value={state.unitCostPesos}
-                        onChange={(e) =>
-                          updateLine(line.id, {
-                            unitCostPesos: e.target.value,
-                          })
-                        }
+                        onChange={(e) => updateLine(line.id, { unitCostPesos: e.target.value })}
                       />
                     </FormField>
                   </div>
-                </GlassPanel>
+                  <span className="tabular-nums text-sm text-[var(--ink-secondary)]">
+                    Pediste {formatQty(line.orderedQty, line.purchaseUomSymbol)}
+                    {line.receivedQty > 0
+                      ? `, ya habían llegado ${formatQty(line.receivedQty, line.purchaseUomSymbol)}`
+                      : ""}
+                  </span>
+                </li>
               );
             })}
-          </div>
+          </ul>
 
-          <GlassPanel
-            plane={1}
-            radius="card"
-            className="tabular-nums flex items-center justify-between p-3.5"
-          >
-            <span className="text-sm text-[var(--ink-secondary)]">
-              Valor total de la mercancía recibida
-            </span>
-            <span className="text-lg font-semibold text-[var(--ink-primary)]">
-              {formatCentsToMxn(totalReceivingCents)}
-            </span>
-          </GlassPanel>
-        </div>
+          {someMissing ? (
+            <SettingRow
+              label="Seguir esperando lo que falta"
+              description={
+                closePartial
+                  ? esMxMessages.purchasing.receiving.closePartialHint
+                  : esMxMessages.purchasing.receiving.backorderHint
+              }
+              checked={!closePartial}
+              onCheckedChange={(waiting) => setClosePartial(!waiting)}
+            />
+          ) : null}
 
-        <SheetFooter className="mt-6">
-          <Button variant="ghost" onClick={onClose}>
-            Cancelar
-          </Button>
+          {internalZones.length > 1 ? (
+            <FormField label="Se guarda en" required>
+              <Select value={effectiveZoneId} onValueChange={setDestZoneId}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Elige dónde" />
+                </SelectTrigger>
+                <SelectContent>
+                  {internalZones.map((zone) => (
+                    <SelectItem key={zone.id} value={zone.id}>
+                      {zone.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FormField>
+          ) : null}
+
+          <FormField label={`${esMxMessages.purchasing.receiving.invoiceRef} (opcional)`}>
+            <Input
+              value={deliveryNoteRef}
+              onChange={(e) => setDeliveryNoteRef(e.target.value)}
+              placeholder="Ej. Factura B-91"
+            />
+          </FormField>
+
           <Button
+            type="button"
             variant="primary"
+            size="lg"
             loading={isPending}
             onClick={handleConfirm}
           >
-            {esMxMessages.purchasing.receiving.confirmReceipt}
+            Guardar en inventario, {formatCentsToMxn(totalReceivingCents)}
           </Button>
-        </SheetFooter>
+        </div>
       </SheetContent>
     </Sheet>
   );

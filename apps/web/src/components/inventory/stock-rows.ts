@@ -12,7 +12,7 @@ export const STOCK_STATUS_META: Record<
   StockStatus,
   { label: string; variant: "danger" | "warning" | "available" | "neutral" }
 > = {
-  negative: { label: "Negativo", variant: "danger" },
+  negative: { label: "Revisar conteo", variant: "danger" },
   low: { label: "Por acabarse", variant: "warning" },
   ok: { label: "Suficiente", variant: "available" },
   unset: { label: "Sin mínimo", variant: "neutral" },

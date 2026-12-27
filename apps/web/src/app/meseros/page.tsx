@@ -1,6 +1,6 @@
 import { getWaiterBootstrap } from "@/actions/waiter-queries";
 import { WaiterWorkspaceClient } from "@/components/meseros/WaiterWorkspaceClient";
-import { canUseMainMenu } from "@/components/shell/nav-items";
+import { canUseBackOffice } from "@/components/shell/nav-items";
 import { requireTenantContext } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +20,7 @@ export default async function MeserosPage({
   return (
     <WaiterWorkspaceClient
       initialBootstrap={bootstrap}
-      canOpenMenu={canUseMainMenu(ctx.memberRole)}
+      canOpenMenu={canUseBackOffice(ctx.memberRole)}
       initialTableId={resolvedParams.tableId}
     />
   );

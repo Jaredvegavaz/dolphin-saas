@@ -13,6 +13,7 @@ import {
   parsePesosToCents,
   postShiftToLedgerSchema,
   recordExpenseSchema,
+  splitExpenseTotal,
   resolveFinanceDateRange,
   stampGlobalCfdiSchema,
 } from "../finance";
@@ -56,12 +57,20 @@ describe("Expense validation & SAT double-entry integration", () => {
     expect(parsePesosToCents("12.345")).toBeNull();
   });
 
+  it("splits what was paid without losing a cent", () => {
+    for (const total of [1, 99, 100, 12_345, 99_999]) {
+      const { subtotalCents, ivaCents } = splitExpenseTotal(total, true);
+      expect(subtotalCents + ivaCents).toBe(total);
+    }
+    expect(splitExpenseTotal(5_000, false)).toEqual({ subtotalCents: 5_000, ivaCents: 0 });
+  });
+
   it("validates deductible expense and builds balanced SAT entry", () => {
     const parsed = recordExpenseSchema.parse({
       categoryAccountCode: "601.54.01",
       description: "  Detergente industrial y sanitizante  ",
       expenseDate: "2026-12-13",
-      subtotalCents: 100_000,
+      totalCents: 116_000,
       includeIva16: true,
       paidBy: "COMPANY_CASH_DRAWER",
       supplierName: "Proveedora Limpia",
@@ -72,11 +81,14 @@ describe("Expense validation & SAT double-entry integration", () => {
     expect(parsed.supplierRfc).toBe("PLM180512XY9");
     expect(parsed.cfdiUuid).toBe("8f4b2a10-6c7d-4e9a-b1f2-1234567890ab");
 
+    const { subtotalCents, ivaCents } = splitExpenseTotal(parsed.totalCents, parsed.includeIva16);
+    expect(ivaCents).toBe(16_000);
+
     const entry = buildExpenseEntry({
       reference: "COMP/2026/0003",
       description: parsed.description,
-      subtotalCents: parsed.subtotalCents,
-      ivaCents: 16_000,
+      subtotalCents,
+      ivaCents,
       isDeductible: true,
       expenseAccountCode: parsed.categoryAccountCode,
       paymentSource: "CASH_DRAWER",
@@ -100,7 +112,7 @@ describe("Expense validation & SAT double-entry integration", () => {
         categoryAccountCode: "601.83.01",
         description: "Hielo de emergencia",
         expenseDate: "2026-12-13",
-        subtotalCents: 20_000,
+        totalCents: 20_000,
         includeIva16: true,
         paidBy: "EMPLOYEE_REIMBURSE",
       }).success,
@@ -111,7 +123,7 @@ describe("Expense validation & SAT double-entry integration", () => {
         categoryAccountCode: "601.56.01",
         description: "Reparación horno",
         expenseDate: "2026-12-13",
-        subtotalCents: 50_000,
+        totalCents: 50_000,
         includeIva16: false,
         paidBy: "COMPANY_BANK",
         supplierRfc: "MAL-RFC",
@@ -123,7 +135,7 @@ describe("Expense validation & SAT double-entry integration", () => {
         categoryAccountCode: "115.02.01",
         description: "Limón y cilantro",
         expenseDate: "2026-12-13",
-        subtotalCents: 30_000,
+        totalCents: 30_000,
         includeIva16: false,
         paidBy: "COMPANY_CASH_DRAWER",
         cfdiUuid: "not-a-uuid",

@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import type { PrinterDriverType, PrinterPaperSize, PrinterUseType } from "@dolphin/db";
 import {
   Button,
   Dialog,
@@ -18,254 +19,208 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Switch,
   toast,
 } from "@dolphin/ui";
 import { upsertKitchenPrinterAction } from "@/actions/printing";
+import { FormError } from "@/components/screen/FormError";
+import { MoreOptions } from "@/components/screen/MoreOptions";
+import { SettingRow } from "@/components/screen/SettingRow";
 import { esMxMessages } from "@/lib/i18n";
 import { PRINTER_DRIVER_HELP, PRINTER_DRIVER_LABELS, type KitchenPrinterItem } from "./types";
 
-export interface PrinterFormDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  editingPrinter: KitchenPrinterItem | null;
+const { stations, config } = esMxMessages.printers;
+const DRIVERS = Object.keys(PRINTER_DRIVER_LABELS) as PrinterDriverType[];
+
+interface PrinterFormDialogProps {
+  /** The printer to edit, "new" to add one, or null when closed. */
+  printer: KitchenPrinterItem | "new" | null;
+  isTesting: boolean;
+  onTestPrint: (printerId: string) => void;
+  onDelete: (printer: KitchenPrinterItem) => void;
+  onClose: () => void;
 }
 
-export function PrinterFormDialog({
-  open,
-  onOpenChange,
-  editingPrinter,
-}: PrinterFormDialogProps) {
+/** Everything about one printer: what it prints, how it connects, a test and its removal. */
+export function PrinterFormDialog({ printer, onClose, ...actions }: PrinterFormDialogProps) {
+  if (!printer) return null;
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{printer === "new" ? stations.new : printer.name}</DialogTitle>
+          <DialogDescription>Elige qué imprime y cómo se conecta.</DialogDescription>
+        </DialogHeader>
+        <PrinterForm printer={printer === "new" ? null : printer} onClose={onClose} {...actions} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function PrinterForm({
+  printer,
+  isTesting,
+  onTestPrint,
+  onDelete,
+  onClose,
+}: Omit<PrinterFormDialogProps, "printer"> & { printer: KitchenPrinterItem | null }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [name, setName] = useState(editingPrinter?.name ?? "");
-  const [useType, setUseType] = useState<"PREPARATION" | "RECEIPT">(
-    editingPrinter?.useType ?? "PREPARATION",
-  );
-  const [driverType, setDriverType] = useState<"BROWSER" | "WEB_USB" | "RAWBT">(
-    editingPrinter?.driverType ?? "BROWSER",
-  );
-  const [paperSize, setPaperSize] = useState<"MM_80" | "MM_58">(
-    editingPrinter?.paperSize ?? "MM_80",
-  );
-  const [openCashDrawer, setOpenCashDrawer] = useState(
-    editingPrinter?.openCashDrawer ?? false,
-  );
-  const [isActive, setIsActive] = useState(editingPrinter?.isActive ?? true);
+  const [name, setName] = useState(printer?.name ?? "");
+  const [useType, setUseType] = useState<PrinterUseType>(printer?.useType ?? "PREPARATION");
+  const [driverType, setDriverType] = useState<PrinterDriverType>(printer?.driverType ?? "BROWSER");
+  const [paperSize, setPaperSize] = useState<PrinterPaperSize>(printer?.paperSize ?? "MM_80");
+  const [openCashDrawer, setOpenCashDrawer] = useState(printer?.openCashDrawer ?? false);
+  const [isActive, setIsActive] = useState(printer?.isActive ?? true);
   const [error, setError] = useState<string | null>(null);
 
-  function handleOpenChange(nextOpen: boolean) {
-    if (nextOpen) {
-      setName(editingPrinter?.name ?? "");
-      setUseType(editingPrinter?.useType ?? "PREPARATION");
-      setDriverType(editingPrinter?.driverType ?? "BROWSER");
-      setPaperSize(editingPrinter?.paperSize ?? "MM_80");
-      setOpenCashDrawer(editingPrinter?.openCashDrawer ?? false);
-      setIsActive(editingPrinter?.isActive ?? true);
-      setError(null);
-    }
-    onOpenChange(nextOpen);
-  }
-
-  function handleSubmit() {
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault();
     if (name.trim().length < 2) {
-      setError("Ingresa un nombre de al menos 2 caracteres");
+      setError("Ponle un nombre de al menos 2 letras.");
       return;
     }
-
     setError(null);
     startTransition(async () => {
-      const res = await upsertKitchenPrinterAction({
-        id: editingPrinter?.id,
+      const result = await upsertKitchenPrinterAction({
+        id: printer?.id,
         name: name.trim(),
         useType,
         driverType,
         paperSize,
-        openCashDrawer: useType === "RECEIPT" ? openCashDrawer : false,
+        openCashDrawer: useType === "RECEIPT" && openCashDrawer,
         isActive,
       });
-
-      if (!res.ok) {
-        setError(res.error);
+      if (!result.ok) {
+        setError(result.error);
         return;
       }
-
-      toast.success(
-        editingPrinter
-          ? "Impresora guardada"
-          : "Impresora agregada",
-      );
-      onOpenChange(false);
+      toast.success(printer ? "Impresora guardada" : "Impresora agregada");
+      onClose();
       router.refresh();
     });
   }
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle>
-            {editingPrinter
-              ? esMxMessages.printers.stations.edit
-              : esMxMessages.printers.stations.new}
-          </DialogTitle>
-          <DialogDescription>
-            Elige qué imprime y cómo se conecta
-          </DialogDescription>
-        </DialogHeader>
+    <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4">
+      <FormField label={stations.name} htmlFor="printer-name" required>
+        <Input
+          id="printer-name"
+          value={name}
+          disabled={isPending}
+          onChange={(event) => setName(event.target.value)}
+          placeholder={stations.namePlaceholder}
+        />
+      </FormField>
 
-        <div className="mt-4 flex flex-col gap-4">
-          <FormField
-            label={esMxMessages.printers.stations.name}
-            htmlFor="printer-name"
-            required
+      <FormField label="¿Qué imprime?" htmlFor="printer-use-type">
+        <Select value={useType} onValueChange={(value) => setUseType(value as PrinterUseType)}>
+          <SelectTrigger id="printer-use-type">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="PREPARATION">{stations.prepTickets}</SelectItem>
+            <SelectItem value="RECEIPT">{stations.cashierTickets}</SelectItem>
+          </SelectContent>
+        </Select>
+      </FormField>
+      {useType === "PREPARATION" && !printer?.kitchenNames.length ? (
+        <p className="-mt-2 text-sm text-[var(--ink-secondary)]">
+          Después elígela en una cocina para que reciba sus pedidos.{" "}
+          <Link
+            href="/app/cocinas"
+            className="spatial-focus-ring font-medium text-[var(--accent-secondary)] underline"
           >
-            <Input
-              id="printer-name"
-              value={name}
-              disabled={isPending}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={esMxMessages.printers.stations.namePlaceholder}
-            />
-          </FormField>
+            Ir a Cocinas
+          </Link>
+        </p>
+      ) : null}
 
-          <div className="flex flex-col gap-4">
-            <FormField label="¿Qué imprime?" htmlFor="printer-use-type">
-              <Select
-                value={useType}
-                onValueChange={(v) =>
-                  setUseType(v === "RECEIPT" ? "RECEIPT" : "PREPARATION")
-                }
-              >
-                <SelectTrigger id="printer-use-type">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="PREPARATION">
-                    {esMxMessages.printers.stations.prepTickets}
-                  </SelectItem>
-                  <SelectItem value="RECEIPT">
-                    {esMxMessages.printers.stations.cashierTickets}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </FormField>
+      <FormField
+        label="¿Cómo está conectada?"
+        htmlFor="printer-driver"
+        hint={PRINTER_DRIVER_HELP[driverType]}
+      >
+        <Select
+          value={driverType}
+          onValueChange={(value) => setDriverType(value as PrinterDriverType)}
+        >
+          <SelectTrigger id="printer-driver">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {DRIVERS.map((driver) => (
+              <SelectItem key={driver} value={driver}>
+                {PRINTER_DRIVER_LABELS[driver]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </FormField>
 
-            <FormField label="¿Cómo está conectada?" htmlFor="printer-driver">
-              <Select
-                value={driverType}
-                onValueChange={(v) =>
-                  setDriverType(
-                    v === "WEB_USB"
-                      ? "WEB_USB"
-                      : v === "RAWBT"
-                        ? "RAWBT"
-                        : "BROWSER",
-                  )
-                }
-              >
-                <SelectTrigger id="printer-driver">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="BROWSER">{PRINTER_DRIVER_LABELS.BROWSER}</SelectItem>
-                  <SelectItem value="WEB_USB">{PRINTER_DRIVER_LABELS.WEB_USB}</SelectItem>
-                  <SelectItem value="RAWBT">{PRINTER_DRIVER_LABELS.RAWBT}</SelectItem>
-                </SelectContent>
-              </Select>
-              <p className="text-xs text-[var(--ink-secondary)]">{PRINTER_DRIVER_HELP[driverType]}</p>
-            </FormField>
-          </div>
-
-          <FormField
-            label={esMxMessages.printers.config.paperWidth}
-            htmlFor="printer-paper"
+      <MoreOptions
+        hint={useType === "RECEIPT" ? "Papel, cajón de dinero y apagarla" : "Papel y apagarla"}
+      >
+        <FormField label={config.paperWidth} htmlFor="printer-paper">
+          <Select
+            value={paperSize}
+            onValueChange={(value) => setPaperSize(value as PrinterPaperSize)}
           >
-            <Select
-              value={paperSize}
-              onValueChange={(v) => setPaperSize(v === "MM_58" ? "MM_58" : "MM_80")}
-            >
-              <SelectTrigger id="printer-paper">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="MM_80">
-                  {esMxMessages.printers.config.width80mm}
-                </SelectItem>
-                <SelectItem value="MM_58">
-                  {esMxMessages.printers.config.width58mm}
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </FormField>
+            <SelectTrigger id="printer-paper">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="MM_80">{config.width80mm}</SelectItem>
+              <SelectItem value="MM_58">{config.width58mm}</SelectItem>
+            </SelectContent>
+          </Select>
+        </FormField>
+        {useType === "RECEIPT" ? (
+          <SettingRow
+            label={config.openCashDrawer}
+            checked={openCashDrawer}
+            disabled={isPending}
+            onCheckedChange={setOpenCashDrawer}
+          />
+        ) : null}
+        <SettingRow
+          label={config.enabled}
+          checked={isActive}
+          disabled={isPending}
+          onCheckedChange={setIsActive}
+        />
+        {printer ? (
+          <Button
+            type="button"
+            variant="ghost"
+            className="-ml-3 self-start text-[var(--status-danger)]"
+            onClick={() => onDelete(printer)}
+          >
+            Eliminar impresora
+          </Button>
+        ) : null}
+      </MoreOptions>
 
-          {useType === "RECEIPT" ? (
-            <div className="flex items-center justify-between gap-3 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--glass-plane-1)] px-3.5 py-3">
-              <span className="text-sm text-[var(--ink-primary)]">
-                {esMxMessages.printers.config.openCashDrawer}
-              </span>
-              <Switch
-                checked={openCashDrawer}
-                disabled={isPending}
-                onCheckedChange={setOpenCashDrawer}
-                aria-label={esMxMessages.printers.config.openCashDrawer}
-              />
-            </div>
-          ) : (
-            <p className="text-sm text-[var(--ink-secondary)]">
-              {editingPrinter && editingPrinter.kitchenNames.length > 0
-                ? `Imprime los pedidos de ${editingPrinter.kitchenNames.join(", ")}. `
-                : "Para que imprima pedidos, elígela en una cocina. "}
-              <Link
-                href="/app/cocinas"
-                className="spatial-focus-ring font-medium text-[var(--accent-secondary)] underline"
-              >
-                Ir a Cocinas
-              </Link>
-            </p>
-          )}
+      <FormError message={error} />
 
-          <div className="flex items-center justify-between gap-3 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--glass-plane-1)] px-3.5 py-3">
-            <span className="text-sm text-[var(--ink-primary)]">
-              {esMxMessages.printers.config.enabled}
-            </span>
-            <Switch
-              checked={isActive}
-              disabled={isPending}
-              onCheckedChange={setIsActive}
-              aria-label={esMxMessages.printers.config.enabled}
-            />
-          </div>
-
-          {error ? (
-            <p
-              role="alert"
-              className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--status-danger-soft)] px-3 py-2 text-sm font-medium text-[var(--ink-primary)]"
-            >
-              {error}
-            </p>
-          ) : null}
-        </div>
-
-        <DialogFooter>
+      <DialogFooter>
+        {printer ? (
           <Button
             type="button"
             variant="glass"
-            disabled={isPending}
-            onClick={() => onOpenChange(false)}
+            disabled={isTesting || !printer.isActive}
+            onClick={() => onTestPrint(printer.id)}
           >
+            Imprimir una prueba
+          </Button>
+        ) : (
+          <Button type="button" variant="glass" disabled={isPending} onClick={onClose}>
             {esMxMessages.common.cancel}
           </Button>
-          <Button
-            type="button"
-            variant="primary"
-            loading={isPending}
-            onClick={handleSubmit}
-          >
-            <span>{esMxMessages.common.save}</span>
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        )}
+        <Button type="submit" variant="primary" loading={isPending}>
+          {esMxMessages.common.save}
+        </Button>
+      </DialogFooter>
+    </form>
   );
 }

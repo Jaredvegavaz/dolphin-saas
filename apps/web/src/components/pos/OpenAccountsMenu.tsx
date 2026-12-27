@@ -21,11 +21,11 @@ const SEARCH_FROM = 6;
 export function OpenAccountsMenu({
   orders,
   activeOrderId,
-  triggerClassName,
+  onNewAccount,
 }: {
   orders: PosWorkspaceBootstrap["openOrders"];
   activeOrderId: string | null;
-  triggerClassName: string;
+  onNewAccount: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -38,16 +38,17 @@ export function OpenAccountsMenu({
 
   return (
     <>
-      <button
+      <Button
         type="button"
-        className={triggerClassName}
+        variant="glass"
+        className="min-h-12"
         onClick={() => {
           setQuery("");
           setOpen(true);
         }}
       >
         Cuentas abiertas{orders.length > 0 ? ` (${orders.length})` : ""}
-      </button>
+      </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md" aria-describedby={undefined}>
           <DialogHeader>
@@ -103,11 +104,16 @@ export function OpenAccountsMenu({
                 ))}
               </ul>
             )}
-            <Button asChild variant="brand" size="md">
-              <Link href="/pos" onClick={() => setOpen(false)}>
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Nueva cuenta
-              </Link>
+            <Button
+              type="button"
+              variant="brand"
+              onClick={() => {
+                setOpen(false);
+                onNewAccount();
+              }}
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Nueva cuenta
             </Button>
           </div>
         </DialogContent>

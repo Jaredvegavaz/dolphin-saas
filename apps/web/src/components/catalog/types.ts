@@ -168,6 +168,4 @@ export interface CatalogWorkspaceData {
   pricelists: CatalogPricelistDto[];
   locations: LocationSummary[];
   activeLocation: LocationSummary;
-  canManageCatalog: boolean;
-  canToggleSnooze: boolean;
 }

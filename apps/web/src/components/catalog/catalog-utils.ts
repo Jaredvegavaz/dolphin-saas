@@ -57,7 +57,7 @@ export function formatSnoozeRemaining(
   endsAtIso: string | null,
   timezone: string,
 ): string {
-  if (!endsAtIso) return "Hasta reactivar";
+  if (!endsAtIso) return "Hasta que vuelva a haber";
   const formatted = formatDateInTimezone(endsAtIso, timezone, {
     hour: "2-digit",
     minute: "2-digit",

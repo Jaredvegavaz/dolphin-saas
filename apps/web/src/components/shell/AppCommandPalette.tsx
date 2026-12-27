@@ -13,22 +13,16 @@ import {
   toast,
   type CommandPaletteGroup,
 } from "@dolphin/ui";
-import type { MemberRole } from "@dolphin/db";
 import { switchBranchAction } from "@/actions/branch";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import { esMxMessages } from "@/lib/i18n";
 import type { LocationSummary } from "@/lib/session";
-import {
-  APP_HOME_NAV_ITEM,
-  getVisibleAppNavGroups,
-  getVisibleAppNavItems,
-  type AppNavItemConfig,
-} from "./nav-items";
+import { getVisibleAppNavItems, type NavAccess } from "./nav-items";
 
 export interface AppCommandPaletteProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  memberRole: MemberRole;
+  access: NavAccess;
   locations: LocationSummary[];
   activeLocationId: string;
   onOpenOperatorModal: () => void;
@@ -37,7 +31,7 @@ export interface AppCommandPaletteProps {
 export function AppCommandPalette({
   open,
   onOpenChange,
-  memberRole,
+  access,
   locations,
   activeLocationId,
   onOpenOperatorModal,
@@ -47,52 +41,37 @@ export function AppCommandPalette({
   const [, startTransition] = useTransition();
 
   const groups = useMemo<CommandPaletteGroup[]>(() => {
-    const toPaletteItem = (item: AppNavItemConfig) => {
-      const Icon = item.icon;
-      return {
-        id: `nav-${item.id}`,
-        label: item.label,
-        keywords: item.keywords,
-        icon: <Icon className="h-4 w-4" aria-hidden="true" />,
-        onSelect: () => router.push(item.href),
-      };
+    const screensGroup: CommandPaletteGroup = {
+      heading: esMxMessages.commandPalette.groups.navigation,
+      items: getVisibleAppNavItems(access).map((item) => {
+        const Icon = item.icon;
+        return {
+          id: `nav-${item.id}`,
+          label: item.label,
+          keywords: item.keywords,
+          icon: <Icon className="h-4 w-4" aria-hidden="true" />,
+          onSelect: () => router.push(item.href),
+        };
+      }),
     };
-    const homeItems = getVisibleAppNavItems(memberRole).filter(
-      (item) => item.id === APP_HOME_NAV_ITEM.id,
-    );
-    const navigationGroups: CommandPaletteGroup[] = getVisibleAppNavGroups(
-      memberRole,
-    ).map((group, index) => ({
-      heading: group.label,
-      items: [...(index === 0 ? homeItems : []), ...group.items].map(
-        toPaletteItem,
-      ),
-    }));
 
+    const isDark = theme === "spatial-dark";
+    const ThemeIcon = isDark ? Sun : Moon;
     const quickActionsGroup: CommandPaletteGroup = {
       heading: esMxMessages.commandPalette.groups.quickActions,
       items: [
         {
           id: "action-pin",
-          label: "Cambiar operador / Bloquear con PIN",
-          keywords: ["pin", "operador", "bloquear", "cajero"],
+          label: "Entrar con PIN",
+          keywords: ["pin", "operador", "bloquear", "cajero", "cambiar de persona"],
           icon: <KeyRound className="h-4 w-4" aria-hidden="true" />,
-          shortcut: "PIN",
           onSelect: onOpenOperatorModal,
         },
         {
           id: "action-theme",
-          label:
-            theme === "spatial-dark"
-              ? "Cambiar a modo claro"
-              : "Cambiar a modo oscuro",
-          keywords: ["tema", "oscuro", "claro", "kds", "dark"],
-          icon:
-            theme === "spatial-dark" ? (
-              <Sun className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Moon className="h-4 w-4" aria-hidden="true" />
-            ),
+          label: isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro",
+          keywords: ["tema", "oscuro", "claro", "dark"],
+          icon: <ThemeIcon className="h-4 w-4" aria-hidden="true" />,
           onSelect: toggleTheme,
         },
       ],
@@ -123,11 +102,11 @@ export function AppCommandPalette({
       })),
     };
 
-    return [...navigationGroups, quickActionsGroup, branchesGroup];
+    return [screensGroup, quickActionsGroup, ...(locations.length > 1 ? [branchesGroup] : [])];
   }, [
+    access,
     activeLocationId,
     locations,
-    memberRole,
     onOpenOperatorModal,
     router,
     theme,

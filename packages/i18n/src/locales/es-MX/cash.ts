@@ -1,5 +1,5 @@
 export const cashEsMx = {
-  title: "Caja y turnos",
+  title: "Caja",
   session: {
     openShift: "Abrir caja",
     closeShift: "Cerrar caja",
@@ -13,7 +13,7 @@ export const cashEsMx = {
     terminal: "Caja / Terminal",
     openedAt: "Apertura",
     closedAt: "Cierre",
-    notes: "Observaciones del turno",
+    notes: "Nota",
     confirmOpen: "Abrir caja",
     confirmClose: "Cerrar caja y generar corte",
   },
@@ -28,16 +28,16 @@ export const cashEsMx = {
     clearCounts: "Limpiar conteo",
   },
   movements: {
-    title: "Entrada / Salida de efectivo",
-    cashIn: "Entrada de efectivo",
-    cashOut: "Salida de efectivo",
+    title: "Meter o sacar dinero",
+    cashIn: "Meter dinero",
+    cashOut: "Sacar dinero",
     partialDrop: "Retiro parcial de caja",
     registerDeposit: "Depósito a fondo de caja",
-    amount: "Monto",
-    reason: "Motivo del movimiento",
+    amount: "¿Cuánto?",
+    reason: "¿Para qué?",
     reasonPlaceholder: "Ej. Compra de hielo, retiro de seguridad",
     recordedBy: "Registrado por",
-    registerMovement: "Registrar movimiento",
+    registerMovement: "Guardar",
     empty: "Sin movimientos de efectivo en este turno",
   },
   reconciliation: {

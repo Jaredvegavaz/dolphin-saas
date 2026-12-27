@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createId, EmployeePosRole, prisma } from "@dolphin/db";
 import { setUpNewBranch } from "@/lib/branch-setup";
 import { hashEmployeePin, setOperatorCookie } from "@/lib/operator-pin";
+import { hiddenFeaturesForNewRestaurant } from "@/lib/restaurant-features";
 import { getServerSession } from "@/lib/session";
 import { computePinLookupHash } from "@/lib/staff-session";
 import {
@@ -15,6 +16,19 @@ import {
 export type OnboardingActionResult =
   | { ok: true; redirectTo: string }
   | { ok: false; error: string };
+
+/** The link of the online store; it can be changed later in its settings. */
+async function findFreeSlug(restaurantName: string): Promise<string> {
+  const base = slugifyRestaurant(restaurantName).slice(0, 55) || "restaurante";
+  const taken = await prisma.organization.findMany({
+    where: { slug: { startsWith: base } },
+    select: { slug: true },
+  });
+  const slugs = new Set(taken.map((organization) => organization.slug));
+  let candidate = base;
+  for (let suffix = 2; slugs.has(candidate); suffix += 1) candidate = `${base}-${suffix}`;
+  return candidate;
+}
 
 export async function completeOnboardingAction(
   rawInput: OnboardingInput,
@@ -37,7 +51,7 @@ export async function completeOnboardingAction(
 
   const {
     restaurantName,
-    slug,
+    serviceStyles,
     locationName,
     postalCode,
     taxZone,
@@ -45,18 +59,7 @@ export async function completeOnboardingAction(
     managerPin,
   } = parsed.data;
 
-  const existingOrg = await prisma.organization.findUnique({
-    where: { slug },
-    select: { id: true },
-  });
-  if (existingOrg) {
-    return {
-      ok: false,
-      error:
-        "Ese identificador ya está en uso. Elige otro enlace para tu restaurante.",
-    };
-  }
-
+  const slug = await findFreeSlug(restaurantName);
   const timezone =
     taxZone === "BORDER_8" ? "America/Tijuana" : "America/Mexico_City";
   const locationSlug = slugifyRestaurant(locationName) || "matriz";
@@ -72,6 +75,7 @@ export async function completeOnboardingAction(
           currencyCode: "MXN",
           timezone,
           onboardingCompleted: true,
+          hiddenFeatures: hiddenFeaturesForNewRestaurant(serviceStyles),
         },
         select: { id: true },
       });
@@ -142,6 +146,7 @@ export async function completeOnboardingAction(
           entityId: organization.id,
           metadata: {
             slug,
+            serviceStyles,
             taxZone,
             postalCode,
           },

@@ -119,6 +119,8 @@ model Organization {
   rfc                    String?
   legalName              String?
   regimenFiscal          String?
+  /// Parts of Dolphin this restaurant does not use; the app keeps them out of sight.
+  hiddenFeatures         String[]                @default([])
   createdAt              DateTime                @default(now())
   updatedAt              DateTime                @updatedAt
   members                Member[]

@@ -26,7 +26,7 @@ const WORK_MODES: readonly Choice<KitchenWorkMode>[] = [
     value: "AUTO_ASSIGN",
     title: "Dolphin reparte",
     description:
-      "Cada platillo le llega a quien tenga menos trabajo pendiente. Elige quién está en esta cocina en Personal, Alineación.",
+      "Cada platillo le llega a quien tenga menos trabajo pendiente. Elige quién está en esta cocina en Equipo, Quién atiende hoy.",
   },
 ];
 

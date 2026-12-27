@@ -5,7 +5,7 @@ import { StaffSectionTabs } from "@/components/team/StaffSectionTabs";
 import { enforceAppRoleGuard, requireTenantContext } from "@/lib/session";
 
 export const metadata: Metadata = {
-  title: "Asistencia y turnos",
+  title: "Horarios y asistencia",
 };
 
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ export default async function AsistenciaPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <StaffSectionTabs active="attendance" />
+      <StaffSectionTabs active="attendance" hiddenFeatures={ctx.organization.hiddenFeatures} />
       <HrWorkspaceClient initialData={initialData} />
     </div>
   );
