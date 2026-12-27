@@ -78,7 +78,8 @@ export function FloorTableTile({
   const isOccupied = table.activeOrderId !== null;
   const alert = describeAlert(table);
   const className = cn(
-    "flex flex-col gap-0.5 p-4 text-left",
+    "flex flex-col gap-0.5 text-left",
+    placement ? "p-4" : "p-3",
     isCircle && "items-center justify-center px-3 text-center",
     isCircle ? "rounded-full" : "rounded-[var(--radius-card)]",
     placement ? "absolute" : "min-h-28 w-full",

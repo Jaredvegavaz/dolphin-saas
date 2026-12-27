@@ -38,6 +38,18 @@ function actionLabel(action: ScreenAction): string {
   return action.count ? `${action.label} (${action.count})` : action.label;
 }
 
+/** On a phone that shares the row with other buttons, "Nuevo insumo" shows as "Nuevo". */
+function PrimaryLabel({ label, shortOnPhone }: { label: string; shortOnPhone: boolean }) {
+  const [first, ...rest] = label.split(" ");
+  if (!shortOnPhone || !/^Nuev[oa]$/.test(first ?? "")) return <span>{label}</span>;
+  return (
+    <span>
+      {first}
+      <span className="max-sm:sr-only"> {rest.join(" ")}</span>
+    </span>
+  );
+}
+
 /** Shared admin header: short title, secondary actions, and one primary button at the end. */
 export function ScreenHeader({ title, backHref, onBack, primary, actions = [] }: ScreenHeaderProps) {
   const inlineActions = actions.filter((action) => !action.menuOnly);
@@ -121,7 +133,10 @@ export function ScreenHeader({ title, backHref, onBack, primary, actions = [] }:
             onClick={primary.onSelect}
           >
             {primary.icon}
-            <span>{primary.label}</span>
+            <PrimaryLabel
+              label={primary.label}
+              shortOnPhone={actions.length > 0 || Boolean(backHref || onBack)}
+            />
           </Button>
         ) : null}
       </div>

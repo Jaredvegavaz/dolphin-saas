@@ -20,6 +20,7 @@ import {
   updateAttendanceDraftAction,
 } from "@/actions/hr-attendance";
 import { refuseAttendanceAction } from "@/actions/hr-attendance-approvals";
+import { nextTimeOnClock } from "@/lib/moments";
 import { describeMinutes } from "@/schemas/hr";
 import type { AttendanceRowDto } from "./types";
 
@@ -127,22 +128,10 @@ function AttendanceEditForm({
 
     try {
       if (mode === "forceCheckout") {
-        let checkOutAtIso: string | undefined;
-        if (checkoutTime && /^([01]\d|2[0-3]):([0-5]\d)$/.test(checkoutTime)) {
-          const baseCheckIn = new Date(record.checkInAtIso);
-          const [h, m] = checkoutTime
-            .split(":")
-            .map((v) => Number.parseInt(v, 10));
-          const candidate = new Date(baseCheckIn);
-          candidate.setHours(h ?? 0, m ?? 0, 0, 0);
-          if (candidate.getTime() <= baseCheckIn.getTime()) {
-            candidate.setDate(candidate.getDate() + 1);
-          }
-          checkOutAtIso = candidate.toISOString();
-        }
+        const checkOutAt = nextTimeOnClock(record.checkInAtIso, checkoutTime, timezone);
         const res = await forceCheckoutAttendanceAction({
           attendanceId: record.id,
-          checkOutAtIso,
+          checkOutAtIso: checkOutAt?.toISOString(),
           breakMinutes: Number.parseInt(breakMinutes, 10) || 0,
           notes,
         });

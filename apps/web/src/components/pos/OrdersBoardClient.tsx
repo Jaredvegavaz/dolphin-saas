@@ -129,7 +129,7 @@ export function OrdersBoardClient({ data }: { data: OrdersBoardBootstrap }) {
 
         <ListToolbar
           itemCount={data.orders.length}
-          search={{ value: query, label: "Mesa, cliente o folio", onChange: setQuery }}
+          search={{ value: query, label: "Buscar cuenta", onChange: setQuery }}
           filters={[
             {
               id: "service",
