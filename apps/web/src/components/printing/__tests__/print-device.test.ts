@@ -12,7 +12,13 @@ describe("parsePrintDeviceConfig", () => {
       deviceId: "web-1",
       printerIds: ["a"],
       usbByPrinter: { a: { vendorId: 1, productId: 2, serialNumber: "X" } },
+      printsReceipts: false,
     });
+  });
+
+  it("prints the ticket by itself only when someone turned it on", () => {
+    expect(parsePrintDeviceConfig('{"printsReceipts":true}').printsReceipts).toBe(true);
+    expect(parsePrintDeviceConfig('{"printsReceipts":"yes"}').printsReceipts).toBe(false);
   });
 
   it("prints nothing when there is nothing readable", () => {

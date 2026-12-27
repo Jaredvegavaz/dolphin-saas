@@ -167,6 +167,48 @@ describe("concurrent order operations", () => {
     expect(after.expectedCashCents - before.expectedCashCents).toBe(order.totalCents);
   });
 
+  it("prints the ticket where the account was charged, and only there", async () => {
+    const createTicketPrinter = (name: string) =>
+      prisma.kitchenPrinter.create({ data: { organizationId, locationId, name, useType: "RECEIPT", driverType: "BROWSER" } });
+    const front = await createTicketPrinter("Caja 1");
+    const back = await createTicketPrinter("Caja 2");
+    const charge = async (device?: { printerIds: string[]; printsReceipts: boolean }) => {
+      const order = await createDraftOrder(1);
+      const input = {
+        orderId: order.id,
+        payments: [
+          { paymentMethodId: cardId, amountCents: order.totalCents, tipCents: 0, clientPaymentUuid: randomUUID() },
+        ],
+        allowPartial: false,
+        ...(device ? { device: { ...device, deviceId: "web-test" } } : {}),
+      };
+      const result = await settleOrderAction(input);
+      const jobs = await prisma.printJob.findMany({
+        where: { orderId: order.id },
+        select: { printerId: true, status: true, claimedByDevice: true },
+      });
+      return { input, result, jobs };
+    };
+
+    const second = await charge({ printerIds: [back.id], printsReceipts: true });
+    expect(second.result).toMatchObject({ ok: true, data: { receiptRoute: "OWN_PRINTER" } });
+    expect(second.jobs).toEqual([{ printerId: back.id, status: "PENDING", claimedByDevice: null }]);
+
+    const phone = await charge({ printerIds: [], printsReceipts: true });
+    expect(phone.result).toMatchObject({ ok: true, data: { receiptRoute: "THIS_DEVICE" } });
+    expect(phone.jobs).toEqual([{ printerId: null, status: "PRINTED", claimedByDevice: "web-test" }]);
+
+    // Charging again after losing the answer brings the ticket back without a second job.
+    const again = await settleOrderAction(phone.input);
+    expect(again).toMatchObject({ ok: true, data: { settled: true, receiptRoute: "THIS_DEVICE" } });
+    expect(again.ok && again.data.receiptText).toContain("Taco");
+    expect(await prisma.printJob.count({ where: { orderId: phone.input.orderId } })).toBe(1);
+
+    const other = await charge();
+    expect(other.result).toMatchObject({ ok: true, data: { receiptRoute: "BRANCH_PRINTER" } });
+    expect(other.jobs).toEqual([{ printerId: front.id, status: "PENDING", claimedByDevice: null }]);
+  });
+
   it("never changes an order's total while it is being settled", async () => {
     for (let i = 0; i < 5; i += 1) {
       const order = await createDraftOrder(1);

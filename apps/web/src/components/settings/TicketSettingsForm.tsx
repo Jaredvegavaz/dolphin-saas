@@ -9,6 +9,7 @@ import { FormError } from "@/components/screen/FormError";
 import { ScreenHeader } from "@/components/screen/ScreenHeader";
 import type { LocationSummary } from "@/lib/session";
 import { TICKET_TEXT_MAX } from "@/schemas/settings";
+import { AutoReceiptSetting } from "./AutoReceiptSetting";
 import { useSettingsSave } from "./useSettingsSave";
 import { TicketPaper } from "@/components/screen/TicketPaper";
 
@@ -32,10 +33,12 @@ export function TicketSettingsForm({
   businessName,
   rfc,
   location,
+  receiptPrinters,
 }: {
   businessName: string;
   rfc: string | null;
   location: LocationSummary;
+  receiptPrinters: readonly { id: string; name: string }[];
 }) {
   const { saving, error, save } = useSettingsSave();
   const [header, setHeader] = useState(location.ticketHeader ?? "");
@@ -66,6 +69,9 @@ export function TicketSettingsForm({
   return (
     <GlassPanel plane={2} radius="window" className="flex flex-col gap-5 p-4 sm:p-6">
       <ScreenHeader title="Ticket del cliente" backHref="/app/configuracion" />
+      <div className="max-w-2xl">
+        <AutoReceiptSetting receiptPrinters={receiptPrinters} />
+      </div>
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
           <FormField label="Texto de arriba" hint="Debajo del nombre y la dirección.">

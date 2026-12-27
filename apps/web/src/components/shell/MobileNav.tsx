@@ -14,7 +14,7 @@ export interface MobileNavProps {
 }
 
 const TAB_CLASS =
-  "spatial-focus-ring flex min-h-12 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[var(--radius-control)] px-1 text-xs font-medium";
+  "spatial-focus-ring flex min-h-12 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[var(--radius-control)] text-xs font-medium tracking-[-0.01em]";
 
 function tabTone(active: boolean): string {
   return active
@@ -33,7 +33,7 @@ export function MobileNav({ access, activeId }: MobileNavProps) {
       aria-label="Navegación móvil"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--glass-plane-2)] pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden"
     >
-      <div className="mx-auto flex max-w-lg items-center gap-1 px-2 py-1.5">
+      <div className="mx-auto flex max-w-lg items-center px-1 py-1.5">
         {bar.map((item) => {
           const active = item.id === activeId;
           const Icon = item.icon;

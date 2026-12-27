@@ -192,10 +192,20 @@ export const checkoutPaymentEntrySchema = z.object({
   clientPaymentUuid: z.string().trim().min(8).max(80).optional(),
 });
 
+/** What the device that charges can print, so its ticket comes out there and only there. */
+export const receiptDeviceSchema = z.object({
+  deviceId: z.string().trim().max(80).nullable().default(null),
+  /** Printers connected to that device. */
+  printerIds: z.array(nonEmptyId()).max(50),
+  /** Set to print every ticket itself, with whatever printer its system has. */
+  printsReceipts: z.boolean(),
+});
+
 export const settleOrderSchema = z.object({
   orderId: nonEmptyId("Falta el pedido"),
   payments: z.array(checkoutPaymentEntrySchema).min(1),
   allowPartial: z.boolean().default(false),
+  device: receiptDeviceSchema.optional(),
 });
 
 export const refundLineInputSchema = z.object({
@@ -324,6 +334,7 @@ export type SendKitchenDeltaInput = z.infer<typeof sendKitchenDeltaSchema>;
 export type RequestPreBillInput = z.infer<typeof requestPreBillSchema>;
 export type SplitBillInput = z.infer<typeof splitBillSchema>;
 export type CheckoutPaymentEntryInput = z.infer<typeof checkoutPaymentEntrySchema>;
+export type ReceiptDeviceInput = z.infer<typeof receiptDeviceSchema>;
 export type SettleOrderInput = z.infer<typeof settleOrderSchema>;
 export type RefundLineInput = z.infer<typeof refundLineInputSchema>;
 export type CreateRefundOrderInput = z.infer<typeof createRefundOrderSchema>;

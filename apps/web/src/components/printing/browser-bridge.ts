@@ -75,10 +75,51 @@ function escapeHtml(raw: string): string {
     .replaceAll(">", "&gt;");
 }
 
+const PRINT_SHEET_ID = "dolphin-print-sheet";
+/** The print window reads the sheet after `print()` returns, so it stays a while. */
+const PRINT_SHEET_MS = 60_000;
+
+/** iPads introduce themselves as a Mac with a touch screen. */
+function isAppleTouchDevice(): boolean {
+  return (
+    /iP(hone|ad|od)/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  );
+}
+
+/**
+ * Safari on iPhone and iPad ignores the hidden frame and prints the whole page,
+ * so there the ticket goes in the page and everything else is hidden on paper.
+ */
+function printViaPage(payloadText: string): void {
+  document.getElementById(PRINT_SHEET_ID)?.remove();
+  const sheet = document.createElement("div");
+  sheet.id = PRINT_SHEET_ID;
+  const style = document.createElement("style");
+  style.textContent = `
+    @media screen { #${PRINT_SHEET_ID} { display: none; } }
+    @media print {
+      @page { margin: 2mm; }
+      html, body { height: auto !important; min-height: 0 !important; background: #fff !important; }
+      body > :not(#${PRINT_SHEET_ID}) { display: none !important; }
+      #${PRINT_SHEET_ID} pre { margin: 0; color: #000; font: 11px/1.35 ui-monospace, Menlo, monospace; white-space: pre-wrap; }
+    }`;
+  const paper = document.createElement("pre");
+  paper.textContent = payloadText;
+  sheet.append(style, paper);
+  document.body.append(sheet);
+  window.print();
+  window.setTimeout(() => sheet.remove(), PRINT_SHEET_MS);
+}
+
 async function printViaBrowserFrame(
   payloadText: string,
   paperSize: PrinterPaperSize,
 ): Promise<void> {
+  if (isAppleTouchDevice()) {
+    printViaPage(payloadText);
+    return;
+  }
   const widthMm = resolveThermalPaperSize(paperSize) === "58mm" ? "58mm" : "80mm";
   const iframe = document.createElement("iframe");
   iframe.style.position = "fixed";

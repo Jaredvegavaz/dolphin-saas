@@ -83,7 +83,7 @@ export const CommandInput = React.forwardRef<
     <CommandPrimitive.Input
       ref={ref}
       className={cn(
-        "flex min-h-11 w-full rounded-[var(--radius-control)] bg-transparent py-2 text-sm text-[var(--ink-primary)]",
+        "flex min-h-11 w-full rounded-[var(--radius-control)] bg-transparent py-2 text-[length:var(--field-font-size)] text-[var(--ink-primary)]",
         "placeholder:text-[var(--ink-muted)]",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-secondary)]",
         "disabled:cursor-not-allowed disabled:opacity-50",

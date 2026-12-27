@@ -1,6 +1,9 @@
 :root {
   color-scheme: light;
 
+  /* Fields: Safari on iPhone enlarges the page when someone types in one under 16px. */
+  --field-font-size: 1rem;
+
   /* Canvas and surfaces: white cards with a hairline over a very light grey */
   --canvas-base: #F5F7F6;
   --glass-plane-1: #FAFBFA;

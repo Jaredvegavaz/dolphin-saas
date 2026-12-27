@@ -17,7 +17,7 @@ import { PosMobileAccountBar } from "./PosMobileAccountBar";
 import { PosEmptyMenu } from "./PosEmptyMenu";
 import { PosMenuBrowser } from "./PosMenuBrowser";
 import { PosTicketPanel, type DraftOrderSettings } from "./PosTicketPanel";
-import { SettledSaleDialog } from "./SettledSaleDialog";
+import { announceSettledSale } from "./settled-sale";
 import {
   type PosCatalogItemDto,
   type PosOrderDetailDto,
@@ -59,7 +59,6 @@ export function PosWorkspaceClient({
     bootstrap.activeOrder,
   );
   const [customizingItem, setCustomizingItem] = useState<PosCatalogItemDto | null>(null);
-  const [settledSale, setSettledSale] = useState<SettledSale | null>(null);
   const [addingItemId, setAddingItemId] = useState<string | null>(null);
 
   const [draftSettings, setDraftSettings] = useState(() => createDraft(bootstrap, initialTableId));
@@ -144,8 +143,10 @@ export function PosWorkspaceClient({
     router.push("/pos");
   }
 
-  function handleSettledClose() {
-    setSettledSale(null);
+  /** A paid account leaves the screen by itself, ready for the next one. */
+  function handleSettled(sale: SettledSale) {
+    announceSettledSale(sale);
+    setActiveOrder(null);
     if (initialTableId) router.push("/app/mesas");
     else startNewAccount();
     router.refresh();
@@ -203,10 +204,7 @@ export function PosWorkspaceClient({
               draftSettings={draftSettings}
               onDraftSettingsChange={setDraftSettings}
               onOrderUpdated={setActiveOrder}
-              onOrderSettled={(sale) => {
-                setActiveOrder(null);
-                setSettledSale(sale);
-              }}
+              onOrderSettled={handleSettled}
             />
           </div>
         </main>
@@ -225,12 +223,6 @@ export function PosWorkspaceClient({
         canApplyDiscount={bootstrap.permissions.canVoidOrDiscount}
         onClose={() => setCustomizingItem(null)}
         onConfirm={submitItemToOrder}
-      />
-
-      <SettledSaleDialog
-        sale={settledSale}
-        nextLabel={initialTableId ? "Volver a mesas" : "Nueva cuenta"}
-        onClose={handleSettledClose}
       />
     </SpatialCanvas>
   );

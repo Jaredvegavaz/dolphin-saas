@@ -1,4 +1,4 @@
-import { createId, type TenantTxClient } from "@dolphin/db";
+import { createId, type KitchenPrinter, type TenantTxClient } from "@dolphin/db";
 import {
   bufferToBase64,
   buildCustomerReceipt,
@@ -11,6 +11,7 @@ import {
 import { isCfdiAvailable } from "@/lib/cfdi-availability";
 import type { PosOrderDetailDto } from "@/components/pos/types";
 import type { TenantSessionContext } from "@/lib/session";
+import type { ReceiptDeviceInput } from "@/schemas/pos";
 
 export function mapPrintingPaper(paperSize?: "MM_80" | "MM_58" | null): PaperInput {
   return paperSize === "MM_58" ? "58mm" : "80mm";
@@ -113,6 +114,27 @@ export function buildCustomerReceiptTextFromOrder(
   );
 }
 
+/**
+ * Where a ticket comes out: on a printer of the device that charged, on that
+ * device's own print window, or on the branch's ticket printer.
+ */
+export type ReceiptRoute = "OWN_PRINTER" | "THIS_DEVICE" | "BRANCH_PRINTER";
+
+export async function resolveReceiptRoute(
+  tx: TenantTxClient,
+  locationId: string,
+  device?: ReceiptDeviceInput,
+): Promise<{ route: ReceiptRoute; printer: KitchenPrinter | null }> {
+  const printers = await tx.kitchenPrinter.findMany({
+    where: { locationId, useType: "RECEIPT", isActive: true },
+    orderBy: { createdAt: "asc" },
+  });
+  const own = printers.find((printer) => device?.printerIds.includes(printer.id));
+  if (own) return { route: "OWN_PRINTER", printer: own };
+  if (device?.printsReceipts) return { route: "THIS_DEVICE", printer: null };
+  return { route: "BRANCH_PRINTER", printer: printers[0] ?? null };
+}
+
 export async function enqueueOrderReceiptPrintJob(
   tx: TenantTxClient,
   ctx: TenantSessionContext,
@@ -122,12 +144,15 @@ export async function enqueueOrderReceiptPrintJob(
     openCashDrawer?: boolean;
     tipPresetBps?: readonly number[];
     cashTenderedByPaymentId?: ReadonlyMap<string, { tenderedCents: number; changeCents: number }>;
+    /** The device asking for the ticket. */
+    device?: ReceiptDeviceInput;
   },
-): Promise<string> {
-  const receiptPrinter = await tx.kitchenPrinter.findFirst({
-    where: { locationId: ctx.location.id, useType: "RECEIPT", isActive: true },
-    orderBy: { createdAt: "asc" },
-  });
+): Promise<{ text: string; route: ReceiptRoute }> {
+  const { route, printer: receiptPrinter } = await resolveReceiptRoute(
+    tx,
+    ctx.location.id,
+    options?.device,
+  );
 
   const formatted = buildCustomerReceiptTextFromOrder(ctx, order, {
     isPreBill: jobType === "PRE_BILL",
@@ -153,11 +178,18 @@ export async function enqueueOrderReceiptPrintJob(
       printerId: receiptPrinter?.id ?? null,
       orderId: order.id,
       jobType,
-      status: "PENDING",
+      // The device that charged prints it at once; no other printer should pick it up.
+      ...(route === "THIS_DEVICE"
+        ? {
+            status: "PRINTED" as const,
+            claimedByDevice: options?.device?.deviceId || null,
+            printedAt: new Date(),
+          }
+        : { status: "PENDING" as const }),
       payloadText: formatted.text,
       escposBase64: bufferToBase64(escpos),
     },
   });
 
-  return formatted.text;
+  return { text: formatted.text, route };
 }

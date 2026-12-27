@@ -17,6 +17,8 @@ import {
   toast,
 } from "@dolphin/ui";
 import { settleOrderAction } from "@/actions/pos-checkout";
+import type { ReceiptRoute } from "@/actions/pos-printing-helpers";
+import { readPrintDevice } from "@/components/printing/print-device";
 import { createClientUuid } from "@/lib/client-uuid";
 import { MoreOptions } from "@/components/screen/MoreOptions";
 import { CheckoutMethodPicker, CheckoutTipPicker } from "./CheckoutOptions";
@@ -34,6 +36,8 @@ import {
 /** What the register shows once an account is paid. */
 export interface SettledSale {
   receiptText: string | null;
+  receiptRoute: ReceiptRoute | null;
+  totalCents: number;
   changeCents: number;
 }
 
@@ -196,16 +200,18 @@ export function CheckoutDialog({
 
     setSubmitting(true);
     try {
+      const { deviceId, printerIds, printsReceipts } = readPrintDevice();
       const res = await settleOrderAction({
         orderId: order.id,
         allowPartial,
         payments: payments.map((p, i) => ({ ...p, clientPaymentUuid: uuids[i] })),
+        device: { deviceId, printerIds, printsReceipts },
       });
       if (!res.ok) {
         toast.error(res.error);
         return;
       }
-      // A paid account has its own window; the pending warning, if any, no longer applies.
+      // A paid account has its own notice; the pending warning, if any, no longer applies.
       toast.dismiss(CHECKOUT_TOAST_ID);
       if (!res.data.settled) toast.success("Pago registrado, falta el resto");
       attemptRef.current = null;
@@ -218,7 +224,12 @@ export function CheckoutDialog({
             sum + Math.max(0, (p.tenderedCents ?? 0) - p.amountCents - p.tipCents),
           0,
         );
-        onSettled({ receiptText: res.data.receiptText, changeCents });
+        onSettled({
+          receiptText: res.data.receiptText,
+          receiptRoute: res.data.receiptRoute,
+          totalCents: res.data.order.totalCents,
+          changeCents,
+        });
       } else {
         onPartialPayment(res.data.order);
       }

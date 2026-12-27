@@ -14,11 +14,18 @@ export interface PrintDeviceConfig {
   /** Printers connected to this device: it prints their tickets and leaves the rest alone. */
   printerIds: string[];
   usbByPrinter: Record<string, UsbPrinterRef>;
+  /** Prints the customer's ticket by itself when an account is charged here. */
+  printsReceipts: boolean;
 }
 
 const STORAGE_KEY = "dolphin_print_device";
 const CHANGE_EVENT = "dolphin:print-device";
-const EMPTY: PrintDeviceConfig = { deviceId: "", printerIds: [], usbByPrinter: {} };
+const EMPTY: PrintDeviceConfig = {
+  deviceId: "",
+  printerIds: [],
+  usbByPrinter: {},
+  printsReceipts: false,
+};
 
 let cachedRaw: string | null = null;
 let cached: PrintDeviceConfig = EMPTY;
@@ -53,6 +60,7 @@ export function parsePrintDeviceConfig(raw: string | null): PrintDeviceConfig {
       ? parsed.printerIds.filter((id): id is string => typeof id === "string")
       : [],
     usbByPrinter,
+    printsReceipts: parsed.printsReceipts === true,
   };
 }
 
@@ -65,9 +73,10 @@ export function readPrintDevice(): PrintDeviceConfig {
   return cached;
 }
 
-function write(next: Omit<PrintDeviceConfig, "deviceId">): void {
-  const deviceId = readPrintDevice().deviceId || `web-${crypto.randomUUID().slice(0, 8)}`;
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...next, deviceId }));
+function write(change: Partial<Omit<PrintDeviceConfig, "deviceId">>): void {
+  const current = readPrintDevice();
+  const deviceId = current.deviceId || `web-${crypto.randomUUID().slice(0, 8)}`;
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, ...change, deviceId }));
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
@@ -87,6 +96,10 @@ export function disconnectPrinterFromDevice(printerId: string): void {
       Object.entries(usbByPrinter).filter(([id]) => id !== printerId),
     ),
   });
+}
+
+export function setPrintsReceipts(printsReceipts: boolean): void {
+  write({ printsReceipts });
 }
 
 function subscribe(onChange: () => void): () => void {

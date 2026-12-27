@@ -34,6 +34,9 @@ interface ScreenHeaderProps {
   actions?: ScreenAction[];
 }
 
+/** Title and button that fit whole in one row of a phone, next to "Más opciones". */
+const PHONE_ROW_CHARS = 16;
+
 function actionLabel(action: ScreenAction): string {
   return action.count ? `${action.label} (${action.count})` : action.label;
 }
@@ -135,7 +138,10 @@ export function ScreenHeader({ title, backHref, onBack, primary, actions = [] }:
             {primary.icon}
             <PrimaryLabel
               label={primary.label}
-              shortOnPhone={actions.length > 0 || Boolean(backHref || onBack)}
+              shortOnPhone={
+                (actions.length > 0 || Boolean(backHref || onBack)) &&
+                title.length + primary.label.length > PHONE_ROW_CHARS
+              }
             />
           </Button>
         ) : null}

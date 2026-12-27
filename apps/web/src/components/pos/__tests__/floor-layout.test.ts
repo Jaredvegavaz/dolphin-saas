@@ -6,7 +6,9 @@ import {
   TILE_GAP,
   TILE_H,
   TILE_W,
+  cellAtPoint,
   cellToPosition,
+  compactLayout,
   firstFreeCell,
   layoutFloor,
   snapToCell,
@@ -121,5 +123,30 @@ describe("floor grid layout", () => {
     const layout = layoutFloor([]);
     expect(layout.placed).toEqual([]);
     expect(layout.canvasWidth).toBe(24 + TILE_W);
+  });
+
+  it("finds the place under a dragged table and never leaves the visible room", () => {
+    const layout = layoutFloor(SEED_SALON, { showEmptyEdges: true });
+    const m2 = layout.byId.get("m2")!;
+    const center = { x: m2.x + m2.width / 2, y: m2.y + m2.height / 2 };
+    expect(cellAtPoint(layout, center.x, center.y)).toEqual({ col: 1, row: 0 });
+    expect(cellAtPoint(layout, center.x + CELL_W * 0.6, center.y)).toEqual({ col: 2, row: 0 });
+    expect(cellAtPoint(layout, center.x, center.y + CELL_H * 0.4)).toEqual({ col: 1, row: 0 });
+    expect(cellAtPoint(layout, -900, 9000)).toEqual({ col: 0, row: layout.maxRow });
+  });
+
+  it("drops empty rows and columns on narrow screens and keeps who is next to whom", () => {
+    const layout = layoutFloor([
+      t("a", 60, 60),
+      t("b", 60 + 4 * CELL_W, 60),
+      t("c", 60 + 4 * CELL_W, 60 + 3 * CELL_H),
+    ]);
+    const compact = compactLayout(layout);
+    expect(compact.cols).toBe(2);
+    expect(Object.fromEntries(compact.byId)).toEqual({
+      a: { col: 0, row: 0 },
+      b: { col: 1, row: 0 },
+      c: { col: 1, row: 1 },
+    });
   });
 });

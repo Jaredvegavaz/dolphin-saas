@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, LayoutGrid, Plus } from "lucide-react";
 import {
@@ -8,49 +8,33 @@ import {
   EmptyState,
   GlassPanel,
   PillBar,
+  cn,
   toast,
 } from "@dolphin/ui";
 import { updateTableLayoutAction } from "@/actions/pos-floor";
 import { ScreenHeader, type ScreenAction } from "@/components/screen/ScreenHeader";
 import { MergeTableDialog, OpenTableDialog, SplitTableDialog } from "./FloorPlanActionDialogs";
 import { CreateFloorDialog, CreateTableDialog } from "./FloorPlanDialogs";
+import { FloorPlanEditor } from "./FloorPlanEditor";
 import { FloorTableTile } from "./FloorTableTile";
 import {
-  TILE_H,
-  TILE_W,
   cellKey,
-  cellOrigin,
   cellToPosition,
-  isInsideGrid,
+  compactLayout,
   layoutFloor,
+  type GridCell,
 } from "./floor-layout";
 import type { FloorPlanBootstrap, FloorPlanTableDto } from "./types";
+import { useFitScale } from "./use-fit-scale";
 
 /** Never shrink the plan below this: smaller than ~70% the tile text stops being legible. */
 const MIN_PLAN_SCALE = 0.7;
 
-/** Scale factor (<= 1) that makes a canvas of `canvasWidth` fit the width of the observed element. */
-function useFitScale(canvasWidth: number) {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const [scale, setScale] = useState(1);
+/** Beyond this many tables side by side, a phone shows them as a list. */
+const MAX_PHONE_COLS = 3;
 
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const update = (available: number) => {
-      if (available <= 0) return;
-      setScale(Math.max(MIN_PLAN_SCALE, Math.min(1, available / canvasWidth)));
-    };
-    update(el.clientWidth);
-    const observer = new ResizeObserver((entries) => {
-      const entry = entries[0];
-      if (entry) update(entry.contentRect.width);
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [canvasWidth]);
-
-  return { ref, scale };
+function countWords(count: number, word: string): string {
+  return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
 export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
@@ -63,7 +47,14 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
   const [mergingTable, setMergingTable] = useState<FloorPlanTableDto | null>(null);
   const [joinedTable, setJoinedTable] = useState<FloorPlanTableDto | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const [moving, setMoving] = useState(false);
+  // Moved tables show in their new place at once, before the server answers.
+  const [moved, setMoved] = useState<ReadonlyMap<string, GridCell>>(new Map());
+  const [savingMoves, setSavingMoves] = useState(0);
+  const [seenTables, setSeenTables] = useState(data.tables);
+  if (seenTables !== data.tables) {
+    setSeenTables(data.tables);
+    if (savingMoves === 0) setMoved(new Map());
+  }
 
   useEffect(() => {
     const id = setInterval(() => setNowMs(Date.now()), 30_000);
@@ -74,15 +65,20 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
     data.floors.find((f) => f.id === selectedFloorId) ?? data.floors[0] ?? null;
   const activeFloorId = activeFloor?.id ?? null;
   const floorTables = useMemo(
-    () => data.tables.filter((t) => !activeFloorId || t.floorId === activeFloorId),
-    [data.tables, activeFloorId],
+    () =>
+      data.tables
+        .filter((t) => !activeFloorId || t.floorId === activeFloorId)
+        .map((t) => {
+          const cell = moved.get(t.id);
+          return cell ? { ...t, ...cellToPosition(cell.col, cell.row) } : t;
+        }),
+    [data.tables, activeFloorId, moved],
   );
-  const layout = useMemo(
-    () => layoutFloor(floorTables, { showEmptyEdges: editMode }),
-    [floorTables, editMode],
-  );
-  const { ref: planRef, scale: planScale } = useFitScale(layout.canvasWidth);
-  // Phone list follows the reading order of the floor plan.
+  const layout = useMemo(() => layoutFloor(floorTables), [floorTables]);
+  const phoneLayout = useMemo(() => compactLayout(layout), [layout]);
+  const phoneKeepsPlan = phoneLayout.cols <= MAX_PHONE_COLS;
+  const { ref: planRef, scale: planScale } = useFitScale(layout.canvasWidth, MIN_PLAN_SCALE);
+  // Read by a screen reader, and listed on a phone, from left to right and top to bottom.
   const listTables = useMemo(
     () =>
       [...floorTables].sort((a, b) => {
@@ -130,7 +126,6 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
   }
 
   function handleSelectTable(table: FloorPlanTableDto) {
-    if (editMode) return;
     if (table.status === "MERGED" && table.parentTableId) {
       setJoinedTable(table);
       return;
@@ -146,39 +141,34 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
     setOpeningTable(table);
   }
 
-  /** Moves a table by whole grid cells. Dropping onto an occupied cell swaps the two tables. */
-  async function handleMoveTable(table: FloorPlanTableDto, dCol: number, dRow: number) {
-    if (moving) return;
-    const from = layout.byId.get(table.id);
+  /** Puts a table in a place of the plan. If another table is there, they swap. */
+  async function handleMoveTable(tableId: string, to: GridCell) {
+    const from = layout.byId.get(tableId);
     if (!from) return;
-    const col = from.col + dCol;
-    const row = from.row + dRow;
-    if (!isInsideGrid(col, row)) {
-      toast.warning("Ya está en el borde del plano");
-      return;
+    const other = layout.occupied.get(cellKey(to.col, to.row));
+    const changes: Array<readonly [string, GridCell]> = [[tableId, to]];
+    if (other && other.tableId !== tableId) {
+      changes.push([other.tableId, { col: from.col, row: from.row }]);
     }
-    const other = layout.occupied.get(cellKey(col, row));
-    setMoving(true);
+    setMoved((current) => new Map([...current, ...changes]));
+    setSavingMoves((count) => count + 1);
     try {
-      const requests = [
-        updateTableLayoutAction({ tableId: table.id, ...cellToPosition(col, row) }),
-      ];
-      if (other) {
-        requests.push(
-          updateTableLayoutAction({
-            tableId: other.tableId,
-            ...cellToPosition(from.col, from.row),
-          }),
-        );
-      }
-      const results = await Promise.all(requests);
+      const results = await Promise.all(
+        changes.map(([id, cell]) =>
+          updateTableLayoutAction({ tableId: id, ...cellToPosition(cell.col, cell.row) }),
+        ),
+      );
       const failed = results.find((r) => !r.ok);
       if (failed && !failed.ok) {
         toast.error(failed.error);
+        setMoved(new Map());
       }
-      router.refresh();
+    } catch {
+      toast.error("No pudimos guardar el lugar de la mesa. Revisa tu internet.");
+      setMoved(new Map());
     } finally {
-      setMoving(false);
+      setSavingMoves((count) => count - 1);
+      router.refresh();
     }
   }
 
@@ -194,7 +184,9 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
                 icon: <Check className="h-4 w-4" aria-hidden="true" />,
                 onSelect: () => setEditMode(false),
               }
-            : null
+            : data.permissions.canManageLayout && floorTables.length > 0
+              ? { label: "Nueva mesa", icon: plusIcon, onSelect: () => setTableDialogOpen(true) }
+              : null
         }
       />
 
@@ -206,11 +198,11 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
             onValueChange={setSelectedFloorId}
             items={data.floors.map((fl) => ({ id: fl.id, label: fl.name }))}
           />
-          <p className="tabular-nums text-sm text-[var(--ink-secondary)]">
-            {editMode
-              ? "Usa las flechas para mover cada mesa"
-              : `${freeCount} libres, ${occupiedCount} ocupadas`}
-          </p>
+          {editMode ? null : (
+            <p className="tabular-nums text-sm text-[var(--ink-secondary)]">
+              {countWords(freeCount, "libre")}, {countWords(occupiedCount, "ocupada")}
+            </p>
+          )}
         </div>
       ) : null}
 
@@ -240,6 +232,12 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
             ) : undefined
           }
         />
+      ) : editMode ? (
+        <FloorPlanEditor
+          key={activeFloorId}
+          tables={floorTables}
+          onMove={(tableId, to) => void handleMoveTable(tableId, to)}
+        />
       ) : (
         <>
           <GlassPanel plane={1} radius="window" className="hidden p-4 md:block lg:p-6">
@@ -260,38 +258,13 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
                     transformOrigin: "top left",
                   }}
                 >
-                  {editMode
-                    ? Array.from(
-                        { length: layout.maxRow - layout.minRow + 1 },
-                        (_, r) => layout.minRow + r,
-                      ).flatMap((row) =>
-                        Array.from(
-                          { length: layout.maxCol - layout.minCol + 1 },
-                          (_, c) => layout.minCol + c,
-                        )
-                          .filter((col) => !layout.occupied.has(cellKey(col, row)))
-                          .map((col) => {
-                            const { x, y } = cellOrigin(layout, col, row);
-                            return (
-                              <div
-                                key={`slot-${col}-${row}`}
-                                aria-hidden="true"
-                                className="pointer-events-none absolute rounded-[var(--radius-card)] border border-dashed border-[var(--border-strong,var(--border-subtle))] opacity-70"
-                                style={{ left: x, top: y, width: TILE_W, height: TILE_H }}
-                              />
-                            );
-                          }),
-                      )
-                    : null}
                   {floorTables.map((tbl) => (
                     <FloorTableTile
                       key={tbl.id}
                       table={tbl}
                       placement={layout.byId.get(tbl.id) ?? null}
-                      editMode={editMode}
                       nowMs={nowMs}
                       onSelect={handleSelectTable}
-                      onMove={(t, dc, dr) => void handleMoveTable(t, dc, dr)}
                     />
                   ))}
                 </div>
@@ -299,15 +272,20 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
             </div>
           </GlassPanel>
 
-          <div className="grid grid-cols-2 gap-3 md:hidden">
+          <div
+            className={cn(
+              "grid md:hidden",
+              phoneKeepsPlan && phoneLayout.cols === 3 ? "grid-cols-3 gap-2" : "grid-cols-2 gap-3",
+            )}
+          >
             {listTables.map((tbl) => (
               <FloorTableTile
                 key={tbl.id}
                 table={tbl}
-                editMode={editMode}
+                narrow={phoneKeepsPlan && phoneLayout.cols === 3}
+                gridCell={phoneKeepsPlan ? phoneLayout.byId.get(tbl.id) : undefined}
                 nowMs={nowMs}
                 onSelect={handleSelectTable}
-                onMove={(t, dc, dr) => void handleMoveTable(t, dc, dr)}
               />
             ))}
           </div>
@@ -316,6 +294,8 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
 
       <CreateFloorDialog open={floorDialogOpen} onOpenChange={setFloorDialogOpen} />
       <CreateTableDialog
+        // Each new table starts from the next free number.
+        key={`${activeFloorId}:${nextTableNumber}`}
         open={tableDialogOpen}
         onOpenChange={setTableDialogOpen}
         floors={data.floors}

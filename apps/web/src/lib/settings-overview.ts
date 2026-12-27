@@ -63,8 +63,8 @@ export async function getSettingsSummaries(
     printers: printerSummary,
     ticket:
       ctx.location.ticketHeader || ctx.location.ticketFooter
-        ? "Con tu mensaje"
-        : "Nombre, dirección y mensaje al cliente",
+        ? "Con tu mensaje e impresión al cobrar"
+        : "Mensaje al cliente e impresión al cobrar",
     checkout:
       methods === 0 ? "Sin formas de pago" : countLabel(methods, "forma de pago", "formas de pago"),
     taxes: "IVA, IEPS y listas de precios",

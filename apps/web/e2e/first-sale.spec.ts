@@ -92,8 +92,13 @@ test("a new restaurant sells with a paper kitchen, from signup to the first bill
     await page.getByRole("dialog").getByRole("link", { name: /#1/ }).click();
     await page.getByRole("button", { name: "Cobrar $25.00" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Cobrar $25.00" }).click();
-    await expect(page.getByRole("heading", { name: "Cuenta cobrada" })).toBeVisible();
+    // A notice that leaves by itself; the screen is already waiting for the next account.
+    const notice = page.getByText("Cuenta cobrada, $25.00");
+    await expect(notice).toBeVisible();
     await expect(page.getByRole("button", { name: "Imprimir" })).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.mouse.move(5, 500);
+    await expect(notice).toBeHidden({ timeout: 12_000 });
   });
 
   // Once it has sold, the list has done its job.
