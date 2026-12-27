@@ -46,12 +46,14 @@ function FeatureRow({ info, inUse }: { info: RestaurantFeatureInfo; inUse: boole
   }
 
   return (
-    <li className="flex items-center gap-4 py-3">
-      <div className="flex min-w-0 flex-1 flex-col">
-        <span className="text-base font-medium text-[var(--ink-primary)]">{info.title}</span>
-        <span className="text-sm text-[var(--ink-secondary)]">{info.description}</span>
-      </div>
-      <Switch checked={shown} onCheckedChange={handleChange} aria-label={info.title} />
+    <li>
+      <label className="flex min-h-14 cursor-pointer items-center gap-4 py-3">
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-base font-medium text-[var(--ink-primary)]">{info.title}</span>
+          <span className="text-sm text-[var(--ink-secondary)]">{info.description}</span>
+        </span>
+        <Switch checked={shown} onCheckedChange={handleChange} aria-label={info.title} />
+      </label>
     </li>
   );
 }

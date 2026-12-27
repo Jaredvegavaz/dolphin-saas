@@ -151,7 +151,7 @@ export function CreateBranchDialog({
           <DialogFooter className="mt-2">
             <Button
               type="button"
-              variant="glass"
+              variant="ghost"
               disabled={submitting}
               onClick={() => onOpenChange(false)}
             >

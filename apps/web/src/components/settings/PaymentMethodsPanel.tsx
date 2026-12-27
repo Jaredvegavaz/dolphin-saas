@@ -119,7 +119,7 @@ function PaymentMethodForm({
       ) : null}
       <FormError message={error} />
       <DialogFooter>
-        <Button type="button" variant="glass" disabled={saving} onClick={onClose}>
+        <Button type="button" variant="ghost" disabled={saving} onClick={onClose}>
           Cancelar
         </Button>
         <Button type="submit" variant="primary" loading={saving}>

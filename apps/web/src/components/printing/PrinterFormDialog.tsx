@@ -213,7 +213,7 @@ function PrinterForm({
             Imprimir una prueba
           </Button>
         ) : (
-          <Button type="button" variant="glass" disabled={isPending} onClick={onClose}>
+          <Button type="button" variant="ghost" disabled={isPending} onClick={onClose}>
             {esMxMessages.common.cancel}
           </Button>
         )}

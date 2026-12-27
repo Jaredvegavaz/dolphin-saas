@@ -62,11 +62,6 @@ export const unmergeTableSchema = z.object({
   tableId: nonEmptyId("Mesa requerida"),
 });
 
-export const transferTableOrderSchema = z.object({
-  orderId: nonEmptyId("Falta el pedido"),
-  targetTableId: nonEmptyId("Mesa destino requerida"),
-});
-
 // 2. Order & Line schemas
 
 export const posServiceTypeSchema = z.enum(["DINE_IN", "TAKEOUT", "DELIVERY"], {
@@ -317,7 +312,6 @@ export type CreateTableInput = z.infer<typeof createTableSchema>;
 export type UpdateTableLayoutInput = z.infer<typeof updateTableLayoutSchema>;
 export type MergeTablesInput = z.infer<typeof mergeTablesSchema>;
 export type UnmergeTableInput = z.infer<typeof unmergeTableSchema>;
-export type TransferTableOrderInput = z.infer<typeof transferTableOrderSchema>;
 export type OpenOrCreateOrderInput = z.infer<typeof openOrCreateOrderSchema>;
 export type UpdateOrderContextInput = z.infer<typeof updateOrderContextSchema>;
 export type ModifierSelectionInput = z.infer<typeof modifierSelectionSchema>;

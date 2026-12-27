@@ -158,7 +158,7 @@ export function CouponsTab({
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button type="button" variant="glass" onClick={() => setDeleteTarget(null)}>
+            <Button type="button" variant="ghost" onClick={() => setDeleteTarget(null)}>
               {esMxMessages.common.cancel}
             </Button>
             <Button

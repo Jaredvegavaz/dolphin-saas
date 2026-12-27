@@ -243,7 +243,7 @@ export function ToggleEmployeeDialog({
         <DialogFooter className="mt-4">
           <Button
             type="button"
-            variant="glass"
+            variant="ghost"
             disabled={submitting}
             onClick={onClose}
           >

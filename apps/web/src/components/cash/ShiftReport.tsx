@@ -1,6 +1,7 @@
 import { formatCentsToMxn, type ExpectedCashSummary } from "@dolphin/domain";
 import { cn } from "@dolphin/ui";
 import { MoreOptions } from "@/components/screen/MoreOptions";
+import { TicketPaper } from "@/components/screen/TicketPaper";
 
 interface ShiftReportProps {
   expectedCashCents: number;
@@ -65,13 +66,7 @@ export function ShiftReport({
 
       {ticketText ? (
         <MoreOptions title="Ver el corte completo" hint="Como sale impreso">
-          <pre
-            tabIndex={0}
-            aria-label="Corte de caja"
-            className="spatial-focus-ring max-h-80 overflow-auto rounded-[var(--radius-card)] border border-[var(--border-subtle)] p-4 font-mono text-xs leading-relaxed text-[var(--ink-primary)]"
-          >
-            {ticketText}
-          </pre>
+          <TicketPaper text={ticketText} label="Corte de caja" />
         </MoreOptions>
       ) : null}
     </div>

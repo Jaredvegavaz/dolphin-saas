@@ -58,7 +58,7 @@ export function DeleteModifierGroupDialog({
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button type="button" variant="glass" disabled={submitting} onClick={onClose}>
+          <Button type="button" variant="ghost" disabled={submitting} onClick={onClose}>
             {esMxMessages.common.cancel}
           </Button>
           <Button type="button" variant="danger" loading={submitting} onClick={handleConfirm}>

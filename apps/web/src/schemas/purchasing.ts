@@ -180,11 +180,6 @@ export const supplierUpsertSchema = z.object({
   isActive: z.boolean().default(true),
 });
 
-export const toggleSupplierActiveSchema = z.object({
-  id: idString,
-  isActive: z.boolean(),
-});
-
 export const supplierPriceUpsertSchema = z.object({
   id: idString.optional(),
   supplierId: idString,
@@ -303,7 +298,6 @@ export const postGoodsReceiptSchema = z
   });
 
 export type SupplierUpsertInput = z.input<typeof supplierUpsertSchema>;
-export type ToggleSupplierActiveInput = z.input<typeof toggleSupplierActiveSchema>;
 export type SupplierPriceUpsertInput = z.input<typeof supplierPriceUpsertSchema>;
 export type DeleteSupplierPriceInput = z.input<typeof deleteSupplierPriceSchema>;
 export type GenerateReorderPosInput = z.input<typeof generateReorderPosSchema>;

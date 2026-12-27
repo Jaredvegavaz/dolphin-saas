@@ -166,7 +166,7 @@ export function PrintHubClient({
           <DialogFooter>
             <Button
               type="button"
-              variant="glass"
+              variant="ghost"
               disabled={isPending}
               onClick={() => setDeleteTarget(null)}
             >

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Button,
@@ -26,6 +26,7 @@ import { CountLineRow, type DraftCountLine } from "./CountLineRow";
 import { CycleCountReviewTable } from "./CycleCountReviewTable";
 import { formatQty, getCompatibleUomsForItem, getSpokenUomId } from "./inventory-utils";
 import type { InventoryItemDto, StockCountSessionDto, UomDto } from "./types";
+import { useStartAtTop } from "@/components/screen/useStartAtTop";
 
 interface CycleCountSessionPanelProps {
   session: StockCountSessionDto;
@@ -183,11 +184,7 @@ export function CycleCountSessionPanel({
     }
   }
 
-  // Opening it, or going from counting to the result, starts at the top.
-  const topRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if ((topRef.current?.getBoundingClientRect().top ?? 0) < 0) topRef.current?.scrollIntoView();
-  }, []);
+  const topRef = useStartAtTop<HTMLDivElement>();
 
   return (
     <div ref={topRef} className="flex scroll-mt-20 flex-col gap-4">

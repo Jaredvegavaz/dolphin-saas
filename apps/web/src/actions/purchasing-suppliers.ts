@@ -6,11 +6,9 @@ import {
   deleteSupplierPriceSchema,
   supplierPriceUpsertSchema,
   supplierUpsertSchema,
-  toggleSupplierActiveSchema,
   type DeleteSupplierPriceInput,
   type SupplierPriceUpsertInput,
   type SupplierUpsertInput,
-  type ToggleSupplierActiveInput,
 } from "@/schemas/purchasing";
 import {
   authorizePurchasingAction,
@@ -112,45 +110,6 @@ export async function upsertSupplierAction(
       ok: false,
       error: "No fue posible guardar el proveedor",
     };
-  }
-}
-
-export async function toggleSupplierActiveAction(
-  rawInput: ToggleSupplierActiveInput,
-): Promise<PurchasingActionResult<{ id: string; isActive: boolean }>> {
-  const parsed = toggleSupplierActiveSchema.safeParse(rawInput);
-  if (!parsed.success) {
-    return { ok: false, error: "Solicitud inválida" };
-  }
-
-  const auth = await authorizePurchasingAction("manage");
-  if (!auth.ok) return auth;
-
-  try {
-    const updated = await withTenantTransaction(
-      auth.ctx.tenantCtx,
-      async (tx) => {
-        const record = await tx.supplier.update({
-          where: { id: parsed.data.id },
-          data: { isActive: parsed.data.isActive },
-          select: { id: true, isActive: true, name: true },
-        });
-        await writePurchasingAuditLog(tx, auth.ctx, {
-          action: parsed.data.isActive
-            ? "purchasing.supplier.reactivated"
-            : "purchasing.supplier.deactivated",
-          entityType: "Supplier",
-          entityId: record.id,
-          locationId: null,
-          metadata: { name: record.name },
-        });
-        return record;
-      },
-    );
-    revalidatePurchasingPaths();
-    return { ok: true, data: { id: updated.id, isActive: updated.isActive } };
-  } catch {
-    return { ok: false, error: "Proveedor no encontrado" };
   }
 }
 

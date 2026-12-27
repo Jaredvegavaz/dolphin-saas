@@ -308,11 +308,6 @@ export const upsertTaxSchema = z.object({
   isActive: z.boolean().default(true),
 });
 
-export const toggleTaxActiveSchema = z.object({
-  taxId: z.string().trim().min(1, "Impuesto requerido"),
-  isActive: z.boolean(),
-});
-
 export const pricelistRuleInputSchema = z
   .object({
     id: z.string().trim().min(1).optional(),
@@ -353,11 +348,6 @@ export const upsertPricelistSchema = z.object({
   rules: z.array(pricelistRuleInputSchema).min(1, "Agrega al menos una regla de precio"),
 });
 
-export const togglePricelistActiveSchema = z.object({
-  pricelistId: z.string().trim().min(1, "Lista requerida"),
-  isActive: z.boolean(),
-});
-
 export type UpsertMenuItemInput = z.infer<typeof upsertMenuItemSchema>;
 export type ToggleMenuItemActiveInput = z.infer<typeof toggleMenuItemActiveSchema>;
 export type SnoozeItemInput = z.infer<typeof snoozeItemSchema>;
@@ -368,6 +358,4 @@ export type UpsertCourseTemplateInput = z.infer<typeof upsertCourseTemplateSchem
 export type UpsertModifierGroupInput = z.infer<typeof upsertModifierGroupSchema>;
 export type DeleteModifierGroupInput = z.infer<typeof deleteModifierGroupSchema>;
 export type UpsertTaxInput = z.infer<typeof upsertTaxSchema>;
-export type ToggleTaxActiveInput = z.infer<typeof toggleTaxActiveSchema>;
 export type UpsertPricelistInput = z.infer<typeof upsertPricelistSchema>;
-export type TogglePricelistActiveInput = z.infer<typeof togglePricelistActiveSchema>;

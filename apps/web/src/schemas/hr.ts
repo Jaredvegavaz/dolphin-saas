@@ -185,11 +185,6 @@ export const shiftScheduleUpsertSchema = z
   .refine(hasValidUnpaidBreak, SHIFT_BREAK_REFINE);
 export type ShiftScheduleUpsertInput = z.infer<typeof shiftScheduleUpsertSchema>;
 
-export const toggleShiftScheduleSchema = z.object({
-  scheduleId: z.string().trim().min(1),
-  isActive: z.boolean(),
-});
-export type ToggleShiftScheduleInput = z.infer<typeof toggleShiftScheduleSchema>;
 
 export const deleteShiftScheduleSchema = z.object({
   scheduleId: z.string().trim().min(1),

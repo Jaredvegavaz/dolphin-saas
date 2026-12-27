@@ -118,7 +118,7 @@ export function OpenTableSheet({
         <SheetFooter className="flex-row gap-2 pt-0">
           <Button
             type="button"
-            variant="glass"
+            variant="ghost"
             onClick={onClose}
             className="min-h-12 flex-1"
             disabled={submitting}

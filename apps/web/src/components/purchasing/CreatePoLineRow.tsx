@@ -74,23 +74,27 @@ export function CreatePoLineRow({
           />
         </FormField>
 
-        <FormField label="Unidad" htmlFor={`${line.key}-uom`}>
-          <Select
-            value={line.purchaseUomId}
-            onValueChange={(val) => onPatchLine(line.key, { purchaseUomId: val })}
-          >
-            <SelectTrigger id={`${line.key}-uom`}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {allowedUoms.map((u) => (
-                <SelectItem key={u.id} value={u.id}>
-                  {u.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </FormField>
+        {itemOpt ? (
+          <FormField label="Unidad" htmlFor={`${line.key}-uom`}>
+            <Select
+              value={line.purchaseUomId}
+              onValueChange={(val) => onPatchLine(line.key, { purchaseUomId: val })}
+            >
+              <SelectTrigger id={`${line.key}-uom`}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {allowedUoms.map((u) => (
+                  <SelectItem key={u.id} value={u.id}>
+                    {u.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FormField>
+        ) : (
+          <span className="hidden sm:block" />
+        )}
 
         <FormField label="Precio" htmlFor={`${line.key}-price`}>
           <Input

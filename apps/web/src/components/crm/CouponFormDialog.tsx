@@ -58,7 +58,7 @@ function CouponFormContent({
     coupon?.discountType ?? "PERCENT",
   );
   const [discountInput, setDiscountInput] = useState(() => {
-    if (!coupon) return "10";
+    if (!coupon) return "";
     return coupon.discountType === "PERCENT"
       ? formatBpsToPercentInput(coupon.discountValue)
       : formatCentsToInput(coupon.discountValue);
@@ -249,7 +249,7 @@ function CouponFormContent({
       ) : null}
 
       <DialogFooter>
-        <Button type="button" variant="glass" onClick={onClose}>
+        <Button type="button" variant="ghost" onClick={onClose}>
           {esMxMessages.common.cancel}
         </Button>
         <Button type="submit" variant="primary" loading={submitting}>

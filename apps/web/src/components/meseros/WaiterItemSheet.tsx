@@ -226,7 +226,7 @@ export function WaiterItemSheet({
         </div>
 
         <SheetFooter className="flex-row gap-2 pt-1">
-          <Button type="button" variant="glass" onClick={onClose} className="min-h-12 flex-1">
+          <Button type="button" variant="ghost" onClick={onClose} className="min-h-12 flex-1">
             Cancelar
           </Button>
           <Button

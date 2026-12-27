@@ -257,7 +257,7 @@ function AssignShiftFormBody({
       ) : null}
 
       <DialogFooter>
-        <Button type="button" variant="glass" onClick={onClose} disabled={submitting}>
+        <Button type="button" variant="ghost" onClick={onClose} disabled={submitting}>
           Cancelar
         </Button>
         <Button type="submit" variant="primary" loading={submitting} disabled={!employeeId}>

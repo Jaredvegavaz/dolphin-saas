@@ -16,6 +16,7 @@ import { esMxMessages } from "@/lib/i18n";
 import { printTextOnThisDevice } from "./browser-bridge";
 import { describePrintJob } from "./PrintQueue";
 import type { PrintJobItem } from "./types";
+import { TicketPaper } from "@/components/screen/TicketPaper";
 
 interface TicketPreviewModalProps {
   job: PrintJobItem | null;
@@ -53,13 +54,7 @@ export function TicketPreviewModal({ job, isPending, onRetry, onClose }: TicketP
         {job.errorMessage ? (
           <p className="mt-3 text-sm text-[var(--status-danger)]">{job.errorMessage}</p>
         ) : null}
-        <pre
-          tabIndex={0}
-          aria-label="Contenido del ticket"
-          className="spatial-focus-ring mt-4 max-h-80 overflow-auto rounded-[var(--radius-card)] border border-[var(--border-subtle)] p-4 font-mono text-xs leading-relaxed text-[var(--ink-primary)]"
-        >
-          {payloadText}
-        </pre>
+        <TicketPaper text={payloadText} className="mt-4" />
         <DialogFooter>
           <Button
             type="button"

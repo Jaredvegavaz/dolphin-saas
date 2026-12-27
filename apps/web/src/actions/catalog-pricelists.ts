@@ -2,9 +2,7 @@
 
 import { createId, withTenantTransaction } from "@dolphin/db";
 import {
-  togglePricelistActiveSchema,
   upsertPricelistSchema,
-  type TogglePricelistActiveInput,
   type UpsertPricelistInput,
 } from "@/schemas/catalog";
 import {
@@ -88,44 +86,5 @@ export async function upsertPricelistAction(
       return { ok: false, error: `Ya existe una lista llamada "${data.name}"` };
     }
     return { ok: false, error: "No pudimos guardar la lista de precios" };
-  }
-}
-
-export async function togglePricelistActiveAction(
-  rawInput: TogglePricelistActiveInput,
-): Promise<CatalogActionResult<{ pricelistId: string; isActive: boolean }>> {
-  const parsed = togglePricelistActiveSchema.safeParse(rawInput);
-  if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Solicitud inválida" };
-  }
-
-  const auth = await authorizeCatalogAction("manage", "No tienes permisos para actualizar listas de precios");
-  if (!auth.ok) return auth;
-  const { ctx } = auth;
-
-  const { pricelistId, isActive } = parsed.data;
-  try {
-    const updated = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
-      const pricelist = await tx.pricelist.update({
-        where: { id: pricelistId },
-        data: { isActive },
-        select: { id: true, name: true, locationId: true, isActive: true },
-      });
-
-      await writeCatalogAuditLog(tx, ctx, {
-        action: isActive ? "catalog.pricelist_activated" : "catalog.pricelist_deactivated",
-        entityType: "Pricelist",
-        entityId: pricelist.id,
-        locationId: pricelist.locationId ?? ctx.location.id,
-        metadata: { name: pricelist.name, isActive },
-      });
-
-      return pricelist;
-    });
-
-    revalidateCatalogPaths();
-    return { ok: true, data: { pricelistId: updated.id, isActive: updated.isActive } };
-  } catch {
-    return { ok: false, error: "No pudimos actualizar el estado de la lista de precios" };
   }
 }

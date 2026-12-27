@@ -10,6 +10,7 @@ import { ScreenHeader } from "@/components/screen/ScreenHeader";
 import type { LocationSummary } from "@/lib/session";
 import { TICKET_TEXT_MAX } from "@/schemas/settings";
 import { useSettingsSave } from "./useSettingsSave";
+import { TicketPaper } from "@/components/screen/TicketPaper";
 
 /** A made-up bill, so the owner sees where each text goes. */
 const SAMPLE = {
@@ -107,9 +108,7 @@ export function TicketSettingsForm({
           <figcaption className="text-sm font-medium text-[var(--ink-primary)]">
             Así se verá
           </figcaption>
-          <pre className="overflow-x-auto rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4 font-mono text-xs leading-relaxed text-[var(--ink-primary)]">
-            {preview}
-          </pre>
+          <TicketPaper text={preview} className="max-h-none" />
         </figure>
       </div>
     </GlassPanel>

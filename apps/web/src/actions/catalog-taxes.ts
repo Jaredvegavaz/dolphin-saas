@@ -3,9 +3,7 @@
 import { createId, withTenantTransaction } from "@dolphin/db";
 import { DEFAULT_MEXICAN_TAXES } from "@/lib/branch-setup";
 import {
-  toggleTaxActiveSchema,
   upsertTaxSchema,
-  type ToggleTaxActiveInput,
   type UpsertTaxInput,
 } from "@/schemas/catalog";
 import {
@@ -70,44 +68,6 @@ export async function upsertTaxAction(
       return { ok: false, error: `Ya existe un impuesto con el código "${data.code}"` };
     }
     return { ok: false, error: "No pudimos guardar el impuesto" };
-  }
-}
-
-export async function toggleTaxActiveAction(
-  rawInput: ToggleTaxActiveInput,
-): Promise<CatalogActionResult<{ taxId: string; isActive: boolean }>> {
-  const parsed = toggleTaxActiveSchema.safeParse(rawInput);
-  if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Solicitud inválida" };
-  }
-
-  const auth = await authorizeCatalogAction("manage", "No tienes permisos para actualizar impuestos");
-  if (!auth.ok) return auth;
-  const { ctx } = auth;
-
-  const { taxId, isActive } = parsed.data;
-  try {
-    const updated = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
-      const tax = await tx.tax.update({
-        where: { id: taxId },
-        data: { isActive },
-        select: { id: true, code: true, isActive: true },
-      });
-
-      await writeCatalogAuditLog(tx, ctx, {
-        action: isActive ? "catalog.tax_activated" : "catalog.tax_deactivated",
-        entityType: "Tax",
-        entityId: tax.id,
-        metadata: { code: tax.code, isActive },
-      });
-
-      return tax;
-    });
-
-    revalidateCatalogPaths();
-    return { ok: true, data: { taxId: updated.id, isActive: updated.isActive } };
-  } catch {
-    return { ok: false, error: "No pudimos actualizar el estado del impuesto" };
   }
 }
 

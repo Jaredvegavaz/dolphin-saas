@@ -33,6 +33,7 @@ import {
   type PosTerminalSummaryDto,
   type TaxZoneDto,
 } from "./types";
+import { TicketPaper } from "@/components/screen/TicketPaper";
 
 export type { DraftOrderSettings } from "./PosTicketContextBar";
 
@@ -329,9 +330,7 @@ export function PosTicketPanel({
           <DialogHeader>
             <DialogTitle>Cuenta para el cliente</DialogTitle>
           </DialogHeader>
-          <pre className="max-h-80 overflow-auto rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3 font-mono text-xs text-[var(--ink-primary)]">
-            {receiptModalText ?? ""}
-          </pre>
+          <TicketPaper text={receiptModalText ?? ""} />
           <DialogFooter>
             <Button type="button" variant="primary" onClick={() => setReceiptModalText(null)}>
               Listo

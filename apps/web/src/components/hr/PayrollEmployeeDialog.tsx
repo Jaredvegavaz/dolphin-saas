@@ -127,7 +127,7 @@ export function PayrollEmployeeDialog({
           </MoreOptions>
 
           <DialogFooter>
-            <Button type="button" variant="glass" onClick={onClose} disabled={saving}>
+            <Button type="button" variant="ghost" onClick={onClose} disabled={saving}>
               Cancelar
             </Button>
             <Button type="submit" variant="primary" loading={saving}>

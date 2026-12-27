@@ -16,7 +16,6 @@ import {
   sendKitchenDeltaSchema,
   settleOrderSchema,
   splitBillSchema,
-  transferTableOrderSchema,
   unmergeTableSchema,
   updateOrderContextSchema,
   updateOrderLineSchema,
@@ -51,14 +50,13 @@ describe("POS floor & table schemas", () => {
     ).toBe(true);
   });
 
-  it("validates updateTableLayoutSchema, unmergeTableSchema and transferTableOrderSchema", () => {
+  it("validates updateTableLayoutSchema and unmergeTableSchema", () => {
     expect(
       updateTableLayoutSchema.safeParse({ tableId: "tbl_1", posX: 400, posY: 220, seats: 6, name: "VIP 1" })
         .success,
     ).toBe(true);
     expect(updateTableLayoutSchema.safeParse({ tableId: "tbl_1", posX: -1, posY: 10 }).success).toBe(false);
     expect(unmergeTableSchema.safeParse({ tableId: "tbl_1" }).success).toBe(true);
-    expect(transferTableOrderSchema.safeParse({ orderId: "ord_1", targetTableId: "tbl_2" }).success).toBe(true);
   });
 
   it("rejects self-merge in mergeTablesSchema with Spanish message", () => {

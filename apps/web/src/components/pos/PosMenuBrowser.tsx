@@ -97,7 +97,7 @@ export function PosMenuBrowser({
 
       <div className="flex min-w-0 flex-1 flex-col gap-3 lg:min-h-0 lg:pt-4">
         <div className="flex shrink-0 flex-wrap items-center gap-2 lg:mr-4 lg:ml-1">
-          <div className="relative min-w-44 flex-1">
+          <div className="relative min-w-36 flex-1">
             <Search
               className="pointer-events-none absolute top-1/2 left-3.5 h-5 w-5 -translate-y-1/2 text-[var(--ink-muted)]"
               aria-hidden="true"

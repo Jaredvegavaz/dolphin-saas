@@ -16,6 +16,7 @@ import { RecipeLineRow, type RecipeDraftLine } from "./RecipeLineRow";
 import { RecipeTargetSelect, type RecipeTarget } from "./RecipeTargetSelect";
 import { RecipeYieldField } from "./RecipeYieldField";
 import type { InventoryItemDto, MenuItemChoiceDto, RecipeDto, UomDto } from "./types";
+import { useStartAtTop } from "@/components/screen/useStartAtTop";
 
 export interface RecipeEditorSeed {
   recipeId?: string;
@@ -62,6 +63,7 @@ export function RecipeEditorPanel({
 }: RecipeEditorPanelProps) {
   const router = useRouter();
   const nextLine = useRef(1);
+  const topRef = useStartAtTop<HTMLDivElement>();
   const [draft, setDraft] = useState(initialSeed);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -208,7 +210,7 @@ export function RecipeEditorPanel({
   );
 
   return (
-    <div className="flex flex-col gap-3">
+    <div ref={topRef} className="flex scroll-mt-20 flex-col gap-3">
       <BackButton label="Recetas" onClick={handleBack} />
       {activeItems.length === 0 ? (
         <EmptyState

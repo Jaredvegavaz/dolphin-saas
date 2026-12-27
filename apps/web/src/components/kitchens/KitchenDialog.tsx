@@ -201,7 +201,7 @@ function KitchenForm({ station, stations, categories, printers, onClose }: Kitch
       <FormError message={error} />
 
       <DialogFooter>
-        <Button type="button" variant="glass" disabled={submitting} onClick={onClose}>
+        <Button type="button" variant="ghost" disabled={submitting} onClick={onClose}>
           {esMxMessages.common.cancel}
         </Button>
         <Button type="submit" variant="primary" loading={submitting}>

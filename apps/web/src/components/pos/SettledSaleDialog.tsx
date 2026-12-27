@@ -12,6 +12,7 @@ import {
 import { printTextOnThisDevice } from "@/components/printing/browser-bridge";
 import type { SettledSale } from "./CheckoutDialog";
 import { formatMxn } from "./types";
+import { TicketPaper } from "@/components/screen/TicketPaper";
 
 /** End of a sale: the change to hand over, the ticket and the way to the next customer. */
 export function SettledSaleDialog({
@@ -43,9 +44,7 @@ export function SettledSaleDialog({
             <summary className="spatial-focus-ring flex min-h-11 cursor-pointer items-center rounded-[var(--radius-control)] text-sm font-medium text-[var(--accent-primary)]">
               Ver el ticket
             </summary>
-            <pre className="max-h-72 overflow-auto rounded-[var(--radius-control)] bg-[var(--surface-subtle)] p-3 font-mono text-xs text-[var(--ink-primary)]">
-              {receiptText}
-            </pre>
+            <TicketPaper text={receiptText} />
           </details>
         ) : null}
         <DialogFooter>

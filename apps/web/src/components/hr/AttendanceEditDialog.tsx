@@ -247,7 +247,7 @@ function AttendanceEditForm({
       <DialogFooter>
         <Button
           type="button"
-          variant="glass"
+          variant="ghost"
           onClick={onClose}
           disabled={submitting}
         >

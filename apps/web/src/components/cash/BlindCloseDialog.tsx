@@ -208,7 +208,7 @@ function CloseForm({
       ) : null}
 
       <DialogFooter>
-        <Button type="button" variant="glass" disabled={isPending} onClick={onCancel}>
+        <Button type="button" variant="ghost" disabled={isPending} onClick={onCancel}>
           {esMxMessages.common.cancel}
         </Button>
         <Button type="submit" variant="primary" loading={isPending}>

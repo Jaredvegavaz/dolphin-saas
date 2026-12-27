@@ -36,7 +36,7 @@ export function CheckoutMethodPicker({
               aria-pressed={selected}
               onClick={() => onSelect(method.id)}
               className={cn(
-                "spatial-focus-ring flex min-h-16 cursor-pointer items-center gap-2.5 rounded-[var(--radius-control)] border px-3 py-2 text-left text-sm font-semibold",
+                "spatial-focus-ring flex min-h-16 cursor-pointer flex-col items-start justify-center gap-1 sm:flex-row sm:items-center sm:justify-start sm:gap-2.5 rounded-[var(--radius-control)] border px-3 py-2 text-left text-sm font-semibold",
                 selected ? SELECTED : UNSELECTED,
               )}
             >

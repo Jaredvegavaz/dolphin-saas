@@ -259,7 +259,7 @@ export function SchedulesTab({
             <DialogDescription>Las asistencias ya registradas se conservan.</DialogDescription>
           </DialogHeader>
           <DialogFooter className="mt-4">
-            <Button type="button" variant="glass" onClick={() => setDeleteTarget(null)}>
+            <Button type="button" variant="ghost" onClick={() => setDeleteTarget(null)}>
               Cancelar
             </Button>
             <Button

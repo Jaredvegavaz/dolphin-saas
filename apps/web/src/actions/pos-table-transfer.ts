@@ -8,10 +8,8 @@ import { requireTenantContext } from "@/lib/session";
 import {
   detectTableMergeCycle,
   mergeTablesSchema,
-  transferTableOrderSchema,
   unmergeTableSchema,
   type MergeTablesInput,
-  type TransferTableOrderInput,
   type UnmergeTableInput,
 } from "@/schemas/pos";
 import { assertEffectivePosPermission, writePosAuditLog } from "./pos-engine";
@@ -148,81 +146,5 @@ export async function unmergeTableAction(
     return { ok: true, data: { tableId: updated } };
   } catch {
     return { ok: false, error: "No pudimos separar la mesa" };
-  }
-}
-
-export async function transferTableOrderAction(
-  rawInput: TransferTableOrderInput,
-): Promise<PosActionResult<{ orderId: string; targetTableId: string }>> {
-  const parsed = transferTableOrderSchema.safeParse(rawInput);
-  if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Datos de transferencia inválidos" };
-  }
-
-  const ctx = await requireTenantContext();
-  try {
-    assertEffectivePosPermission(ctx, "canTakeOrders");
-  } catch (err) {
-    if (err instanceof PermissionDeniedError) {
-      return { ok: false, error: "No tienes permisos para transferir órdenes" };
-    }
-    throw err;
-  }
-
-  const { orderId, targetTableId } = parsed.data;
-
-  try {
-    const result = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
-      const order = await tx.posOrder.findFirst({
-        where: { id: orderId, locationId: ctx.location.id, state: "DRAFT" },
-        select: { id: true, tableId: true },
-      });
-      if (!order) return { error: "Cuenta abierta no encontrada" as const };
-
-      const target = await tx.restaurantTable.findFirst({
-        where: { id: targetTableId, locationId: ctx.location.id, isActive: true },
-        select: { id: true, parentTableId: true, name: true },
-      });
-      if (!target) return { error: "Mesa destino no encontrada" as const };
-      if (target.parentTableId !== null) {
-        return { error: "La mesa destino está unida a otra mesa; elige la mesa principal" as const };
-      }
-
-      const targetBusy = await tx.posOrder.findFirst({
-        where: {
-          locationId: ctx.location.id,
-          tableId: targetTableId,
-          state: "DRAFT",
-          id: { not: order.id },
-        },
-        select: { id: true },
-      });
-      if (targetBusy) {
-        return { error: `La mesa ${target.name} ya tiene una cuenta abierta` as const };
-      }
-
-      await tx.posOrder.update({
-        where: { id: order.id },
-        data: { tableId: targetTableId, serviceType: "DINE_IN" },
-      });
-
-      await writePosAuditLog(tx, ctx, {
-        action: "order.table_transferred",
-        entityType: "PosOrder",
-        entityId: order.id,
-        metadata: { fromTableId: order.tableId, toTableId: targetTableId },
-      });
-
-      return { fromTableId: order.tableId };
-    });
-
-    if ("error" in result && result.error) return { ok: false, error: result.error };
-
-    revalidateFloorPaths();
-    if (result.fromTableId) revalidatePath(`/app/mesas/${result.fromTableId}`);
-    revalidatePath(`/app/mesas/${targetTableId}`);
-    return { ok: true, data: { orderId, targetTableId } };
-  } catch {
-    return { ok: false, error: "No pudimos mover la cuenta" };
   }
 }

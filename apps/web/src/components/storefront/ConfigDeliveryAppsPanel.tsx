@@ -88,7 +88,7 @@ export function ConfigDeliveryAppsPanel({
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button type="button" variant="glass" onClick={() => setConfirming(false)}>
+            <Button type="button" variant="ghost" onClick={() => setConfirming(false)}>
               {esMxMessages.common.cancel}
             </Button>
             <Button type="button" variant="danger" loading={isRotating} onClick={handleRotate}>

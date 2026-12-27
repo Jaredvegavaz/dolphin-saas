@@ -119,7 +119,7 @@ function ZoneForm({
         </p>
         <FormError message={error} />
         <DialogFooter>
-          <Button type="button" variant="glass" onClick={() => setConfirmingDelete(false)}>
+          <Button type="button" variant="ghost" onClick={() => setConfirmingDelete(false)}>
             {esMxMessages.common.cancel}
           </Button>
           <Button
@@ -222,7 +222,7 @@ function ZoneForm({
 
       <FormError message={error} />
       <DialogFooter>
-        <Button type="button" variant="glass" onClick={onClose}>
+        <Button type="button" variant="ghost" onClick={onClose}>
           {esMxMessages.common.cancel}
         </Button>
         <Button type="submit" variant="primary" loading={isPending}>
