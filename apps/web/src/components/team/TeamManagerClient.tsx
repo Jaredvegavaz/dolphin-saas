@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Copy, Plus, Users } from "lucide-react";
 import {
   Avatar,
   AvatarFallback,
+  Button,
   EmptyState,
   GlassPanel,
   StatusPill,
@@ -23,15 +24,13 @@ import {
   type EmployeeRow,
 } from "./EmployeeDialogs";
 
-/** From this many people on, scrolling is slower than typing a name. */
-const SEARCH_FROM = 10;
-
 export interface TeamManagerClientProps {
   organizationSlug: string;
   employees: EmployeeRow[];
   locations: LocationSummary[];
   activeLocationId: string;
   canManageTeam: boolean;
+  sectionTabs: ReactNode;
 }
 
 export function TeamManagerClient({
@@ -40,20 +39,21 @@ export function TeamManagerClient({
   locations,
   activeLocationId,
   canManageTeam,
+  sectionTabs,
 }: TeamManagerClientProps) {
-  const [branch, setBranch] = useState("all");
+  const [showsAllBranches, setShowsAllBranches] = useState(false);
   const [search, setSearch] = useState("");
   const [creating, setCreating] = useState(false);
   const [openEmployee, setOpenEmployee] = useState<EmployeeRow | null>(null);
   const [pinTarget, setPinTarget] = useState<EmployeeRow | null>(null);
   const [toggleTarget, setToggleTarget] = useState<EmployeeRow | null>(null);
 
-  const hasBranches = locations.length > 1;
-  const canSearch = employees.length >= SEARCH_FROM;
-  const visible = employees.filter(
-    (employee) =>
-      (branch === "all" || employee.locationId === branch) &&
-      employee.fullName.toLowerCase().includes(search.trim().toLowerCase()),
+  // The branch is already chosen in the menu: the list follows it.
+  const isHere = (employee: EmployeeRow) => employee.locationId === activeLocationId;
+  const elsewhere = employees.filter((employee) => !isHere(employee)).length;
+  const inScope = showsAllBranches ? employees : employees.filter(isHere);
+  const visible = inScope.filter((employee) =>
+    employee.fullName.toLowerCase().includes(search.trim().toLowerCase()),
   );
 
   async function copyStaffLink() {
@@ -69,7 +69,7 @@ export function TeamManagerClient({
   return (
     <GlassPanel plane={2} radius="window" className="flex flex-col gap-4 p-4 sm:p-6">
       <ScreenHeader
-        title="Equipo"
+        title="Personal"
         actions={[
           {
             id: "staff-link",
@@ -89,43 +89,23 @@ export function TeamManagerClient({
         }
       />
 
-      {canSearch || hasBranches ? (
-        <ListToolbar
-          search={
-            canSearch
-              ? { value: search, label: "Buscar por nombre", onChange: setSearch }
-              : undefined
-          }
-          filters={
-            hasBranches
-              ? [
-                  {
-                    id: "branch",
-                    label: "Sucursal",
-                    value: branch,
-                    defaultValue: "all",
-                    options: [
-                      { value: "all", label: "Todas" },
-                      ...locations.map(({ id, name }) => ({ value: id, label: name })),
-                    ],
-                    onChange: setBranch,
-                  },
-                ]
-              : []
-          }
-        />
-      ) : null}
+      {sectionTabs}
+
+      <ListToolbar
+        itemCount={inScope.length}
+        search={{ value: search, label: "Buscar por nombre", onChange: setSearch }}
+      />
 
       {visible.length === 0 ? (
         <EmptyState
           icon={<Users className="h-6 w-6" aria-hidden="true" />}
           title={
-            employees.length === 0 ? esMxMessages.emptyStates.staff.title : "Nadie coincide"
+            inScope.length === 0 ? esMxMessages.emptyStates.staff.title : "Nadie se llama así"
           }
           description={
-            employees.length === 0
+            inScope.length === 0
               ? esMxMessages.emptyStates.staff.description
-              : "Cambia la búsqueda o quita los filtros."
+              : "Revisa el nombre que escribiste."
           }
         />
       ) : (
@@ -135,7 +115,7 @@ export function TeamManagerClient({
               key={employee.id}
               gridClassName="md:grid-cols-[minmax(0,1fr)_auto_1rem]"
               title={employee.fullName}
-              subtitle={[POS_ROLE_LABELS[employee.posRole], hasBranches ? employee.locationName : ""]
+              subtitle={[POS_ROLE_LABELS[employee.posRole], showsAllBranches ? employee.locationName : ""]
                 .filter(Boolean)
                 .join(" · ")}
               leading={
@@ -157,6 +137,16 @@ export function TeamManagerClient({
         </RowList>
       )}
 
+      {elsewhere > 0 ? (
+        <Button
+          type="button"
+          variant="ghost"
+          className="-ml-3 self-start"
+          onClick={() => setShowsAllBranches((shown) => !shown)}
+        >
+          {showsAllBranches ? "Ver solo esta sucursal" : "Ver también las otras sucursales"}
+        </Button>
+      ) : null}
       {canManageTeam ? null : (
         <p className="text-sm text-[var(--ink-secondary)]">
           Solo el dueño puede agregar personas o cambiar su PIN.
@@ -166,7 +156,7 @@ export function TeamManagerClient({
       <EmployeeDialog
         employee={openEmployee}
         canManageTeam={canManageTeam}
-        showBranch={hasBranches}
+        showBranch={elsewhere > 0}
         onClose={() => setOpenEmployee(null)}
         onChangePin={(employee) => {
           setOpenEmployee(null);

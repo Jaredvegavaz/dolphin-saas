@@ -1,7 +1,8 @@
 import type { PurchaseOrderState } from "@dolphin/db";
 import { formatCentsToMxn } from "@dolphin/domain";
 import { esMxMessages } from "@/lib/i18n";
-import { formatDateMx, formatQty, type PurchaseOrderDto } from "./types";
+import { describeQuantity } from "@/lib/quantities";
+import { formatDateMx, type PurchaseOrderDto } from "./types";
 
 const { states } = esMxMessages.purchasing;
 
@@ -23,7 +24,7 @@ export const PO_STATE_META: Record<
 export function buildOrderMessage(order: PurchaseOrderDto, branchName: string): string {
   const lines = order.lines.map(
     (line) =>
-      `• ${formatQty(line.orderedQty, line.purchaseUomSymbol)} ${line.itemName} (${formatCentsToMxn(line.unitPriceCents)} c/u = ${formatCentsToMxn(line.lineSubtotalCents)})`,
+      `• ${describeQuantity(line.orderedQty, line.purchaseUomSymbol)} ${line.itemName} (${formatCentsToMxn(line.unitPriceCents)} c/u = ${formatCentsToMxn(line.lineSubtotalCents)})`,
   );
   return [
     `*Pedido ${order.orderNumber}*`,

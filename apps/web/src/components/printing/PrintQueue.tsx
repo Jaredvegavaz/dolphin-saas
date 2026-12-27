@@ -27,7 +27,7 @@ const JOB_STATUS: Record<PrintJobStatus, { label: string; className: string }> =
 };
 
 export function describePrintJob(job: PrintJobItem): string {
-  return [PRINT_JOB_TYPE_LABELS[job.jobType], job.orderNumber].filter(Boolean).join(" ");
+  return [job.orderTitle, PRINT_JOB_TYPE_LABELS[job.jobType]].filter(Boolean).join(", ");
 }
 
 /** Latest tickets of the branch, to look at one again or print it once more. */

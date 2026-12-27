@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { getTenantDb } from "@dolphin/db";
+import { getTenantDb, hasMemberPermission } from "@dolphin/db";
 import { formatDateInTimezone, getTodayDateString } from "@dolphin/domain";
 import { canManageCatalogContext } from "@/actions/catalog-shared";
 import { LineupClient } from "@/components/lineup/LineupClient";
@@ -72,27 +72,31 @@ export default async function LineupPage({
     formatDateInTimezone(value, timezone, { hour: "2-digit", minute: "2-digit", hour12: false });
 
   return (
-    <div className="flex flex-col gap-4">
-      <StaffSectionTabs active="lineup" hiddenFeatures={ctx.organization.hiddenFeatures} />
-      <LineupClient
-        data={{
-          date,
-          today,
-          tomorrow: nextDay(today),
-          schedules,
-          kitchens: kitchens.length > 1 ? kitchens : [],
-          people: employees.map(({ shiftAssignments, ...person }) => ({
-            ...person,
-            shifts: shiftAssignments.map((shift) => ({
-              id: shift.id,
-              scheduleId: shift.scheduleId,
-              startTimeHHMM: toHHMM(shift.startsAt),
-              endTimeHHMM: toHHMM(shift.endsAt),
-              kitchenStationId: shift.kitchenStationId,
-            })),
+    <LineupClient
+      sectionTabs={
+        <StaffSectionTabs
+          active="lineup"
+          hiddenFeatures={ctx.organization.hiddenFeatures}
+          canManageTeam={hasMemberPermission(ctx.memberRole, "canManageTeam")}
+        />
+      }
+      data={{
+        date,
+        today,
+        tomorrow: nextDay(today),
+        schedules,
+        kitchens: kitchens.length > 1 ? kitchens : [],
+        people: employees.map(({ shiftAssignments, ...person }) => ({
+          ...person,
+          shifts: shiftAssignments.map((shift) => ({
+            id: shift.id,
+            scheduleId: shift.scheduleId,
+            startTimeHHMM: toHHMM(shift.startsAt),
+            endTimeHHMM: toHHMM(shift.endsAt),
+            kitchenStationId: shift.kitchenStationId,
           })),
-        }}
-      />
-    </div>
+        })),
+      }}
+    />
   );
 }

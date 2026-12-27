@@ -1,4 +1,5 @@
 import type { OrderTimelineStep } from "@/lib/order-timeline";
+import { describeElapsed } from "@/lib/elapsed";
 
 export type PosActionResult<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -369,12 +370,6 @@ export function parsePesosInputToCents(raw: string): number {
   return Number.isSafeInteger(cents) && cents >= 0 ? cents : 0;
 }
 /** Formats elapsed duration since `iso` as compact minutes or hours+minutes (e.g. "14m", "1h 25m"). */
-export function formatElapsedDuration(iso: string, nowMs?: number): string {
-  const startedMs = Date.parse(iso);
-  if (Number.isNaN(startedMs)) return "0m";
-  const totalMinutes = Math.max(0, Math.floor(((nowMs ?? Date.now()) - startedMs) / 60_000));
-  if (totalMinutes < 60) return `${totalMinutes}m`;
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-  return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
+export function formatElapsedDuration(iso: string, nowMs = Date.now()): string {
+  return describeElapsed(iso, nowMs) || "0 min";
 }

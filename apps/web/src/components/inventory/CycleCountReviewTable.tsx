@@ -3,7 +3,7 @@
 import { CheckCircle2, ShieldAlert } from "lucide-react";
 import { formatCentsToMxn, toDecimal } from "@dolphin/domain";
 import { Button, GlassPanel } from "@dolphin/ui";
-import { formatStockQty } from "./stock-rows";
+import { describeQuantity } from "@/lib/quantities";
 import type { StockCountSessionDto } from "./types";
 
 interface CycleCountReviewTableProps {
@@ -103,12 +103,12 @@ export function CycleCountReviewTable({
                   </td>
                   <td className="tabular-nums py-2.5 px-2 text-right text-[var(--ink-secondary)]">
                     {line.theoreticalQty !== null
-                      ? formatStockQty(line.theoreticalQty, line.stockUomSymbol)
+                      ? describeQuantity(line.theoreticalQty, line.stockUomSymbol)
                       : "—"}
                   </td>
                   <td className="tabular-nums py-2.5 px-2 text-right text-[var(--ink-primary)]">
                     {line.countedQty !== null
-                      ? formatStockQty(line.countedQty, line.countUomSymbol)
+                      ? describeQuantity(line.countedQty, line.countUomSymbol)
                       : "—"}
                   </td>
                   <td
@@ -121,7 +121,7 @@ export function CycleCountReviewTable({
                     }
                   >
                     {diffDec.gt(0) ? "+" : ""}
-                    {formatStockQty(diffDec.toString(), line.stockUomSymbol)}
+                    {describeQuantity(diffDec.toString(), line.stockUomSymbol)}
                   </td>
                   <td className="tabular-nums py-2.5 pl-2 text-right font-semibold text-[var(--ink-primary)]">
                     {formatCentsToMxn(line.varianceCents ?? 0, { showPlusSign: true })}

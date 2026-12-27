@@ -24,7 +24,8 @@ import {
 } from "@dolphin/ui";
 import { createPrepBatchOrderAction } from "@/actions/inventory-prep-batches";
 import { toDomainUom } from "@/schemas/inventory";
-import { buildClientDomainMaps, formatQty, isOpenBatch } from "./inventory-utils";
+import { describeQuantity } from "@/lib/quantities";
+import { buildClientDomainMaps, isOpenBatch } from "./inventory-utils";
 import { PrepBatchListPanel } from "./PrepBatchListPanel";
 import type {
   InventoryItemDto,
@@ -228,7 +229,7 @@ function PrepForm({
                     <div key={ing.itemId} className="flex items-center justify-between text-xs">
                       <span className="text-[var(--ink-primary)]">{ing.name}</span>
                       <span className="tabular-nums text-[var(--ink-secondary)]">
-                        {formatQty(ing.grossQty.toString(), 2)} {ing.stockUom.code ?? ""}
+                        {describeQuantity(ing.grossQty.toString(), ing.stockUom.code)}
                       </span>
                     </div>
                   ))}

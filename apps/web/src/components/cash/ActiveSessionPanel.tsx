@@ -32,7 +32,7 @@ export function ActiveSessionPanel({
             hour: "numeric",
             minute: "2-digit",
           })}
-          {expected === undefined ? "" : ` con ${formatCentsToMxn(session.openingCashCents)}`}.
+          {expected === undefined ? "" : ` con ${formatCentsToMxn(session.openingCashCents)}`}
         </p>
       </div>
 
@@ -66,7 +66,7 @@ export function ActiveSessionPanel({
                     .join(" · ")}
                 </p>
               </div>
-              <span className="tabular-nums text-sm font-semibold text-[var(--ink-primary)]">
+              <span className="tabular-nums shrink-0 text-sm font-semibold whitespace-nowrap text-[var(--ink-primary)]">
                 {movement.type === "CASH_IN" ? "+" : "−"}
                 {formatCentsToMxn(Math.abs(movement.amountCents))}
               </span>

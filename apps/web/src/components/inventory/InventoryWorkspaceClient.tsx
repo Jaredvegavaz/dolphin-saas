@@ -2,11 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { Flame, History, Plus, Trash2 } from "lucide-react";
-import { GlassPanel, PillBar, type PillBarItem } from "@dolphin/ui";
+import { GlassPanel } from "@dolphin/ui";
 import { ScreenHeader, type ScreenAction } from "@/components/screen/ScreenHeader";
 import { CountsTab } from "./CountsTab";
 import { InventoryItemSheet } from "./InventoryItemSheet";
 import { isOpenBatch, isOpenCount } from "./inventory-utils";
+import { InventorySectionTabs, type InventoryTab } from "./InventorySectionTabs";
 import { ItemDetailSheet } from "./ItemDetailSheet";
 import { KardexDrawer, type MoveKindFilter } from "./KardexDrawer";
 import { NewCountSheet } from "./NewCountSheet";
@@ -16,12 +17,17 @@ import { StockListTab } from "./StockListTab";
 import type { InventoryWorkspaceData } from "./types";
 import { WasteSheet } from "./WasteSheet";
 
-type InventoryTab = "stock" | "recipes" | "counts";
 type InventorySheet = "item" | "edit" | "moves" | "waste" | "prep" | "count";
 
-export function InventoryWorkspaceClient({ data }: { data: InventoryWorkspaceData }) {
+export function InventoryWorkspaceClient({
+  data,
+  initialTab,
+}: {
+  data: InventoryWorkspaceData;
+  initialTab: InventoryTab;
+}) {
   const { canManageInventory, canOperateFloor } = data;
-  const [tab, setTab] = useState<InventoryTab>("stock");
+  const [tab, setTab] = useState<InventoryTab>(initialTab);
   const [sheet, setSheet] = useState<InventorySheet | null>(null);
   const [itemId, setItemId] = useState<string | null>(null);
   const [moveKind, setMoveKind] = useState<MoveKindFilter>("ALL");
@@ -56,12 +62,6 @@ export function InventoryWorkspaceClient({ data }: { data: InventoryWorkspaceDat
     open: sheet === id,
     onOpenChange: (open: boolean) => setSheet(open ? id : null),
   });
-
-  const tabs: PillBarItem[] = [
-    { id: "stock", label: "Existencias" },
-    { id: "recipes", label: "Recetas" },
-    { id: "counts", label: "Conteos", count: openCounts || undefined },
-  ];
 
   const plus = <Plus className="h-4 w-4" aria-hidden="true" />;
   const waste: ScreenAction = {
@@ -98,6 +98,8 @@ export function InventoryWorkspaceClient({ data }: { data: InventoryWorkspaceDat
       icon: <Flame className="h-4 w-4" aria-hidden="true" />,
       onSelect: () => openSheet("prep"),
       count: openBatches,
+      // Only kitchens that cook ahead use it; it comes forward while something is cooking.
+      menuOnly: openBatches === 0,
     },
     {
       id: "moves",
@@ -113,13 +115,7 @@ export function InventoryWorkspaceClient({ data }: { data: InventoryWorkspaceDat
       <GlassPanel plane={2} radius="window" className="flex flex-col gap-4 p-4 sm:p-6">
         <ScreenHeader title="Inventario" primary={primary} actions={actions} />
 
-        <PillBar
-          items={tabs}
-          value={tab}
-          onValueChange={(id) => selectTab(id as InventoryTab)}
-          ariaLabel="Secciones de Inventario"
-          className="self-start"
-        />
+        <InventorySectionTabs active={tab} openCounts={openCounts} onSelect={selectTab} />
 
         {tab === "stock" ? (
           <StockListTab

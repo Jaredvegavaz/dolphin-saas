@@ -3,7 +3,6 @@ import { canManageCatalogContext } from "@/actions/catalog-shared";
 import type { SettingsLinkId } from "@/components/settings/SettingsMenu";
 import { DOLPHIN_APPS } from "@/lib/apps";
 import { readDeviceMemory } from "@/lib/device-cookie";
-import { TAX_ZONE_LABELS } from "@/lib/i18n";
 import { RESTAURANT_FEATURE_INFO, type RestaurantFeature } from "@/lib/restaurant-features";
 import type { TenantSessionContext } from "@/lib/session";
 
@@ -40,11 +39,7 @@ export async function getSettingsSummaries(
   const [stations, printers, methods, storefront, device] = await Promise.all([
     db.kitchenStation.findMany({ where: active, select: { usesScreen: true, printerId: true } }),
     db.kitchenPrinter.count({ where: active }),
-    db.paymentMethodConfig.findMany({
-      where: active,
-      orderBy: { sequence: "asc" },
-      select: { name: true },
-    }),
+    db.paymentMethodConfig.count({ where: active }),
     db.storefrontConfig.findFirst({ where: { locationId }, select: { isPublished: true } }),
     readDeviceMemory(),
   ]);
@@ -60,7 +55,7 @@ export async function getSettingsSummaries(
   }
   return {
     device: deviceSummary,
-    branch: `${ctx.location.name} · ${TAX_ZONE_LABELS[ctx.location.taxZone]}`,
+    branch: `${ctx.location.name}, dirección y teléfono`,
     ...(hasMemberPermission(ctx.memberRole, "canManageTeam")
       ? { features: describeFeatures(ctx.organization.hiddenFeatures) }
       : {}),
@@ -70,7 +65,8 @@ export async function getSettingsSummaries(
       ctx.location.ticketHeader || ctx.location.ticketFooter
         ? "Con tu mensaje"
         : "Nombre, dirección y mensaje al cliente",
-    checkout: methods.map((method) => method.name).join(", ") || "Sin formas de pago",
+    checkout:
+      methods === 0 ? "Sin formas de pago" : countLabel(methods, "forma de pago", "formas de pago"),
     taxes: "IVA, IEPS y listas de precios",
     ...(ctx.organization.hiddenFeatures.includes("online")
       ? {}

@@ -24,8 +24,6 @@ const PAID_BY_LABELS: Record<ExpensePaidBy, string> = {
   EMPLOYEE_REIMBURSE: esMxMessages.finance.expenses.sources.reimburse,
 };
 
-/** From this many expenses on, searching is faster than reading the list. */
-const SEARCH_FROM = 10;
 
 function categoryName(expense: ExpenseClaimDto): string {
   const code = expense.categoryAccountCode as ExpenseCategoryCode;
@@ -67,9 +65,7 @@ export function FinanceExpensesTab({
 
   return (
     <div className="flex flex-col gap-3">
-      {expenses.length >= SEARCH_FROM ? (
-        <ListToolbar search={{ value: search, label: "Buscar gasto", onChange: setSearch }} />
-      ) : null}
+      <ListToolbar itemCount={expenses.length} search={{ value: search, label: "Buscar gasto", onChange: setSearch }} />
       <RowList label={esMxMessages.finance.expenses.title}>
         {visible.map((expense) => (
           <RowButton

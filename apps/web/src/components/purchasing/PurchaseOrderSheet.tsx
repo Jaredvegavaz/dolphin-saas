@@ -27,8 +27,9 @@ import {
 } from "@/actions/purchasing-order-transitions";
 import { MoreOptions } from "@/components/screen/MoreOptions";
 import { esMxMessages } from "@/lib/i18n";
+import { describeQuantity } from "@/lib/quantities";
 import { buildOrderMessage, PO_STATE_META } from "./po-state";
-import { formatDateMx, formatDateTimeMx, formatQty, type PurchaseOrderDto } from "./types";
+import { formatDateMx, formatDateTimeMx, type PurchaseOrderDto } from "./types";
 
 type Transition = typeof sendPurchaseOrderAction | typeof confirmPurchaseOrderAction;
 
@@ -166,9 +167,9 @@ export function PurchaseOrderSheet({
                           {line.itemName}
                         </span>
                         <span className="tabular-nums text-sm text-[var(--ink-secondary)]">
-                          {formatQty(line.orderedQty, line.purchaseUomSymbol)}
+                          {describeQuantity(line.orderedQty, line.purchaseUomSymbol)}
                           {Number(line.receivedQty) > 0
-                            ? `, ya llegaron ${formatQty(line.receivedQty)}`
+                            ? `, ya llegaron ${describeQuantity(line.receivedQty)}`
                             : ""}
                         </span>
                       </span>

@@ -3,26 +3,28 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarPlus, CheckCheck, Clock, Plus } from "lucide-react";
-import { GlassPanel, PillBar, toast, type PillBarItem } from "@dolphin/ui";
+import { GlassPanel, toast } from "@dolphin/ui";
 import { bulkValidateAttendanceAction } from "@/actions/hr-attendance-approvals";
 import { ScreenHeader, type ScreenAction } from "@/components/screen/ScreenHeader";
+import { StaffSectionTabs, type HrTab } from "@/components/team/StaffSectionTabs";
+import type { RestaurantFeature } from "@/lib/restaurant-features";
 import { AttendanceTab } from "./AttendanceTab";
 import { PayrollTab } from "./PayrollTab";
 import { SchedulesTab } from "./SchedulesTab";
 import type { HrWorkspaceBootstrap } from "./types";
 
-type HrTab = "attendance" | "schedules" | "payroll";
-
-const TABS: PillBarItem[] = [
-  { id: "attendance", label: "Asistencia" },
-  { id: "schedules", label: "Horarios" },
-  { id: "payroll", label: "Nómina" },
-];
-
-export function HrWorkspaceClient({ initialData }: { initialData: HrWorkspaceBootstrap }) {
+export function HrWorkspaceClient({
+  initialData,
+  initialTab,
+  hiddenFeatures,
+}: {
+  initialData: HrWorkspaceBootstrap;
+  initialTab: HrTab;
+  hiddenFeatures: readonly RestaurantFeature[];
+}) {
   const { canManageTeam, activeLocation, locations } = initialData;
   const router = useRouter();
-  const [tab, setTab] = useState<HrTab>("attendance");
+  const [tab, setTab] = useState<HrTab>(initialTab);
   const [records, setRecords] = useState(initialData.attendanceRecords);
   const [schedules, setSchedules] = useState(initialData.schedules);
   const [assignments, setAssignments] = useState(initialData.assignments);
@@ -88,17 +90,16 @@ export function HrWorkspaceClient({ initialData }: { initialData: HrWorkspaceBoo
   return (
     <GlassPanel plane={2} radius="window" className="flex flex-col gap-4 p-4 sm:p-6">
       <ScreenHeader
-        title="Horarios y asistencia"
+        title="Personal"
         actions={actions}
         primary={canManageTeam ? primary : null}
       />
 
-      <PillBar
-        items={canManageTeam ? TABS : TABS.filter((item) => item.id !== "payroll")}
-        value={tab}
-        onValueChange={(next) => setTab(next as HrTab)}
-        ariaLabel="Secciones de Horarios y asistencia"
-        className="max-w-full self-start"
+      <StaffSectionTabs
+        active={tab}
+        hiddenFeatures={hiddenFeatures}
+        canManageTeam={canManageTeam}
+        onSelect={setTab}
       />
 
       {tab === "attendance" ? (
@@ -107,6 +108,7 @@ export function HrWorkspaceClient({ initialData }: { initialData: HrWorkspaceBoo
           onRecordsChange={setRecords}
           locations={locations}
           timezone={activeLocation.timezone}
+          activeLocationId={activeLocation.id}
           defaultDateFrom={initialData.defaultDateFrom}
           defaultDateTo={initialData.defaultDateTo}
           canManageTeam={canManageTeam}

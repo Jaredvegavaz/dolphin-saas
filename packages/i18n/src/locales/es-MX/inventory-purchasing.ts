@@ -169,7 +169,7 @@ export const purchasingEsMx = {
     suppliers: "Proveedores",
   },
   reorder: {
-    title: "Qué comprar hoy",
+    title: "Hace falta comprar",
     subtitle: "Insumos por debajo del mínimo con proveedor sugerido",
     currentStock: "Existencia actual",
     minStock: "Mínimo",

@@ -294,9 +294,9 @@ describe("POS client formatting & pesos parsing utilities", () => {
     expect(formatted).toContain("$");
 
     const base = Date.parse("2026-12-08T20:00:00.000Z");
-    expect(formatElapsedDuration("2026-12-08T19:46:00.000Z", base)).toBe("14m");
-    expect(formatElapsedDuration("2026-12-08T18:35:00.000Z", base)).toBe("1h 25m");
-    expect(formatElapsedDuration("2026-12-08T18:00:00.000Z", base)).toBe("2h");
-    expect(formatElapsedDuration("invalid-iso", base)).toBe("0m");
+    expect(formatElapsedDuration("2026-12-08T19:46:00.000Z", base)).toBe("14 min");
+    expect(formatElapsedDuration("2026-12-08T18:35:00.000Z", base)).toBe("1 h 25");
+    expect(formatElapsedDuration("2026-12-08T18:00:00.000Z", base)).toBe("2 h");
+    expect(formatElapsedDuration("invalid-iso", base)).toBe("0 min");
   });
 });

@@ -2,9 +2,9 @@ import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import type { StockMoveKind } from "@dolphin/db";
 import { formatCentsToMxn } from "@dolphin/domain";
 import { Badge, GlassPanel } from "@dolphin/ui";
+import { describeQuantity } from "@/lib/quantities";
 import {
   formatInventoryTimestamp,
-  formatQty,
   isInboundMove,
   MOVE_KIND_LABELS,
 } from "./inventory-utils";
@@ -68,7 +68,7 @@ export function StockMoveList({ moves, timezone, showItemName }: StockMoveListPr
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 )}
                 {signedPrefix}
-                {formatQty(move.stockUomDoneQty, 3)} {move.stockUomSymbol}
+                {describeQuantity(move.stockUomDoneQty, move.stockUomSymbol)}
               </span>
             </div>
 

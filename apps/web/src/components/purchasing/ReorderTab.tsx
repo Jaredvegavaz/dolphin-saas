@@ -2,11 +2,9 @@
 
 import { useCallback, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2 } from "lucide-react";
 import { formatCentsToMxn, toDecimal } from "@dolphin/domain";
-import { Button, EmptyState, toast } from "@dolphin/ui";
+import { Button, toast } from "@dolphin/ui";
 import { generateReorderPosAction } from "@/actions/purchasing-orders";
-import { esMxMessages } from "@/lib/i18n";
 import { parsePositiveQtyString } from "@/schemas/purchasing";
 import {
   ReorderSupplierCard,
@@ -22,14 +20,12 @@ interface ReorderTabProps {
   groups: ReorderSupplierGroupDto[];
   suppliers: SupplierDto[];
   canManagePurchasing: boolean;
-  onGeneratedOrders: () => void;
 }
 
 export function ReorderTab({
   groups,
   suppliers,
   canManagePurchasing,
-  onGeneratedOrders,
 }: ReorderTabProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -192,19 +188,8 @@ export function ReorderTab({
           : `${res.data.createdOrders.length} pedidos creados. Ábrelos para enviarlos.`,
       );
       router.refresh();
-      onGeneratedOrders();
     });
   };
-
-  if (groups.length === 0) {
-    return (
-      <EmptyState
-        icon={<CheckCircle2 className="h-6 w-6" aria-hidden="true" />}
-        title={esMxMessages.purchasing.reorder.allGood}
-        description="Cuando un insumo llegue a su mínimo, aparece aquí con la cantidad sugerida."
-      />
-    );
-  }
 
   const problem =
     selectedPayload.missingSupplierCount > 0
@@ -234,7 +219,7 @@ export function ReorderTab({
       ))}
 
       {canManagePurchasing ? (
-        <div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-3 border-t border-[var(--border-subtle)] bg-[var(--glass-plane-2)] py-3">
+        <div className="flex flex-wrap items-center justify-end gap-3">
           {problem ? (
             <p role="status" className="mr-auto text-sm text-[var(--status-warning)]">
               {problem}

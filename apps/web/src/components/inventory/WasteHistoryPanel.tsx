@@ -2,7 +2,8 @@
 
 import { formatCentsToMxn } from "@dolphin/domain";
 import { Badge, Button, GlassPanel } from "@dolphin/ui";
-import { formatInventoryTimestamp, formatQty } from "./inventory-utils";
+import { describeQuantity } from "@/lib/quantities";
+import { formatInventoryTimestamp } from "./inventory-utils";
 import type { StockMoveDto } from "./types";
 
 interface WasteHistoryPanelProps {
@@ -41,7 +42,7 @@ export function WasteHistoryPanel({ wasteMoves, timezone, onOpenHistory }: Waste
                   {move.itemName}
                 </span>
                 <span className="tabular-nums text-sm font-semibold text-[var(--status-danger)]">
-                  -{formatQty(move.stockUomDoneQty, 2)} {move.stockUomSymbol}
+                  −{describeQuantity(move.stockUomDoneQty, move.stockUomSymbol)}
                 </span>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">

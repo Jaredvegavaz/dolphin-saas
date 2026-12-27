@@ -97,9 +97,9 @@ export function SettingsMenu({
   })).filter((group) => group.links.length > 0);
 
   return (
-    <div className="grid gap-5 lg:grid-cols-2">
+    <div className="gap-5 lg:columns-2">
       {groups.map((group) => (
-        <section key={group.label} aria-label={group.label} className="flex flex-col gap-2">
+        <section key={group.label} aria-label={group.label} className="mb-5 flex break-inside-avoid flex-col gap-2">
           <h2 className="px-1 text-sm font-semibold text-[var(--ink-secondary)]">{group.label}</h2>
           <GlassPanel plane={1} radius="card" className="overflow-hidden">
             <ul className="divide-y divide-[var(--border-subtle)]">

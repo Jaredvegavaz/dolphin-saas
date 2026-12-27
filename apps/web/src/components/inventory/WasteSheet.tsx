@@ -23,6 +23,7 @@ import {
   toast,
 } from "@dolphin/ui";
 import { recordWasteAction } from "@/actions/inventory-waste";
+import { describeQuantity } from "@/lib/quantities";
 import { computeEstimatedWasteLoss, formatQty, getCompatibleUomsForItem } from "./inventory-utils";
 import type {
   InventoryItemDto,
@@ -31,7 +32,6 @@ import type {
   UomDto,
   WasteReasonTagDto,
 } from "./types";
-import { formatStockQty } from "./stock-rows";
 import { WasteHistoryPanel } from "./WasteHistoryPanel";
 
 interface WasteFormProps {
@@ -146,7 +146,7 @@ function WasteForm({
       }
 
       toast.success(
-        `Merma registrada: -${formatQty(res.data.stockQty, 2)} ${selectedItem.stockUomSymbol} (${formatCentsToMxn(res.data.totalValueCents)})`,
+        `Merma guardada: ${describeQuantity(res.data.stockQty, selectedItem.stockUomSymbol)}, ${formatCentsToMxn(res.data.totalValueCents)}`,
       );
       setQty("1");
       setNotes("");
@@ -199,7 +199,7 @@ function WasteForm({
           label="Zona de donde sale"
           hint={
             selectedItem
-              ? `Hay ${formatStockQty(zoneQty, selectedItem.stockUomSymbol)} de ${selectedItem.name}`
+              ? `Hay ${describeQuantity(zoneQty, selectedItem.stockUomSymbol)} de ${selectedItem.name}`
               : undefined
           }
           required
@@ -317,7 +317,7 @@ function WasteForm({
                 {formatCentsToMxn(estimatedLoss?.cents ?? 0)}
                 {selectedItem && estimatedLoss ? (
                   <span className="ml-2 text-xs font-normal text-[var(--ink-secondary)]">
-                    (-{formatQty(estimatedLoss.stockQty, 2)} {selectedItem.stockUomSymbol})
+                    ({describeQuantity(estimatedLoss.stockQty.toString(), selectedItem.stockUomSymbol)})
                   </span>
                 ) : null}
               </div>

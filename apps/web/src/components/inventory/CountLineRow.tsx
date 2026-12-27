@@ -7,7 +7,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@dolphin/ui";
-import { formatQty } from "./inventory-utils";
+import { describeQuantity } from "@/lib/quantities";
+
 import type { StockCountLineDto, UomDto } from "./types";
 
 export interface DraftCountLine {
@@ -40,7 +41,7 @@ export function CountLineRow({
           <span>{line.zoneName}</span>
           {!blindMode && line.theoreticalQty !== null ? (
             <span className="tabular-nums">
-              · Esperado: {formatQty(line.theoreticalQty, 2)} {line.stockUomSymbol}
+              · Debe haber {describeQuantity(line.theoreticalQty, line.stockUomSymbol)}
             </span>
           ) : null}
         </div>

@@ -32,9 +32,9 @@ import {
   parsePesosToCents,
   parsePositiveQtyString,
 } from "@/schemas/purchasing";
+import { describeQuantity } from "@/lib/quantities";
 import { SupplierFormDialog } from "./SupplierFormDialog";
 import {
-  formatQty,
   type PurchasingItemOptionDto,
   type PurchasingUomDto,
   type SupplierDto,
@@ -351,7 +351,7 @@ export function SupplierPriceListSheet({
                       title={entry.itemName}
                       subtitle={
                         entry.minQty > 1
-                          ? `Mínimo ${formatQty(entry.minQty, entry.purchaseUomSymbol)}`
+                          ? `Mínimo ${describeQuantity(entry.minQty, entry.purchaseUomSymbol)}`
                           : undefined
                       }
                       onOpen={() => canManagePurchasing && startEdit(entry)}

@@ -68,6 +68,7 @@ export function RecipesTab({
   return (
     <div className="flex flex-col gap-3">
       <ListToolbar
+        itemCount={allRows.length}
         search={{ value: search, label: "Buscar receta", onChange: setSearch }}
         filters={[
           {

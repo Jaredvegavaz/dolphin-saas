@@ -68,6 +68,9 @@ export function KdsTicketCard({
   const { ticket, lines } = view;
   const tasks = getTicketTasks(lines, view.targetLineIds, holderOf);
   const canTake = tasks.takeLineIds.length > 0;
+  // Repeating the same kitchen or course under every dish says nothing.
+  const mixesStations = new Set(lines.map((line) => line.stationId)).size > 1;
+  const mixesCourses = new Set(lines.map((line) => line.courseName)).size > 1;
   const domainOrder = toDomainKdsOrder({ ...ticket, lines });
   const timer = computeOrderTimerState(domainOrder, nowMs);
   const progress = computeOrderCompletionProgress(domainOrder);
@@ -171,7 +174,8 @@ export function KdsTicketCard({
             <KdsTicketLineRow
               key={line.id}
               line={line}
-              stationLabel={getStationLabel(line)}
+              stationLabel={mixesStations || line.stationId === null ? getStationLabel(line) : null}
+              showsCourse={mixesCourses}
               highlightAllergens={allergy.hasAllergy}
               disabled={isOrderBusy}
               holder={holderOf(line)}

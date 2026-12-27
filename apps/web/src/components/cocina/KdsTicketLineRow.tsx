@@ -12,6 +12,8 @@ export interface KdsTicketLineRowProps {
   /** Shown above the dish when it helps to know who cooks it. */
   stationLabel: string | null;
   disabled: boolean;
+  /** The order has dishes of several courses, so each one says which. */
+  showsCourse: boolean;
   /** Someone at the table declared an allergy, so each dish's allergens matter now. */
   highlightAllergens: boolean;
   /** Null in kitchens where nobody takes dishes. */
@@ -26,6 +28,7 @@ export function KdsTicketLineRow({
   line,
   stationLabel,
   disabled,
+  showsCourse,
   highlightAllergens,
   holder,
   onTake,
@@ -53,14 +56,18 @@ export function KdsTicketLineRow({
           : `Lo tiene ${line.takenByName ?? "alguien más"}`;
   const customizations = getLineCustomizations(line);
 
-  const allergens =
-    line.allergenTags.join(", ") || (line.hasMedicalAllergyWarning ? "revisar receta" : "");
+  // Only an order with an allergy needs to read what each dish carries.
+  const allergens = highlightAllergens
+    ? line.allergenTags.join(", ") || (line.hasMedicalAllergyWarning ? "revisar receta" : "")
+    : "";
   const place = [
     stationLabel,
     line.comboName,
-    line.courseName && line.courseFired === false
-      ? `${line.courseName}, en espera`
-      : line.courseName,
+    showsCourse && line.courseName
+      ? line.courseFired === false
+        ? `${line.courseName}, espera a que lo pidan`
+        : line.courseName
+      : null,
   ]
     .filter(Boolean)
     .join(", ");
@@ -101,12 +108,7 @@ export function KdsTicketLineRow({
           ) : null}
           {allergens ? (
             <span
-              className={cn(
-                "text-sm",
-                highlightAllergens
-                  ? "font-semibold text-[var(--status-danger)]"
-                  : "text-[var(--ink-muted)]",
-              )}
+              className="text-sm font-semibold text-[var(--status-danger)]"
             >
               Alérgenos: {allergens}
             </span>

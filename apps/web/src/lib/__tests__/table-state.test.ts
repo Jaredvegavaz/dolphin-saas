@@ -57,6 +57,7 @@ describe("names and times", () => {
     const now = Date.parse("2026-12-09T12:00:00Z");
     expect(describeElapsed("2026-12-09T11:48:00Z", now)).toBe("12 min");
     expect(describeElapsed("2026-12-09T10:50:00Z", now)).toBe("1 h 10");
+    expect(describeElapsed("2026-12-09T10:55:00Z", now)).toBe("1 h 05");
     expect(describeElapsed("2026-12-09T10:00:00Z", now)).toBe("2 h");
     expect(describeElapsed("2026-12-06T10:00:00Z", now)).toBe("3 días");
     expect(describeElapsed(null, now)).toBe("");

@@ -20,6 +20,7 @@ import {
 } from "@/actions/employee";
 import { esMxMessages, POS_ROLE_LABELS } from "@/lib/i18n";
 import { resetEmployeePinSchema } from "@/schemas/employee";
+import { formatPhone } from "@/lib/phone";
 
 export interface EmployeeRow {
   id: string;
@@ -54,7 +55,7 @@ export function EmployeeDialog({
   const facts = [
     { label: "Puesto", value: POS_ROLE_LABELS[employee.posRole] },
     { label: "Sucursal", value: showBranch ? employee.locationName : null },
-    { label: "Teléfono", value: employee.phone },
+    { label: "Teléfono", value: formatPhone(employee.phone) },
     { label: "Correo", value: employee.email },
     { label: "Código de empleado", value: employee.badgeCode },
   ].filter((fact) => fact.value);

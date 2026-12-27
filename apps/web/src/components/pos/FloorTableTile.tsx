@@ -24,7 +24,8 @@ function describeTable(table: FloorPlanTableDto, nowMs: number, short: boolean):
   const people = table.guestCount === 1 ? "1 persona" : `${table.guestCount} personas`;
   if (!table.openedAtIso) return people;
   const elapsed = formatElapsedDuration(table.openedAtIso, nowMs);
-  return short ? elapsed : `${people}, ${elapsed}`;
+  // On a phone the time goes whole to the next line.
+  return short ? elapsed : `${people}, ${elapsed.replaceAll(" ", "\u00a0")}`;
 }
 
 /** The one thing that needs someone at this table, most urgent first. */

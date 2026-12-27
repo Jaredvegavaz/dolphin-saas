@@ -7,6 +7,7 @@ import { formatCentsToMxn, toDecimal } from "@dolphin/domain";
 import { Badge, Button, FormField, GlassPanel, Input, StatusPill, toast } from "@dolphin/ui";
 import { completePrepBatchOrderAction } from "@/actions/inventory-prep-batches";
 import { cancelPrepBatchOrderAction } from "@/actions/inventory-recipes";
+import { describeQuantity } from "@/lib/quantities";
 import {
   BATCH_STATE_LABELS,
   formatInventoryTimestamp,
@@ -114,7 +115,7 @@ export function PrepBatchListPanel({
               {isOpen ? (
                 <div className="flex flex-wrap items-end justify-between gap-3 border-t border-[var(--border-subtle)] pt-3">
                   <FormField
-                    label={`Cantidad real obtenida (${batch.uomSymbol}) · Planeado ${formatQty(batch.plannedQty, 2)}`}
+                    label={`¿Cuánto salió? (${batch.uomSymbol}) Lo planeado: ${describeQuantity(batch.plannedQty, batch.uomSymbol)}`}
                     className="min-w-[200px] flex-1"
                   >
                     <Input
@@ -160,13 +161,13 @@ export function PrepBatchListPanel({
                   <div>
                     <div className="text-xs text-[var(--ink-muted)]">Planeado</div>
                     <div className="tabular-nums text-xs font-semibold text-[var(--ink-primary)]">
-                      {formatQty(batch.plannedQty, 2)} {batch.uomSymbol}
+                      {describeQuantity(batch.plannedQty, batch.uomSymbol)}
                     </div>
                   </div>
                   <div>
                     <div className="text-xs text-[var(--ink-muted)]">Real obtenido</div>
                     <div className="tabular-nums text-xs font-semibold text-[var(--ink-primary)]">
-                      {formatQty(batch.producedQty, 2)} {batch.uomSymbol}
+                      {describeQuantity(batch.producedQty, batch.uomSymbol)}
                     </div>
                   </div>
                   <div>
@@ -182,7 +183,7 @@ export function PrepBatchListPanel({
                     <div className="tabular-nums text-xs font-semibold text-[var(--status-available)]">
                       {batch.state === "DONE"
                         ? `${formatCentsToMxn(batch.unitOutputCents)}/${batch.uomSymbol}`
-                        : `${formatQty(yieldVariance.toString(), 2)} ${batch.uomSymbol}`}
+                        : describeQuantity(yieldVariance.toString(), batch.uomSymbol)}
                     </div>
                   </div>
                 </div>

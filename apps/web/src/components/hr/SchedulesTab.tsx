@@ -19,7 +19,6 @@ import {
   updateShiftAssignmentStatusAction,
 } from "@/actions/hr-assignments";
 import { deleteShiftScheduleAction } from "@/actions/hr-schedules";
-import { ListToolbar } from "@/components/screen/ListToolbar";
 import { RowButton, RowList } from "@/components/screen/RowList";
 import type { LocationSummary } from "@/lib/session";
 import type { ShiftAssignmentStatusValue } from "@/schemas/hr";
@@ -58,19 +57,19 @@ export function SchedulesTab({
   creating: "shift" | "schedule" | null;
   onCreatingChange: (creating: "shift" | "schedule" | null) => void;
 }) {
-  const [branch, setBranch] = useState("ALL");
+  const [showsAllBranches, setShowsAllBranches] = useState(false);
   const [editing, setEditing] = useState<ShiftScheduleDto | null>(null);
   const [openShift, setOpenShift] = useState<ShiftAssignmentDto | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const hasBranches = locations.length > 1;
-  const visibleSchedules = schedules.filter(
-    (schedule) => branch === "ALL" || schedule.locationId === branch,
-  );
-  const visibleShifts = assignments.filter(
-    (shift) => branch === "ALL" || shift.locationId === branch,
-  );
+  // The branch is already chosen in the menu: the lists follow it.
+  const inScope = (row: { locationId: string }) =>
+    showsAllBranches || row.locationId === activeLocation.id;
+  const visibleSchedules = schedules.filter(inScope);
+  const visibleShifts = assignments.filter(inScope);
+  const hiddenRows =
+    schedules.length + assignments.length - visibleSchedules.length - visibleShifts.length;
 
   function saveLocally(saved: ShiftScheduleDto) {
     const exists = schedules.some((schedule) => schedule.id === saved.id);
@@ -123,24 +122,6 @@ export function SchedulesTab({
 
   return (
     <div className="flex flex-col gap-5">
-      {hasBranches ? (
-        <ListToolbar
-          filters={[
-            {
-              id: "branch",
-              label: "Sucursal",
-              value: branch,
-              defaultValue: "ALL",
-              options: [
-                { value: "ALL", label: "Todas" },
-                ...locations.map(({ id, name }) => ({ value: id, label: name })),
-              ],
-              onChange: setBranch,
-            },
-          ]}
-        />
-      ) : null}
-
       <section className="flex flex-col gap-2" aria-labelledby="shifts-title">
         <h2 id="shifts-title" className="text-base font-semibold text-[var(--ink-primary)]">
           Quién trabaja
@@ -163,7 +144,7 @@ export function SchedulesTab({
                     {formatWorkDay(shift.shiftDateIso)} ·{" "}
                     {formatClock(shift.startsAtIso, activeLocation.timezone)} a{" "}
                     {formatClock(shift.endsAtIso, activeLocation.timezone)}
-                    {hasBranches ? ` · ${shift.locationName}` : ""}
+                    {showsAllBranches ? ` · ${shift.locationName}` : ""}
                   </span>
                 }
                 onOpen={() => setOpenShift(shift)}
@@ -200,7 +181,7 @@ export function SchedulesTab({
                   <span className="tabular-nums">
                     {formatHour(schedule.startTimeHHMM)} a {formatHour(schedule.endTimeHHMM)} ·{" "}
                     {describeDays(schedule.daysOfWeek)}
-                    {hasBranches ? ` · ${schedule.locationName}` : ""}
+                    {showsAllBranches ? ` · ${schedule.locationName}` : ""}
                   </span>
                 }
                 onOpen={() => canManageTeam && setEditing(schedule)}
@@ -213,6 +194,17 @@ export function SchedulesTab({
           </RowList>
         )}
       </section>
+
+      {hiddenRows > 0 || showsAllBranches ? (
+        <Button
+          type="button"
+          variant="ghost"
+          className="-ml-3 self-start"
+          onClick={() => setShowsAllBranches((shown) => !shown)}
+        >
+          {showsAllBranches ? "Ver solo esta sucursal" : "Ver también las otras sucursales"}
+        </Button>
+      ) : null}
 
       <ScheduleFormDialog
         open={creating === "schedule" || editing !== null}

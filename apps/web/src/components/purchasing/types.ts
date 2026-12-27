@@ -183,11 +183,6 @@ export interface PurchasingWorkspaceData {
   purchaseOrders: PurchaseOrderDto[];
 }
 
-const qtyFormatter = new Intl.NumberFormat("es-MX", {
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 3,
-});
-
 const dateFormatter = new Intl.DateTimeFormat("es-MX", {
   dateStyle: "medium",
   timeStyle: "short",
@@ -196,11 +191,6 @@ const dateFormatter = new Intl.DateTimeFormat("es-MX", {
 const shortDateFormatter = new Intl.DateTimeFormat("es-MX", {
   dateStyle: "medium",
 });
-
-export function formatQty(value: number, symbol?: string): string {
-  const formatted = qtyFormatter.format(value);
-  return symbol ? `${formatted} ${symbol}` : formatted;
-}
 
 export function formatDateTimeMx(iso: string | null): string {
   if (!iso) return "—";

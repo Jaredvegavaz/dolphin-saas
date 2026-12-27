@@ -43,25 +43,24 @@ export function SuppliersTab({
 
   return (
     <div className="flex flex-col gap-3">
-      {suppliers.length > 0 ? (
-        <ListToolbar
-          search={{ value: search, label: "Buscar proveedor", onChange: setSearch }}
-          filters={[
-            {
-              id: "status",
-              label: "Mostrar",
-              value: status,
-              defaultValue: "active",
-              options: [
-                { value: "active", label: "Con los que compras" },
-                { value: "inactive", label: "Desactivados" },
-                { value: "all", label: "Todos" },
-              ],
-              onChange: (value) => setStatus(value as StatusFilter),
-            },
-          ]}
-        />
-      ) : null}
+      <ListToolbar
+        itemCount={suppliers.length}
+        search={{ value: search, label: "Buscar proveedor", onChange: setSearch }}
+        filters={[
+          {
+            id: "status",
+            label: "Mostrar",
+            value: status,
+            defaultValue: "active",
+            options: [
+              { value: "active", label: "Con los que compras" },
+              { value: "inactive", label: "Desactivados" },
+              { value: "all", label: "Todos" },
+            ],
+            onChange: (value) => setStatus(value as StatusFilter),
+          },
+        ]}
+      />
 
       {visibleSuppliers.length === 0 ? (
         <EmptyState

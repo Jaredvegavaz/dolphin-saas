@@ -19,7 +19,6 @@ import {
   enqueueTestPrintJobAction,
   retryPrintJobAction,
 } from "@/actions/printing";
-import { KitchenPrinterLinks } from "@/components/kitchens/KitchenPrinterLinks";
 import { ScreenHeader } from "@/components/screen/ScreenHeader";
 import { esMxMessages } from "@/lib/i18n";
 import { useLiveRefresh } from "@/lib/realtime/use-live-refresh";
@@ -35,7 +34,8 @@ export interface PrintHubClientProps {
   printers: KitchenPrinterItem[];
   initialJobs: PrintJobItem[];
   canManagePrinters: boolean;
-  canManageKitchens: boolean;
+  /** A manager gets here from Ajustes; the cashier, from the register. */
+  canOpenSettings: boolean;
 }
 
 export function PrintHubClient({
@@ -43,7 +43,7 @@ export function PrintHubClient({
   printers,
   initialJobs,
   canManagePrinters,
-  canManageKitchens,
+  canOpenSettings,
 }: PrintHubClientProps) {
   const router = useRouter();
   const device = usePrintDevice();
@@ -115,6 +115,7 @@ export function PrintHubClient({
     <GlassPanel plane={2} radius="window" className="flex flex-col gap-5 p-4 sm:p-6">
       <ScreenHeader
         title={esMxMessages.printers.title}
+        backHref={canOpenSettings ? "/app/configuracion" : undefined}
         primary={
           canManagePrinters
             ? {
@@ -125,7 +126,6 @@ export function PrintHubClient({
             : null
         }
       />
-      {canManageKitchens ? <KitchenPrinterLinks current="printers" /> : null}
 
       <PrinterList
         printers={printers}

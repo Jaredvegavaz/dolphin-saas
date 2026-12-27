@@ -59,7 +59,7 @@ export function OpenAccountsMenu({
               <ListToolbar
                 search={{
                   value: query,
-                  label: "Buscar mesa, cliente o folio",
+                  label: "Mesa, cliente o folio",
                   onChange: setQuery,
                 }}
               />

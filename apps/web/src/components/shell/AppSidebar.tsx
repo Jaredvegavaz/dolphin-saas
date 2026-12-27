@@ -89,7 +89,7 @@ export function AppSidebar({
             className="spatial-focus-ring flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-[var(--radius-control)] px-2"
           >
             <DolphinLogo size="sm" variant="markOnly" />
-            <span className="truncate text-base font-semibold tracking-[-0.01em] text-[var(--ink-primary)]">
+            <span className="line-clamp-2 text-sm leading-tight font-semibold text-[var(--ink-primary)]">
               {organizationName}
             </span>
           </Link>

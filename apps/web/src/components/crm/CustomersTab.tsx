@@ -8,6 +8,7 @@ import { ListToolbar } from "@/components/screen/ListToolbar";
 import { RowButton, RowList } from "@/components/screen/RowList";
 import { esMxMessages, getInitials } from "@/lib/i18n";
 import { matchesCustomerSegment, type CustomerSegmentKey } from "@/schemas/crm";
+import { formatPhone } from "@/lib/phone";
 import { CustomerDetailDrawer } from "./CustomerDetailDrawer";
 import { CustomerFormSheet } from "./CustomerFormSheet";
 import type { CrmLocationOptionDto, CrmPermissionsDto, CustomerRowDto } from "./types";
@@ -78,21 +79,20 @@ export function CustomersTab({
 
   return (
     <div className="flex flex-col gap-3">
-      {customers.length > 0 ? (
-        <ListToolbar
-          search={{ value: search, label: "Buscar por nombre o teléfono", onChange: setSearch }}
-          filters={[
-            {
-              id: "segment",
-              label: "Mostrar",
-              value: segment,
-              defaultValue: "all",
-              options: SEGMENTS,
-              onChange: (value) => setSegment(value as CustomerSegmentKey),
-            },
-          ]}
-        />
-      ) : null}
+      <ListToolbar
+        itemCount={customers.length}
+        search={{ value: search, label: "Nombre o teléfono", onChange: setSearch }}
+        filters={[
+          {
+            id: "segment",
+            label: "Mostrar",
+            value: segment,
+            defaultValue: "all",
+            options: SEGMENTS,
+            onChange: (value) => setSegment(value as CustomerSegmentKey),
+          },
+        ]}
+      />
 
       {visibleCustomers.length === 0 ? (
         <EmptyState
@@ -120,7 +120,7 @@ export function CustomersTab({
               key={customer.id}
               gridClassName={GRID}
               title={customer.fullName}
-              subtitle={<span className="tabular-nums">{customer.phoneE164 ?? customer.email}</span>}
+              subtitle={<span className="tabular-nums">{formatPhone(customer.phoneE164) || customer.email}</span>}
               leading={
                 <Avatar className="hidden h-10 w-10 shrink-0 sm:flex">
                   <AvatarFallback>{getInitials(customer.fullName)}</AvatarFallback>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Users } from "lucide-react";
 import { EmptyState, GlassPanel, Input, PillBar, toast } from "@dolphin/ui";
@@ -15,7 +15,13 @@ import { CustomShiftDialog } from "./CustomShiftDialog";
 import { LineupRow } from "./LineupRow";
 import { worksInKitchen, type LineupData, type LineupPerson, type LineupShift } from "./types";
 
-export function LineupClient({ data }: { data: LineupData }) {
+export function LineupClient({
+  data,
+  sectionTabs,
+}: {
+  data: LineupData;
+  sectionTabs: ReactNode;
+}) {
   const { date, today, tomorrow, people, schedules, kitchens } = data;
   const router = useRouter();
   const [isRefreshing, startRefresh] = useTransition();
@@ -54,7 +60,8 @@ export function LineupClient({ data }: { data: LineupData }) {
 
   return (
     <GlassPanel plane={2} radius="window" className="flex flex-col gap-4 p-4 sm:p-6">
-      <ScreenHeader title="Quién atiende hoy" />
+      <ScreenHeader title="Personal" />
+      {sectionTabs}
 
       <div className="flex flex-wrap items-center gap-2">
         <PillBar

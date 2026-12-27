@@ -10,8 +10,6 @@ import { formatMenuPrice, groupByCategory } from "./catalog-utils";
 import type { CatalogCategoryDto, CatalogMenuItemDto, CatalogWorkspaceData } from "./types";
 
 const ALL = "all";
-/** A shorter menu is read at a glance, without searching. */
-const SEARCH_FROM_ITEMS = 8;
 type StatusFilter = "all" | "available" | "snoozed" | "inactive";
 type TypeFilter = "all" | "dish" | "combo";
 
@@ -57,13 +55,13 @@ export function ItemsCatalogTab({
     return groupByCategory(visible, categories);
   }, [categories, categoryById, categoryId, items, query, status, type]);
 
+  /** Only for a dish that leaves its category's kitchen: the rest go where one expects. */
   function kitchenNameOf(item: CatalogMenuItemDto): string | null {
-    if (kitchens.length < 2 || item.itemType === "COMBO") return null;
-    const categoryKitchen = item.categoryId
-      ? categoryById.get(item.categoryId)?.kitchenStationId
-      : null;
-    const stationId = item.kitchenStationId ?? categoryKitchen;
-    return stationId ? (kitchenNames.get(stationId) ?? null) : null;
+    const stationId = item.kitchenStationId;
+    if (kitchens.length < 2 || item.itemType === "COMBO" || !stationId) return null;
+    const category = item.categoryId ? categoryById.get(item.categoryId) : null;
+    if (category?.kitchenStationId === stationId) return null;
+    return kitchenNames.get(stationId) ?? null;
   }
 
   function describeItem(item: CatalogMenuItemDto): string {
@@ -81,9 +79,9 @@ export function ItemsCatalogTab({
 
   return (
     <div className="flex flex-col gap-4">
-      {items.length >= SEARCH_FROM_ITEMS ? (
       <ListToolbar
-        search={{ value: query, label: "Buscar platillo o código", onChange: setQuery }}
+        itemCount={items.length}
+        search={{ value: query, label: "Buscar platillo", onChange: setQuery }}
         filters={[
           {
             id: "status",
@@ -123,7 +121,6 @@ export function ItemsCatalogTab({
           },
         ]}
       />
-      ) : null}
 
       {sections.length === 0 ? (
         <EmptyState

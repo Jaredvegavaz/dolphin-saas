@@ -21,6 +21,7 @@ import {
 import { getCustomerDetailAction } from "@/actions/crm-queries";
 import { MoreOptions } from "@/components/screen/MoreOptions";
 import { esMxMessages } from "@/lib/i18n";
+import { formatPhone } from "@/lib/phone";
 import { CustomerPointsPanel } from "./CustomerPointsPanel";
 import type { CustomerDetailDto, CustomerRowDto } from "./types";
 
@@ -98,7 +99,7 @@ export function CustomerDetailDrawer({
           <SheetTitle>{customer ? customer.fullName : "Cliente"}</SheetTitle>
           <SheetDescription>
             {customer
-              ? [customer.phoneE164, customer.email].filter(Boolean).join(" · ") ||
+              ? [formatPhone(customer.phoneE164), customer.email].filter(Boolean).join(" · ") ||
                 "Sin teléfono ni correo"
               : "Buscando sus datos"}
           </SheetDescription>

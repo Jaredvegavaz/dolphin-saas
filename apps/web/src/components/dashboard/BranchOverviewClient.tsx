@@ -4,6 +4,7 @@ import { useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronRight, CircleCheck } from "lucide-react";
+import { formatDateInTimezone } from "@dolphin/domain";
 import { GlassPanel, Switch, toast } from "@dolphin/ui";
 import { toggleBranchOpenAction } from "@/actions/branch";
 import {
@@ -39,6 +40,17 @@ interface NowFigure {
   value: string;
 }
 
+/** The hour for a shift of today; the day too for one that nobody closed. */
+function describeOpening(openedAtIso: string, timezone: string): string {
+  const openedAt = new Date(openedAtIso);
+  const isToday =
+    formatDateInTimezone(openedAt, timezone, { dateStyle: "short" }) ===
+    formatDateInTimezone(new Date(), timezone, { dateStyle: "short" });
+  return isToday
+    ? `las ${formatDateInTimezone(openedAt, timezone, { timeStyle: "short" })}`
+    : `el ${formatDateInTimezone(openedAt, timezone, { weekday: "short", day: "numeric" })}`;
+}
+
 function buildNowFigures(now: BranchNowSummary, timezone: string): NowFigure[] {
   return [
     { navId: "orders", label: "Cuentas abiertas", value: String(now.openOrders) },
@@ -50,13 +62,10 @@ function buildNowFigures(now: BranchNowSummary, timezone: string): NowFigure[] {
     { navId: "kds", label: "Pedidos en cocina", value: String(now.kitchenOrders) },
     {
       navId: "cash",
-      label: "Turno de caja",
+      label: "Caja",
       value: now.shift
-        ? `Abierto desde ${new Intl.DateTimeFormat("es-MX", {
-            timeStyle: "short",
-            timeZone: timezone,
-          }).format(new Date(now.shift.openedAtIso))}`
-        : "Cerrado",
+        ? `Abierta desde ${describeOpening(now.shift.openedAtIso, timezone)}`
+        : "Cerrada",
     },
   ];
 }

@@ -11,9 +11,10 @@ import {
   SheetTitle,
   StatusPill,
 } from "@dolphin/ui";
+import { describeQuantity } from "@/lib/quantities";
 import { formatAvcoUnitCost } from "./inventory-utils";
 import { StockMoveList } from "./StockMoveList";
-import { STOCK_STATUS_META, formatStockQty, toStockRow } from "./stock-rows";
+import { STOCK_STATUS_META, toStockRow } from "./stock-rows";
 import type { InventoryItemDto, StockMoveDto } from "./types";
 
 const RECENT_MOVES = 5;
@@ -99,7 +100,7 @@ function ItemDetailBody({
     },
     { label: "Valor", value: formatCentsToMxn(item.valuationCents) },
     ...(toDecimal(item.incomingQty).gt(0)
-      ? [{ label: "Por llegar", value: formatStockQty(item.incomingQty, symbol) }]
+      ? [{ label: "Por llegar", value: describeQuantity(item.incomingQty, symbol) }]
       : []),
   ];
 
@@ -107,7 +108,7 @@ function ItemDetailBody({
     <div className="mt-4 flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="tabular-nums text-3xl font-semibold text-[var(--ink-primary)]">
-          {formatStockQty(item.onHandQty, symbol)}
+          {describeQuantity(item.onHandQty, symbol)}
         </span>
         <StatusPill variant={meta.variant}>{meta.label}</StatusPill>
       </div>
@@ -155,13 +156,13 @@ function ItemDetailBody({
                     </span>
                     {rule ? (
                       <span className="tabular-nums text-xs text-[var(--ink-secondary)]">
-                        Mínimo {formatStockQty(rule.minQty, symbol)} · Máximo{" "}
-                        {formatStockQty(rule.maxQty, symbol)}
+                        Mínimo {describeQuantity(rule.minQty, symbol)} · Máximo{" "}
+                        {describeQuantity(rule.maxQty, symbol)}
                       </span>
                     ) : null}
                   </span>
                   <span className="tabular-nums font-semibold text-[var(--ink-primary)]">
-                    {formatStockQty(balance?.quantity ?? "0", symbol)}
+                    {describeQuantity(balance?.quantity ?? "0", symbol)}
                   </span>
                 </li>
               );

@@ -27,8 +27,8 @@ import {
   parseNonNegativeQtyString,
   parsePesosToCents,
 } from "@/schemas/purchasing";
+import { describeQuantity } from "@/lib/quantities";
 import {
-  formatQty,
   type PurchaseOrderDto,
   type PurchasingZoneDto,
 } from "./types";
@@ -206,9 +206,9 @@ export function ReceivePoSheet({
                     </FormField>
                   </div>
                   <span className="tabular-nums text-sm text-[var(--ink-secondary)]">
-                    Pediste {formatQty(line.orderedQty, line.purchaseUomSymbol)}
+                    Pediste {describeQuantity(line.orderedQty, line.purchaseUomSymbol)}
                     {line.receivedQty > 0
-                      ? `, ya habían llegado ${formatQty(line.receivedQty, line.purchaseUomSymbol)}`
+                      ? `, ya habían llegado ${describeQuantity(line.receivedQty, line.purchaseUomSymbol)}`
                       : ""}
                   </span>
                 </li>

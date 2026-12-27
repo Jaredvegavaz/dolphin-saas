@@ -24,6 +24,13 @@ const STATE_PILLS: Record<
   REFUSED: { label: "Rechazada", variant: "danger" },
 };
 
+/** An entry without exit from another day is not somebody working: they forgot to clock out. */
+function describeState(record: AttendanceRowDto, todayIso: string) {
+  return record.state === "OPEN" && record.workDateIso.slice(0, 10) < todayIso
+    ? { label: "Falta su salida", variant: "warning" as const }
+    : STATE_PILLS[record.state];
+}
+
 const STATE_OPTIONS = [
   { value: "ALL", label: "Todas" },
   { value: "DRAFT", label: "Por aprobar" },
@@ -38,6 +45,7 @@ export function AttendanceTab({
   onRecordsChange,
   locations,
   timezone,
+  activeLocationId,
   defaultDateFrom,
   defaultDateTo,
   canManageTeam,
@@ -46,13 +54,14 @@ export function AttendanceTab({
   onRecordsChange: (next: AttendanceRowDto[]) => void;
   locations: LocationSummary[];
   timezone: string;
+  activeLocationId: string;
   defaultDateFrom: string;
   defaultDateTo: string;
   canManageTeam: boolean;
 }) {
   const [period, setPeriod] = useState({ from: defaultDateFrom, to: defaultDateTo });
   const [choosingDates, setChoosingDates] = useState(false);
-  const [branch, setBranch] = useState("ALL");
+  const [branch, setBranch] = useState(activeLocationId);
   const [state, setState] = useState("ALL");
   const [openRecord, setOpenRecord] = useState<AttendanceRowDto | null>(null);
   const [saving, setSaving] = useState(false);
@@ -135,7 +144,7 @@ export function AttendanceTab({
       id: "branch",
       label: "Sucursal",
       value: branch,
-      defaultValue: "ALL",
+      defaultValue: activeLocationId,
       options: [
         { value: "ALL", label: "Todas" },
         ...locations.map(({ id, name }) => ({ value: id, label: name })),
@@ -172,13 +181,13 @@ export function AttendanceTab({
       {visible.length === 0 ? (
         <EmptyState
           icon={<ClipboardCheck className="h-6 w-6" aria-hidden="true" />}
-          title="Nadie ha registrado su entrada"
+          title="Nadie ha registrado su entrada aquí"
           description="Tu equipo registra su entrada y su salida con su PIN en el reloj checador."
         />
       ) : (
         <RowList label="Asistencias">
           {visible.map((record) => {
-            const pill = STATE_PILLS[record.state];
+            const pill = describeState(record, defaultDateTo);
             return (
               <RowButton
                 key={record.id}

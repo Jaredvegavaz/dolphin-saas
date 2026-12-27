@@ -26,7 +26,7 @@ function RegisterTab({ item, active }: { item: AppNavItemConfig; active: boolean
       )}
     >
       {/* Inside Caja, "Caja" would say nothing. */}
-      {item.id === "cash" ? "Turno" : item.label}
+      {item.id === "cash" ? "Corte" : item.label}
     </Link>
   );
 }

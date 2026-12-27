@@ -6,18 +6,16 @@ import { formatCentsToMxn } from "@dolphin/domain";
 import { EmptyState, StatusPill, cn } from "@dolphin/ui";
 import { ListToolbar } from "@/components/screen/ListToolbar";
 import { RowButton, RowList } from "@/components/screen/RowList";
+import { describeQuantity } from "@/lib/quantities";
 import {
   ALL_ZONES,
   STOCK_STATUS_META,
   buildStockRows,
-  formatStockQty,
   type StockStatusFilter,
 } from "./stock-rows";
 import type { InventoryItemDto, StorageZoneDto } from "./types";
 
 const GRID = "md:grid-cols-[minmax(0,1fr)_8.5rem_9rem_1rem]";
-/** From this many items on, searching is faster than reading the list. */
-const SEARCH_FROM = 8;
 
 interface StockListTabProps {
   items: InventoryItemDto[];
@@ -48,45 +46,44 @@ export function StockListTab({ items, zones, onOpenItem }: StockListTabProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      {items.length < SEARCH_FROM ? null : (
-        <ListToolbar
-          search={{ value: search, label: "Buscar insumo", onChange: setSearch }}
-          filters={[
-            {
-              id: "status",
-              label: "Mostrar",
-              value: status,
-              defaultValue: "all",
-              options: [
-                { value: "all", label: "Todos" },
-                {
-                  value: "low",
-                  label: "Por acabarse",
-                  count: items.filter((item) => item.isLowStock).length,
-                },
-                {
-                  value: "negative",
-                  label: "Negativos",
-                  count: items.filter((item) => item.isNegativeStock).length,
-                },
-                { value: "prep", label: "Preparaciones" },
-              ],
-              onChange: (value) => setStatus(value as StockStatusFilter),
-            },
-            {
-              id: "zone",
-              label: "Zona",
-              value: zoneId,
-              defaultValue: ALL_ZONES,
-              options: [
-                { value: ALL_ZONES, label: "Todas las zonas" },
-                ...zones.map((zone) => ({ value: zone.id, label: zone.name })),
-              ],
-              onChange: setZoneId,
-            },
-          ]}
-        />
-      )}
+      <ListToolbar
+        itemCount={items.length}
+        search={{ value: search, label: "Buscar insumo", onChange: setSearch }}
+        filters={[
+          {
+            id: "status",
+            label: "Mostrar",
+            value: status,
+            defaultValue: "all",
+            options: [
+              { value: "all", label: "Todos" },
+              {
+                value: "low",
+                label: "Por acabarse",
+                count: items.filter((item) => item.isLowStock).length,
+              },
+              {
+                value: "negative",
+                label: "Negativos",
+                count: items.filter((item) => item.isNegativeStock).length,
+              },
+              { value: "prep", label: "Preparaciones" },
+            ],
+            onChange: (value) => setStatus(value as StockStatusFilter),
+          },
+          {
+            id: "zone",
+            label: "Zona",
+            value: zoneId,
+            defaultValue: ALL_ZONES,
+            options: [
+              { value: ALL_ZONES, label: "Todas las zonas" },
+              ...zones.map((zone) => ({ value: zone.id, label: zone.name })),
+            ],
+            onChange: setZoneId,
+          },
+        ]}
+      />
 
       {rows.length === 0 ? (
         <EmptyState
@@ -107,7 +104,7 @@ export function StockListTab({ items, zones, onOpenItem }: StockListTabProps) {
             {rows.map(({ item, qty, rule, status: rowStatus }) => {
               const minimum =
                 rule && rowStatus !== "unset"
-                  ? formatStockQty(rule.minQty, item.stockUomSymbol)
+                  ? describeQuantity(rule.minQty, item.stockUomSymbol)
                   : null;
               const meta = STOCK_STATUS_META[rowStatus];
               const needsAttention = rowStatus === "low" || rowStatus === "negative";
@@ -137,7 +134,7 @@ export function StockListTab({ items, zones, onOpenItem }: StockListTabProps) {
                         : "text-[var(--ink-primary)]",
                     )}
                   >
-                    {formatStockQty(qty, item.stockUomSymbol)}
+                    {describeQuantity(qty, item.stockUomSymbol)}
                   </span>
                 </RowButton>
               );

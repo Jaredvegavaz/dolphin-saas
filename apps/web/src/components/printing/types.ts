@@ -27,7 +27,8 @@ export interface PrintJobItem {
   printerPaperSize: PrinterPaperSize;
   openCashDrawer: boolean;
   orderId: string | null;
-  orderNumber: string | null;
+  /** "Mesa 4 · #11"; null for tests and cash reports. */
+  orderTitle: string | null;
   ticketCode: string | null;
   jobType: PrintJobType;
   status: PrintJobStatus;

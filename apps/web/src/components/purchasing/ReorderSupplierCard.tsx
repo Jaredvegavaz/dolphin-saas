@@ -14,8 +14,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@dolphin/ui";
+import { describeQuantity } from "@/lib/quantities";
 import {
-  formatQty,
   type ReorderSuggestionDto,
   type ReorderSupplierGroupDto,
   type SupplierDto,
@@ -47,12 +47,12 @@ function describeStock(item: ReorderSuggestionDto): string {
   const left =
     item.urgency === "STOCKOUT"
       ? "Ya no hay"
-      : `Quedan ${formatQty(item.onHandQty, item.stockUomSymbol)}`;
+      : `Quedan ${describeQuantity(item.onHandQty, item.stockUomSymbol)}`;
   return [
     left,
-    `el mínimo es ${formatQty(item.minQty, item.stockUomSymbol)}`,
+    `el mínimo es ${describeQuantity(item.minQty, item.stockUomSymbol)}`,
     item.incomingQty > 0
-      ? `vienen ${formatQty(item.incomingQty, item.stockUomSymbol)} en camino`
+      ? `vienen ${describeQuantity(item.incomingQty, item.stockUomSymbol)} en camino`
       : null,
   ]
     .filter(Boolean)

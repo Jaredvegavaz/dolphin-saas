@@ -11,7 +11,7 @@ import type { FilterablePoState } from "@/schemas/purchasing";
 import { PO_STATE_META } from "./po-state";
 import { PurchaseOrderSheet } from "./PurchaseOrderSheet";
 import { ReceivePoSheet } from "./ReceivePoSheet";
-import { formatDateMx, type PurchaseOrderDto, type PurchasingZoneDto } from "./types";
+import { type PurchaseOrderDto, type PurchasingZoneDto } from "./types";
 
 const GRID = "md:grid-cols-[minmax(0,1fr)_8rem_8rem_1rem]";
 const FILTERABLE_STATES = [
@@ -22,6 +22,16 @@ const FILTERABLE_STATES = [
   "RECEIVED",
   "CANCELLED",
 ] as const satisfies readonly FilterablePoState[];
+
+const arrivalDate = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "long" });
+
+/** The date only matters until everything arrives, and more when it already passed. */
+function describeArrival({ expectedAt, state }: PurchaseOrderDto): string | null {
+  if (!expectedAt || state === "RECEIVED" || state === "CANCELLED") return null;
+  const day = arrivalDate.format(new Date(expectedAt));
+  const isLate = Date.parse(expectedAt) + 86_400_000 < Date.now();
+  return isLate ? `debía llegar el ${day}` : `llega el ${day}`;
+}
 
 interface PurchaseOrdersTabProps {
   orders: PurchaseOrderDto[];
@@ -57,42 +67,33 @@ export function PurchaseOrdersTab({
 
   return (
     <div className="flex flex-col gap-3">
-      {orders.length > 0 ? (
-        <ListToolbar
-          search={{ value: search, label: "Buscar proveedor o folio", onChange: setSearch }}
-          filters={[
-            {
-              id: "state",
-              label: "Estado",
-              value: state,
-              defaultValue: "ALL",
-              options: [
-                { value: "ALL", label: "Todos" },
-                ...FILTERABLE_STATES.map((value) => ({
-                  value,
-                  label: PO_STATE_META[value].label,
-                  count: orders.filter((order) => order.state === value).length,
-                })),
-              ],
-              onChange: (value) => setState(value as FilterablePoState),
-            },
-          ]}
-        />
-      ) : null}
+      <ListToolbar
+        itemCount={orders.length}
+        search={{ value: search, label: "Buscar proveedor o folio", onChange: setSearch }}
+        filters={[
+          {
+            id: "state",
+            label: "Estado",
+            value: state,
+            defaultValue: "ALL",
+            options: [
+              { value: "ALL", label: "Todos" },
+              ...FILTERABLE_STATES.map((value) => ({
+                value,
+                label: PO_STATE_META[value].label,
+                count: orders.filter((order) => order.state === value).length,
+              })),
+            ],
+            onChange: (value) => setState(value as FilterablePoState),
+          },
+        ]}
+      />
 
       {visibleOrders.length === 0 ? (
         <EmptyState
           icon={<ClipboardList className="h-6 w-6" aria-hidden="true" />}
-          title={
-            orders.length === 0
-              ? esMxMessages.purchasing.orders.empty
-              : "Ningún pedido coincide"
-          }
-          description={
-            orders.length === 0
-              ? "En Qué comprar te sugerimos lo que hace falta, o crea un pedido tú mismo."
-              : "Cambia la búsqueda o quita los filtros."
-          }
+          title="Ningún pedido coincide"
+          description="Cambia la búsqueda o quita los filtros."
         />
       ) : (
         <RowList label={esMxMessages.purchasing.orders.title}>
@@ -106,12 +107,11 @@ export function PurchaseOrdersTab({
                 subtitle={
                   <span className="tabular-nums">
                     {[
-                      order.orderNumber,
                       `${order.lines.length} ${order.lines.length === 1 ? "insumo" : "insumos"}`,
-                      order.expectedAt ? `Llega ${formatDateMx(order.expectedAt)}` : null,
+                      describeArrival(order),
                     ]
                       .filter(Boolean)
-                      .join(" · ")}
+                      .join(", ")}
                   </span>
                 }
                 onOpen={() => setOpenOrderId(order.id)}

@@ -42,7 +42,7 @@ export function ScreenHeader({ title, backHref, primary, actions = [] }: ScreenH
   const hasMenuOnly = inlineActions.length < actions.length;
 
   return (
-    <header className="flex flex-wrap items-center justify-between gap-2">
+    <header className="flex min-h-11 flex-wrap items-center justify-between gap-2">
       <div className="flex min-w-0 items-center gap-1">
         {backHref ? (
           <Button asChild variant="ghost" size="icon" className="-ml-2">
@@ -99,7 +99,13 @@ export function ScreenHeader({ title, backHref, primary, actions = [] }: ScreenH
         ) : null}
 
         {primary ? (
-          <Button type="button" size="sm" variant="primary" onClick={primary.onSelect}>
+          <Button
+            type="button"
+            size="sm"
+            variant="primary"
+            className="max-sm:px-3"
+            onClick={primary.onSelect}
+          >
             {primary.icon}
             <span>{primary.label}</span>
           </Button>
