@@ -1,4 +1,12 @@
 import { z } from "zod";
+import {
+  BRAND_COLORS,
+  SOCIAL_ACCOUNT_REGEX,
+  socialAccount,
+  whatsappDigits,
+  type BrandColorId,
+} from "@/lib/storefront/brand";
+import { uploadedImageId } from "@/lib/uploaded-image";
 import { comboSelectionSchema, modifierSelectionSchema } from "./pos";
 
 const nonEmptyId = (label = "ID requerido") => z.string().trim().min(1, label);
@@ -10,36 +18,66 @@ export const storefrontSlugSchema = z
   .string()
   .trim()
   .toLowerCase()
-  .min(2, "El identificador debe tener al menos 2 caracteres")
-  .max(80, "El identificador no debe exceder 80 caracteres")
-  .regex(
-    STOREFRONT_SLUG_REGEX,
-    "Usa solo letras minúsculas, números y guiones (ej. casa-marea-roma)",
-  );
+  .min(2, "El enlace debe tener al menos 2 letras")
+  .max(80, "El enlace es muy largo")
+  .regex(STOREFRONT_SLUG_REGEX, "Usa solo letras, números y guiones, como casa-marea-roma");
 
 export const postalCodeSchema = z
   .string()
   .trim()
   .regex(POSTAL_CODE_REGEX, "Ingresa un código postal válido de 5 dígitos");
 
+/** Switches of the page: open or closed, and how people can order. */
 export const storefrontConfigUpdateSchema = z.object({
-  slug: storefrontSlugSchema,
   isPublished: z.boolean(),
-  tagline: z
-    .string()
-    .trim()
-    .max(160, "El lema no debe exceder 160 caracteres")
-    .nullable()
-    .optional(),
   pickupEnabled: z.boolean(),
   deliveryEnabled: z.boolean(),
   qrSelfOrderEnabled: z.boolean(),
-  prepTimeMinutesDefault: z
-    .number()
-    .int("El tiempo de preparación debe ser un número entero")
-    .min(5, "Mínimo 5 minutos")
-    .max(180, "Máximo 180 minutos"),
 });
+
+const shortText = (max: number, message: string) =>
+  z
+    .string()
+    .trim()
+    .max(max, message)
+    .transform((value) => value || null)
+    .nullable();
+
+const ownImage = z
+  .string()
+  .nullable()
+  .refine((value) => value === null || uploadedImageId(value) !== null, "Vuelve a subir la foto");
+
+const socialSchema = (site: "instagram.com" | "facebook.com", message: string) =>
+  z
+    .string()
+    .nullable()
+    .transform((value) => socialAccount(value ?? "", site) || null)
+    .refine((value) => value === null || SOCIAL_ACCOUNT_REGEX.test(value), message);
+
+/** How the page looks and what it says about the restaurant. */
+export const storefrontBrandSchema = z.object({
+  displayName: shortText(60, "El nombre es muy largo"),
+  tagline: shortText(160, "La frase es muy larga"),
+  announcement: shortText(140, "El aviso es muy largo"),
+  hoursText: shortText(160, "El horario es muy largo"),
+  brandColor: z.enum(BRAND_COLORS.map((color) => color.id) as [BrandColorId, ...BrandColorId[]]),
+  logoUrl: ownImage,
+  coverUrl: ownImage,
+  instagram: socialSchema("instagram.com", "Revisa el nombre de tu cuenta de Instagram"),
+  facebook: socialSchema("facebook.com", "Revisa el nombre de tu página de Facebook"),
+  whatsapp: z
+    .string()
+    .nullable()
+    .transform((value) => whatsappDigits(value ?? "") || null)
+    .refine((value) => value === null || /^\d{10}$/.test(value), "El WhatsApp lleva 10 números"),
+  prepTimeMinutesDefault: z
+    .number({ message: "Escribe los minutos de preparación" })
+    .int("Escribe los minutos sin decimales")
+    .min(5, "El tiempo de preparación mínimo es de 5 minutos")
+    .max(180, "El tiempo de preparación máximo es de 180 minutos"),
+});
+export type StorefrontBrandInput = z.input<typeof storefrontBrandSchema>;
 export type StorefrontConfigUpdateInput = z.infer<
   typeof storefrontConfigUpdateSchema
 >;

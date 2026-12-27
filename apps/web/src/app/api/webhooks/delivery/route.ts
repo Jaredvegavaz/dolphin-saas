@@ -24,8 +24,13 @@ export async function POST(request: NextRequest) {
   const signatureHeader = request.headers.get("x-dolphin-signature");
   const rawBody = await request.text();
 
-  const storefront = await prisma.storefrontConfig.findUnique({
+  // The delivery app keeps the address it was given, even if the restaurant changed it later.
+  const alias = await prisma.storefrontSlugAlias.findUnique({
     where: { slug: storefrontSlug },
+    select: { locationId: true },
+  });
+  const storefront = await prisma.storefrontConfig.findFirst({
+    where: alias ? { locationId: alias.locationId } : { slug: storefrontSlug },
     include: {
       organization: { select: { id: true, name: true } },
       location: { select: { id: true, slug: true, timezone: true } },

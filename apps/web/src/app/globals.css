@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @source "../../../../packages/ui/src/**/*.{ts,tsx}";
 @import "../../../../packages/ui/src/styles/tokens.css";
+@import "./storefront-brand.css";
 
 :root {
   --font-sans: var(--font-geist), "Geist", ui-sans-serif, system-ui, -apple-system, sans-serif;

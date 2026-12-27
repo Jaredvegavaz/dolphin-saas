@@ -190,6 +190,8 @@ model Organization {
   loyaltyCoupons            LoyaltyCoupon[]
   loyaltyLedgerEntries      LoyaltyLedgerEntry[]
   storefrontConfigs         StorefrontConfig[]
+  storefrontSlugAliases     StorefrontSlugAlias[]
+  uploadedImages            UploadedImage[]
   deliveryZones             DeliveryZone[]
   publicOrderTrackingTokens PublicOrderTrackingToken[]
   fiscalConfig              FiscalConfig?
@@ -298,6 +300,7 @@ model Location {
   customerVisits            CustomerVisit[]
   loyaltyLedgerEntries      LoyaltyLedgerEntry[]
   storefrontConfig          StorefrontConfig?
+  storefrontSlugAliases     StorefrontSlugAlias[]
   deliveryZones             DeliveryZone[]
   publicOrderTrackingTokens PublicOrderTrackingToken[]
   journals                  Journal[]

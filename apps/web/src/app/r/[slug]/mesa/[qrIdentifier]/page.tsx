@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getPublicQrTableBootstrap } from "@/actions/storefront-public-queries";
 import { QrTableOrderClient } from "@/components/storefront/QrTableOrderClient";
+import { buildStorefrontMetadata } from "@/lib/storefront/page-metadata";
 
 export const dynamic = "force-dynamic";
 
@@ -15,10 +16,10 @@ export async function generateMetadata({
   if (!data) {
     return { title: "Mesa no encontrada" };
   }
-  return {
+  return buildStorefrontMetadata(data.storefront, {
     title: `${data.table.name} · ${data.storefront.organizationName}`,
-    description: `Ordena desde ${data.table.name} en ${data.storefront.branchName}.`,
-  };
+    description: `Pide desde ${data.table.name} en ${data.storefront.organizationName}.`,
+  });
 }
 
 export default async function QrTableSelfOrderPage({
@@ -30,6 +31,10 @@ export default async function QrTableSelfOrderPage({
   const bootstrap = await getPublicQrTableBootstrap(slug, qrIdentifier);
   if (!bootstrap) {
     notFound();
+  }
+  // A code printed before the restaurant changed its link.
+  if (bootstrap.storefront.slug !== slug) {
+    redirect(`/r/${bootstrap.storefront.slug}/mesa/${encodeURIComponent(qrIdentifier)}`);
   }
 
   return <QrTableOrderClient bootstrap={bootstrap} />;

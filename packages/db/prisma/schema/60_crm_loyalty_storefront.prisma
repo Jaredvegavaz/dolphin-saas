@@ -151,10 +151,47 @@ model StorefrontConfig {
   prepTimeMinutesDefault Int          @default(25)
   operatingHoursJson     Json?
   deliveryWebhookSecret  String?
+  /// What customers read instead of the organization's name.
+  displayName            String?
+  /// One of the colours in `apps/web/src/lib/storefront/brand.ts`.
+  brandColor             String?
+  logoUrl                String?
+  coverUrl               String?
+  announcement           String?
+  hoursText              String?
+  instagram              String?
+  facebook               String?
+  whatsapp               String?
   createdAt              DateTime     @default(now())
   updatedAt              DateTime     @updatedAt
 
   @@index([organizationId])
+}
+
+/// A link the page had before, so shared links and printed codes keep working.
+model StorefrontSlugAlias {
+  id             String       @id @default(cuid(2))
+  slug           String       @unique
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId     String
+  location       Location     @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId])
+  @@index([locationId])
+}
+
+/// A logo, a cover or the photo of a dish, already reduced by the browser.
+model UploadedImage {
+  id             String       @id @default(cuid(2))
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  contentType    String
+  bytes          Bytes
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, createdAt])
 }
 
 model DeliveryZone {

@@ -68,6 +68,8 @@ export type TenantScopedModel =
   | "LoyaltyCoupon"
   | "LoyaltyLedgerEntry"
   | "StorefrontConfig"
+  | "StorefrontSlugAlias"
+  | "UploadedImage"
   | "DeliveryZone"
   | "PublicOrderTrackingToken"
   | "FiscalConfig"
@@ -154,6 +156,8 @@ export type QueryClientLike = Pick<
   | "loyaltyCoupon"
   | "loyaltyLedgerEntry"
   | "storefrontConfig"
+  | "storefrontSlugAlias"
+  | "uploadedImage"
   | "deliveryZone"
   | "publicOrderTrackingToken"
   | "fiscalConfig"
@@ -240,6 +244,8 @@ export const TENANT_SCOPED_MODELS = new Set<string>([
   "LoyaltyCoupon",
   "LoyaltyLedgerEntry",
   "StorefrontConfig",
+  "StorefrontSlugAlias",
+  "UploadedImage",
   "DeliveryZone",
   "PublicOrderTrackingToken",
   "FiscalConfig",
@@ -363,6 +369,8 @@ export const SUMMARY_FINDERS: Record<TenantScopedModel, SummaryFinder> = {
   LoyaltyCoupon: (c, w) => c.loyaltyCoupon.findFirst({ where: w as Prisma.LoyaltyCouponWhereInput, select: SUMMARY_SELECT }),
   LoyaltyLedgerEntry: (c, w) => c.loyaltyLedgerEntry.findFirst({ where: w as Prisma.LoyaltyLedgerEntryWhereInput, select: SUMMARY_SELECT }),
   StorefrontConfig: (c, w) => c.storefrontConfig.findFirst({ where: w as Prisma.StorefrontConfigWhereInput, select: SUMMARY_SELECT }),
+  StorefrontSlugAlias: (c, w) => c.storefrontSlugAlias.findFirst({ where: w as Prisma.StorefrontSlugAliasWhereInput, select: SUMMARY_SELECT }),
+  UploadedImage: (c, w) => c.uploadedImage.findFirst({ where: w as Prisma.UploadedImageWhereInput, select: SUMMARY_SELECT }),
   DeliveryZone: (c, w) => c.deliveryZone.findFirst({ where: w as Prisma.DeliveryZoneWhereInput, select: SUMMARY_SELECT }),
   PublicOrderTrackingToken: (c, w) => c.publicOrderTrackingToken.findFirst({ where: w as Prisma.PublicOrderTrackingTokenWhereInput, select: SUMMARY_SELECT }),
   FiscalConfig: (c, w) => c.fiscalConfig.findFirst({ where: w as Prisma.FiscalConfigWhereInput, select: SUMMARY_SELECT }),

@@ -38,6 +38,9 @@ tones of the sign-in scene (`water.module.css`).
 - **Dark theme**: chosen values, not an inversion. The kitchen always uses it. A variable built on
   another one has to be declared again in the dark block.
 - Text needs 4.5:1 contrast in both themes.
+- **The page where customers order belongs to the restaurant**, not to Dolphin: its logo or initials,
+  its photo, and one of eight tested colours (`storefront-brand.css`). `data-brand` swaps the accent
+  and nothing else; `StorefrontPage` also puts it on the document, where sheets hang from.
 
 Names such as `--glass-plane-2` or `spatial-focus-ring` come from an older look and are kept to
 avoid renaming hundreds of uses. There is no glass left in them.
@@ -85,6 +88,11 @@ this screen? If not, it goes one step further in, never away.
   there is something to charge, no parts of Dolphin the restaurant turned off (Ajustes → Funciones).
 - "Cancelar" is always `ghost`; deleting is a `ghost` button in red inside `MoreOptions`.
 - `TicketPaper` shows a ticket whole, also on a phone.
+- **What went well is a notice, never a dialog.** It leaves by itself and the screen is already ready
+  for the next thing. Only the change to give back stays a little longer.
+- **Touch first**: anything that can be dragged can also be tapped and then placed
+  (`FloorPlanEditor`), and arrow keys do the same.
+- Fields are 16 px on phones (`--field-font-size`); anything smaller makes the iPhone zoom in.
 
 ## 6. Words
 

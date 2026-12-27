@@ -18,15 +18,15 @@ import {
 import {
   Badge,
   Button,
-  DolphinLogo,
   GlassPanel,
   Separator,
-  SpatialCanvas,
   StatusPill,
   cn,
 } from "@dolphin/ui";
 import { getPublicOrderTrackingStatusAction } from "@/actions/storefront-public-actions";
 import { formatMxn } from "@/components/pos/types";
+import { StorefrontLogo } from "./StorefrontIdentity";
+import { StorefrontPage } from "./StorefrontPage";
 import type { PublicOrderTrackingDto } from "./types";
 
 const STEPS = [
@@ -119,12 +119,16 @@ export function OrderTrackingClient({
   const isCancelled = order.state === "CANCELLED";
 
   return (
-    <SpatialCanvas as="main" className="py-6 sm:py-10">
+    <StorefrontPage brandColor={order.brandColor} className="py-6 sm:py-10">
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4">
         <GlassPanel plane={2} radius="window" className="p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
-              <DolphinLogo size="md" variant="markOnly" />
+              <StorefrontLogo
+                name={order.organizationName}
+                logoUrl={order.logoUrl}
+                className="h-12 w-12"
+              />
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 className="text-xl font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
@@ -367,6 +371,6 @@ export function OrderTrackingClient({
           </Button>
         </GlassPanel>
       </div>
-    </SpatialCanvas>
+    </StorefrontPage>
   );
 }

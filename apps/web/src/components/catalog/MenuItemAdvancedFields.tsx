@@ -12,6 +12,7 @@ import {
   Switch,
   Textarea,
 } from "@dolphin/ui";
+import { ImageField } from "@/components/media/ImageField";
 import { MoreOptions } from "@/components/screen/MoreOptions";
 import { esMxMessages } from "@/lib/i18n";
 import { ITEM_TYPE_LABELS } from "./catalog-utils";
@@ -77,15 +78,14 @@ export function MenuItemAdvancedFields({
         />
       </FormField>
 
-      <FormField label="Foto (enlace)" error={errors.imageUrl}>
-        <Input
-          type="url"
-          placeholder="https://..."
-          value={draft.imageUrl}
-          onChange={(e) => onUpdate("imageUrl", e.target.value)}
-          disabled={disabled}
-        />
-      </FormField>
+      <ImageField
+        label="Foto"
+        hint={errors.imageUrl}
+        shape="dish"
+        value={draft.imageUrl || null}
+        onChange={(url) => onUpdate("imageUrl", url ?? "")}
+        disabled={disabled}
+      />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField label="Tipo" error={errors.itemType}>

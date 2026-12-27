@@ -16,7 +16,9 @@ import {
 import {
   createStorefrontOrderSchema,
   deliveryZoneUpsertSchema,
+  storefrontBrandSchema,
   storefrontConfigUpdateSchema,
+  storefrontSlugSchema,
   submitQrTableOrderSchema,
   validateStorefrontCouponSchema,
 } from "../storefront";
@@ -289,14 +291,13 @@ describe("Storefront, QR & Admin Zod schemas", () => {
 
     expect(
       storefrontConfigUpdateSchema.safeParse({
-        slug: "INVALID SLUG!",
         isPublished: true,
         pickupEnabled: true,
         deliveryEnabled: true,
         qrSelfOrderEnabled: true,
-        prepTimeMinutesDefault: 25,
       }).success,
-    ).toBe(false);
+    ).toBe(true);
+    expect(storefrontSlugSchema.safeParse("INVALID SLUG!").success).toBe(false);
 
     expect(
       deliveryZoneUpsertSchema.safeParse({
@@ -309,5 +310,39 @@ describe("Storefront, QR & Admin Zod schemas", () => {
         isActive: true,
       }).success,
     ).toBe(true);
+  });
+
+  it("cleans what the owner writes about the page and rejects photos from elsewhere", () => {
+    const brand = {
+      displayName: "  Casa Marea ",
+      tagline: "",
+      announcement: null,
+      hoursText: "Martes a domingo",
+      brandColor: "vino" as const,
+      logoUrl: "/api/images/abcdefghij1234567890",
+      coverUrl: null,
+      instagram: "https://instagram.com/casamarea",
+      facebook: "",
+      whatsapp: "+52 55 1234 5678",
+      prepTimeMinutesDefault: 25,
+    };
+    expect(storefrontBrandSchema.parse(brand)).toEqual({
+      ...brand,
+      displayName: "Casa Marea",
+      tagline: null,
+      instagram: "casamarea",
+      facebook: null,
+      whatsapp: "5512345678",
+    });
+    for (const wrong of [
+      { logoUrl: "https://otro-sitio.com/logo.png" },
+      { coverUrl: "/api/images/../secret" },
+      { whatsapp: "123" },
+      { instagram: "casa marea" },
+      { brandColor: "#ff0000" },
+      { prepTimeMinutesDefault: Number.NaN },
+    ]) {
+      expect(storefrontBrandSchema.safeParse({ ...brand, ...wrong }).success).toBe(false);
+    }
   });
 });
