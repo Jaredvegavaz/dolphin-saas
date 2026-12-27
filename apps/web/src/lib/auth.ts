@@ -26,10 +26,19 @@ function resolveAuthSecret(): string {
   return DEV_BUILD_FALLBACK_SECRET;
 }
 
+/** A preview answers on two addresses: its branch and that exact build. */
+function resolvePreviewOrigins(): string[] {
+  if (process.env.VERCEL_ENV !== "preview") return [];
+  return [process.env.VERCEL_BRANCH_URL, process.env.VERCEL_URL]
+    .filter((host) => host !== undefined && host !== "")
+    .map((host) => `https://${host}`);
+}
+
 function resolveBaseUrl(): string {
   return (
     process.env.BETTER_AUTH_URL ??
     process.env.NEXT_PUBLIC_APP_URL ??
+    resolvePreviewOrigins()[0] ??
     "http://localhost:3000"
   );
 }
@@ -37,6 +46,7 @@ function resolveBaseUrl(): string {
 export const auth = betterAuth({
   appName: "Dolphin",
   baseURL: resolveBaseUrl(),
+  trustedOrigins: resolvePreviewOrigins(),
   secret: resolveAuthSecret(),
   database: prismaAdapter(prisma, {
     provider: "postgresql",
