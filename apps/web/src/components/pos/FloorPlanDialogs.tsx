@@ -130,7 +130,7 @@ export function CreateTableDialog({
     setSaving(true);
     try {
       const num = Number.parseInt(tableNumber, 10) || nextTableNumber;
-      const targetFloorId = floorId || defaultFloorId;
+      const targetFloorId = floorId || defaultFloorId || null;
       const freeCell = firstFreeCell(tables.filter((t) => t.floorId === targetFloorId));
       const res = await createTableAction({
         floorId: targetFloorId,

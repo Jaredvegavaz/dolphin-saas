@@ -216,12 +216,20 @@ export function cellOrigin(layout: FloorLayout, col: number, row: number): { x: 
   };
 }
 
-/** First free cell of a floor, in reading order, for tables created without an explicit position. */
+/** Tables side by side that a phone shows as they are in the room. */
+export const PHONE_COLS = 3;
+
+/**
+ * Where a new table goes: the first free place next to the others, in reading
+ * order. The room only gets wider than it is once every row is full.
+ */
 export function firstFreeCell(tables: readonly LayoutInput[]): GridCell {
-  const { occupied } = layoutFloor(tables);
-  for (let row = 0; row <= MAX_ROW; row += 1) {
-    for (let col = 0; col <= MAX_COL; col += 1) {
-      if (!occupied.has(cellKey(col, row))) return { col, row };
+  const { occupied, maxCol } = layoutFloor(tables);
+  for (const lastCol of [Math.max(maxCol, PHONE_COLS - 1), MAX_COL]) {
+    for (let row = 0; row <= MAX_ROW; row += 1) {
+      for (let col = 0; col <= lastCol; col += 1) {
+        if (!occupied.has(cellKey(col, row))) return { col, row };
+      }
     }
   }
   return { col: MAX_COL, row: MAX_ROW };

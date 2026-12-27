@@ -114,9 +114,14 @@ describe("floor grid layout", () => {
     expect(snapToCell(99999, 99999)).toEqual({ col: MAX_COL, row: 7 });
   });
 
-  it("finds the first free cell in reading order", () => {
+  it("puts a new table next to the others and widens the room only when it is full", () => {
     expect(firstFreeCell([])).toEqual({ col: 0, row: 0 });
-    expect(firstFreeCell(SEED_SALON)).toEqual({ col: 3, row: 0 });
+    expect(firstFreeCell([t("a", 60, 60)])).toEqual({ col: 1, row: 0 });
+    expect(firstFreeCell(SEED_SALON)).toEqual({ col: 0, row: 2 });
+    const full = Array.from({ length: 24 }, (_, i) =>
+      t(`t${i}`, 60 + (i % 3) * CELL_W, 60 + Math.floor(i / 3) * CELL_H),
+    );
+    expect(firstFreeCell(full)).toEqual({ col: 3, row: 0 });
   });
 
   it("handles an empty floor", () => {

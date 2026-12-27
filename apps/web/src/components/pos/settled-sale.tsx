@@ -8,7 +8,7 @@ import { formatMxn } from "./types";
 const SETTLED_TOAST_ID = "settled-sale";
 const NOTICE_MS = 4_000;
 /** Counting the change takes longer than reading a notice. */
-const CHANGE_NOTICE_MS = 15_000;
+const CHANGE_NOTICE_MS = 10_000;
 /** Lets the next account and the notice show before the print window covers the screen. */
 const PRINT_DELAY_MS = 250;
 

@@ -18,6 +18,7 @@ import { CreateFloorDialog, CreateTableDialog } from "./FloorPlanDialogs";
 import { FloorPlanEditor } from "./FloorPlanEditor";
 import { FloorTableTile } from "./FloorTableTile";
 import {
+  PHONE_COLS,
   cellKey,
   cellToPosition,
   compactLayout,
@@ -29,9 +30,6 @@ import { useFitScale } from "./use-fit-scale";
 
 /** Never shrink the plan below this: smaller than ~70% the tile text stops being legible. */
 const MIN_PLAN_SCALE = 0.7;
-
-/** Beyond this many tables side by side, a phone shows them as a list. */
-const MAX_PHONE_COLS = 3;
 
 function countWords(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
@@ -76,7 +74,7 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
   );
   const layout = useMemo(() => layoutFloor(floorTables), [floorTables]);
   const phoneLayout = useMemo(() => compactLayout(layout), [layout]);
-  const phoneKeepsPlan = phoneLayout.cols <= MAX_PHONE_COLS;
+  const phoneKeepsPlan = phoneLayout.cols <= PHONE_COLS;
   const { ref: planRef, scale: planScale } = useFitScale(layout.canvasWidth, MIN_PLAN_SCALE);
   // Read by a screen reader, and listed on a phone, from left to right and top to bottom.
   const listTables = useMemo(
@@ -210,11 +208,11 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
         <EmptyState
           icon={<LayoutGrid className="h-6 w-6" aria-hidden="true" />}
           title="Todavía no hay mesas"
-          description="Crea tu salón y agrega las mesas que tienes."
+          description="Agrega las mesas que tienes y acomódalas como están en tu local."
           action={
             data.permissions.canManageLayout ? (
-              <Button type="button" variant="primary" onClick={() => setFloorDialogOpen(true)}>
-                Crear salón
+              <Button type="button" variant="primary" onClick={() => setTableDialogOpen(true)}>
+                Nueva mesa
               </Button>
             ) : undefined
           }
@@ -227,7 +225,7 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
           action={
             data.permissions.canManageLayout ? (
               <Button type="button" variant="primary" onClick={() => setTableDialogOpen(true)}>
-                Agregar primera mesa
+                Nueva mesa
               </Button>
             ) : undefined
           }
@@ -275,14 +273,14 @@ export function FloorPlanClient({ data }: { data: FloorPlanBootstrap }) {
           <div
             className={cn(
               "grid md:hidden",
-              phoneKeepsPlan && phoneLayout.cols === 3 ? "grid-cols-3 gap-2" : "grid-cols-2 gap-3",
+              phoneKeepsPlan && phoneLayout.cols === PHONE_COLS ? "grid-cols-3 gap-2" : "grid-cols-2 gap-3",
             )}
           >
             {listTables.map((tbl) => (
               <FloorTableTile
                 key={tbl.id}
                 table={tbl}
-                narrow={phoneKeepsPlan && phoneLayout.cols === 3}
+                narrow={phoneKeepsPlan && phoneLayout.cols === PHONE_COLS}
                 gridCell={phoneKeepsPlan ? phoneLayout.byId.get(tbl.id) : undefined}
                 nowMs={nowMs}
                 onSelect={handleSelectTable}

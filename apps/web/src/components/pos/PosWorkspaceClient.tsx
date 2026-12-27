@@ -150,6 +150,8 @@ export function PosWorkspaceClient({
     if (initialTableId) router.push("/app/mesas");
     else startNewAccount();
     router.refresh();
+    // On a phone the account is under the dishes, and the next sale starts at the top.
+    window.scrollTo({ top: 0 });
   }
 
   const hasMenu = bootstrap.items.length > 0 || activeOrder !== null;

@@ -92,7 +92,7 @@ export function Toaster({
           cancelButton:
             "!min-h-11 !rounded-[var(--radius-control)] !border !border-[var(--border-subtle)] !bg-[var(--glass-plane-2)] !px-4 !text-sm !font-medium !text-[var(--ink-primary)]",
           closeButton:
-            "!border-[var(--border-subtle)] !bg-[var(--glass-plane-3)] !text-[var(--ink-secondary)]",
+            "!border-[var(--border-subtle)] !bg-[var(--glass-plane-3)] !text-[var(--ink-secondary)] after:absolute after:-inset-3 after:content-['']",
           ...toastOptions?.classNames,
         },
       }}

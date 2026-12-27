@@ -18,6 +18,7 @@ import { useFitScale } from "./use-fit-scale";
 
 /** On a phone three tables fit side by side; a wider room scrolls sideways. */
 const MIN_EDITOR_SCALE = 0.46;
+const NARROW_SCALE = 0.7;
 /** A finger always moves a little: below this it is a tap. */
 const DRAG_START_PX = 8;
 
@@ -117,7 +118,12 @@ export function FloorPlanEditor({
 
   return (
     <div className="flex flex-col gap-3">
-      <p id={hintId} role="status" className="text-sm text-[var(--ink-secondary)]">
+      {/* Two lines on a phone, so the room does not jump when the text gets shorter. */}
+      <p
+        id={hintId}
+        role="status"
+        className="text-sm text-[var(--ink-secondary)] max-sm:min-h-[2lh]"
+      >
         {selected
           ? `Toca el lugar donde va ${selected.name}.`
           : "Arrastra cada mesa a su lugar, o tócala y luego toca dónde va."}
@@ -163,7 +169,15 @@ export function FloorPlanEditor({
               const isDragged = drag?.tableId === table.id;
               const isSwap =
                 !isDragged && drag?.target.col === placed.col && drag.target.row === placed.row;
-              const position = box(placed.x, placed.y, placed.width, placed.height);
+              // A round table is too small for its name on a phone: there it takes its whole place.
+              const isNarrow = scale < NARROW_SCALE;
+              const cell = cellOrigin(layout, placed.col, placed.row);
+              const position = box(
+                isNarrow ? cell.x : placed.x,
+                placed.y,
+                isNarrow ? TILE_W : placed.width,
+                placed.height,
+              );
               return (
                 <button
                   key={table.id}

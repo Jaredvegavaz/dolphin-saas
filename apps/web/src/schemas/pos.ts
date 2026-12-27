@@ -20,7 +20,8 @@ export const createFloorSchema = z.object({
 });
 
 export const createTableSchema = z.object({
-  floorId: nonEmptyId("Salón requerido"),
+  /** Null for the first table of a branch: its room is created with it. */
+  floorId: nonEmptyId("Salón requerido").nullable(),
   name: z
     .string()
     .trim()
