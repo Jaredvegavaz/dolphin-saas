@@ -32,9 +32,9 @@ def still(path, name, w=900):
     im.crop([round(v * k) for v in crop]).resize((w, h), Image.LANCZOS).save(f'{out}/{name}.webp', quality=88, method=6)
 
 
-strip([f'{turn}/{n}.png' for n in range(17)], 'delfin-giro', 440, 80)
+strip([f'{turn}/{n}.png' for n in range(17)], 'jade-giro', 440, 80)
 for t, name in enumerate(SIDES):
-    strip([f'{cover}/tapa-{t}-{n}.png' for n in range(1, 9)], f'delfin-tapa-{name}')
-    strip([f'{hello}/saluda-{t}-{n}.png' for n in range(1, 8)], f'delfin-saluda-{name}')
-    still(f'{turn}/{name}.png', f'delfin-{name}')
-    still(f'{cover}/{name}-tapado.png', f'delfin-{name}-tapado')
+    strip([f'{cover}/tapa-{t}-{n}.png' for n in range(1, 9)], f'jade-tapa-{name}')
+    strip([f'{hello}/saluda-{t}-{n}.png' for n in range(1, 8)], f'jade-saluda-{name}')
+    still(f'{turn}/{name}.png', f'jade-{name}')
+    still(f'{cover}/{name}-tapado.png', f'jade-{name}-tapado')

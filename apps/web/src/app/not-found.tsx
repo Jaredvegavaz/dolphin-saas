@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: esMxMessages.notFound.title };
 export default function NotFound() {
   return (
     <SpatialCanvas className="flex min-h-dvh flex-col items-center justify-center gap-3 px-6 text-center">
-      <Image src="/mascota/delfin-derecha.webp" alt="" width={260} height={206} priority />
+      <Image src="/mascota/jade-derecha.webp" alt="" width={260} height={206} priority />
       <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
         {esMxMessages.notFound.title}
       </h1>

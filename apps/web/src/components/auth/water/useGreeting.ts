@@ -6,8 +6,8 @@ import type { PanelSide } from "./tide";
 
 export const WAVE_FRAMES = 7;
 export const WAVE_SHEET: Record<PanelSide, string> = {
-  left: "/mascota/delfin-saluda-derecha.webp",
-  right: "/mascota/delfin-saluda-izquierda.webp",
+  left: "/mascota/jade-saluda-derecha.webp",
+  right: "/mascota/jade-saluda-izquierda.webp",
 };
 
 /** Frames 1 to 4 raise the flipper; 4 to 7 swing it. */

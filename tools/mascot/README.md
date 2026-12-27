@@ -15,7 +15,7 @@ uv venv -p 3.13 .venv && uv pip install -p .venv/bin/python bpy==5.3.1 scikit-im
 Las imágenes salen con fondo transparente y volteadas: hay que reflejarlas en
 horizontal antes de usarlas. Las que usa la app están en `apps/web/public/mascota`.
 
-`delfin-giro.webp` es una tira vertical de 17 cuadros del giro (0/16 a 16/16),
+`jade-giro.webp` es una tira vertical de 17 cuadros del giro (0/16 a 16/16),
 todos con el mismo recorte que las dos poses fijas. Si cambia la figura, cambia el
 alto de las poses: hay que actualizarlo en `Mascot.tsx`.
 
@@ -34,3 +34,6 @@ cuánto levanta la aleta para saludar (0 a 1) con su vaivén (0 a 1).
 ```
 
 `strips.py` recorta todo igual y arma las tiras que usa la web.
+
+Si cambian los colores, cambia también el nombre de los archivos (`jade-…`): los navegadores
+guardan las imágenes viejas varias horas y mezclarían dos delfines.
