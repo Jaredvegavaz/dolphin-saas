@@ -66,7 +66,7 @@ export function CheckoutTipPicker({
   const options: Array<{ value: number | "custom"; label: string }> = [
     ...presets.map((bps) => ({
       value: bps,
-      label: bps === 0 ? "Sin propina" : `${Math.round(bps / 100)}%`,
+      label: bps === 0 ? "Sin" : `${Math.round(bps / 100)}%`,
     })),
     { value: "custom", label: "Otra" },
   ];
@@ -75,15 +75,16 @@ export function CheckoutTipPicker({
       <span id="checkout-tip" className={HEADING}>
         Propina
       </span>
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex gap-1.5">
         {options.map((option) => (
           <button
             key={option.value}
             type="button"
             aria-pressed={option.value === value}
+            aria-label={option.value === 0 ? "Sin propina" : undefined}
             onClick={() => onChange(option.value)}
             className={cn(
-              "spatial-focus-ring tabular-nums inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-control)] border px-3 text-sm font-medium",
+              "spatial-focus-ring tabular-nums inline-flex min-h-11 min-w-0 flex-1 cursor-pointer items-center justify-center rounded-[var(--radius-control)] border px-1 text-sm font-medium",
               option.value === value ? SELECTED : UNSELECTED,
             )}
           >

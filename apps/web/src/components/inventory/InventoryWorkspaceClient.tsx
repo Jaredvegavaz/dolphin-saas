@@ -90,6 +90,7 @@ export function InventoryWorkspaceClient({
           ? { label: "Nuevo conteo", icon: plus, onSelect: () => openSheet("count") }
           : null;
 
+  // What moves the stock lives with the stock; an opened record keeps the header clean.
   const actions: ScreenAction[] = [
     ...(canOperateFloor && !wasteIsPrimary ? [waste] : []),
     {
@@ -113,7 +114,11 @@ export function InventoryWorkspaceClient({
   return (
     <>
       <GlassPanel plane={2} radius="window" className="flex flex-col gap-4 p-4 sm:p-6">
-        <ScreenHeader title="Inventario" primary={primary} actions={actions} />
+        <ScreenHeader
+          title="Inventario"
+          primary={primary}
+          actions={tab === "stock" ? actions : []}
+        />
 
         <InventorySectionTabs active={tab} openCounts={openCounts} onSelect={selectTab} />
 
@@ -168,6 +173,7 @@ export function InventoryWorkspaceClient({
         uoms={data.uoms}
         zones={data.internalZones}
         menuItems={data.menuItems}
+        categoryNames={[...new Set(data.items.map((it) => it.categoryName))]}
       />
       <KardexDrawer
         key={`${itemId ?? "all"}:${moveKind}`}

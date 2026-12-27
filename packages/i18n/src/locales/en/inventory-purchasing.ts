@@ -213,7 +213,7 @@ export const purchasingEn: Messages["purchasing"] = {
     empty: "No purchase orders yet",
   },
   states: {
-    draft: "Draft",
+    draft: "To send",
     sent: "Sent",
     confirmed: "Confirmed",
     partial: "Partial",

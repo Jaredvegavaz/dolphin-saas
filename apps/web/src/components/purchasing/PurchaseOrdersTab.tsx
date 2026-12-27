@@ -8,7 +8,7 @@ import { ListToolbar } from "@/components/screen/ListToolbar";
 import { RowButton, RowList } from "@/components/screen/RowList";
 import { esMxMessages } from "@/lib/i18n";
 import type { FilterablePoState } from "@/schemas/purchasing";
-import { PO_STATE_META } from "./po-state";
+import { describeArrival, PO_STATE_META } from "./po-state";
 import { PurchaseOrderSheet } from "./PurchaseOrderSheet";
 import { ReceivePoSheet } from "./ReceivePoSheet";
 import { type PurchaseOrderDto, type PurchasingZoneDto } from "./types";
@@ -23,20 +23,10 @@ const FILTERABLE_STATES = [
   "CANCELLED",
 ] as const satisfies readonly FilterablePoState[];
 
-const arrivalDate = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "long" });
-
-/** The date only matters until everything arrives, and more when it already passed. */
-function describeArrival({ expectedAt, state }: PurchaseOrderDto): string | null {
-  if (!expectedAt || state === "RECEIVED" || state === "CANCELLED") return null;
-  const day = arrivalDate.format(new Date(expectedAt));
-  const isLate = Date.parse(expectedAt) + 86_400_000 < Date.now();
-  return isLate ? `debía llegar el ${day}` : `llega el ${day}`;
-}
-
 interface PurchaseOrdersTabProps {
   orders: PurchaseOrderDto[];
   internalZones: PurchasingZoneDto[];
-  branchName: string;
+  branch: { name: string; timezone: string };
   canManagePurchasing: boolean;
   canReceiveGoods: boolean;
 }
@@ -44,7 +34,7 @@ interface PurchaseOrdersTabProps {
 export function PurchaseOrdersTab({
   orders,
   internalZones,
-  branchName,
+  branch,
   canManagePurchasing,
   canReceiveGoods,
 }: PurchaseOrdersTabProps) {
@@ -108,7 +98,7 @@ export function PurchaseOrdersTab({
                   <span className="tabular-nums">
                     {[
                       `${order.lines.length} ${order.lines.length === 1 ? "insumo" : "insumos"}`,
-                      describeArrival(order),
+                      describeArrival(order, branch.timezone),
                     ]
                       .filter(Boolean)
                       .join(", ")}
@@ -130,7 +120,7 @@ export function PurchaseOrdersTab({
 
       <PurchaseOrderSheet
         order={orders.find((order) => order.id === openOrderId) ?? null}
-        branchName={branchName}
+        branch={branch}
         canManagePurchasing={canManagePurchasing}
         canReceiveGoods={canReceiveGoods}
         onClose={() => setOpenOrderId(null)}

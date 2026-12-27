@@ -39,13 +39,14 @@ export function useRoundDraft(orderId: string) {
   /** null: nobody declared an allergy for this round. */
   const [allergy, setAllergy] = useState<string | null>(null);
 
-  function addPlain(item: PosCatalogItemDto, orderCourseId: string | null) {
+  /** The course is left open: the server takes the one of the dish's category. */
+  function addPlain(item: PosCatalogItemDto) {
     setLines((prev) => {
       const same = prev.find(
         (line) =>
           line.menuItem.id === item.id &&
           line.variantId === null &&
-          line.orderCourseId === orderCourseId &&
+          line.orderCourseId === null &&
           line.selectedModifiers.length === 0 &&
           line.comboSelections.length === 0 &&
           line.kitchenNote === null,
@@ -60,7 +61,7 @@ export function useRoundDraft(orderId: string) {
           menuItem: item,
           variantId: null,
           variantName: null,
-          orderCourseId,
+          orderCourseId: null,
           qty: 1,
           selectedModifiers: [],
           comboSelections: [],

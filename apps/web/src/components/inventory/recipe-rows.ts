@@ -174,18 +174,16 @@ function seedFromRecipe(recipe: RecipeDto): RecipeEditorSeed {
 /** Starting values for the editor: an existing recipe, a dish or prep without one, or blank. */
 export function buildRecipeSeed(
   row: RecipeRow | null,
-  activeItems: readonly InventoryItemDto[],
   uoms: readonly UomDto[],
 ): RecipeEditorSeed {
   if (row?.recipe) return seedFromRecipe(row.recipe);
 
   const prepItem = row?.prepItem ?? null;
   const mode: RecipeMode = prepItem ? "BATCH_PREP" : "BACKFLUSH_ON_SALE";
-  const firstItem = activeItems.find((item) => item.id !== prepItem?.id);
   const pieceId = uoms.find((uom) => uom.symbol === "pieza")?.id ?? uoms[0]?.id ?? "";
   return {
     mode,
-    name: prepItem ? `Preparación ${prepItem.name}` : row?.dish ? `Receta de ${row.dish.name}` : "",
+    name: "",
     menuItemId: row?.dish?.id ?? "",
     outputInventoryItemId: prepItem?.id ?? "",
     outputQty: "1",
@@ -193,17 +191,15 @@ export function buildRecipeSeed(
     batchYieldPct: "100",
     prepMinutes: prepItem ? "20" : "8",
     notes: "",
-    lines: firstItem
-      ? [
-          {
-            clientKey: "new-0",
-            componentItemId: firstItem.id,
-            netQty: prepItem ? "500" : "100",
-            yieldPct: "100",
-            uomId: firstItem.stockUomId,
-            isOptional: false,
-          },
-        ]
-      : [],
+    lines: [
+      {
+        clientKey: "new-0",
+        componentItemId: "",
+        netQty: "",
+        yieldPct: "100",
+        uomId: "",
+        isOptional: false,
+      },
+    ],
   };
 }

@@ -211,7 +211,7 @@ export const purchasingEsMx = {
     empty: "Aún no hay pedidos",
   },
   states: {
-    draft: "Borrador",
+    draft: "Por enviar",
     sent: "Enviado",
     confirmed: "Por llegar",
     partial: "Llegó una parte",

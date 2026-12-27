@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Building2, Plus } from "lucide-react";
 import { Button, EmptyState, GlassPanel } from "@dolphin/ui";
 import { InventorySectionTabs } from "@/components/inventory/InventorySectionTabs";
-import { BackButton, ScreenHeader } from "@/components/screen/ScreenHeader";
+import { ScreenHeader } from "@/components/screen/ScreenHeader";
 import { esMxMessages } from "@/lib/i18n";
 import { CreatePoSheet } from "./CreatePoSheet";
 import { PurchaseOrdersTab } from "./PurchaseOrdersTab";
@@ -42,9 +42,9 @@ export function PurchasingWorkspaceClient({ data }: { data: PurchasingWorkspaceD
     <GlassPanel plane={2} radius="window" className="flex flex-col gap-4 p-4 sm:p-6">
       {showsSuppliers ? (
         <>
-          <BackButton label={esMxMessages.purchasing.title} onClick={() => setShowsSuppliers(false)} />
           <ScreenHeader
             title={suppliers.title}
+            onBack={{ label: "Volver a Compras", onSelect: () => setShowsSuppliers(false) }}
             primary={canManagePurchasing ? newSupplier : null}
           />
           <SuppliersTab
@@ -101,7 +101,7 @@ export function PurchasingWorkspaceClient({ data }: { data: PurchasingWorkspaceD
               <PurchaseOrdersTab
                 orders={data.purchaseOrders}
                 internalZones={data.internalZones}
-                branchName={data.activeLocation.name}
+                branch={data.activeLocation}
                 canManagePurchasing={canManagePurchasing}
                 canReceiveGoods={data.canReceiveGoods}
               />

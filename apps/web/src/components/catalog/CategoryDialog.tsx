@@ -17,7 +17,6 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Switch,
   Textarea,
   toast,
 } from "@dolphin/ui";
@@ -26,6 +25,7 @@ import {
   upsertCategoryAction,
 } from "@/actions/catalog-categories";
 import { MoreOptions } from "@/components/screen/MoreOptions";
+import { SettingRow } from "@/components/screen/SettingRow";
 import { esMxMessages } from "@/lib/i18n";
 import { upsertCategorySchema } from "@/schemas/catalog";
 import { CATEGORY_COLOR_OPTIONS } from "./catalog-utils";
@@ -145,37 +145,16 @@ function CategoryForm({
         />
       </FormField>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <KitchenSelect
-          kitchens={kitchens}
-          value={kitchenStationId}
-          defaultLabel="Todas las cocinas"
-          disabled={submitting}
-          onChange={setKitchenStationId}
-        />
-        <FormField label={esMxMessages.catalog.categories.color} error={errors.colorToken}>
-          <Select value={colorToken} onValueChange={setColorToken} disabled={submitting}>
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {CATEGORY_COLOR_OPTIONS.map((opt) => (
-                <SelectItem key={opt.value} value={opt.value}>
-                  {opt.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </FormField>
-      </div>
-
-      <label className="flex min-h-11 cursor-pointer items-center justify-between rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3.5 py-2 text-sm text-[var(--ink-primary)]">
-        <span>Categoría activa</span>
-        <Switch checked={isActive} onCheckedChange={setIsActive} disabled={submitting} />
-      </label>
+      <KitchenSelect
+        kitchens={kitchens}
+        value={kitchenStationId}
+        defaultLabel="Todas las cocinas"
+        disabled={submitting}
+        onChange={setKitchenStationId}
+      />
 
       <MoreOptions
-        hint="Descripción, horario, orden y tiempo de servicio"
+        hint="Horario, orden, color y dejar de vender"
         hasErrors={MORE_FIELDS.some((field) => Boolean(errors[field]))}
       >
         <FormField label={esMxMessages.catalog.items.description} error={errors.description}>
@@ -246,6 +225,27 @@ function CategoryForm({
             </SelectContent>
           </Select>
         </FormField>
+        <FormField label={esMxMessages.catalog.categories.color} error={errors.colorToken}>
+          <Select value={colorToken} onValueChange={setColorToken} disabled={submitting}>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {CATEGORY_COLOR_OPTIONS.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  {opt.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </FormField>
+        <SettingRow
+          label="Se está vendiendo"
+          description="Apágala para esconder todos sus platillos."
+          checked={isActive}
+          onCheckedChange={setIsActive}
+          disabled={submitting}
+        />
         {category ? (
           <Button
             type="button"

@@ -19,6 +19,7 @@ import { upsertSupplierAction } from "@/actions/purchasing-suppliers";
 import { MoreOptions } from "@/components/screen/MoreOptions";
 import { SettingRow } from "@/components/screen/SettingRow";
 import { esMxMessages } from "@/lib/i18n";
+import { formatPhone } from "@/lib/phone";
 import type { SupplierDto } from "./types";
 
 export function SupplierFormDialog({
@@ -34,7 +35,7 @@ export function SupplierFormDialog({
   const [isPending, startTransition] = useTransition();
   const [name, setName] = useState(supplier?.name ?? "");
   const [taxId, setTaxId] = useState(supplier?.taxId ?? "");
-  const [phone, setPhone] = useState(supplier?.phone ?? "");
+  const [phone, setPhone] = useState(formatPhone(supplier?.phone));
   const [email, setEmail] = useState(supplier?.email ?? "");
   const [paymentDays, setPaymentDays] = useState(
     String(supplier?.paymentDays ?? 0),
@@ -92,7 +93,7 @@ export function SupplierFormDialog({
         </DialogHeader>
 
         <div className="mt-4 flex flex-col gap-3.5">
-          <FormField label={esMxMessages.purchasing.suppliers.name} required>
+          <FormField label="Nombre" required>
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}

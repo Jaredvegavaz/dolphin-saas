@@ -6,6 +6,7 @@ import { Badge, EmptyState } from "@dolphin/ui";
 import { ListToolbar } from "@/components/screen/ListToolbar";
 import { RowButton, RowList } from "@/components/screen/RowList";
 import { esMxMessages } from "@/lib/i18n";
+import { formatPhone } from "@/lib/phone";
 import { SupplierPriceListSheet } from "./SupplierPriceListSheet";
 import type { PurchasingItemOptionDto, PurchasingUomDto, SupplierDto } from "./types";
 
@@ -84,11 +85,11 @@ export function SuppliersTab({
               gridClassName="md:grid-cols-[minmax(0,1fr)_auto_1rem]"
               title={supplier.name}
               subtitle={[
-                supplier.phone ?? supplier.email,
-                supplier.leadDays === 1 ? "Entrega en 1 día" : `Entrega en ${supplier.leadDays} días`,
+                formatPhone(supplier.phone) || supplier.email,
+                supplier.leadDays === 1 ? "entrega en 1 día" : `entrega en ${supplier.leadDays} días`,
               ]
                 .filter(Boolean)
-                .join(" · ")}
+                .join(", ")}
               onOpen={() => setOpenSupplierId(supplier.id)}
             >
               {supplier.isActive ? (

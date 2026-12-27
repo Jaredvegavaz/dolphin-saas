@@ -2,36 +2,25 @@
 
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ChefHat, Plus, Save } from "lucide-react";
+import { ChefHat, Plus } from "lucide-react";
 import type { RecipeMode } from "@dolphin/db";
-import { formatCentsToMxn } from "@dolphin/domain";
-import {
-  Button,
-  EmptyState,
-  FormField,
-  GlassPanel,
-  Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Textarea,
-  toast,
-} from "@dolphin/ui";
+import { Button, EmptyState, FormField, Input, Textarea, toast } from "@dolphin/ui";
+import { FormError } from "@/components/screen/FormError";
 import { MoreOptions } from "@/components/screen/MoreOptions";
 import { BackButton } from "@/components/screen/ScreenHeader";
 import { UnsavedChangesDialog } from "@/components/screen/UnsavedChangesDialog";
 import { upsertRecipeAction } from "@/actions/inventory-recipes";
-import { FoodCostGauge } from "./FoodCostGauge";
 import { computeLiveRecipePreview } from "./inventory-utils";
-import { RecipeTargetField } from "./RecipeTargetField";
+import { RecipeCostCard } from "./RecipeCostCard";
 import { RecipeLineRow, type RecipeDraftLine } from "./RecipeLineRow";
+import { RecipeTargetSelect, type RecipeTarget } from "./RecipeTargetSelect";
+import { RecipeYieldField } from "./RecipeYieldField";
 import type { InventoryItemDto, MenuItemChoiceDto, RecipeDto, UomDto } from "./types";
 
 export interface RecipeEditorSeed {
   recipeId?: string;
   mode: RecipeMode;
+  /** Empty while it takes the name of what it makes. */
   name: string;
   menuItemId: string;
   outputInventoryItemId: string;
@@ -54,6 +43,13 @@ interface RecipeEditorPanelProps {
   onClose: () => void;
 }
 
+function getTarget(draft: RecipeEditorSeed): RecipeTarget | null {
+  if (draft.mode === "BATCH_PREP") {
+    return draft.outputInventoryItemId ? { kind: "prep", id: draft.outputInventoryItemId } : null;
+  }
+  return draft.menuItemId ? { kind: "dish", id: draft.menuItemId } : null;
+}
+
 export function RecipeEditorPanel({
   initialSeed,
   recipes,
@@ -65,123 +61,108 @@ export function RecipeEditorPanel({
   onClose,
 }: RecipeEditorPanelProps) {
   const router = useRouter();
-  const seqRef = useRef(1);
-
-  const editingRecipeId = initialSeed.recipeId;
-  const [mode, setMode] = useState<RecipeMode>(initialSeed.mode);
-  const [name, setName] = useState(initialSeed.name);
-  const [menuItemId, setMenuItemId] = useState(initialSeed.menuItemId);
-  const [outputInventoryItemId, setOutputInventoryItemId] = useState(
-    initialSeed.outputInventoryItemId,
-  );
-  const [outputQty, setOutputQty] = useState(initialSeed.outputQty);
-  const [outputUomId, setOutputUomId] = useState(initialSeed.outputUomId);
-  const [batchYieldPct, setBatchYieldPct] = useState(initialSeed.batchYieldPct);
-  const [prepMinutes] = useState(initialSeed.prepMinutes);
-  const [notes, setNotes] = useState(initialSeed.notes);
-  const [lines, setLines] = useState<RecipeDraftLine[]>(initialSeed.lines);
+  const nextLine = useRef(1);
+  const [draft, setDraft] = useState(initialSeed);
+  const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
-
-  const draft: RecipeEditorSeed = {
-    recipeId: editingRecipeId,
-    mode,
-    name,
-    menuItemId,
-    outputInventoryItemId,
-    outputQty,
-    outputUomId,
-    batchYieldPct,
-    prepMinutes,
-    notes,
-    lines,
+  const patch = (change: Partial<RecipeEditorSeed>) => {
+    setError(null);
+    setDraft((current) => ({ ...current, ...change }));
   };
-  const [savedSnapshot] = useState(() => JSON.stringify(draft));
+
+  const isDish = draft.mode === "BACKFLUSH_ON_SALE";
+  const target = getTarget(draft);
+  const dish = isDish ? menuItems.find((item) => item.id === draft.menuItemId) : undefined;
+  const prep = isDish ? undefined : prepItems.find((it) => it.id === draft.outputInventoryItemId);
+  const targetName = dish?.name ?? prep?.name ?? "";
+  // Opened from a dish of the list, there is nothing to choose.
+  const [cameWithTarget] = useState(target !== null);
+  const filledLines = draft.lines.filter((line) => line.componentItemId !== "");
+
+  const { costing, lineCosts, error: costError } = useMemo(
+    () =>
+      computeLiveRecipePreview({
+        editingRecipeId: draft.recipeId,
+        mode: draft.mode,
+        menuItemId: draft.menuItemId,
+        outputInventoryItemId: draft.outputInventoryItemId,
+        outputQty: draft.outputQty,
+        outputUomId: draft.outputUomId,
+        batchYieldPct: draft.batchYieldPct,
+        sellingPriceCents: dish?.basePriceCents ?? 0,
+        lines: draft.lines.filter((line) => line.componentItemId !== "" && Number(line.netQty) > 0),
+        activeItems,
+        recipes,
+        uoms,
+      }),
+    [activeItems, dish, draft, recipes, uoms],
+  );
 
   function handleBack() {
-    if (canManageInventory && JSON.stringify(draft) !== savedSnapshot) setConfirmLeave(true);
+    const hasChanges = JSON.stringify(draft) !== JSON.stringify(initialSeed);
+    if (canManageInventory && hasChanges) setConfirmLeave(true);
     else onClose();
   }
 
-  function selectDish(dishId: string) {
-    setMenuItemId(dishId);
-    const dish = menuItems.find((m) => m.id === dishId);
-    if (dish && !name.trim()) setName(`Receta de ${dish.name}`);
+  function chooseTarget(next: RecipeTarget) {
+    const nextPrep = next.kind === "prep" ? prepItems.find((it) => it.id === next.id) : undefined;
+    patch({
+      mode: next.kind === "dish" ? "BACKFLUSH_ON_SALE" : "BATCH_PREP",
+      menuItemId: next.kind === "dish" ? next.id : "",
+      outputInventoryItemId: next.kind === "prep" ? next.id : "",
+      ...(nextPrep ? { outputUomId: nextPrep.stockUomId } : {}),
+    });
   }
 
-  const itemById = useMemo(() => new Map(activeItems.map((it) => [it.id, it])), [activeItems]);
-  const menuItemById = useMemo(() => new Map(menuItems.map((m) => [m.id, m])), [menuItems]);
-  const uomById = useMemo(() => new Map(uoms.map((u) => [u.id, u])), [uoms]);
-
-  const liveCosting = useMemo(() => {
-    const sellingPriceCents =
-      mode === "BACKFLUSH_ON_SALE" && menuItemId
-        ? (menuItemById.get(menuItemId)?.basePriceCents ?? 0)
-        : 0;
-    return computeLiveRecipePreview({
-      editingRecipeId,
-      mode,
-      menuItemId,
-      outputInventoryItemId,
-      outputQty,
-      outputUomId,
-      batchYieldPct,
-      sellingPriceCents,
-      lines,
-      activeItems,
-      recipes,
-      uoms,
+  function changeLine(next: RecipeDraftLine) {
+    patch({
+      lines: draft.lines.map((line) => (line.clientKey === next.clientKey ? next : line)),
     });
-  }, [
-    activeItems,
-    batchYieldPct,
-    editingRecipeId,
-    lines,
-    menuItemById,
-    menuItemId,
-    mode,
-    outputInventoryItemId,
-    outputQty,
-    outputUomId,
-    recipes,
-    uoms,
-  ]);
+  }
 
   function addLine() {
-    const first = activeItems[0];
-    if (!first) return;
-    seqRef.current += 1;
-    const key = `added-${seqRef.current}`;
-    setLines((prev) => [
-      ...prev,
-      {
-        clientKey: key,
-        componentItemId: first.id,
-        netQty: "50",
-        yieldPct: "100",
-        uomId: first.stockUomId,
-        isOptional: false,
-      },
-    ]);
+    nextLine.current += 1;
+    patch({
+      lines: [
+        ...draft.lines,
+        {
+          clientKey: `added-${nextLine.current}`,
+          componentItemId: "",
+          netQty: "",
+          yieldPct: "100",
+          uomId: "",
+          isOptional: false,
+        },
+      ],
+    });
   }
 
   async function handleSave(event: FormEvent) {
     event.preventDefault();
+    if (!target) return setError("Elige de qué es la receta.");
+    if (filledLines.length === 0) return setError("Agrega al menos un ingrediente.");
+    const incomplete = filledLines.find((line) => !(Number(line.netQty) > 0));
+    if (incomplete) {
+      const missing = activeItems.find((item) => item.id === incomplete.componentItemId);
+      return setError(`Escribe cuánto lleva de ${missing?.name ?? "cada ingrediente"}.`);
+    }
+    setError(null);
     setSaving(true);
     try {
       const res = await upsertRecipeAction({
-        id: editingRecipeId,
-        name,
-        mode,
-        menuItemId: mode === "BACKFLUSH_ON_SALE" ? menuItemId || null : null,
-        outputInventoryItemId: mode === "BATCH_PREP" ? outputInventoryItemId || null : null,
-        outputQty,
-        outputUomId,
-        batchYieldPct,
-        prepMinutes: Number.parseInt(prepMinutes, 10) || 0,
-        notes: notes || null,
+        id: draft.recipeId,
+        name: draft.name.trim() || `Receta de ${targetName}`,
+        mode: draft.mode,
+        menuItemId: isDish ? draft.menuItemId : null,
+        outputInventoryItemId: isDish ? null : draft.outputInventoryItemId,
+        outputQty: draft.outputQty,
+        outputUomId: draft.outputUomId,
+        batchYieldPct: draft.batchYieldPct,
+        prepMinutes: Number.parseInt(draft.prepMinutes, 10) || 0,
+        notes: draft.notes || null,
         isActive: true,
-        lines: lines.map((line, index) => ({
+        lines: filledLines.map((line, index) => ({
           id: line.id,
           componentItemId: line.componentItemId,
           netQty: line.netQty,
@@ -191,183 +172,167 @@ export function RecipeEditorPanel({
           sortOrder: (index + 1) * 10,
         })),
       });
-
       if (!res.ok) {
-        toast.error(res.error);
+        setError(res.error);
         return;
       }
-
-      toast.success(`Receta guardada · Costo unitario ${formatCentsToMxn(res.data.unitCostCents)}`);
+      toast.success("Receta guardada");
       router.refresh();
       onClose();
     } catch {
-      toast.error("No pudimos guardar la receta");
+      setError("No pudimos guardar la receta. Inténtalo de nuevo.");
     } finally {
       setSaving(false);
     }
   }
 
-  const outputUomSymbol = uomById.get(outputUomId)?.symbol ?? "porción";
+  const yieldField = (
+    <RecipeYieldField
+      label={isDish ? "¿Para cuántos alcanza?" : "¿Cuánto sale?"}
+      qty={draft.outputQty}
+      uomId={draft.outputUomId}
+      uoms={uoms}
+      disabled={!canManageInventory}
+      onChange={patch}
+    />
+  );
+  const targetSelect = (label: string) => (
+    <RecipeTargetSelect
+      label={label}
+      menuItems={menuItems}
+      prepItems={prepItems}
+      value={target}
+      disabled={!canManageInventory}
+      onChange={chooseTarget}
+    />
+  );
 
   return (
     <div className="flex flex-col gap-3">
       <BackButton label="Recetas" onClick={handleBack} />
-      <div className="grid items-start gap-4 lg:grid-cols-12">
-        <div className="lg:sticky lg:top-4 lg:order-2 lg:col-span-4">
-          <FoodCostGauge
-            costing={liveCosting.costing}
-            hasMenuPrice={mode === "BACKFLUSH_ON_SALE" && Boolean(menuItemId)}
-            outputLabel={outputUomSymbol}
-            errorMessage={liveCosting.error}
-          />
-        </div>
-        <div className="lg:order-1 lg:col-span-8">
-          {activeItems.length === 0 ? (
-            <EmptyState
-              icon={<ChefHat className="h-6 w-6" aria-hidden="true" />}
-              title="Registra insumos primero"
-              description="Necesitas al menos un insumo en Existencias para armar recetas y calcular su costo."
-            />
-          ) : (
-            <GlassPanel plane={1} radius="card" className="p-4 sm:p-5">
-              <form onSubmit={handleSave} className="flex flex-col gap-4">
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <FormField label="Nombre de la receta" required>
-                    <Input
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      disabled={!canManageInventory}
-                      required
-                    />
-                  </FormField>
+      {activeItems.length === 0 ? (
+        <EmptyState
+          icon={<ChefHat className="h-6 w-6" aria-hidden="true" />}
+          title="Primero agrega tus insumos"
+          description="Con lo que usas para cocinar armas la receta y ves cuánto te cuesta."
+        />
+      ) : (
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
+          <form onSubmit={handleSave} className="flex min-w-0 flex-col gap-4">
+            {cameWithTarget ? (
+              <h2 className="text-xl font-semibold text-[var(--ink-primary)]">{targetName}</h2>
+            ) : (
+              targetSelect("¿De qué es la receta?")
+            )}
+            {isDish ? null : yieldField}
 
-                  <FormField label="Tipo de receta" required>
-                    <Select
-                      value={mode}
-                      onValueChange={(val) => setMode(val as RecipeMode)}
-                      disabled={!canManageInventory}
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="BACKFLUSH_ON_SALE">
-                          Platillo (se descuenta al vender)
-                        </SelectItem>
-                        <SelectItem value="BATCH_PREP">Preparación (salsas, fondos)</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </FormField>
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <RecipeTargetField
-                    mode={mode}
-                    menuItems={menuItems}
-                    prepItems={prepItems}
-                    value={mode === "BACKFLUSH_ON_SALE" ? menuItemId : outputInventoryItemId}
-                    disabled={!canManageInventory}
-                    onChange={mode === "BACKFLUSH_ON_SALE" ? selectDish : setOutputInventoryItemId}
+            <div className="flex flex-col">
+              <h3 className="text-sm font-medium text-[var(--ink-primary)]">
+                {isDish ? "¿Qué lleva cada uno?" : "¿Qué lleva?"}
+              </h3>
+              <ul className="divide-y divide-[var(--border-subtle)]">
+                {draft.lines.map((line) => (
+                  <RecipeLineRow
+                    key={line.clientKey}
+                    line={line}
+                    activeItems={activeItems}
+                    uoms={uoms}
+                    costCents={lineCosts[line.clientKey]?.costCents}
+                    canManageInventory={canManageInventory}
+                    canDelete={draft.lines.length > 1}
+                    onChange={changeLine}
+                    onDelete={() =>
+                      patch({
+                        lines: draft.lines.filter((row) => row.clientKey !== line.clientKey),
+                      })
+                    }
                   />
+                ))}
+              </ul>
+              {canManageInventory ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="-ml-3 self-start"
+                  onClick={addLine}
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  <span>Agregar otro ingrediente</span>
+                </Button>
+              ) : null}
+            </div>
 
-                  <FormField label="Rinde">
-                    <div className="grid grid-cols-2 gap-1.5">
+            <MoreOptions hint="Cuánto se aprovecha de cada ingrediente, porciones y notas">
+              {filledLines.length > 0 ? (
+                <fieldset className="grid gap-3 sm:grid-cols-2">
+                  <legend className="mb-2 text-sm text-[var(--ink-secondary)]">
+                    De lo que compras, ¿cuánto se aprovecha al limpiarlo? (%)
+                  </legend>
+                  {filledLines.map((line) => (
+                    <FormField
+                      key={line.clientKey}
+                      label={activeItems.find((it) => it.id === line.componentItemId)?.name ?? ""}
+                    >
                       <Input
                         tabularNums
                         inputMode="decimal"
-                        value={outputQty}
-                        onChange={(e) => setOutputQty(e.target.value)}
+                        value={line.yieldPct}
                         disabled={!canManageInventory}
+                        onChange={(event) => changeLine({ ...line, yieldPct: event.target.value })}
                       />
-                      <Select
-                        value={outputUomId}
-                        onValueChange={setOutputUomId}
-                        disabled={!canManageInventory}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {uoms.map((u) => (
-                            <SelectItem key={u.id} value={u.id}>
-                              {u.symbol}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </FormField>
-                </div>
-
-                <div className="flex items-center justify-between gap-2 pt-1">
-                  <span className="text-sm font-semibold text-[var(--ink-primary)]">
-                    Ingredientes
-                  </span>
-                  {canManageInventory ? (
-                    <Button type="button" size="sm" variant="glass" onClick={addLine}>
-                      <Plus className="h-4 w-4" aria-hidden="true" />
-                      <span>Agregar ingrediente</span>
-                    </Button>
-                  ) : null}
-                </div>
-
-                <div className="flex flex-col gap-2">
-                  {lines.map((line) => (
-                    <RecipeLineRow
-                      key={line.clientKey}
-                      line={line}
-                      activeItems={activeItems}
-                      itemById={itemById}
-                      uoms={uoms}
-                      preview={liveCosting.lineCosts[line.clientKey]}
-                      canManageInventory={canManageInventory}
-                      canDelete={lines.length > 1}
-                      onChange={(next) =>
-                        setLines((prev) =>
-                          prev.map((row) => (row.clientKey === line.clientKey ? next : row)),
-                        )
-                      }
-                      onDelete={() =>
-                        setLines((prev) => prev.filter((row) => row.clientKey !== line.clientKey))
-                      }
-                    />
+                    </FormField>
                   ))}
-                </div>
+                </fieldset>
+              ) : null}
+              <div className="grid items-end gap-3 sm:grid-cols-2">
+                {isDish ? yieldField : null}
+                <FormField label="¿Cuánto queda después de cocinar? (%)">
+                  <Input
+                    tabularNums
+                    inputMode="decimal"
+                    value={draft.batchYieldPct}
+                    onChange={(event) => patch({ batchYieldPct: event.target.value })}
+                    disabled={!canManageInventory}
+                  />
+                </FormField>
+              </div>
+              {cameWithTarget ? targetSelect("Es la receta de") : null}
+              <FormField label="Nombre de la receta">
+                <Input
+                  value={draft.name}
+                  placeholder={targetName ? `Receta de ${targetName}` : undefined}
+                  onChange={(event) => patch({ name: event.target.value })}
+                  disabled={!canManageInventory}
+                />
+              </FormField>
+              <FormField label="Notas">
+                <Textarea
+                  value={draft.notes}
+                  onChange={(event) => patch({ notes: event.target.value })}
+                  rows={2}
+                  disabled={!canManageInventory}
+                />
+              </FormField>
+            </MoreOptions>
 
-                <MoreOptions hint="Rendimiento al cocinar y notas">
-                  <FormField label="Rendimiento al cocinar (%)">
-                    <Input
-                      tabularNums
-                      inputMode="decimal"
-                      value={batchYieldPct}
-                      onChange={(e) => setBatchYieldPct(e.target.value)}
-                      disabled={!canManageInventory}
-                    />
-                  </FormField>
-                  <FormField label="Notas de preparación">
-                    <Textarea
-                      value={notes}
-                      onChange={(e) => setNotes(e.target.value)}
-                      rows={2}
-                      disabled={!canManageInventory}
-                      placeholder="Ej. Merma de limón calculada por rendimiento de jugo 45%"
-                    />
-                  </FormField>
-                </MoreOptions>
-
-                {canManageInventory ? (
-                  <div className="flex justify-end">
-                    <Button type="submit" variant="primary" loading={saving}>
-                      <Save className="h-4 w-4" aria-hidden="true" />
-                      <span>Guardar receta</span>
-                    </Button>
-                  </div>
-                ) : null}
-              </form>
-            </GlassPanel>
-          )}
+            <FormError message={error} />
+            {canManageInventory ? (
+              <Button type="submit" variant="primary" className="self-end" loading={saving}>
+                Guardar receta
+              </Button>
+            ) : null}
+          </form>
+          <div className="lg:sticky lg:top-4">
+            <RecipeCostCard
+              costing={costing}
+              priceCents={isDish ? (dish?.basePriceCents ?? null) : null}
+              unitLabel={uoms.find((uom) => uom.id === draft.outputUomId)?.symbol ?? "porción"}
+              errorMessage={costError}
+            />
+          </div>
         </div>
-      </div>
+      )}
       <UnsavedChangesDialog
         open={confirmLeave}
         onStay={() => setConfirmLeave(false)}

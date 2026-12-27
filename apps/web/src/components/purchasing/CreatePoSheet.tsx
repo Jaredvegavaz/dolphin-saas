@@ -33,6 +33,7 @@ import {
   parsePesosToCents,
   parsePositiveQtyString,
 } from "@/schemas/purchasing";
+import { FormError } from "@/components/screen/FormError";
 import { MoreOptions } from "@/components/screen/MoreOptions";
 import { CreatePoLineRow, type DraftPoLine } from "./CreatePoLineRow";
 import type {
@@ -54,6 +55,10 @@ function defaultExpectedDateStr(leadDays: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+function blankLine(key: string, taxRateBps: number): DraftPoLine {
+  return { key, itemId: "", purchaseUomId: "", orderedQty: "", unitPricePesos: "", taxRateBps };
+}
+
 export function CreatePoSheet({
   open,
   onOpenChange,
@@ -68,38 +73,22 @@ export function CreatePoSheet({
     [suppliers],
   );
 
-  const initialSupplier = activeSuppliers[0];
-  const initialItem = items[0];
+  // Nothing to choose with a single supplier.
+  const initialSupplier = activeSuppliers.length === 1 ? activeSuppliers[0] : undefined;
 
   const [supplierId, setSupplierId] = useState(initialSupplier?.id ?? "");
   const [vendorRef, setVendorRef] = useState("");
   const [expectedDate, setExpectedDate] = useState(() =>
     defaultExpectedDateStr(initialSupplier?.leadDays ?? 1),
   );
+  const [error, setError] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
-  const [lines, setLines] = useState<DraftPoLine[]>(() => {
-    if (!initialItem) return [];
-    const priceEntry = initialSupplier?.priceEntries.find(
-      (pe) => pe.itemId === initialItem.id,
-    );
-    const priceCents =
-      priceEntry?.unitPriceCents ?? initialItem.lastCostCents ?? 0;
-    return [
-      {
-        key: "line-1",
-        itemId: initialItem.id,
-        purchaseUomId:
-          priceEntry?.purchaseUomId ?? initialItem.purchaseUom.id,
-        orderedQty: "1",
-        unitPricePesos: formatCentsToInput(priceCents),
-        taxRateBps: 0,
-      },
-    ];
-  });
+  const [lines, setLines] = useState<DraftPoLine[]>([blankLine("line-1", 0)]);
 
   const selectedSupplier = activeSuppliers.find((s) => s.id === supplierId);
 
   const handleSupplierChange = (nextId: string) => {
+    setError(null);
     setSupplierId(nextId);
     const sup = activeSuppliers.find((s) => s.id === nextId);
     if (sup) {
@@ -123,6 +112,7 @@ export function CreatePoSheet({
   const handleItemChange = (lineKey: string, nextItemId: string) => {
     const item = items.find((i) => i.id === nextItemId);
     if (!item) return;
+    setError(null);
     const priceEntry = selectedSupplier?.priceEntries.find(
       (pe) => pe.itemId === nextItemId,
     );
@@ -142,28 +132,16 @@ export function CreatePoSheet({
   };
 
   const patchLine = (lineKey: string, patch: Partial<DraftPoLine>) => {
+    setError(null);
     setLines((prev) =>
       prev.map((l) => (l.key === lineKey ? { ...l, ...patch } : l)),
     );
   };
 
   const addLine = () => {
-    if (!initialItem) return;
-    const priceEntry = selectedSupplier?.priceEntries.find(
-      (pe) => pe.itemId === initialItem.id,
-    );
     setLines((prev) => [
       ...prev,
-      {
-        key: `line-${Date.now()}-${prev.length + 1}`,
-        itemId: initialItem.id,
-        purchaseUomId: priceEntry?.purchaseUomId ?? initialItem.purchaseUom.id,
-        orderedQty: "1",
-        unitPricePesos: formatCentsToInput(
-          priceEntry?.unitPriceCents ?? initialItem.lastCostCents ?? 0,
-        ),
-        taxRateBps: prev[0]?.taxRateBps ?? 0,
-      },
+      blankLine(`line-${Date.now()}-${prev.length + 1}`, prev[0]?.taxRateBps ?? 0),
     ]);
   };
 
@@ -194,7 +172,7 @@ export function CreatePoSheet({
 
   const handleSubmit = () => {
     if (!supplierId) {
-      toast.error("Elige un proveedor");
+      setError("Elige a quién se lo vas a pedir.");
       return;
     }
     const parsedLines: Array<{
@@ -205,15 +183,20 @@ export function CreatePoSheet({
       taxRateBps: number;
     }> = [];
 
-    for (const line of lines) {
+    const filled = lines.filter((line) => line.itemId !== "");
+    if (filled.length === 0) {
+      setError("Elige qué vas a pedir.");
+      return;
+    }
+    for (const line of filled) {
       const qty = parsePositiveQtyString(line.orderedQty);
       const unitPriceCents = parsePesosToCents(line.unitPricePesos);
       if (!qty) {
-        toast.error("Escribe cuánto vas a pedir de cada insumo");
+        setError("Escribe cuánto vas a pedir de cada insumo.");
         return;
       }
       if (unitPriceCents === null) {
-        toast.error("Revisa los precios");
+        setError("Revisa los precios.");
         return;
       }
       parsedLines.push({
@@ -225,6 +208,7 @@ export function CreatePoSheet({
       });
     }
 
+    setError(null);
     startTransition(async () => {
       const res = await createPurchaseOrderAction({
         supplierId,
@@ -234,7 +218,7 @@ export function CreatePoSheet({
         lines: parsedLines,
       });
       if (!res.ok) {
-        toast.error(res.error);
+        setError(res.error);
         return;
       }
       toast.success("Pedido guardado. Mándaselo a tu proveedor cuando esté listo.");
@@ -248,11 +232,11 @@ export function CreatePoSheet({
       <SheetContent side="right" className="w-full max-w-2xl">
         <SheetHeader>
           <SheetTitle>Nuevo pedido</SheetTitle>
-          <SheetDescription>Qué le vas a pedir y a quién.</SheetDescription>
+          <SheetDescription className="sr-only">Qué vas a pedir y a quién.</SheetDescription>
         </SheetHeader>
 
         <div className="mt-5 flex flex-col gap-4">
-          <FormField label="Proveedor" htmlFor="po-supplier" required>
+          <FormField label="¿A quién le compras?" htmlFor="po-supplier" required>
             <Select value={supplierId} onValueChange={handleSupplierChange}>
               <SelectTrigger id="po-supplier">
                 <SelectValue placeholder="Elige un proveedor" />
@@ -335,6 +319,7 @@ export function CreatePoSheet({
               Incluye {formatCentsToMxn(totals.taxCents)} de IVA
             </p>
           ) : null}
+          <FormError message={error} />
         </div>
 
         <SheetFooter className="mt-6">

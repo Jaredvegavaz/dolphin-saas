@@ -154,11 +154,8 @@ export function PaymentMethodsPanel({ methods }: { methods: PaymentMethodItem[] 
                 onClick={() => setEditing(item)}
                 className="spatial-focus-ring flex min-h-14 w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left hover:bg-[var(--surface-subtle)]"
               >
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="text-sm font-semibold text-[var(--ink-primary)]">
-                    {item.name}
-                  </span>
-                  <span className="text-xs text-[var(--ink-secondary)]">{describeKind(item)}</span>
+                <span className="min-w-0 flex-1 text-sm font-semibold text-[var(--ink-primary)]">
+                  {item.name}
                 </span>
                 {item.isActive ? null : <Badge variant="neutral">Apagada</Badge>}
                 <ChevronRight

@@ -27,6 +27,8 @@ interface ScreenHeaderProps {
   title: string;
   /** For screens reached from Ajustes: goes back to it. */
   backHref?: string;
+  /** For a view opened from another one of the same screen. */
+  onBack?: { label: string; onSelect: () => void };
   /** The only solid button on the screen. */
   primary?: Pick<ScreenAction, "label" | "icon" | "onSelect"> | null;
   actions?: ScreenAction[];
@@ -37,7 +39,7 @@ function actionLabel(action: ScreenAction): string {
 }
 
 /** Shared admin header: short title, secondary actions, and one primary button at the end. */
-export function ScreenHeader({ title, backHref, primary, actions = [] }: ScreenHeaderProps) {
+export function ScreenHeader({ title, backHref, onBack, primary, actions = [] }: ScreenHeaderProps) {
   const inlineActions = actions.filter((action) => !action.menuOnly);
   const hasMenuOnly = inlineActions.length < actions.length;
 
@@ -49,6 +51,18 @@ export function ScreenHeader({ title, backHref, primary, actions = [] }: ScreenH
             <Link href={backHref} aria-label="Volver a Ajustes">
               <ArrowLeft className="h-5 w-5" aria-hidden="true" />
             </Link>
+          </Button>
+        ) : null}
+        {onBack ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="-ml-2"
+            aria-label={onBack.label}
+            onClick={onBack.onSelect}
+          >
+            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
           </Button>
         ) : null}
         <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">

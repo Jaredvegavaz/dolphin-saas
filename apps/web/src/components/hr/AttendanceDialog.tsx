@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@dolphin/ui";
 import { MoreOptions } from "@/components/screen/MoreOptions";
+import { joinFacts } from "@/lib/text";
 import { describeMinutes } from "@/schemas/hr";
 import type { AttendanceDialogMode } from "./AttendanceEditDialog";
 import { formatClock, formatWorkDay } from "./format";
@@ -19,6 +20,7 @@ import type { AttendanceRowDto } from "./types";
 export function AttendanceDialog({
   record,
   timezone,
+  missingExit,
   canManageTeam,
   saving,
   onClose,
@@ -27,6 +29,8 @@ export function AttendanceDialog({
 }: {
   record: AttendanceRowDto | null;
   timezone: string;
+  /** They clocked in another day and never clocked out. */
+  missingExit: boolean;
   canManageTeam: boolean;
   saving: boolean;
   onClose: () => void;
@@ -39,7 +43,11 @@ export function AttendanceDialog({
     { label: "Entrada", value: formatClock(record.checkInAtIso, timezone) },
     {
       label: "Salida",
-      value: record.checkOutAtIso ? formatClock(record.checkOutAtIso, timezone) : "Sigue trabajando",
+      value: record.checkOutAtIso
+        ? formatClock(record.checkOutAtIso, timezone)
+        : missingExit
+          ? "No la registró"
+          : "Sigue trabajando",
     },
     { label: "Descanso", value: isOpen ? null : describeMinutes(record.breakMinutes) },
     { label: "Trabajó", value: isOpen ? null : describeMinutes(record.workedMinutes) },
@@ -57,14 +65,12 @@ export function AttendanceDialog({
         <DialogHeader>
           <DialogTitle>{record.employeeName}</DialogTitle>
           <DialogDescription>
-            {[
+            {joinFacts([
               formatWorkDay(record.workDateIso),
               record.outMode === "AUTO_CHECKOUT" ? "su salida la registró un gerente" : null,
               record.state === "VALIDATED" ? "aprobada" : null,
               record.state === "REFUSED" ? "rechazada" : null,
-            ]
-              .filter(Boolean)
-              .join(", ")}
+            ])}
           </DialogDescription>
         </DialogHeader>
 

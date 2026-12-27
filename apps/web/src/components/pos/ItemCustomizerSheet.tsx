@@ -228,7 +228,7 @@ export function ItemCustomizerSheet({
             Cancelar
           </Button>
           <Button type="button" variant="primary" loading={submitting} onClick={handleConfirm}>
-            Agregar · <span className="tabular-nums">{formatMxn(estimatedTotalCents)}</span>
+            Agregar <span className="tabular-nums">{formatMxn(estimatedTotalCents)}</span>
           </Button>
         </SheetFooter>
       </SheetContent>

@@ -127,6 +127,10 @@ export function PosTicketLines({
     course,
     lines: visibleLines.filter((l) => l.orderCourseId === course.id),
   }));
+  // With a single course there is nothing to hold back or to name.
+  const usesCourses = courseGroups.filter(({ lines }) => lines.length > 0).length > 1;
+  if (!usesCourses) return <ul className="shrink-0">{visibleLines.map(renderLine)}</ul>;
+
   const unassignedLines = visibleLines.filter(
     (l) => !l.orderCourseId || !order.courses.some((c) => c.id === l.orderCourseId),
   );

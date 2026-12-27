@@ -51,8 +51,12 @@ export function TableBillPanel({
   onRequestBill,
   onOpenVoidAccount,
 }: TableBillPanelProps) {
-  const heldCourses = order.courses.filter(
-    (course) => !course.fired && visibleLines.some((line) => line.orderCourseId === course.id),
+  const usedCourses = order.courses.filter((course) =>
+    visibleLines.some((line) => line.orderCourseId === course.id),
+  );
+  // With a single course there is nothing to hold back.
+  const heldCourses = usedCourses.filter(
+    (course) => usedCourses.length > 1 && !course.fired,
   );
 
   return (

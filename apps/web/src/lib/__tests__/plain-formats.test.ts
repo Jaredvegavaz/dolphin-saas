@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { describeDays } from "@/components/hr/format";
 import { formatPhone } from "../phone";
-import { describeQuantity } from "../quantities";
+import { describeQuantity, getPricingUnit } from "../quantities";
+import { joinFacts } from "../text";
 
 describe("describeQuantity", () => {
   it("says big weights and volumes in kilos and liters", () => {
@@ -12,6 +14,12 @@ describe("describeQuantity", () => {
   it("leaves small amounts in their own unit", () => {
     expect(describeQuantity(350, "g")).toBe("350 g");
     expect(describeQuantity(0, "g")).toBe("0 g");
+  });
+
+  it("says less than a kilo or a liter in grams and millilitres", () => {
+    expect(describeQuantity("0.35", "kg")).toBe("350 g");
+    expect(describeQuantity(0.5, "L")).toBe("500 ml");
+    expect(describeQuantity(0, "kg")).toBe("0 kg");
   });
 
   it("uses the plural of units written as words", () => {
@@ -38,5 +46,35 @@ describe("formatPhone", () => {
   it("keeps foreign numbers and empty values", () => {
     expect(formatPhone("+14155550100")).toBe("+14155550100");
     expect(formatPhone(null)).toBe("");
+  });
+});
+
+describe("getPricingUnit", () => {
+  it("prices grams by the kilo and leaves the rest", () => {
+    expect(getPricingUnit("g")).toEqual({ unit: "kg", factor: 1000 });
+    expect(getPricingUnit("pieza")).toEqual({ unit: "pieza", factor: 1 });
+  });
+});
+
+describe("describeDays", () => {
+  it("says days in a row as a range", () => {
+    expect(describeDays([1, 2, 3, 4, 5, 6])).toBe("lunes a sábado");
+    expect(describeDays([5, 6, 0])).toBe("viernes a domingo");
+    expect(describeDays([0, 1, 2, 3, 4, 5, 6])).toBe("todos los días");
+  });
+
+  it("lists the days that are apart", () => {
+    expect(describeDays([1, 3, 5])).toBe("lun, mié, vie");
+    expect(describeDays([6, 0])).toBe("sáb, dom");
+    expect(describeDays([])).toBe("");
+  });
+});
+
+describe("joinFacts", () => {
+  it("joins what there is and starts with a capital letter", () => {
+    expect(joinFacts(["llega el 24 de diciembre", null, "folio OC-1"])).toBe(
+      "Llega el 24 de diciembre, folio OC-1",
+    );
+    expect(joinFacts([])).toBe("");
   });
 });

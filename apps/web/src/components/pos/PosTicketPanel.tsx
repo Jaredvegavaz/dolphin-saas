@@ -186,7 +186,9 @@ export function PosTicketPanel({
               {order ? getOrderTitle(order) : "Nueva cuenta"}
             </h2>
             <p className="text-sm text-[var(--ink-muted)]">
-              {order ? describeAccount(order) : "Toca un platillo para empezar"}
+              {order
+                ? describeAccount(order, pricelists.find((list) => list.isDefault)?.id)
+                : "Toca un platillo para empezar"}
             </p>
             {canNameAccount ? (
               <button

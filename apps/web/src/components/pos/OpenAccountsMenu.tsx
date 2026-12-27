@@ -12,6 +12,7 @@ import {
   cn,
 } from "@dolphin/ui";
 import { ListToolbar } from "@/components/screen/ListToolbar";
+import { joinFacts } from "@/lib/text";
 import { SERVICE_LABELS, getOrderTitleWithFolio } from "./order-title";
 import { formatElapsedDuration, formatMxn, type PosWorkspaceBootstrap } from "./types";
 
@@ -90,10 +91,12 @@ export function OpenAccountsMenu({
                           {getOrderTitleWithFolio(order)}
                         </span>
                         <span className="block text-xs text-[var(--ink-secondary)]">
-                          {order.tableName || order.customerName
-                            ? `${SERVICE_LABELS[order.serviceType]} · `
-                            : ""}
-                          Hace {formatElapsedDuration(order.createdAtIso)}
+                          {joinFacts([
+                            order.customerName && !order.tableName
+                              ? SERVICE_LABELS[order.serviceType]
+                              : null,
+                            `hace ${formatElapsedDuration(order.createdAtIso)}`,
+                          ])}
                         </span>
                       </span>
                       <span className="tabular-nums text-sm font-semibold text-[var(--ink-primary)]">

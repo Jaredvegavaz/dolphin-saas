@@ -231,7 +231,7 @@ export const ATTENDANCE_RECORD_SEEDS: readonly AttendanceRecordSeed[] = [
     inMode: AttendanceCheckInMode.KIOSK_PIN,
     outMode: AttendanceCheckOutMode.KIOSK_PIN,
     state: AttendanceRecordState.VALIDATED,
-    notes: "seed:att-mgr-validated — Turno matutino completo",
+    notes: "Turno matutino completo",
   },
   {
     key: "att-csh-draft",
@@ -249,7 +249,7 @@ export const ATTENDANCE_RECORD_SEEDS: readonly AttendanceRecordSeed[] = [
     inMode: AttendanceCheckInMode.KIOSK_PIN,
     outMode: AttendanceCheckOutMode.POS_TERMINAL,
     state: AttendanceRecordState.DRAFT,
-    notes: "seed:att-csh-draft — Cierre de caja extendido (30m extra)",
+    notes: "Se quedó al cierre de caja",
   },
   {
     key: "att-wtr-open",
@@ -267,6 +267,6 @@ export const ATTENDANCE_RECORD_SEEDS: readonly AttendanceRecordSeed[] = [
     inMode: AttendanceCheckInMode.KIOSK_PIN,
     outMode: null,
     state: AttendanceRecordState.OPEN,
-    notes: "seed:att-wtr-open — Turno vespertino en curso",
+    notes: "Turno vespertino",
   },
 ];

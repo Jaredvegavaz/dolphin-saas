@@ -52,7 +52,7 @@ export function CreatePoLineRow({
         <FormField label="Insumo" htmlFor={`${line.key}-item`}>
           <Select value={line.itemId} onValueChange={(val) => onItemChange(line.key, val)}>
             <SelectTrigger id={`${line.key}-item`}>
-              <SelectValue />
+              <SelectValue placeholder="Elige" />
             </SelectTrigger>
             <SelectContent>
               {items.map((it) => (

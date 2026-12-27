@@ -27,23 +27,25 @@ import {
 } from "@/actions/purchasing-order-transitions";
 import { MoreOptions } from "@/components/screen/MoreOptions";
 import { esMxMessages } from "@/lib/i18n";
+import { formatMoment } from "@/lib/moments";
+import { joinFacts } from "@/lib/text";
 import { describeQuantity } from "@/lib/quantities";
-import { buildOrderMessage, PO_STATE_META } from "./po-state";
-import { formatDateMx, formatDateTimeMx, type PurchaseOrderDto } from "./types";
+import { buildOrderMessage, describeArrival, PO_STATE_META } from "./po-state";
+import type { PurchaseOrderDto } from "./types";
 
 type Transition = typeof sendPurchaseOrderAction | typeof confirmPurchaseOrderAction;
 
 /** One order: what was asked for, and only the step that comes next. */
 export function PurchaseOrderSheet({
   order,
-  branchName,
+  branch,
   canManagePurchasing,
   canReceiveGoods,
   onClose,
   onReceive,
 }: {
   order: PurchaseOrderDto | null;
-  branchName: string;
+  branch: { name: string; timezone: string };
   canManagePurchasing: boolean;
   canReceiveGoods: boolean;
   onClose: () => void;
@@ -56,7 +58,7 @@ export function PurchaseOrderSheet({
 
   async function copyMessage(target: PurchaseOrderDto, copied: string) {
     try {
-      await navigator.clipboard.writeText(buildOrderMessage(target, branchName));
+      await navigator.clipboard.writeText(buildOrderMessage(target, branch));
       toast.success(copied);
     } catch {
       toast.error("No pudimos copiar el mensaje. Selecciónalo y cópialo a mano.");
@@ -127,13 +129,11 @@ export function PurchaseOrderSheet({
               <SheetHeader>
                 <SheetTitle>{order.supplierName}</SheetTitle>
                 <SheetDescription>
-                  {[
-                    order.orderNumber,
-                    order.expectedAt ? `Llega ${formatDateMx(order.expectedAt)}` : null,
-                    order.vendorRef ? `Ref. ${order.vendorRef}` : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
+                  {joinFacts([
+                    describeArrival(order, branch.timezone),
+                    `folio ${order.orderNumber}`,
+                    order.vendorRef ? `cotización ${order.vendorRef}` : null,
+                  ])}
                 </SheetDescription>
               </SheetHeader>
 
@@ -194,13 +194,13 @@ export function PurchaseOrderSheet({
 
                 <MoreOptions hint="Mensaje para el proveedor, impresión y cancelación">
                   <p className="text-sm text-[var(--ink-secondary)]">
-                    Creado {formatDateTimeMx(order.createdAt)} por {order.createdByName}
+                    Lo hizo {order.createdByName} el {formatMoment(order.createdAt, branch.timezone)}
                   </p>
                   <Textarea
                     readOnly
                     rows={9}
                     aria-label="Mensaje para el proveedor"
-                    value={buildOrderMessage(order, branchName)}
+                    value={buildOrderMessage(order, branch)}
                   />
                   <div className="flex flex-wrap gap-2">
                     <Button

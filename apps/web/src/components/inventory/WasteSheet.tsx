@@ -2,12 +2,10 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Check, Flame, Search } from "lucide-react";
-import { formatCentsToMxn, toDecimal } from "@dolphin/domain";
+import { formatCentsToMxn } from "@dolphin/domain";
 import {
   Button,
   FormField,
-  GlassPanel,
   Input,
   Select,
   SelectContent,
@@ -23,8 +21,10 @@ import {
   toast,
 } from "@dolphin/ui";
 import { recordWasteAction } from "@/actions/inventory-waste";
+import { FormError } from "@/components/screen/FormError";
+import { MoreOptions } from "@/components/screen/MoreOptions";
 import { describeQuantity } from "@/lib/quantities";
-import { computeEstimatedWasteLoss, formatQty, getCompatibleUomsForItem } from "./inventory-utils";
+import { computeEstimatedWasteLoss, getCompatibleUomsForItem, getSpokenUomId } from "./inventory-utils";
 import type {
   InventoryItemDto,
   StockMoveDto,
@@ -45,8 +45,6 @@ interface WasteFormProps {
   preselectedItemId: string | null;
   onOpenHistory: () => void;
 }
-
-const QUICK_INCREMENTS = [1, 5, 10, 50, 100] as const;
 
 function resolveInitialZoneId(item: InventoryItemDto | undefined, fallbackZoneId: string): string {
   if (!item) return fallbackZoneId;
@@ -71,21 +69,19 @@ function WasteForm({
     [items],
   );
   const defaultZoneId = zones.find((z) => z.isDefaultStock)?.id ?? zones[0]?.id ?? "";
-  const initialItem = activeItems.find((it) => it.id === preselectedItemId) ?? activeItems[0];
+  const initialItem = activeItems.find((it) => it.id === preselectedItemId);
 
   const [itemSearch, setItemSearch] = useState("");
   const [selectedItemId, setSelectedItemId] = useState(initialItem?.id ?? "");
   const [zoneId, setZoneId] = useState(resolveInitialZoneId(initialItem, defaultZoneId));
-  const [qty, setQty] = useState("1");
-  const [uomId, setUomId] = useState(initialItem?.stockUomId ?? "");
-  const [wasteReasonId, setWasteReasonId] = useState(wasteReasons[0]?.id ?? "");
+  const [qty, setQty] = useState("");
+  const [uomId, setUomId] = useState(initialItem ? getSpokenUomId(initialItem, uoms) : "");
+  const [wasteReasonId, setWasteReasonId] = useState("");
   const [notes, setNotes] = useState("");
+  const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const selectedItem = useMemo(
-    () => activeItems.find((it) => it.id === selectedItemId) ?? activeItems[0],
-    [activeItems, selectedItemId],
-  );
+  const selectedItem = activeItems.find((it) => it.id === selectedItemId);
 
   const compatibleUoms = useMemo(
     () => getCompatibleUomsForItem(selectedItem, uoms),
@@ -96,7 +92,7 @@ function WasteForm({
     setSelectedItemId(nextItemId);
     const found = activeItems.find((it) => it.id === nextItemId);
     if (found) {
-      setUomId(found.stockUomId);
+      setUomId(getSpokenUomId(found, uoms));
       setZoneId(resolveInitialZoneId(found, defaultZoneId));
     }
   }
@@ -108,10 +104,8 @@ function WasteForm({
           `${it.name} ${it.sku ?? ""} ${it.categoryName}`.toLowerCase().includes(needle),
         )
       : activeItems;
-    const visible = list.slice(0, 8);
-    const selected = activeItems.find((it) => it.id === selectedItemId);
-    return selected && !visible.includes(selected) ? [selected, ...visible] : visible;
-  }, [activeItems, itemSearch, selectedItemId]);
+    return list.slice(0, 8);
+  }, [activeItems, itemSearch]);
 
   const zoneQty = selectedItem?.balances.find((b) => b.zoneId === zoneId)?.quantity ?? "0";
 
@@ -120,15 +114,14 @@ function WasteForm({
     [qty, selectedItem, uomId, uoms],
   );
 
-  function addIncrement(delta: number) {
-    const current = toDecimal(qty || "0");
-    const next = (current.isFinite() ? current : toDecimal(0)).plus(delta);
-    setQty(formatQty(next.toFixed(4), 4));
-  }
-
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (!selectedItem) return;
+    if (!wasteReasonId) {
+      setError("Elige por qué se perdió.");
+      return;
+    }
+    setError(null);
     setSubmitting(true);
     try {
       const res = await recordWasteAction({
@@ -141,209 +134,169 @@ function WasteForm({
       });
 
       if (!res.ok) {
-        toast.error(res.error);
+        setError(res.error);
         return;
       }
 
       toast.success(
         `Merma guardada: ${describeQuantity(res.data.stockQty, selectedItem.stockUomSymbol)}, ${formatCentsToMxn(res.data.totalValueCents)}`,
       );
-      setQty("1");
+      setSelectedItemId("");
+      setItemSearch("");
+      setQty("");
       setNotes("");
       router.refresh();
     } catch {
-      toast.error("No pudimos registrar la merma");
+      setError("No pudimos guardar la merma. Inténtalo de nuevo.");
     } finally {
       setSubmitting(false);
     }
   }
 
+  const hasLoss = selectedItem && Number(qty) > 0 && estimatedLoss && !estimatedLoss.error;
+
   return (
     <div className="mt-4 flex flex-col gap-6">
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <div className="flex flex-col gap-2">
-          <div className="relative">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]"
-              aria-hidden="true"
-            />
-            <Input
-              value={itemSearch}
-              onChange={(e) => setItemSearch(e.target.value)}
-              placeholder="Buscar insumo o código"
-              aria-label="Buscar insumo para merma"
-              className="pl-10"
-            />
+      {selectedItem ? (
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <div className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] bg-[var(--surface-subtle)] px-3.5 py-2">
+            <span className="flex flex-col">
+              <span className="text-base font-semibold text-[var(--ink-primary)]">
+                {selectedItem.name}
+              </span>
+              <span className="text-sm text-[var(--ink-secondary)]">
+                Hay {describeQuantity(zoneQty, selectedItem.stockUomSymbol)}
+              </span>
+            </span>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setSelectedItemId("")}>
+              Cambiar
+            </Button>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            {quickPickItems.map((it) => {
-              const active = selectedItem?.id === it.id;
-              return (
+          <div className="grid grid-cols-2 gap-3">
+            <FormField label="¿Cuánto se perdió?" required>
+              <Input
+                key={selectedItem.id}
+                autoFocus
+                tabularNums
+                inputMode="decimal"
+                value={qty}
+                onChange={(event) => setQty(event.target.value)}
+                className="min-h-12 text-lg font-semibold"
+                disabled={!canOperateFloor}
+                required
+              />
+            </FormField>
+            <FormField label="Medida" required>
+              <Select value={uomId} onValueChange={setUomId} disabled={!canOperateFloor}>
+                <SelectTrigger className="min-h-12">
+                  <SelectValue placeholder="Medida" />
+                </SelectTrigger>
+                <SelectContent>
+                  {compatibleUoms.map((uom) => (
+                    <SelectItem key={uom.id} value={uom.id}>
+                      {uom.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FormField>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <span className="text-sm font-medium text-[var(--ink-primary)]">¿Por qué?</span>
+            <div className="flex flex-wrap gap-2">
+              {wasteReasons.map((reason) => (
                 <Button
-                  key={it.id}
+                  key={reason.id}
                   type="button"
                   size="sm"
-                  variant={active ? "brand" : "glass"}
-                  onClick={() => handleSelectItem(it.id)}
-                >
-                  {active ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : null}
-                  <span>{it.name}</span>
-                </Button>
-              );
-            })}
-          </div>
-        </div>
-
-        <FormField
-          label="Zona de donde sale"
-          hint={
-            selectedItem
-              ? `Hay ${describeQuantity(zoneQty, selectedItem.stockUomSymbol)} de ${selectedItem.name}`
-              : undefined
-          }
-          required
-        >
-          <Select value={zoneId} onValueChange={setZoneId} disabled={!canOperateFloor}>
-            <SelectTrigger>
-              <SelectValue placeholder="Selecciona zona" />
-            </SelectTrigger>
-            <SelectContent>
-              {zones.map((z) => (
-                <SelectItem key={z.id} value={z.id}>
-                  {z.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </FormField>
-
-        <div className="grid gap-3 sm:grid-cols-12">
-          <FormField label="Cantidad" required className="sm:col-span-7">
-            <Input
-              tabularNums
-              inputMode="decimal"
-              value={qty}
-              onChange={(e) => setQty(e.target.value)}
-              className="min-h-12 text-lg font-semibold"
-              disabled={!canOperateFloor}
-              required
-            />
-          </FormField>
-
-          <FormField label="Unidad" required className="sm:col-span-5">
-            <Select value={uomId} onValueChange={setUomId} disabled={!canOperateFloor}>
-              <SelectTrigger className="min-h-12">
-                <SelectValue placeholder="Unidad" />
-              </SelectTrigger>
-              <SelectContent>
-                {compatibleUoms.map((u) => (
-                  <SelectItem key={u.id} value={u.id}>
-                    {u.symbol} · {u.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </FormField>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          {QUICK_INCREMENTS.map((inc) => (
-            <Button
-              key={inc}
-              type="button"
-              size="sm"
-              variant="glass"
-              shape="control"
-              disabled={!canOperateFloor}
-              onClick={() => addIncrement(inc)}
-              className="tabular-nums"
-            >
-              +{inc}
-            </Button>
-          ))}
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <span className="text-sm font-medium text-[var(--ink-primary)]">Motivo de merma</span>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {wasteReasons.map((tag) => {
-              const selected = wasteReasonId === tag.id;
-              return (
-                <button
-                  key={tag.id}
-                  type="button"
+                  variant={wasteReasonId === reason.id ? "brand" : "glass"}
+                  aria-pressed={wasteReasonId === reason.id}
                   disabled={!canOperateFloor}
-                  onClick={() => setWasteReasonId(tag.id)}
-                  aria-pressed={selected}
-                  className={
-                    selected
-                      ? "spatial-focus-ring flex min-h-11 items-center justify-between rounded-[var(--radius-control)] border border-[var(--accent-secondary)] bg-[var(--accent-secondary)] px-3.5 py-2 text-left text-sm font-medium text-[var(--accent-secondary-foreground)] shadow-[var(--elevation-1)]"
-                      : "spatial-focus-ring spatial-hover-surface flex min-h-11 items-center justify-between rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-input)] px-3.5 py-2 text-left text-sm font-medium text-[var(--ink-primary)]"
-                  }
+                  onClick={() => {
+                    setWasteReasonId(reason.id);
+                    setError(null);
+                  }}
                 >
-                  <span>{tag.name}</span>
-                  {selected ? <Check className="h-4 w-4 shrink-0" aria-hidden="true" /> : null}
-                </button>
-              );
-            })}
+                  {reason.name}
+                </Button>
+              ))}
+            </div>
           </div>
-        </div>
 
-        <FormField label="Nota opcional">
-          <Textarea
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Ej. Producto golpeado en servicio o caducado en turno"
-            rows={2}
-            disabled={!canOperateFloor}
+          <MoreOptions hint={zones.length > 1 ? "De dónde salió y una nota" : "Agregar una nota"}>
+            {zones.length > 1 ? (
+              <FormField label="¿De dónde salió?">
+                <Select value={zoneId} onValueChange={setZoneId} disabled={!canOperateFloor}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Elige" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {zones.map((zone) => (
+                      <SelectItem key={zone.id} value={zone.id}>
+                        {zone.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </FormField>
+            ) : null}
+            <FormField label="Nota">
+              <Textarea
+                value={notes}
+                onChange={(event) => setNotes(event.target.value)}
+                placeholder="Ej. Se cayó la charola"
+                rows={2}
+                disabled={!canOperateFloor}
+              />
+            </FormField>
+          </MoreOptions>
+
+          <FormError message={error ?? estimatedLoss?.error ?? null} />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="tabular-nums text-sm text-[var(--ink-secondary)]">
+              {hasLoss ? `Son ${formatCentsToMxn(estimatedLoss.cents)}` : ""}
+            </p>
+            <Button type="submit" variant="primary" loading={submitting} disabled={!canOperateFloor}>
+              Guardar merma
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <div className="flex flex-col gap-3">
+          <Input
+            value={itemSearch}
+            onChange={(event) => setItemSearch(event.target.value)}
+            placeholder="Buscar insumo"
+            aria-label="Buscar insumo"
           />
-        </FormField>
-
-        <GlassPanel
-          plane={2}
-          radius="control"
-          className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
-        >
-          <div>
-            <div className="text-xs text-[var(--ink-secondary)]">Costo estimado de la merma</div>
-            {estimatedLoss?.error ? (
-              <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--status-danger)]">
-                <AlertCircle className="h-4 w-4" aria-hidden="true" />
-                <span>{estimatedLoss.error}</span>
-              </div>
-            ) : (
-              <div className="tabular-nums text-lg font-semibold text-[var(--ink-primary)]">
-                {formatCentsToMxn(estimatedLoss?.cents ?? 0)}
-                {selectedItem && estimatedLoss ? (
-                  <span className="ml-2 text-xs font-normal text-[var(--ink-secondary)]">
-                    ({describeQuantity(estimatedLoss.stockQty.toString(), selectedItem.stockUomSymbol)})
-                  </span>
-                ) : null}
-              </div>
-            )}
+          <div className="flex flex-wrap gap-2">
+            {quickPickItems.map((it) => (
+              <Button
+                key={it.id}
+                type="button"
+                size="sm"
+                variant="glass"
+                onClick={() => handleSelectItem(it.id)}
+              >
+                {it.name}
+              </Button>
+            ))}
           </div>
+          {quickPickItems.length === 0 ? (
+            <p className="text-sm text-[var(--ink-secondary)]">Ningún insumo se llama así.</p>
+          ) : null}
+        </div>
+      )}
 
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            loading={submitting}
-            disabled={
-              !canOperateFloor || !selectedItem || !wasteReasonId || Boolean(estimatedLoss?.error)
-            }
-          >
-            <Flame className="h-4 w-4" aria-hidden="true" />
-            <span>Registrar merma</span>
-          </Button>
-        </GlassPanel>
-      </form>
-
-      <WasteHistoryPanel
-        wasteMoves={wasteMoves}
-        timezone={timezone}
-        onOpenHistory={onOpenHistory}
-      />
+      {selectedItem || wasteMoves.length === 0 ? null : (
+        <WasteHistoryPanel
+          wasteMoves={wasteMoves}
+          timezone={timezone}
+          onOpenHistory={onOpenHistory}
+        />
+      )}
     </div>
   );
 }
@@ -360,7 +313,7 @@ export function WasteSheet({ open, onOpenChange, ...formProps }: WasteSheetProps
         <SheetHeader>
           <SheetTitle>Registrar merma</SheetTitle>
           <SheetDescription>
-            Elige qué se perdió, cuánto y por qué. Se descuenta de las existencias.
+            Lo que se echó a perder se descuenta de lo que tienes.
           </SheetDescription>
         </SheetHeader>
         <WasteForm {...formProps} />

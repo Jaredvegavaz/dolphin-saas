@@ -22,6 +22,7 @@ interface InventoryItemSheetProps {
   uoms: UomDto[];
   zones: StorageZoneDto[];
   menuItems: MenuItemChoiceDto[];
+  categoryNames: string[];
 }
 
 export function InventoryItemSheet({
@@ -31,14 +32,15 @@ export function InventoryItemSheet({
   uoms,
   zones,
   menuItems,
+  categoryNames,
 }: InventoryItemSheetProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="max-w-xl">
         <SheetHeader>
           <SheetTitle>{item ? "Editar insumo" : "Nuevo insumo"}</SheetTitle>
-          <SheetDescription>
-            Con el nombre, la categoría y las unidades basta para empezar.
+          <SheetDescription className={item ? "sr-only" : undefined}>
+            {item ? `Datos de ${item.name}` : "Lo que usas para cocinar o vender."}
           </SheetDescription>
         </SheetHeader>
 
@@ -49,6 +51,7 @@ export function InventoryItemSheet({
             uoms={uoms}
             zones={zones}
             menuItems={menuItems}
+            categoryNames={categoryNames}
             onClose={() => onOpenChange(false)}
           />
         ) : null}

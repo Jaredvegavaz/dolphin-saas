@@ -1,8 +1,8 @@
 import type { PurchaseOrderState } from "@dolphin/db";
-import { formatCentsToMxn } from "@dolphin/domain";
+import { formatCentsToMxn, formatDateInTimezone } from "@dolphin/domain";
 import { esMxMessages } from "@/lib/i18n";
 import { describeQuantity } from "@/lib/quantities";
-import { formatDateMx, type PurchaseOrderDto } from "./types";
+import type { PurchaseOrderDto } from "./types";
 
 const { states } = esMxMessages.purchasing;
 
@@ -20,17 +20,35 @@ export const PO_STATE_META: Record<
   CANCELLED: { variant: "neutral", label: states.cancelled },
 };
 
+function formatArrivalDay(iso: string, timezone: string): string {
+  return formatDateInTimezone(iso, timezone, { day: "numeric", month: "long" });
+}
+
+/** The date only matters until everything arrives, and more when it already passed. */
+export function describeArrival(
+  { expectedAt, state }: PurchaseOrderDto,
+  timezone: string,
+): string | null {
+  if (!expectedAt || state === "RECEIVED" || state === "CANCELLED") return null;
+  const day = formatArrivalDay(expectedAt, timezone);
+  const isLate = Date.parse(expectedAt) + 86_400_000 < Date.now();
+  return isLate ? `debía llegar el ${day}` : `llega el ${day}`;
+}
+
 /** The order as a message, ready to paste in WhatsApp. */
-export function buildOrderMessage(order: PurchaseOrderDto, branchName: string): string {
+export function buildOrderMessage(
+  order: PurchaseOrderDto,
+  branch: { name: string; timezone: string },
+): string {
   const lines = order.lines.map(
     (line) =>
       `• ${describeQuantity(line.orderedQty, line.purchaseUomSymbol)} ${line.itemName} (${formatCentsToMxn(line.unitPriceCents)} c/u = ${formatCentsToMxn(line.lineSubtotalCents)})`,
   );
   return [
     `*Pedido ${order.orderNumber}*`,
-    `Sucursal: ${branchName}`,
+    `Sucursal: ${branch.name}`,
     `Proveedor: ${order.supplierName}`,
-    order.expectedAt ? `Entrega esperada: ${formatDateMx(order.expectedAt)}` : null,
+    order.expectedAt ? `Entrega: ${formatArrivalDay(order.expectedAt, branch.timezone)}` : null,
     order.vendorRef ? `Ref. proveedor: ${order.vendorRef}` : null,
     "",
     ...lines,

@@ -7,11 +7,6 @@ import {
   GlassPanel,
   Input,
   PillBar,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
 } from "@dolphin/ui";
 import type {
   PosCatalogCategoryDto,
@@ -54,17 +49,12 @@ export function MobileOrderTaker({
   searchOpen,
   onSubmitRound,
 }: MobileOrderTakerProps) {
-  const [chosenCourseId, setChosenCourseId] = useState<string | null>(
-    order.courses.find((course) => course.name.toLowerCase().includes("fuerte"))?.id ?? null,
-  );
   const [categoryId, setCategoryId] = useState(categories[0]?.id ?? ALL_CATEGORIES);
   const [searchText, setSearchText] = useState("");
   const [customizing, setCustomizing] = useState<PosCatalogItemDto | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const draft = useRoundDraft(order.id);
 
-  const course =
-    order.courses.find((candidate) => candidate.id === chosenCourseId) ?? order.courses[0] ?? null;
   const query = searchOpen ? searchText.trim().toLowerCase() : "";
   // A search looks through the whole menu, whatever category is open.
   const visible = query
@@ -115,26 +105,6 @@ export function MobileOrderTaker({
         />
       )}
 
-      {order.courses.length > 1 && course ? (
-        <div className="flex items-center justify-between gap-3">
-          <span id="round-course" className="text-sm text-[var(--ink-muted)]">
-            Se sirve en
-          </span>
-          <Select value={course.id} onValueChange={setChosenCourseId}>
-            <SelectTrigger aria-labelledby="round-course" className="w-auto min-w-40">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {order.courses.map(({ id, name }) => (
-                <SelectItem key={id} value={id}>
-                  {name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      ) : null}
-
       {visible.length === 0 ? (
         <GlassPanel plane={2} radius="card">
           <EmptyState
@@ -150,11 +120,12 @@ export function MobileOrderTaker({
                 key={item.id}
                 item={item}
                 draftLines={draft.lines.filter((line) => line.menuItem.id === item.id)}
+                showsAllergens={order.hasAllergy || draft.allergy !== null}
                 onOpen={() => setCustomizing(item)}
                 onAdd={() =>
                   hasOptions(item)
                     ? setCustomizing(item)
-                    : draft.addPlain(item, course?.id ?? null)
+                    : draft.addPlain(item)
                 }
                 onRemove={() => draft.removeOne(item.id)}
               />
@@ -173,7 +144,6 @@ export function MobileOrderTaker({
       <WaiterItemSheet
         item={customizing}
         courses={order.courses}
-        defaultCourseId={course?.id ?? null}
         onClose={() => setCustomizing(null)}
         onConfirm={draft.addCustom}
       />

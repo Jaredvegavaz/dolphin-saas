@@ -1,5 +1,4 @@
 import {
-  GlassPanel,
   Input,
   Select,
   SelectContent,
@@ -8,7 +7,7 @@ import {
   SelectValue,
 } from "@dolphin/ui";
 import { describeQuantity } from "@/lib/quantities";
-
+import { joinFacts } from "@/lib/text";
 import type { StockCountLineDto, UomDto } from "./types";
 
 export interface DraftCountLine {
@@ -20,6 +19,8 @@ interface CountLineRowProps {
   line: StockCountLineDto;
   draft: DraftCountLine;
   uoms: UomDto[];
+  /** The count covers more than one place. */
+  showsZone: boolean;
   blindMode: boolean;
   disabled: boolean;
   onChange: (draft: DraftCountLine) => void;
@@ -29,52 +30,48 @@ export function CountLineRow({
   line,
   draft,
   uoms,
+  showsZone,
   blindMode,
   disabled,
   onChange,
 }: CountLineRowProps) {
+  const detail = joinFacts([
+    showsZone && line.zoneName,
+    !blindMode &&
+      line.theoreticalQty !== null &&
+      `debe haber ${describeQuantity(line.theoreticalQty, line.stockUomSymbol)}`,
+  ]);
   return (
-    <GlassPanel plane={2} radius="control" className="grid items-center gap-3 p-3 sm:grid-cols-12">
-      <div className="sm:col-span-5">
-        <div className="text-sm font-semibold text-[var(--ink-primary)]">{line.itemName}</div>
-        <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--ink-secondary)]">
-          <span>{line.zoneName}</span>
-          {!blindMode && line.theoreticalQty !== null ? (
-            <span className="tabular-nums">
-              · Debe haber {describeQuantity(line.theoreticalQty, line.stockUomSymbol)}
-            </span>
-          ) : null}
-        </div>
-      </div>
-      <div className="sm:col-span-4">
-        <Input
-          tabularNums
-          inputMode="decimal"
-          placeholder="Cantidad contada"
-          aria-label={`Cantidad contada de ${line.itemName}`}
-          value={draft.countedQty}
-          disabled={disabled}
-          onChange={(e) => onChange({ ...draft, countedQty: e.target.value })}
-        />
-      </div>
-      <div className="sm:col-span-3">
-        <Select
-          value={draft.countUomId}
-          disabled={disabled}
-          onValueChange={(val) => onChange({ ...draft, countUomId: val })}
-        >
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {uoms.map((u) => (
-              <SelectItem key={u.id} value={u.id}>
-                {u.symbol}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-    </GlassPanel>
+    <li className="grid grid-cols-2 items-center gap-2 py-2.5 sm:grid-cols-[minmax(0,1fr)_8rem_9rem]">
+      <span className="col-span-2 flex flex-col sm:col-span-1">
+        <span className="text-sm font-medium text-[var(--ink-primary)]">{line.itemName}</span>
+        {detail ? <span className="text-sm text-[var(--ink-secondary)]">{detail}</span> : null}
+      </span>
+      <Input
+        tabularNums
+        inputMode="decimal"
+        placeholder="¿Cuánto hay?"
+        aria-label={`Cuánto hay de ${line.itemName}`}
+        value={draft.countedQty}
+        disabled={disabled}
+        onChange={(event) => onChange({ ...draft, countedQty: event.target.value })}
+      />
+      <Select
+        value={draft.countUomId}
+        disabled={disabled}
+        onValueChange={(countUomId) => onChange({ ...draft, countUomId })}
+      >
+        <SelectTrigger aria-label={`Medida de ${line.itemName}`}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {uoms.map((uom) => (
+            <SelectItem key={uom.id} value={uom.id}>
+              {uom.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </li>
   );
 }

@@ -21,11 +21,12 @@ interface AccountInput extends OrderTitleInput {
   dailyFolio: number;
   guestCount: number;
   operatorName: string | null;
+  pricelistId: string | null;
   pricelistName: string | null;
 }
 
-/** Second line of an account: "Cuenta 11, 2 personas, atiende Luis". */
-export function describeAccount(order: AccountInput): string {
+/** Second line of an account: "Cuenta 11, 2 personas, atiende Luis". Prices are only named when they are not the usual ones. */
+export function describeAccount(order: AccountInput, usualPricelistId?: string): string {
   const title = getOrderTitle(order);
   return [
     `Cuenta ${order.dailyFolio}`,
@@ -39,7 +40,9 @@ export function describeAccount(order: AccountInput): string {
         : `${order.guestCount} personas`
       : null,
     order.operatorName ? `atiende ${order.operatorName}` : null,
-    order.pricelistName ? `precios ${order.pricelistName}` : null,
+    order.pricelistName && order.pricelistId !== usualPricelistId
+      ? `precios ${order.pricelistName}`
+      : null,
   ]
     .filter(Boolean)
     .join(", ");

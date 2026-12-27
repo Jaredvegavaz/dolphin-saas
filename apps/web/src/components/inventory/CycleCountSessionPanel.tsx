@@ -2,9 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Save, Send } from "lucide-react";
 import {
-  Badge,
   Button,
   Dialog,
   DialogContent,
@@ -12,11 +10,13 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  StatusPill,
   toast,
 } from "@dolphin/ui";
+import { FormError } from "@/components/screen/FormError";
 import { ListToolbar } from "@/components/screen/ListToolbar";
 import { BackButton } from "@/components/screen/ScreenHeader";
+import { formatMoment } from "@/lib/moments";
+import { joinFacts } from "@/lib/text";
 import { cancelStockCountAction, postStockCountAction } from "@/actions/inventory-count-post";
 import {
   saveStockCountLinesAction,
@@ -24,13 +24,7 @@ import {
 } from "@/actions/inventory-counts";
 import { CountLineRow, type DraftCountLine } from "./CountLineRow";
 import { CycleCountReviewTable } from "./CycleCountReviewTable";
-import {
-  COUNT_STATE_LABELS,
-  COUNT_STATE_VARIANTS,
-  formatInventoryTimestamp,
-  formatQty,
-  getCompatibleUomsForItem,
-} from "./inventory-utils";
+import { formatQty, getCompatibleUomsForItem, getSpokenUomId } from "./inventory-utils";
 import type { InventoryItemDto, StockCountSessionDto, UomDto } from "./types";
 
 interface CycleCountSessionPanelProps {
@@ -43,13 +37,18 @@ interface CycleCountSessionPanelProps {
   onClose: () => void;
 }
 
-function buildInitialDrafts(session: StockCountSessionDto): Record<string, DraftCountLine> {
+function buildInitialDrafts(
+  session: StockCountSessionDto,
+  items: readonly InventoryItemDto[],
+  uoms: readonly UomDto[],
+): Record<string, DraftCountLine> {
   const next: Record<string, DraftCountLine> = {};
   for (const line of session.lines) {
-    next[line.id] = {
-      countedQty: line.countedQty !== null ? formatQty(line.countedQty, 4) : "",
-      countUomId: line.countUomId,
-    };
+    const item = items.find((candidate) => candidate.id === line.itemId);
+    next[line.id] =
+      line.countedQty === null
+        ? { countedQty: "", countUomId: item ? getSpokenUomId(item, uoms) : line.countUomId }
+        : { countedQty: formatQty(line.countedQty, 4), countUomId: line.countUomId };
   }
   return next;
 }
@@ -66,9 +65,10 @@ export function CycleCountSessionPanel({
   const router = useRouter();
   const [lineFilter, setLineFilter] = useState("");
   const [draftLines, setDraftLines] = useState<Record<string, DraftCountLine>>(() =>
-    buildInitialDrafts(session),
+    buildInitialDrafts(session, items, uoms),
   );
   const [busyAction, setBusyAction] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
 
   const itemById = useMemo(() => new Map(items.map((it) => [it.id, it])), [items]);
@@ -115,12 +115,12 @@ export function CycleCountSessionPanel({
 
   /** Leaving keeps what was typed, so nobody has to count twice. */
   async function handleBack() {
-    const dirty = JSON.stringify(draftLines) !== JSON.stringify(buildInitialDrafts(session));
+    const dirty = JSON.stringify(draftLines) !== JSON.stringify(buildInitialDrafts(session, items, uoms));
     if (isCapturing && canOperateFloor && dirty) {
       setBusyAction("leave");
       try {
         if (!(await saveLines())) return;
-        toast.success("Avance de conteo guardado");
+        toast.success("Guardamos lo que llevas");
         router.refresh();
       } finally {
         setBusyAction(null);
@@ -129,20 +129,14 @@ export function CycleCountSessionPanel({
     onClose();
   }
 
-  async function handleSaveProgress() {
-    setBusyAction("save");
-    try {
-      const ok = await saveLines();
-      if (ok) {
-        toast.success("Avance de conteo guardado");
-        router.refresh();
-      }
-    } finally {
-      setBusyAction(null);
-    }
-  }
-
   async function handleSubmitReview() {
+    const missing = countedProgress.total - countedProgress.done;
+    if (missing > 0) {
+      setError(
+        `${missing === 1 ? "Falta 1 insumo" : `Faltan ${missing} insumos`} por contar. Si no hay nada, escribe 0.`,
+      );
+      return;
+    }
     setBusyAction("review");
     try {
       const ok = await saveLines();
@@ -152,7 +146,6 @@ export function CycleCountSessionPanel({
         toast.error(res.error);
         return;
       }
-      toast.success("Conteo enviado a revisión");
       router.refresh();
     } finally {
       setBusyAction(null);
@@ -167,9 +160,7 @@ export function CycleCountSessionPanel({
         toast.error(res.error);
         return;
       }
-      toast.success(
-        `Conteo aplicado: ${res.data.adjustMoveCount} ajustes registrados en inventario`,
-      );
+      toast.success("Inventario corregido");
       router.refresh();
     } finally {
       setBusyAction(null);
@@ -195,49 +186,48 @@ export function CycleCountSessionPanel({
   return (
     <div className="flex flex-col gap-4">
       <BackButton label="Conteos" onClick={handleBack} loading={busyAction === "leave"} />
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-lg font-semibold text-[var(--ink-primary)]">{session.name}</h2>
-            {session.blindMode ? (
-              <Badge variant="occupied">
-                Sin ver lo esperado
-              </Badge>
-            ) : null}
-            <StatusPill variant={COUNT_STATE_VARIANTS[session.state]}>
-              {COUNT_STATE_LABELS[session.state]}
-            </StatusPill>
-          </div>
-          <p className="text-xs text-[var(--ink-secondary)]">
-            {session.zoneName ?? "Todas las zonas"} · Iniciado{" "}
-            {formatInventoryTimestamp(session.snapshotAt, timezone)} por {session.createdByName}
+          <h2 className="text-lg font-semibold text-[var(--ink-primary)]">{session.name}</h2>
+          <p className="text-sm text-[var(--ink-secondary)]">
+            {joinFacts([
+              session.state === "CANCELLED" && "cancelado",
+              `lo empezó ${session.createdByName}`,
+              formatMoment(session.snapshotAt, timezone),
+            ])}
           </p>
         </div>
-
-        <Badge variant="neutral" size="md" className="tabular-nums">
-          {countedProgress.done} de {countedProgress.total} contados
-        </Badge>
+        {isCapturing ? (
+          <p className="tabular-nums text-sm font-medium text-[var(--ink-primary)]">
+            Llevas {countedProgress.done} de {countedProgress.total}
+          </p>
+        ) : null}
       </div>
 
       {isCapturing ? (
         <>
           <ListToolbar
-            search={{ value: lineFilter, label: "Buscar en este conteo", onChange: setLineFilter }}
+            itemCount={session.lines.length}
+            search={{ value: lineFilter, label: "Buscar insumo", onChange: setLineFilter }}
           />
 
-          <div className="flex flex-col gap-2">
+          <ul className="flex flex-col divide-y divide-[var(--border-subtle)]">
             {filteredLines.map((line) => (
               <CountLineRow
                 key={line.id}
                 line={line}
                 draft={draftLines[line.id] ?? { countedQty: "", countUomId: line.countUomId }}
                 uoms={getCompatibleUomsForItem(itemById.get(line.itemId), uoms)}
+                showsZone={session.zoneName === null}
                 blindMode={session.blindMode}
                 disabled={!canOperateFloor}
-                onChange={(draft) => setDraftLines((prev) => ({ ...prev, [line.id]: draft }))}
+                onChange={(draft) => {
+                  setError(null);
+                  setDraftLines((prev) => ({ ...prev, [line.id]: draft }));
+                }}
               />
             ))}
-          </div>
+          </ul>
         </>
       ) : (
         <CycleCountReviewTable
@@ -248,6 +238,7 @@ export function CycleCountSessionPanel({
         />
       )}
 
+      <FormError message={error} />
       {isCapturing || (session.state === "REVIEW" && canManageInventory) ? (
         <div className="flex flex-col-reverse gap-4 border-t border-[var(--border-subtle)] pt-4 sm:flex-row sm:items-center">
           {canManageInventory ? (
@@ -266,25 +257,21 @@ export function CycleCountSessionPanel({
             <div className="flex flex-wrap gap-2 sm:ml-auto">
               <Button
                 type="button"
-                size="sm"
                 variant="glass"
-                loading={busyAction === "save"}
+                loading={busyAction === "leave"}
                 disabled={!canOperateFloor || busyAction !== null}
-                onClick={handleSaveProgress}
+                onClick={handleBack}
               >
-                <Save className="h-4 w-4" aria-hidden="true" />
-                <span>Guardar avance</span>
+                Seguir después
               </Button>
               <Button
                 type="button"
-                size="sm"
                 variant="primary"
                 loading={busyAction === "review"}
                 disabled={!canOperateFloor || busyAction !== null}
                 onClick={handleSubmitReview}
               >
-                <Send className="h-4 w-4" aria-hidden="true" />
-                <span>Enviar a revisión</span>
+                Terminar
               </Button>
             </div>
           ) : null}

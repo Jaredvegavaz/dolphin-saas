@@ -115,7 +115,7 @@ export function LoyaltyProgramTab({
       {isActive ? (
         <>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label="Dan 1 punto por cada" required>
+            <FormField label="Dan 1 punto por cada (pesos)" required>
               <Input
                 value={earnPesos}
                 onChange={(e) => setEarnPesos(e.target.value)}
@@ -125,7 +125,7 @@ export function LoyaltyProgramTab({
                 required
               />
             </FormField>
-            <FormField label="Cada punto vale" required>
+            <FormField label="Cada punto vale (pesos)" required>
               <Input
                 value={redeemPesos}
                 onChange={(e) => setRedeemPesos(e.target.value)}

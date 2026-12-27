@@ -32,6 +32,7 @@ import {
   parsePesosToCents,
   parsePositiveQtyString,
 } from "@/schemas/purchasing";
+import { formatPhone } from "@/lib/phone";
 import { describeQuantity } from "@/lib/quantities";
 import { SupplierFormDialog } from "./SupplierFormDialog";
 import {
@@ -164,7 +165,7 @@ export function SupplierPriceListSheet({
     });
   };
 
-  const contact = [supplier.phone, supplier.email].filter(Boolean).join(" · ");
+  const contact = [formatPhone(supplier.phone), supplier.email].filter(Boolean).join(", ");
 
   return (
     <>

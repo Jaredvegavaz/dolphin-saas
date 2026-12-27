@@ -22,6 +22,7 @@ import {
   SheetTitle,
   toast,
 } from "@dolphin/ui";
+import { MoreOptions } from "@/components/screen/MoreOptions";
 import { createPrepBatchOrderAction } from "@/actions/inventory-prep-batches";
 import { toDomainUom } from "@/schemas/inventory";
 import { describeQuantity } from "@/lib/quantities";
@@ -63,14 +64,14 @@ function PrepForm({
   );
   const defaultZoneId = zones.find((z) => z.isDefaultStock)?.id ?? zones[0]?.id ?? "";
 
-  const [recipeId, setRecipeId] = useState(prepRecipes[0]?.id ?? "");
-  const [plannedQty, setPlannedQty] = useState("10");
+  const [recipeId, setRecipeId] = useState(prepRecipes.length === 1 ? (prepRecipes[0]?.id ?? "") : "");
+  const [plannedQty, setPlannedQty] = useState("");
   const [srcZoneId, setSrcZoneId] = useState(defaultZoneId);
   const [destZoneId, setDestZoneId] = useState(defaultZoneId);
   const [creating, setCreating] = useState(false);
 
   const selectedRecipe = useMemo(
-    () => prepRecipes.find((r) => r.id === recipeId) ?? prepRecipes[0],
+    () => prepRecipes.find((r) => r.id === recipeId),
     [prepRecipes, recipeId],
   );
 
@@ -113,7 +114,7 @@ function PrepForm({
         toast.error(res.error);
         return;
       }
-      toast.success(`Lote ${res.data.reference} iniciado`);
+      toast.success("Empezó. Cuando termine, dinos cuánto salió.");
       router.refresh();
     } finally {
       setCreating(false);
@@ -124,7 +125,7 @@ function PrepForm({
     <div className="mt-4 flex flex-col gap-6">
       {openBatches.length > 0 ? (
         <PrepBatchListPanel
-          title="En proceso"
+          title="Se está preparando"
           batches={openBatches}
           timezone={timezone}
           canOperateFloor={canOperateFloor}
@@ -137,7 +138,7 @@ function PrepForm({
           <EmptyState
             icon={<Flame className="h-6 w-6" aria-hidden="true" />}
             title="Aún no hay preparaciones"
-            description="Crea un insumo, márcalo como preparación y agrega sus ingredientes en Recetas."
+            description="Crea el insumo, marca en Más opciones que lo preparan ustedes y escribe su receta."
             action={
               <Button type="button" variant="brand" onClick={onGoToRecipes}>
                 <Plus className="h-4 w-4" aria-hidden="true" />
@@ -147,19 +148,19 @@ function PrepForm({
           />
         ) : (
           <form onSubmit={handleStartBatch} className="flex flex-col gap-3.5">
-            <FormField label="Preparación a producir" required>
+            <FormField label="¿Qué vas a preparar?" required>
               <Select
                 value={selectedRecipe?.id ?? ""}
                 onValueChange={setRecipeId}
                 disabled={!canOperateFloor}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Selecciona preparación" />
+                  <SelectValue placeholder="Elige" />
                 </SelectTrigger>
                 <SelectContent>
                   {prepRecipes.map((r) => (
                     <SelectItem key={r.id} value={r.id}>
-                      {r.name} ({r.outputUomSymbol})
+                      {r.outputInventoryItemName ?? r.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -167,7 +168,9 @@ function PrepForm({
             </FormField>
 
             <FormField
-              label={`Cantidad planeada (${selectedRecipe?.outputUomSymbol ?? ""})`}
+              label={
+                selectedRecipe ? `¿Cuánto? (${selectedRecipe.outputUomSymbol})` : "¿Cuánto?"
+              }
               required
             >
               <Input
@@ -180,53 +183,57 @@ function PrepForm({
               />
             </FormField>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <FormField label="De dónde salen los insumos">
-                <Select value={srcZoneId} onValueChange={setSrcZoneId} disabled={!canOperateFloor}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {zones.map((z) => (
-                      <SelectItem key={z.id} value={z.id}>
-                        {z.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </FormField>
+            {zones.length > 1 ? (
+              <MoreOptions hint="De dónde salen los insumos y dónde se guarda">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <FormField label="De dónde salen los insumos">
+                    <Select value={srcZoneId} onValueChange={setSrcZoneId} disabled={!canOperateFloor}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {zones.map((z) => (
+                          <SelectItem key={z.id} value={z.id}>
+                            {z.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormField>
 
-              <FormField label="Dónde se guarda">
-                <Select
-                  value={destZoneId}
-                  onValueChange={setDestZoneId}
-                  disabled={!canOperateFloor}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {zones.map((z) => (
-                      <SelectItem key={z.id} value={z.id}>
-                        {z.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </FormField>
-            </div>
+                  <FormField label="Dónde se guarda">
+                    <Select
+                      value={destZoneId}
+                      onValueChange={setDestZoneId}
+                      disabled={!canOperateFloor}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {zones.map((z) => (
+                          <SelectItem key={z.id} value={z.id}>
+                            {z.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormField>
+                </div>
+              </MoreOptions>
+            ) : null}
 
             {ingredientPreview ? (
               <GlassPanel plane={2} radius="control" className="flex flex-col gap-2 p-3">
-                <div className="flex items-center justify-between text-xs font-semibold">
-                  <span className="text-[var(--ink-secondary)]">Insumos a consumir</span>
+                <div className="flex items-center justify-between text-sm font-semibold">
+                  <span className="text-[var(--ink-secondary)]">Vas a usar</span>
                   <span className="tabular-nums text-[var(--ink-primary)]">
-                    Costo est. {formatCentsToMxn(ingredientPreview.totalCostCents)}
+                    Cuesta {formatCentsToMxn(ingredientPreview.totalCostCents)}
                   </span>
                 </div>
                 <div className="flex flex-col gap-1">
                   {ingredientPreview.ingredients.map((ing) => (
-                    <div key={ing.itemId} className="flex items-center justify-between text-xs">
+                    <div key={ing.itemId} className="flex items-center justify-between text-sm">
                       <span className="text-[var(--ink-primary)]">{ing.name}</span>
                       <span className="tabular-nums text-[var(--ink-secondary)]">
                         {describeQuantity(ing.grossQty.toString(), ing.stockUom.code)}
@@ -241,10 +248,10 @@ function PrepForm({
               type="submit"
               variant="primary"
               loading={creating}
-              disabled={!canOperateFloor || !selectedRecipe}
+              disabled={!canOperateFloor || !selectedRecipe || !(Number(plannedQty) > 0)}
             >
               <Play className="h-4 w-4" aria-hidden="true" />
-              <span>Iniciar producción</span>
+              <span>Empezar</span>
             </Button>
           </form>
         )}
@@ -252,7 +259,7 @@ function PrepForm({
 
       {finishedBatches.length > 0 ? (
         <PrepBatchListPanel
-          title="Anteriores"
+          title="Lo que ya hicieron"
           batches={finishedBatches}
           timezone={timezone}
           canOperateFloor={canOperateFloor}
@@ -274,7 +281,7 @@ export function PrepSheet({ open, onOpenChange, ...formProps }: PrepSheetProps) 
         <SheetHeader>
           <SheetTitle>Producción</SheetTitle>
           <SheetDescription>
-            Prepara salsas, fondos y bases: se descuentan los insumos y se suma lo que hiciste.
+            Salsas, fondos y bases. Se descuenta lo que usas y se suma lo que haces.
           </SheetDescription>
         </SheetHeader>
         <PrepForm {...formProps} />

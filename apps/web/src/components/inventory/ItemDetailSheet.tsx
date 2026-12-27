@@ -11,7 +11,7 @@ import {
   SheetTitle,
   StatusPill,
 } from "@dolphin/ui";
-import { describeQuantity } from "@/lib/quantities";
+import { describeQuantity, getPricingUnit } from "@/lib/quantities";
 import { formatAvcoUnitCost } from "./inventory-utils";
 import { StockMoveList } from "./StockMoveList";
 import { STOCK_STATUS_META, toStockRow } from "./stock-rows";
@@ -53,8 +53,7 @@ export function ItemDetailSheet({
               <SheetTitle>{item.name}</SheetTitle>
               <SheetDescription>
                 {item.categoryName}
-                {item.isPrepBatch ? " · Preparación" : ""}
-                {item.sku ? ` · Código ${item.sku}` : ""}
+                {item.isPrepBatch ? ", lo preparan ustedes" : ""}
               </SheetDescription>
             </SheetHeader>
             <ItemDetailBody
@@ -88,17 +87,19 @@ function ItemDetailBody({
   onOpenMoves: () => void;
 }) {
   const symbol = item.stockUomSymbol;
-  const meta = STOCK_STATUS_META[toStockRow(item).status];
+  const pricing = getPricingUnit(symbol);
+  const { status } = toStockRow(item);
+  const needsAttention = status === "low" || status === "negative";
   const zoneIds = new Set([
     ...item.balances.map((b) => b.zoneId),
     ...item.reorderRules.map((r) => r.zoneId),
   ]);
   const facts = [
     {
-      label: "Costo promedio",
-      value: `${formatAvcoUnitCost(item.avgUnitCostCents, item.avgCostSubCents)} / ${symbol}`,
+      label: `Te cuesta cada ${pricing.unit}`,
+      value: formatAvcoUnitCost(item.avgUnitCostCents, item.avgCostSubCents, pricing.factor),
     },
-    { label: "Valor", value: formatCentsToMxn(item.valuationCents) },
+    { label: "Todo vale", value: formatCentsToMxn(item.valuationCents) },
     ...(toDecimal(item.incomingQty).gt(0)
       ? [{ label: "Por llegar", value: describeQuantity(item.incomingQty, symbol) }]
       : []),
@@ -110,7 +111,11 @@ function ItemDetailBody({
         <span className="tabular-nums text-3xl font-semibold text-[var(--ink-primary)]">
           {describeQuantity(item.onHandQty, symbol)}
         </span>
-        <StatusPill variant={meta.variant}>{meta.label}</StatusPill>
+        {needsAttention ? (
+          <StatusPill variant={STOCK_STATUS_META[status].variant}>
+            {STOCK_STATUS_META[status].label}
+          </StatusPill>
+        ) : null}
       </div>
 
       <dl className="flex flex-wrap gap-x-8 gap-y-3">
@@ -129,7 +134,7 @@ function ItemDetailBody({
           {onEdit ? (
             <Button type="button" size="sm" variant="brand" onClick={onEdit}>
               <Pencil className="h-4 w-4" aria-hidden="true" />
-              <span>Editar insumo</span>
+              <span>Editar</span>
             </Button>
           ) : null}
           {onWaste ? (
@@ -143,7 +148,7 @@ function ItemDetailBody({
 
       {zoneIds.size > 0 ? (
         <section className="flex flex-col gap-1">
-          <h3 className="text-sm font-semibold text-[var(--ink-primary)]">Por zona</h3>
+          <h3 className="text-sm font-semibold text-[var(--ink-primary)]">Dónde está</h3>
           <ul className="divide-y divide-[var(--border-subtle)]">
             {[...zoneIds].map((zoneId) => {
               const balance = item.balances.find((b) => b.zoneId === zoneId);
@@ -156,8 +161,7 @@ function ItemDetailBody({
                     </span>
                     {rule ? (
                       <span className="tabular-nums text-xs text-[var(--ink-secondary)]">
-                        Mínimo {describeQuantity(rule.minQty, symbol)} · Máximo{" "}
-                        {describeQuantity(rule.maxQty, symbol)}
+                        Te avisamos cuando queden {describeQuantity(rule.minQty, symbol)}
                       </span>
                     ) : null}
                   </span>

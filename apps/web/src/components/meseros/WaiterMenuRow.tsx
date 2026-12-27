@@ -17,6 +17,7 @@ export function hasOptions(item: PosCatalogItemDto): boolean {
 export function WaiterMenuRow({
   item,
   draftLines,
+  showsAllergens,
   onOpen,
   onAdd,
   onRemove,
@@ -24,6 +25,8 @@ export function WaiterMenuRow({
   item: PosCatalogItemDto;
   /** Lines of this dish already in the round. */
   draftLines: DraftRoundLine[];
+  /** Somebody at the table has an allergy. */
+  showsAllergens: boolean;
   onOpen: () => void;
   onAdd: () => void;
   onRemove: () => void;
@@ -60,7 +63,7 @@ export function WaiterMenuRow({
         ) : (
           <span className="text-sm tabular-nums text-[var(--ink-muted)]">{detail}</span>
         )}
-        {allergens ? (
+        {showsAllergens && allergens ? (
           <span className="inline-flex items-center gap-1.5 text-sm text-[var(--status-warning)]">
             <TriangleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             Alérgenos: {allergens}

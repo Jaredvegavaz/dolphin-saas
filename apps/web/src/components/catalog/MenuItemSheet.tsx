@@ -319,7 +319,9 @@ export function MenuItemSheet({
           <SheetDescription>
             {isNewCombo
               ? "Junta varios platillos en un solo precio."
-              : "Con nombre y precio ya lo puedes vender."}
+              : item
+                ? `Datos de ${item.name}`
+                : "Con nombre y precio ya lo puedes vender."}
           </SheetDescription>
         </SheetHeader>
 

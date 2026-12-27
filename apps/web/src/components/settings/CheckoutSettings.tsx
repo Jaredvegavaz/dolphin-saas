@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Button, FormField, GlassPanel, Input } from "@dolphin/ui";
 import { updateRegisterSettingsAction } from "@/actions/settings";
 import { FormError } from "@/components/screen/FormError";
+import { MoreOptions } from "@/components/screen/MoreOptions";
 import { ScreenHeader } from "@/components/screen/ScreenHeader";
 import { TIP_PRESET_COUNT } from "@/schemas/settings";
 import { PaymentMethodsPanel, type PaymentMethodItem } from "./PaymentMethodsPanel";
@@ -87,22 +88,24 @@ function RegisterForm({ register }: { register: RegisterSettings }) {
         </div>
       </fieldset>
 
-      <FormField
-        label="Diferencia permitida al cerrar caja (pesos)"
-        required
-        hint="Si falta o sobra más que esto, el cierre pide el PIN de un gerente."
-      >
-        <Input
-          value={maxDiff}
-          inputMode="decimal"
-          disabled={saving}
-          onChange={(event) => setMaxDiff(event.target.value)}
-        />
-      </FormField>
+      <MoreOptions hint={`Hasta $${maxDiff || "0"} de diferencia al cerrar`}>
+        <FormField
+          label="Diferencia permitida al cerrar caja (pesos)"
+          required
+          hint="Si falta o sobra más que esto, el cierre pide el PIN de un gerente."
+        >
+          <Input
+            value={maxDiff}
+            inputMode="decimal"
+            disabled={saving}
+            onChange={(event) => setMaxDiff(event.target.value)}
+          />
+        </FormField>
+      </MoreOptions>
 
       <FormError message={error} />
       <Button type="submit" variant="primary" loading={saving} className="self-start">
-        Guardar caja
+        Guardar
       </Button>
     </form>
   );

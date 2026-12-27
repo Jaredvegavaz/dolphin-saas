@@ -12,11 +12,19 @@ import {
   buildRecipeSeed,
   filterRecipeRows,
   type RecipeFilter,
+  type RecipeRow,
 } from "./recipe-rows";
 import type { InventoryItemDto, MenuItemChoiceDto, RecipeDto, UomDto } from "./types";
 
-const GRID = "md:grid-cols-[minmax(0,1fr)_7rem_7rem_5rem_9rem_1rem]";
+const GRID = "md:grid-cols-[minmax(0,1fr)_9rem_10rem_1rem]";
 export const NEW_RECIPE = "new";
+
+function describeCost({ costCents, priceCents, recipe }: RecipeRow): string {
+  if (costCents === null) return "Abre la receta para revisarla";
+  const cost = `Te cuesta ${formatCentsToMxn(costCents)}`;
+  if (priceCents !== null) return `${cost}, lo vendes en ${formatCentsToMxn(priceCents)}`;
+  return recipe ? `${cost} cada ${recipe.outputUomSymbol}` : cost;
+}
 
 interface RecipesTabProps {
   recipes: RecipeDto[];
@@ -47,13 +55,15 @@ export function RecipesTab({
     [items, menuItems, recipes, uoms],
   );
   const rows = filterRecipeRows(allRows, filter, search);
+  const written = rows.filter((row) => row.recipe !== null);
+  const missing = rows.filter((row) => row.recipe === null);
   const openRow = allRows.find((row) => row.key === openKey) ?? null;
 
   if (openRow || openKey === NEW_RECIPE) {
     return (
       <RecipeEditorPanel
         key={openKey}
-        initialSeed={buildRecipeSeed(openRow, activeItems, uoms)}
+        initialSeed={buildRecipeSeed(openRow, uoms)}
         recipes={recipes}
         activeItems={activeItems}
         prepItems={activeItems.filter((item) => item.isPrepBatch)}
@@ -107,51 +117,52 @@ export function RecipesTab({
           }
         />
       ) : (
-        <RowList
-          label="Recetas"
-          gridClassName={GRID}
-          columns={[
-            { label: "Platillo o preparación" },
-            { label: "Costo", align: "right" },
-            { label: "Precio", align: "right" },
-            { label: "Costo %", align: "right" },
-            { label: "Estado" },
-          ]}
-        >
-          {rows.map((row) => (
-            <RowButton
-              key={row.key}
-              gridClassName={GRID}
-              title={row.title}
-              subtitle={
-                <>
-                  {row.kind === "dish" ? "Platillo" : "Preparación"}
-                  {row.recipe
-                    ? ` · ${row.recipe.lines.length} ${row.recipe.lines.length === 1 ? "ingrediente" : "ingredientes"}`
-                    : ""}
-                </>
-              }
-              onOpen={() => onOpenKeyChange(row.key)}
-            >
-              <span className="tabular-nums hidden text-right text-sm text-[var(--ink-primary)] md:block">
-                {row.costCents !== null ? formatCentsToMxn(row.costCents) : "—"}
-              </span>
-              <span className="tabular-nums hidden text-right text-sm text-[var(--ink-secondary)] md:block">
-                {row.priceCents !== null ? formatCentsToMxn(row.priceCents) : "—"}
-              </span>
-              <span className="tabular-nums text-right text-sm font-semibold text-[var(--ink-primary)]">
-                {row.foodCostPct !== null ? (
-                  `${row.foodCostPct.toFixed(1)}%`
-                ) : (
-                  <span className="hidden md:inline">—</span>
-                )}
-              </span>
-              <span>
-                <StatusPill variant={row.status.variant}>{row.status.label}</StatusPill>
-              </span>
-            </RowButton>
-          ))}
-        </RowList>
+        <>
+          {written.length > 0 ? (
+            <RowList label="Recetas">
+              {written.map((row) => (
+                <RowButton
+                  key={row.key}
+                  gridClassName={GRID}
+                  title={row.title}
+                  subtitle={describeCost(row)}
+                  onOpen={() => onOpenKeyChange(row.key)}
+                >
+                  <span>
+                    {row.status.variant === "available" ? null : (
+                      <StatusPill variant={row.status.variant}>{row.status.label}</StatusPill>
+                    )}
+                  </span>
+                  <span className="tabular-nums text-right text-sm font-semibold text-[var(--ink-primary)]">
+                    {row.priceCents !== null && row.costCents !== null
+                      ? `Te quedan ${formatCentsToMxn(row.priceCents - row.costCents)}`
+                      : ""}
+                  </span>
+                </RowButton>
+              ))}
+            </RowList>
+          ) : null}
+          {missing.length > 0 ? (
+            <section aria-labelledby="missing-recipes" className="flex flex-col gap-2">
+              <h2
+                id="missing-recipes"
+                className="text-base font-semibold text-[var(--ink-primary)]"
+              >
+                Les falta su receta
+              </h2>
+              <RowList label="Sin receta">
+                {missing.map((row) => (
+                  <RowButton
+                    key={row.key}
+                    gridClassName="md:grid-cols-[minmax(0,1fr)_1rem]"
+                    title={row.title}
+                    onOpen={() => onOpenKeyChange(row.key)}
+                  />
+                ))}
+              </RowList>
+            </section>
+          ) : null}
+        </>
       )}
     </div>
   );

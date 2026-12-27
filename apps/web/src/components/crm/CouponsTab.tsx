@@ -19,20 +19,18 @@ import {
 import { deleteLoyaltyCouponAction } from "@/actions/crm-loyalty";
 import { RowButton, RowList } from "@/components/screen/RowList";
 import { esMxMessages } from "@/lib/i18n";
+import { joinFacts } from "@/lib/text";
 import { CouponFormDialog } from "./CouponFormDialog";
 import type { LoyaltyCouponDto } from "./types";
 
 function describeCoupon(coupon: LoyaltyCouponDto): string {
-  return [
-    coupon.description,
+  return joinFacts([
     coupon.minOrderCents > 0 ? `desde ${formatCurrency(coupon.minOrderCents)}` : null,
     coupon.maxUses === null
       ? `usado ${formatNumber(coupon.usedCount)} ${coupon.usedCount === 1 ? "vez" : "veces"}`
       : `usado ${formatNumber(coupon.usedCount)} de ${formatNumber(coupon.maxUses)}`,
     coupon.endsAtIso ? `vence ${formatDate(coupon.endsAtIso, { timeZone: "UTC" })}` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  ]);
 }
 
 function describeState(coupon: LoyaltyCouponDto, nowMs: number): string {
@@ -109,7 +107,7 @@ export function CouponsTab({
                 key={coupon.id}
                 gridClassName="md:grid-cols-[minmax(0,1fr)_7rem_7rem_1rem]"
                 title={coupon.code}
-                subtitle={<span className="tabular-nums">{describeCoupon(coupon)}</span>}
+                subtitle={describeCoupon(coupon)}
                 onOpen={() => canManageLoyalty && setEditing(coupon)}
               >
                 <span className="tabular-nums text-right text-sm font-semibold text-[var(--ink-primary)]">
@@ -118,9 +116,9 @@ export function CouponsTab({
                     : formatCurrency(coupon.discountValue)}
                 </span>
                 <span>
-                  <StatusPill variant={state === "Activo" ? "available" : "neutral"}>
-                    {state}
-                  </StatusPill>
+                  {state === "Activo" ? null : (
+                    <StatusPill variant="neutral">{state}</StatusPill>
+                  )}
                 </span>
               </RowButton>
             );

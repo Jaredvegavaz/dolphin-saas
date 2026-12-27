@@ -8,7 +8,7 @@ export interface Choice<T extends string> {
   description: string;
 }
 
-/** One answer out of a few, each explained in a sentence. */
+/** One answer out of a few. Only the chosen one explains itself, so the list stays short. */
 export function ChoiceField<T extends string>({
   name,
   legend,
@@ -49,7 +49,9 @@ export function ChoiceField<T extends string>({
           />
           <span className="flex flex-col gap-0.5">
             <span className="text-sm font-medium text-[var(--ink-primary)]">{choice.title}</span>
-            <span className="text-xs text-[var(--ink-secondary)]">{choice.description}</span>
+            {value === choice.value ? (
+              <span className="text-sm text-[var(--ink-secondary)]">{choice.description}</span>
+            ) : null}
           </span>
         </label>
       ))}

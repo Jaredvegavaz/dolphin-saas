@@ -11,7 +11,7 @@ import type { LocationSummary } from "@/lib/session";
 import { describeMinutes, ISO_DATE_REGEX } from "@/schemas/hr";
 import { AttendanceDialog } from "./AttendanceDialog";
 import { AttendanceEditDialog, type AttendanceDialogMode } from "./AttendanceEditDialog";
-import { formatClock, formatWorkDay } from "./format";
+import { formatClock, formatWorkDay, isMissingExit } from "./format";
 import type { AttendanceRowDto } from "./types";
 
 const STATE_PILLS: Record<
@@ -24,9 +24,8 @@ const STATE_PILLS: Record<
   REFUSED: { label: "Rechazada", variant: "danger" },
 };
 
-/** An entry without exit from another day is not somebody working: they forgot to clock out. */
 function describeState(record: AttendanceRowDto, todayIso: string) {
-  return record.state === "OPEN" && record.workDateIso.slice(0, 10) < todayIso
+  return isMissingExit(record, todayIso)
     ? { label: "Falta su salida", variant: "warning" as const }
     : STATE_PILLS[record.state];
 }
@@ -218,6 +217,7 @@ export function AttendanceTab({
       <AttendanceDialog
         record={openRecord}
         timezone={timezone}
+        missingExit={openRecord !== null && isMissingExit(openRecord, defaultDateTo)}
         canManageTeam={canManageTeam}
         saving={saving}
         onClose={() => setOpenRecord(null)}
