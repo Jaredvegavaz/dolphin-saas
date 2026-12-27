@@ -62,7 +62,6 @@ export const floorPlanEn: Messages["floorPlan"] = {
     title: "Transfer table",
     moveOrder: "Move order to another table",
     changeWaiter: "Change waiter",
-    sourceTable: "Source table",
     destinationTable: "Destination table",
     selectDestination: "Select an available table",
     confirmTransfer: "Transfer order",

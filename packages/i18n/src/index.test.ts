@@ -114,14 +114,14 @@ describe("@dolphin/i18n", () => {
 
       expect(es.t("auth.login")).toBe("Iniciar sesión");
       expect(en.t("auth.login")).toBe("Sign in");
-      expect(es.t("commandPalette.groups.navigation")).toBe("Navegación");
+      expect(es.t("commandPalette.groups.navigation")).toBe("Ir a");
       expect(en.t("commandPalette.actions.openKds")).toBe("Open kitchen display");
       expect(es.t("emptyStates.orders.title")).toBe("Sin órdenes activas");
       expect(en.t("roles.waiter")).toBe("Waiter");
       expect(es.t("pinPad.submit")).toBe("Desbloquear");
       expect(en.t("theme.dark")).toBe("Dark");
 
-      expect(es.t("navigation.cash")).toBe("Caja y turnos");
+      expect(es.t("navigation.cash")).toBe("Caja");
       expect(en.t("navigation.cash")).toBe("Cash & Shifts");
       expect(es.t("navigation.printers")).toBe("Impresoras");
       expect(en.t("navigation.printers")).toBe("Printers");
@@ -203,8 +203,8 @@ describe("@dolphin/i18n", () => {
       expect(es.t("recipes.batches.title")).toBe("Producción en lote");
       expect(en.t("recipes.costing.grossMargin")).toBe("Gross margin");
 
-      expect(es.t("purchasing.reorder.title")).toBe("Qué comprar hoy");
-      expect(es.t("purchasing.states.partial")).toBe("Parcial");
+      expect(es.t("purchasing.reorder.title")).toBe("Hace falta comprar");
+      expect(es.t("purchasing.states.partial")).toBe("Llegó una parte");
       expect(es.t("purchasing.receiving.backorder")).toBe("Backorder");
       expect(es.t("purchasing.receiving.closePartial")).toBe("Cerrar parcial");
       expect(en.t("purchasing.orders.receiveGoods")).toBe("Receive goods");
@@ -218,7 +218,7 @@ describe("@dolphin/i18n", () => {
 
       expect(es.t("loyalty.title")).toBe("Programa de lealtad");
       expect(en.t("loyalty.title")).toBe("Loyalty program");
-      expect(es.t("loyalty.coupons.title")).toBe("Cupones y promociones");
+      expect(es.t("loyalty.coupons.title")).toBe("Cupones");
       expect(es.t("loyalty.coupons.applyCoupon")).toBe("Aplicar cupón");
       expect(es.t("loyalty.coupons.invalidOrExpired")).toBe("Cupón inválido o expirado");
       expect(en.t("loyalty.pointsAdjustment.currentBalance", { points: 120 })).toBe(
@@ -250,13 +250,13 @@ describe("@dolphin/i18n", () => {
       expect(es.t("navigation.hr")).toBe("Asistencia y horarios");
       expect(en.t("navigation.hr")).toBe("Attendance and schedules");
 
-      expect(es.t("finance.title")).toBe("Finanzas y contabilidad");
+      expect(es.t("finance.title")).toBe("Finanzas");
       expect(en.t("finance.title")).toBe("Finance & Accounting");
       expect(es.t("finance.tabs.journalEntries")).toBe("Pólizas SAT");
       expect(es.t("finance.pnl.netIncome")).toBe("Utilidad neta");
-      expect(es.t("finance.expenses.sources.reimburse")).toBe("Por reembolsar al empleado");
+      expect(es.t("finance.expenses.sources.reimburse")).toBe("Lo pagó un empleado");
 
-      expect(es.t("cfdi.issuer.title")).toBe("Datos fiscales del emisor");
+      expect(es.t("cfdi.issuer.title")).toBe("Tus datos fiscales");
       expect(es.t("cfdi.globalInvoice.stampAction")).toBe("Timbrar Factura Global");
       expect(es.t("cfdi.cancelModal.motives.m01")).toContain("01 —");
       expect(en.t("cfdi.invoices.tabs.stamped")).toBe("Stamped");

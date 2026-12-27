@@ -45,7 +45,6 @@ export const printersEsMx = {
   },
   testTicket: {
     title: "Ticket de prueba",
-    printTest: "Imprimir prueba",
     sending: "Enviando prueba a impresora...",
     success: "Ticket de prueba enviado",
     error: "No se pudo imprimir el ticket de prueba",

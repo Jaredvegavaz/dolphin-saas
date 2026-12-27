@@ -48,6 +48,9 @@ avoid renaming hundreds of uses. There is no glass left in them.
 - Base text is one step larger than Tailwind's. Nothing under 14 px.
 - Weights 400, 500 and 600. No all-caps, no wide letter spacing.
 - `tabular-nums` on prices, quantities and times. Menus drop `.00`; bills and totals keep cents.
+- Said the way people say it: `describeQuantity` ("12 kg", not "12,000 g"), `formatPhone`
+  ("55 1234 5601"), `formatMoment` (the clock of the branch), `formatElapsedDuration` ("1 h 05").
+  `joinFacts` joins the small line under a title.
 
 ## 4. Shape and touch
 
@@ -64,10 +67,30 @@ avoid renaming hundreds of uses. There is no glass left in them.
 - **Kitchen**: read from two metres. The card header changes with time; allergies stand out most.
 - Say only what the system knows. No invented comparisons, no alerts the hardware cannot report.
 
+### Keeping screens quiet
+
+The test for every control: would someone who opened Dolphin for the first time today need it on
+this screen? If not, it goes one step further in, never away.
+
+- **One menu entry, one row of tabs** (`SectionTabs`). Never two rows of pills; a second choice is a
+  select.
+- **One main action** in `ScreenHeader`; rare ones go in its "…" menu (`menuOnly`).
+- **Lists are rows you tap** (`RowList`). Editing, turning off and deleting live inside the row's
+  sheet, not as buttons on every row. `ListToolbar` hides search and filters on short lists.
+- **Forms ask what almost everybody answers.** The rest goes in `MoreOptions`, whose hint names what
+  is inside. Fields that would be saved by mistake start empty instead of preselected.
+- `ChoiceField` explains only the chosen option. `FormError` sits next to the button and clears as
+  soon as the person corrects something.
+- **Nothing that cannot be used**: no links to screens a role cannot open, no money buttons before
+  there is something to charge, no parts of Dolphin the restaurant turned off (Ajustes → Funciones).
+- "Cancelar" is always `ghost`; deleting is a `ghost` button in red inside `MoreOptions`.
+- `TicketPaper` shows a ticket whole, also on a phone.
+
 ## 6. Words
 
 Mexican Spanish, spoken to a person: "¿Para qué se va a usar este equipo?", "Ya la recogí". No
-system jargon, no exclamation marks in working screens.
+system jargon, no exclamation marks in working screens. A label is a question when that is shorter to
+understand ("¿Cuánto efectivo hay en la caja?").
 
 ## 7. Motion
 

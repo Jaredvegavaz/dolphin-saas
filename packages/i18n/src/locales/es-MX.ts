@@ -25,7 +25,6 @@ import { printersEsMx } from "./es-MX/printers";
 export const esMxMessages = {
   auth: {
     login: "Iniciar sesión",
-    loginSubtitle: "Ingresa a tu restaurante con tu correo y contraseña",
     register: "Crear cuenta",
     registerSubtitle: "Configura tu restaurante y comienza a operar en minutos",
     forgotPassword: "¿Olvidaste tu contraseña?",
@@ -54,9 +53,6 @@ export const esMxMessages = {
   },
   onboarding: {
     welcome: "Bienvenido a Dolphin",
-    welcomeSubtitle: "Configuremos tu restaurante en unos pocos pasos",
-    stepRestaurant: "Tu restaurante",
-    stepBranch: "Primera sucursal",
     stepMenu: "Menú inicial",
     stepDone: "¡Listo para operar!",
     restaurantName: "Nombre comercial",
@@ -66,7 +62,6 @@ export const esMxMessages = {
     rfc: "RFC",
     rfcPlaceholder: "Ej. OEG210514AB3",
     branchName: "Nombre de la sucursal",
-    branchNamePlaceholder: "Ej. Sucursal Roma Norte",
     branchAddress: "Dirección de la sucursal",
     branchAddressPlaceholder: "Calle, número, colonia y ciudad",
     timezone: "Zona horaria",
@@ -74,16 +69,11 @@ export const esMxMessages = {
     seedSampleMenuDescription:
       "Incluye categorías y platillos de prueba para explorar el punto de venta de inmediato",
     creatingWorkspace: "Preparando tu restaurante...",
-    finishSetup: "Finalizar configuración",
     stepProgress: "Paso {current} de {total}",
     skipForNow: "Omitir por ahora",
   },
   navigation: {
-    posShort: "Vender",
-    backToMenu: "Menú",
-    staffTeam: "Equipo",
     lineup: "Alineación",
-    allSections: "Todas las secciones",
     more: "Más",
     groups: {
       operation: "Operación",
@@ -102,7 +92,6 @@ export const esMxMessages = {
     cash: "Caja",
     printers: "Impresoras",
     kitchens: "Cocinas",
-    kitchensAndPrinters: "Cocinas e impresoras",
     inventory: "Inventario",
     purchasing: "Compras",
     customers: "Clientes",

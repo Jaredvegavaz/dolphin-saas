@@ -23,10 +23,7 @@ export const crmEn: Messages["crm"] = {
     tagsPlaceholder: "e.g. Vegan, Gluten-free, Corporate",
     notes: "Internal notes",
     marketingOptIn: "Opted in to marketing & promos",
-    marketingOptOut: "Not subscribed to marketing",
     pointsBalance: "Points balance",
-    visitsCount: "Visits",
-    totalSpent: "Total spent",
     lastVisit: "Last visit",
   },
   visitHistory: {
@@ -37,10 +34,8 @@ export const crmEn: Messages["crm"] = {
     pointsRedeemed: "-{points} pts",
   },
   actions: {
-    saveCustomer: "Save customer",
     adjustPoints: "Adjust points",
     addTag: "Add tag",
-    viewProfile: "View profile",
     callCustomer: "Call",
   },
   messages: {
@@ -56,15 +51,9 @@ export const loyaltyEn: Messages["loyalty"] = {
   settings: {
     title: "Program settings",
     enabled: "Program active",
-    earnRule: "Earning rule",
     earnRateHint: "Points awarded per $100 MXN spent",
     pointsPerAmount: "{points} pts per {amount}",
-    redeemRule: "Redemption rule",
-    redeemRateHint: "Currency value of each point when redeemed",
     amountPerPoint: "{amount} per point",
-    minPointsToRedeem: "Minimum points to redeem",
-    expirationDays: "Points expiration (days)",
-    saveSettings: "Save rules",
     saved: "Loyalty rules updated",
   },
   pointsAdjustment: {
@@ -86,10 +75,7 @@ export const loyaltyEn: Messages["loyalty"] = {
     code: "Code",
     codePlaceholder: "e.g. WELCOME15",
     discountType: "Discount type",
-    typePercent: "Percentage (%)",
-    typeFixed: "Fixed amount ($)",
     discountValue: "Discount value",
-    minOrderAmount: "Minimum order",
     validFrom: "Valid from",
     validUntil: "Valid until",
     maxUses: "Usage limit",
@@ -100,7 +86,6 @@ export const loyaltyEn: Messages["loyalty"] = {
     couponApplied: "Coupon {code} applied",
     invalidOrExpired: "Invalid or expired coupon",
     empty: "No coupons configured yet",
-    saveCoupon: "Save coupon",
   },
 };
 
@@ -193,7 +178,6 @@ export const deliveryAppsEn: Messages["deliveryApps"] = {
     webhookUrl: "Webhook URL",
     hmacSecret: "HMAC secret",
     copyUrl: "Copy URL",
-    copiedUrl: "URL copied to clipboard",
     revealSecret: "Show secret",
     hideSecret: "Hide secret",
     rotateSecret: "Rotate secret",

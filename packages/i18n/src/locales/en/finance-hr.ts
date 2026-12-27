@@ -11,10 +11,7 @@ export const financeEn: Messages["finance"] = {
   },
   pnl: {
     title: "Profit & Loss (P&L)",
-    netRevenue: "Net revenue",
-    cogs: "Cost of goods sold",
     grossProfit: "Gross profit",
-    operatingExpenses: "Operating expenses",
     netIncome: "Net income",
     marginPercent: "Net margin %",
     period: "Period",
@@ -42,7 +39,6 @@ export const financeEn: Messages["finance"] = {
     invoiceFolio: "Invoice / receipt #",
     taxDeductible: "Tax deductible",
     deductible: "Deductible",
-    nonDeductible: "Non-deductible",
     paymentSource: "Payment source",
     sources: {
       cashDrawer: "Cash drawer",
@@ -67,7 +63,6 @@ export const financeEn: Messages["finance"] = {
       liability: "Liability",
       equity: "Equity",
       revenue: "Revenue",
-      cogs: "Cost of sales",
       expense: "Expenses",
     },
     newAccount: "New account",
@@ -239,7 +234,6 @@ export const hrEn: Messages["hr"] = {
   },
   schedules: {
     title: "Work schedules",
-    addSchedule: "Assign schedule",
     dayOfWeek: "Day",
     startTime: "Start time",
     endTime: "End time",
@@ -258,7 +252,6 @@ export const hrEn: Messages["hr"] = {
     minutesValue: "{minutes} min",
     hoursValue: "{hours} hrs",
     empty: "No attendance records pending approval",
-    approvedSuccess: "Attendance validated",
     rejectedSuccess: "Attendance rejected",
   },
   payroll: {
@@ -269,7 +262,6 @@ export const hrEn: Messages["hr"] = {
     to: "To",
     onlyValidated: "Validated attendance only",
     downloadCsv: "Download Payroll CSV",
-    exportedSuccess: "CSV file downloaded",
     summaryEmployees: "{count} employees in period",
   },
 };

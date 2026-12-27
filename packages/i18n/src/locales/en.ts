@@ -26,7 +26,6 @@ import { printersEn } from "./en/printers";
 export const enMessages: Messages = {
   auth: {
     login: "Sign in",
-    loginSubtitle: "Sign in to your restaurant with your email and password",
     register: "Create account",
     registerSubtitle: "Set up your restaurant and start operating in minutes",
     forgotPassword: "Forgot your password?",
@@ -55,9 +54,6 @@ export const enMessages: Messages = {
   },
   onboarding: {
     welcome: "Welcome to Dolphin",
-    welcomeSubtitle: "Let's get your restaurant set up in a few quick steps",
-    stepRestaurant: "Your restaurant",
-    stepBranch: "First branch",
     stepMenu: "Starter menu",
     stepDone: "Ready to serve!",
     restaurantName: "Trade name",
@@ -67,7 +63,6 @@ export const enMessages: Messages = {
     rfc: "Tax ID (RFC)",
     rfcPlaceholder: "e.g. OEG210514AB3",
     branchName: "Branch name",
-    branchNamePlaceholder: "e.g. Roma Norte Branch",
     branchAddress: "Branch address",
     branchAddressPlaceholder: "Street, number, neighborhood, and city",
     timezone: "Time zone",
@@ -75,16 +70,11 @@ export const enMessages: Messages = {
     seedSampleMenuDescription:
       "Includes sample categories and dishes so you can explore the POS right away",
     creatingWorkspace: "Setting up your workspace...",
-    finishSetup: "Finish setup",
     stepProgress: "Step {current} of {total}",
     skipForNow: "Skip for now",
   },
   navigation: {
-    posShort: "Sell",
-    backToMenu: "Menu",
-    staffTeam: "Team",
     lineup: "Lineup",
-    allSections: "All sections",
     more: "More",
     groups: {
       operation: "Operations",
@@ -103,7 +93,6 @@ export const enMessages: Messages = {
     cash: "Cash & Shifts",
     printers: "Printers",
     kitchens: "Kitchens",
-    kitchensAndPrinters: "Kitchens & printers",
     inventory: "Inventory",
     purchasing: "Purchasing",
     customers: "Customers",

@@ -21,10 +21,7 @@ export const crmEsMx = {
     tagsPlaceholder: "Ej. Vegano, Sin gluten, Corporativo",
     notes: "Notas internas",
     marketingOptIn: "Acepta comunicaciones y promociones",
-    marketingOptOut: "Sin suscripción a marketing",
     pointsBalance: "Saldo de puntos",
-    visitsCount: "Visitas",
-    totalSpent: "Consumo acumulado",
     lastVisit: "Última visita",
   },
   visitHistory: {
@@ -35,10 +32,8 @@ export const crmEsMx = {
     pointsRedeemed: "-{points} pts",
   },
   actions: {
-    saveCustomer: "Guardar cliente",
     adjustPoints: "Ajustar puntos",
     addTag: "Agregar etiqueta",
-    viewProfile: "Ver perfil",
     callCustomer: "Llamar",
   },
   messages: {
@@ -54,15 +49,9 @@ export const loyaltyEsMx = {
   settings: {
     title: "Configuración del programa",
     enabled: "Programa activo",
-    earnRule: "Regla de acumulación",
     earnRateHint: "Puntos otorgados por cada $100 MXN de consumo",
     pointsPerAmount: "{points} pts por cada {amount}",
-    redeemRule: "Regla de canje",
-    redeemRateHint: "Valor en pesos de cada punto al canjear",
     amountPerPoint: "{amount} por punto",
-    minPointsToRedeem: "Mínimo de puntos para canjear",
-    expirationDays: "Vigencia de puntos (días)",
-    saveSettings: "Guardar reglas",
     saved: "Reglas de lealtad actualizadas",
   },
   pointsAdjustment: {
@@ -84,10 +73,7 @@ export const loyaltyEsMx = {
     code: "Código",
     codePlaceholder: "Ej. BIENVENIDO15",
     discountType: "Tipo de descuento",
-    typePercent: "Porcentaje (%)",
-    typeFixed: "Monto fijo ($)",
     discountValue: "Valor del descuento",
-    minOrderAmount: "Compra mínima",
     validFrom: "Válido desde",
     validUntil: "Válido hasta",
     maxUses: "Límite de usos",
@@ -98,7 +84,6 @@ export const loyaltyEsMx = {
     couponApplied: "Cupón {code} aplicado",
     invalidOrExpired: "Cupón inválido o expirado",
     empty: "Aún no hay cupones",
-    saveCoupon: "Guardar cupón",
   },
 } as const;
 
@@ -191,7 +176,6 @@ export const deliveryAppsEsMx = {
     webhookUrl: "URL del webhook",
     hmacSecret: "Secreto HMAC",
     copyUrl: "Copiar URL",
-    copiedUrl: "URL copiada al portapapeles",
     revealSecret: "Mostrar secreto",
     hideSecret: "Ocultar secreto",
     rotateSecret: "Rotar secreto",

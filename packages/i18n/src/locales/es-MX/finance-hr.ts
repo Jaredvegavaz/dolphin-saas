@@ -9,10 +9,7 @@ export const financeEsMx = {
   },
   pnl: {
     title: "Estado de resultados",
-    netRevenue: "Ingresos netos",
-    cogs: "Costo de venta",
     grossProfit: "Utilidad bruta",
-    operatingExpenses: "Gastos operativos",
     netIncome: "Utilidad neta",
     marginPercent: "Margen neto %",
     period: "Periodo",
@@ -40,7 +37,6 @@ export const financeEsMx = {
     invoiceFolio: "Folio o factura",
     taxDeductible: "Deducible fiscalmente",
     deductible: "Deducible",
-    nonDeductible: "No deducible",
     paymentSource: "¿Con qué se pagó?",
     sources: {
       cashDrawer: "Efectivo de la caja",
@@ -65,7 +61,6 @@ export const financeEsMx = {
       liability: "Pasivo",
       equity: "Capital",
       revenue: "Ingresos",
-      cogs: "Costos",
       expense: "Gastos",
     },
     newAccount: "Nueva cuenta",
@@ -237,7 +232,6 @@ export const hrEsMx = {
   },
   schedules: {
     title: "Horarios de trabajo",
-    addSchedule: "Asignar horario",
     dayOfWeek: "Día",
     startTime: "Hora de entrada",
     endTime: "Hora de salida",
@@ -256,7 +250,6 @@ export const hrEsMx = {
     minutesValue: "{minutes} min",
     hoursValue: "{hours} h",
     empty: "No hay registros pendientes de aprobación",
-    approvedSuccess: "Asistencia validada",
     rejectedSuccess: "Asistencia rechazada",
   },
   payroll: {
@@ -267,7 +260,6 @@ export const hrEsMx = {
     to: "Hasta",
     onlyValidated: "Solo asistencias validadas",
     downloadCsv: "Descargar CSV para nómina",
-    exportedSuccess: "Archivo CSV descargado",
     summaryEmployees: "{count} colaboradores en el periodo",
   },
 } as const;
