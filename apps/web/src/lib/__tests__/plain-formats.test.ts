@@ -13,7 +13,11 @@ describe("describeQuantity", () => {
 
   it("leaves small amounts in their own unit", () => {
     expect(describeQuantity(350, "g")).toBe("350 g");
-    expect(describeQuantity(0, "g")).toBe("0 g");
+  });
+
+  it("says that nothing is left in kilos and liters", () => {
+    expect(describeQuantity(0, "g")).toBe("0 kg");
+    expect(describeQuantity(0, "ml")).toBe("0 L");
   });
 
   it("says less than a kilo or a liter in grams and millilitres", () => {
@@ -31,7 +35,7 @@ describe("describeQuantity", () => {
 
   it("does not break without a unit or a number", () => {
     expect(describeQuantity(3)).toBe("3");
-    expect(describeQuantity("", "g")).toBe("0 g");
+    expect(describeQuantity("", "g")).toBe("0 kg");
     expect(describeQuantity("x", "g")).toBe("0");
   });
 });
