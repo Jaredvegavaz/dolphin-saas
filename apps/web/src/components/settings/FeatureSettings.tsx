@@ -1,7 +1,6 @@
 "use client";
 
 import { useOptimistic, useTransition } from "react";
-import Link from "next/link";
 import { GlassPanel, Switch, toast } from "@dolphin/ui";
 import { setRestaurantFeatureAction } from "@/actions/settings";
 import { ScreenHeader } from "@/components/screen/ScreenHeader";
@@ -42,6 +41,7 @@ function FeatureRow({ info, inUse }: { info: RestaurantFeatureInfo; inUse: boole
       setShown(next);
       const result = await setRestaurantFeatureAction({ feature: info.id, inUse: next });
       if (!result.ok) toast.error(result.error);
+      else if (next) toast.success(`Listo, está ${info.place}`);
     });
   }
 
@@ -50,15 +50,6 @@ function FeatureRow({ info, inUse }: { info: RestaurantFeatureInfo; inUse: boole
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="text-base font-medium text-[var(--ink-primary)]">{info.title}</span>
         <span className="text-sm text-[var(--ink-secondary)]">{info.description}</span>
-        {shown ? (
-          <Link
-            href={info.href}
-            className="spatial-focus-ring inline-flex min-h-11 items-center self-start rounded-[var(--radius-control)] text-sm font-medium text-[var(--accent-primary)]"
-          >
-            Abrir
-            <span className="sr-only"> {info.title}</span>
-          </Link>
-        ) : null}
       </div>
       <Switch checked={shown} onCheckedChange={handleChange} aria-label={info.title} />
     </li>

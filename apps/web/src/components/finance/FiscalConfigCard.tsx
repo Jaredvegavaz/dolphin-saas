@@ -1,10 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Building2, Save } from "lucide-react";
 import { SAT_REGIMEN_FISCAL_CODES } from "@dolphin/domain";
 import {
-  Badge,
   Button,
   FormField,
   GlassPanel,
@@ -36,7 +34,8 @@ interface FiscalConfigCardProps {
   onSaved: (config: FiscalConfigDto) => void;
 }
 
-export function FiscalConfigCard({
+/** The restaurant's tax data, as the SAT has it. */
+export function FiscalConfigForm({
   fiscalConfig,
   orgHint,
   defaultZip,
@@ -91,46 +90,20 @@ export function FiscalConfigCard({
   }
 
   return (
-    <GlassPanel plane={1} radius="card" className="flex flex-col gap-4 p-4 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Building2
-            className="h-4 w-4 text-[var(--accent-secondary)]"
-            aria-hidden="true"
-          />
-          <h2 className="text-base font-semibold text-[var(--ink-primary)]">
-            {esMxMessages.cfdi.issuer.title}
-          </h2>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Badge variant={fiscalConfig ? "available" : "warning"} size="sm">
-            {fiscalConfig ? "Configurado" : "Pendiente de configurar"}
-          </Badge>
-          {fiscalConfig ? (
-            <Badge variant="neutral" size="sm">
-              <span className="tabular-nums">
-                Folio sig.: {fiscalConfig.defaultSerie}-{fiscalConfig.nextFolio}
-              </span>
-            </Badge>
-          ) : null}
-        </div>
-      </div>
-
-      <form onSubmit={handleSubmit} className="grid gap-3.5 md:grid-cols-3">
+      <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
         <FormField label={esMxMessages.cfdi.issuer.rfc} required>
           <Input
             value={rfc}
             onChange={(e) => setRfc(e.target.value.toUpperCase())}
             placeholder="CMA240101AB1"
-            className="font-mono uppercase"
+            className="uppercase"
             required
           />
         </FormField>
 
         <FormField
           label={esMxMessages.cfdi.issuer.legalName}
-          className="md:col-span-2"
+          hint="Como aparece en tu constancia del SAT."
           required
         >
           <Input
@@ -167,13 +140,14 @@ export function FiscalConfigCard({
             onChange={(e) => setExpeditionZip(e.target.value)}
             placeholder="06700"
             maxLength={5}
-            className="font-mono tabular-nums"
+            inputMode="numeric"
+            className="tabular-nums"
             required
           />
         </FormField>
 
-        <div className="grid grid-cols-2 gap-3">
-          {isCfdiAvailable() ? (
+        {isCfdiAvailable() ? (
+          <>
             <FormField label={esMxMessages.cfdi.issuer.pacProvider} required>
               <Select
                 value={pacProvider}
@@ -183,36 +157,53 @@ export function FiscalConfigCard({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="SANDBOX">
-                    {esMxMessages.cfdi.issuer.pacSandbox}
-                  </SelectItem>
+                  <SelectItem value="SANDBOX">{esMxMessages.cfdi.issuer.pacSandbox}</SelectItem>
                   <SelectItem value="FACTURAMA">
                     {esMxMessages.cfdi.issuer.pacFacturama}
                   </SelectItem>
                 </SelectContent>
               </Select>
             </FormField>
-          ) : null}
+            <FormField label={esMxMessages.cfdi.issuer.series} required>
+              <Input
+                value={defaultSerie}
+                onChange={(e) => setDefaultSerie(e.target.value.toUpperCase())}
+                placeholder="A"
+                maxLength={10}
+                className="uppercase"
+                required
+              />
+            </FormField>
+          </>
+        ) : null}
 
-          <FormField label={esMxMessages.cfdi.issuer.series} required>
-            <Input
-              value={defaultSerie}
-              onChange={(e) => setDefaultSerie(e.target.value.toUpperCase())}
-              placeholder="A"
-              maxLength={10}
-              className="font-mono uppercase"
-              required
-            />
-          </FormField>
-        </div>
-
-        <div className="flex justify-end md:col-span-3">
-          <Button type="submit" variant="primary" size="md" loading={saving}>
-            <Save className="h-4 w-4" aria-hidden="true" />
-            {esMxMessages.cfdi.issuer.saveConfig}
-          </Button>
-        </div>
+        <Button
+          type="submit"
+          variant={isCfdiAvailable() ? "primary" : "brand"}
+          loading={saving}
+          className="self-start justify-self-start"
+        >
+          {esMxMessages.cfdi.issuer.saveConfig}
+        </Button>
       </form>
+  );
+}
+
+export function FiscalConfigCard(props: FiscalConfigCardProps) {
+  const { fiscalConfig } = props;
+  return (
+    <GlassPanel plane={1} radius="card" className="flex flex-col gap-4 p-4 sm:p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-base font-semibold text-[var(--ink-primary)]">
+          {esMxMessages.cfdi.issuer.title}
+        </h2>
+        {fiscalConfig ? (
+          <p className="tabular-nums text-sm text-[var(--ink-secondary)]">
+            Sigue la factura {fiscalConfig.defaultSerie}-{fiscalConfig.nextFolio}
+          </p>
+        ) : null}
+      </div>
+      <FiscalConfigForm {...props} />
     </GlassPanel>
   );
 }

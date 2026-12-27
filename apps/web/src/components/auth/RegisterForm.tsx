@@ -77,7 +77,6 @@ export function RegisterForm({
         return;
       }
 
-      toast.success("Cuenta creada. Configura tu restaurante.");
       router.push(result.redirectTo);
       router.refresh();
     } catch {

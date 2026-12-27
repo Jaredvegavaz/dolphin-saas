@@ -70,7 +70,7 @@ function ExpenseForm({
 }: ExpenseFormProps & { onClose: () => void }) {
   const [description, setDescription] = useState("");
   const [total, setTotal] = useState("");
-  const [categoryCode, setCategoryCode] = useState<ExpenseCategoryCode>("601.54.01");
+  const [categoryCode, setCategoryCode] = useState<ExpenseCategoryCode | null>(null);
   const [paidBy, setPaidBy] = useState<ExpensePaidByValue>("COMPANY_CASH_DRAWER");
   const [employeeId, setEmployeeId] = useState(NOBODY);
   const [hasInvoice, setHasInvoice] = useState(false);
@@ -81,15 +81,20 @@ function ExpenseForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const category = EXPENSE_CATEGORY_BY_CODE[categoryCode];
+  const category = categoryCode ? EXPENSE_CATEGORY_BY_CODE[categoryCode] : null;
   const totalCents = parsePesosToCents(total) ?? 0;
-  const includesIva = category.isDeductible && hasInvoice;
+  const canHaveInvoice = category?.isDeductible ?? true;
+  const includesIva = canHaveInvoice && hasInvoice;
   const { ivaCents } = splitExpenseTotal(totalCents, includesIva);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (totalCents <= 0) {
       setError("Escribe cuánto pagaste.");
+      return;
+    }
+    if (!categoryCode) {
+      setError("Elige qué tipo de gasto fue.");
       return;
     }
     setSaving(true);
@@ -139,20 +144,26 @@ function ExpenseForm({
           id="expense-total"
           inputMode="decimal"
           value={total}
-          onChange={(event) => setTotal(event.target.value)}
+          onChange={(event) => {
+            setTotal(event.target.value);
+            setError(null);
+          }}
           placeholder="0.00"
           className="tabular-nums"
           required
         />
       </FormField>
 
-      <FormField label={copy.category} htmlFor="expense-category" hint={category.hint}>
+      <FormField label={copy.category} htmlFor="expense-category" hint={category?.hint} required>
         <Select
-          value={categoryCode}
-          onValueChange={(value) => setCategoryCode(value as ExpenseCategoryCode)}
+          value={categoryCode ?? ""}
+          onValueChange={(value) => {
+            setCategoryCode(value as ExpenseCategoryCode);
+            setError(null);
+          }}
         >
           <SelectTrigger id="expense-category">
-            <SelectValue />
+            <SelectValue placeholder="Elige" />
           </SelectTrigger>
           <SelectContent>
             {EXPENSE_CATEGORIES.map((option) => (
@@ -206,7 +217,7 @@ function ExpenseForm({
         </FormField>
       ) : null}
 
-      {category.isDeductible ? (
+      {canHaveInvoice ? (
         <SettingRow
           label="Tengo factura con IVA"
           description={

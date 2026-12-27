@@ -11,14 +11,19 @@ interface StockMoveListProps {
   showItemName: boolean;
 }
 
+function describeMove(move: StockMoveDto): string {
+  if (move.originType === "InitialStock") return "Lo que ya tenías";
+  if (move.kind === "POS_BACKFLUSH" && move.notes) return move.notes;
+  const label = MOVE_KIND_LABELS[move.kind];
+  return move.wasteReasonName ? `${label}, ${move.wasteReasonName.toLowerCase()}` : label;
+}
+
 /** What entered and what left, newest first. */
 export function StockMoveList({ moves, timezone, showItemName }: StockMoveListProps) {
   return (
     <ul className="flex flex-col divide-y divide-[var(--border-subtle)]">
       {moves.map((move) => {
-        const what = move.wasteReasonName
-          ? `${MOVE_KIND_LABELS[move.kind]}, ${move.wasteReasonName.toLowerCase()}`
-          : MOVE_KIND_LABELS[move.kind];
+        const what = describeMove(move);
         return (
           <li key={move.id} className="flex items-start justify-between gap-3 py-2.5">
             <span className="flex min-w-0 flex-col gap-0.5">
@@ -28,7 +33,7 @@ export function StockMoveList({ moves, timezone, showItemName }: StockMoveListPr
               <span className="text-sm text-[var(--ink-secondary)]">
                 {joinFacts([
                   showItemName && what,
-                  move.notes,
+                  move.kind === "WASTE" && move.notes,
                   formatMoment(move.doneAt ?? move.createdAt, timezone),
                   move.createdByName,
                 ])}

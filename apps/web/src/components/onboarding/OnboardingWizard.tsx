@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { Button, cn, DolphinLogo, FormField, GlassPanel, Input, PinPad, toast } from "@dolphin/ui";
+import { Button, cn, DolphinLogo, FormField, GlassPanel, Input, PinPad } from "@dolphin/ui";
 import type { z } from "zod";
 import { completeOnboardingAction } from "@/actions/onboarding";
 import { SettingRow } from "@/components/screen/SettingRow";
@@ -99,14 +99,14 @@ export function OnboardingWizard({ userName }: { userName: string }) {
     try {
       const result = await completeOnboardingAction({ ...form, managerPin });
       if (!result.ok) {
-        toast.error(result.error);
+        setErrors({ managerPin: result.error });
         setSubmitting(false);
         return;
       }
       router.push(result.redirectTo);
       router.refresh();
     } catch {
-      toast.error("No pudimos guardar. Revisa tu conexión e intenta de nuevo.");
+      setErrors({ managerPin: "No pudimos guardar. Revisa tu conexión e intenta de nuevo." });
       setSubmitting(false);
     }
   }

@@ -22,7 +22,7 @@ export function describeQuantity(value: string | number, unit = ""): string {
   const amount = Number(value);
   if (!Number.isFinite(amount)) return "0";
   const bigger = BIGGER_UNIT[unit];
-  if (bigger && Math.abs(amount) >= 1000) {
+  if (bigger && (amount === 0 || Math.abs(amount) >= 1000)) {
     return `${quantityFormat.format(amount / 1000)} ${bigger}`;
   }
   const smaller = SMALLER_UNIT[unit];

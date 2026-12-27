@@ -81,7 +81,7 @@ export function TeamManagerClient({
         primary={
           canManageTeam
             ? {
-                label: "Agregar empleado",
+                label: "Agregar",
                 icon: <Plus className="h-4 w-4" aria-hidden="true" />,
                 onSelect: () => setCreating(true),
               }

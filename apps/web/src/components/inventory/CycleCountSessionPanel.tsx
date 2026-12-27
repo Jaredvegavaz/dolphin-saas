@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Button,
@@ -183,8 +183,14 @@ export function CycleCountSessionPanel({
     }
   }
 
+  // Opening it, or going from counting to the result, starts at the top.
+  const topRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if ((topRef.current?.getBoundingClientRect().top ?? 0) < 0) topRef.current?.scrollIntoView();
+  }, []);
+
   return (
-    <div className="flex flex-col gap-4">
+    <div ref={topRef} className="flex scroll-mt-20 flex-col gap-4">
       <BackButton label="Conteos" onClick={handleBack} loading={busyAction === "leave"} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { cn } from "@dolphin/ui";
+import { cn, useRevealSelected } from "@dolphin/ui";
 
 export interface Section {
   id: string;
@@ -25,9 +25,11 @@ export function SectionTabs({
   sections: readonly Section[];
   active: string;
 }) {
+  const rowRef = useRevealSelected<HTMLElement>(active);
   if (sections.length < 2) return null;
   return (
     <nav
+      ref={rowRef}
       aria-label={label}
       className="no-scrollbar flex max-w-full items-center gap-2 self-start overflow-x-auto p-0.5"
     >

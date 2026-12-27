@@ -57,11 +57,20 @@ export function createInvitation(email: string): Promise<string> {
   return issueRegistrationInvitation(email);
 }
 
-/** Creates an owner with one branch; their manager PIN is 4286. */
-export async function signUp(page: Page): Promise<void> {
+async function enterPin(page: Page): Promise<void> {
+  for (const digit of ["4", "2", "8", "6"]) {
+    await page.getByRole("button", { name: digit, exact: true }).click();
+  }
+}
+
+/** Creates an owner with one branch that serves at tables; their manager PIN is 4286. */
+export async function signUp(page: Page): Promise<{ restaurantName: string }> {
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 1000)}`;
   const email = `venta-${suffix}@dolphin.test`;
+  const restaurantName = `Fonda ${suffix}`;
   const invitationCode = await createInvitation(email);
+  const next = () => page.getByRole("button", { name: "Continuar" }).click();
+
   await page.goto("/registro");
   await page.locator('input[name="invitationCode"]').fill(invitationCode);
   await page.locator('input[name="fullName"]').fill("Dueña E2E");
@@ -71,15 +80,16 @@ export async function signUp(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Registrarme" }).click();
   await expect(page).toHaveURL(/\/onboarding$/, { timeout: 15_000 });
 
-  await page.getByPlaceholder("Ej. Tacos El Güero").fill(`Fonda ${suffix}`);
-  await page.getByRole("button", { name: "Siguiente" }).click();
+  await expect(page.getByRole("heading", { name: "¿Cómo se llama tu restaurante?" })).toBeVisible();
+  await page.getByPlaceholder("Ej. Tacos El Güero").fill(restaurantName);
+  await next();
+  await page.getByText("En mesas").click();
+  await next();
   await page.getByPlaceholder("06700").fill("06700");
-  await page.getByRole("button", { name: /General · IVA 16%/ }).click();
   await page.getByPlaceholder("Calle, número, colonia y ciudad").fill("Reforma 100");
-  await page.getByRole("button", { name: "Siguiente" }).click();
-  for (const digit of ["4", "2", "8", "6"]) {
-    await page.getByRole("button", { name: digit, exact: true }).click();
-  }
-  await page.getByRole("button", { name: "Finalizar configuración" }).click();
+  await next();
+  await enterPin(page);
+  await page.getByRole("button", { name: "Empezar" }).click();
   await expect(page).toHaveURL(/\/app$/, { timeout: 15_000 });
+  return { restaurantName };
 }

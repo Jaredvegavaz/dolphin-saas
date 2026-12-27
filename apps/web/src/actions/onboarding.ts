@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createId, EmployeePosRole, prisma } from "@dolphin/db";
 import { setUpNewBranch } from "@/lib/branch-setup";
+import { isPrismaUniqueError } from "./catalog-shared";
 import { hashEmployeePin, setOperatorCookie } from "@/lib/operator-pin";
 import { hiddenFeaturesForNewRestaurant } from "@/lib/restaurant-features";
 import { getServerSession } from "@/lib/session";
@@ -59,14 +60,14 @@ export async function completeOnboardingAction(
     managerPin,
   } = parsed.data;
 
-  const slug = await findFreeSlug(restaurantName);
   const timezone =
     taxZone === "BORDER_8" ? "America/Tijuana" : "America/Mexico_City";
   const locationSlug = slugifyRestaurant(locationName) || "matriz";
   const pinHash = await hashEmployeePin(managerPin);
 
-  try {
-    const created = await prisma.$transaction(async (tx) => {
+  const createRestaurant = async () => {
+    const slug = await findFreeSlug(restaurantName);
+    return prisma.$transaction(async (tx) => {
       const organization = await tx.organization.create({
         data: {
           id: createId(),
@@ -166,6 +167,14 @@ export async function completeOnboardingAction(
         locationId: location.id,
         employeeId: employee.id,
       };
+    });
+  };
+
+  try {
+    // Someone else may take the same link in the instant between looking and saving.
+    const created = await createRestaurant().catch((error: unknown) => {
+      if (!isPrismaUniqueError(error)) throw error;
+      return createRestaurant();
     });
 
     await setOperatorCookie({

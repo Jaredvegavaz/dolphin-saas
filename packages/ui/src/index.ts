@@ -6,6 +6,7 @@ export {
   SPATIAL_SPRING,
   useSpatialReducedMotion,
 } from "./lib/motion";
+export { useRevealSelected } from "./lib/use-reveal-selected";
 
 export { DolphinLogo, type DolphinApp, type DolphinLogoProps } from "./brand/DolphinLogo";
 

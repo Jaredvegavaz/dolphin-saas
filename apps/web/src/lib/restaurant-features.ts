@@ -19,7 +19,8 @@ export interface RestaurantFeatureInfo {
   title: string;
   /** What the restaurant gets, in one line. */
   description: string;
-  href: string;
+  /** Where it shows up once it is on. */
+  place: string;
 }
 
 export const RESTAURANT_FEATURE_INFO: readonly RestaurantFeatureInfo[] = [
@@ -27,37 +28,37 @@ export const RESTAURANT_FEATURE_INFO: readonly RestaurantFeatureInfo[] = [
     id: "tables",
     title: "Mesas y meseros",
     description: "Plano del salón, cuentas por mesa y la pantalla de tus meseros.",
-    href: "/app/mesas",
+    place: "en el menú, en Mesas",
   },
   {
     id: "inventory",
     title: "Inventario y compras",
     description: "Cuánto te queda, cuánto cuesta cada platillo y qué hay que comprar.",
-    href: "/app/inventario",
+    place: "en el menú, en Inventario",
   },
   {
     id: "customers",
     title: "Clientes y puntos",
     description: "Quién te visita, sus puntos y tus cupones.",
-    href: "/app/clientes",
+    place: "en el menú, en Clientes",
   },
   {
     id: "schedules",
     title: "Horarios y asistencia",
     description: "Turnos de tu equipo, reloj checador y horas trabajadas.",
-    href: "/app/asistencia",
+    place: "en Personal",
   },
   {
     id: "online",
     title: "Pedidos en línea",
     description: "Tu página para pedir, zonas de entrega y códigos QR.",
-    href: "/app/configuracion/tienda",
+    place: "en Ajustes, en Página para pedir",
   },
   {
     id: "finance",
     title: "Finanzas",
-    description: "Ingresos, gastos y utilidad del mes.",
-    href: "/app/finanzas",
+    description: "Lo que vendes, lo que gastas y lo que te queda.",
+    place: "en el menú, en Finanzas",
   },
 ];
 

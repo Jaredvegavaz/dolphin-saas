@@ -98,6 +98,8 @@ export const cfdiEn: Messages["cfdi"] = {
     title: "CFDI 4.0 invoicing is coming soon",
     description:
       "dolphin does not issue invoices yet. In the meantime, invoice your sales with your current provider.",
+    prepareTitle: "Get your tax details ready",
+    prepareHint: "So you can invoice as soon as it is available",
   },
   issuer: {
     title: "Issuer tax settings",

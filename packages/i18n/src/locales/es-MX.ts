@@ -208,7 +208,7 @@ export const esMxMessages = {
     },
     menuItems: {
       title: "Tu menú está vacío",
-      description: "Crea categorías y platillos para empezar a vender.",
+      description: "Con nombre y precio basta. Empieza con los que más vendes.",
     },
     inventory: {
       title: "Sin insumos en inventario",

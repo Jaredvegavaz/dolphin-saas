@@ -4,6 +4,7 @@ import { useId, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { cn } from "../../lib/cn";
 import { SPATIAL_CRITICALLY_DAMPED, useSpatialReducedMotion } from "../../lib/motion";
+import { useRevealSelected } from "../../lib/use-reveal-selected";
 
 export interface PillBarItem {
   id: string;
@@ -44,6 +45,7 @@ export function PillBar({
   className,
 }: PillBarProps) {
   const barId = useId();
+  const rowRef = useRevealSelected<HTMLDivElement>(value);
   const reducedMotion = useSpatialReducedMotion();
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const pillLayoutId = `dolphin-pillbar-${barId}`;
@@ -102,6 +104,7 @@ export function PillBar({
 
   return (
     <div
+      ref={rowRef}
       role="tablist"
       aria-label={ariaLabel}
       className={cn(

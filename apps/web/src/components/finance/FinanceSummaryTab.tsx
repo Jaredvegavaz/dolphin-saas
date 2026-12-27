@@ -1,7 +1,16 @@
 "use client";
 
 import { formatCurrency, formatNumber } from "@dolphin/i18n";
-import { Button, GlassPanel, PillBar, cn } from "@dolphin/ui";
+import {
+  Button,
+  GlassPanel,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  cn,
+} from "@dolphin/ui";
 import { MoreOptions } from "@/components/screen/MoreOptions";
 import {
   FINANCE_DATE_RANGE_LABELS,
@@ -9,11 +18,6 @@ import {
   type FinanceDateRangeKey,
 } from "@/schemas/finance";
 import type { FinanceOverviewDto } from "./types";
-
-const RANGES = FINANCE_DATE_RANGES.map((key) => ({
-  id: key,
-  label: FINANCE_DATE_RANGE_LABELS[key],
-}));
 
 interface FinanceSummaryTabProps {
   overview: FinanceOverviewDto;
@@ -34,17 +38,10 @@ export function FinanceSummaryTab({
   onPostPending,
 }: FinanceSummaryTabProps) {
   const { pnl, cashFlow, posSummary } = overview;
+  const inTheRed = pnl.netProfitCents < 0;
 
   return (
     <div className="flex flex-col gap-4">
-      <PillBar
-        items={RANGES}
-        value={overview.range}
-        onValueChange={(value) => onSelectRange(value as FinanceDateRangeKey)}
-        ariaLabel="Fechas"
-        className="max-w-full self-start"
-      />
-
       {pendingShiftsCount > 0 ? (
         <div
           role="status"
@@ -66,18 +63,35 @@ export function FinanceSummaryTab({
         radius="card"
         className={cn("flex max-w-2xl flex-col gap-4 p-5 sm:p-6", loading && "opacity-60")}
       >
-        <div>
-          <p className="text-sm text-[var(--ink-secondary)]">Te quedó</p>
-          <p
-            className={cn(
-              "tabular-nums text-4xl font-semibold tracking-[-0.02em]",
-              pnl.netProfitCents < 0
-                ? "text-[var(--status-danger)]"
-                : "text-[var(--ink-primary)]",
-            )}
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-sm text-[var(--ink-secondary)]">
+              {inTheRed ? "Gastaste de más" : "Te quedó"}
+            </p>
+            <p
+              className={cn(
+                "tabular-nums text-4xl font-semibold tracking-[-0.02em]",
+                inTheRed ? "text-[var(--status-danger)]" : "text-[var(--ink-primary)]",
+              )}
+            >
+              {formatCurrency(Math.abs(pnl.netProfitCents))}
+            </p>
+          </div>
+          <Select
+            value={overview.range}
+            onValueChange={(value) => onSelectRange(value as FinanceDateRangeKey)}
           >
-            {formatCurrency(pnl.netProfitCents)}
-          </p>
+            <SelectTrigger aria-label="Fechas" className="w-auto shrink-0 gap-2">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {FINANCE_DATE_RANGES.map((key) => (
+                <SelectItem key={key} value={key}>
+                  {FINANCE_DATE_RANGE_LABELS[key]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         <Lines>
           <Line label="Vendiste (sin IVA)" cents={pnl.salesRevenueCents} />

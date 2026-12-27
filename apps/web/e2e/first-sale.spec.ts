@@ -25,7 +25,7 @@ test("a new restaurant sells with a paper kitchen, from signup to the first bill
   test.setTimeout(60_000);
   const { pageErrors } = attachErrorCollectors(page);
   await signUp(page);
-  await expect(page.getByRole("heading", { name: "Primeros pasos" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Vamos a tu primera venta" })).toBeVisible();
 
   await test.step("adds a dish with only its name and price", async () => {
     await page.goto("/app/menu");
@@ -75,7 +75,7 @@ test("a new restaurant sells with a paper kitchen, from signup to the first bill
     await connect("Barra").click();
     await connect("Cocina caliente").click();
     await expect(async () => {
-      await page.getByRole("button", { name: "Actualizar" }).click();
+      await page.reload();
       await expect(page.getByText("Impreso", { exact: true })).toBeVisible({ timeout: 1_000 });
     }).toPass({ timeout: 15_000 });
   });
@@ -99,6 +99,6 @@ test("a new restaurant sells with a paper kitchen, from signup to the first bill
   // Once it has sold, the list has done its job.
   await page.goto("/app");
   await expect(page.getByRole("heading", { name: "Ahora mismo" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Primeros pasos" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Vamos a tu primera venta" })).toHaveCount(0);
   expect(pageErrors).toEqual([]);
 });

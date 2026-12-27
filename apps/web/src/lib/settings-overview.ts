@@ -23,10 +23,10 @@ function describeKitchens(
 
 function describeFeatures(hidden: readonly RestaurantFeature[]): string {
   if (hidden.length === 0) return "Usas todo Dolphin";
-  const names = RESTAURANT_FEATURE_INFO.filter((info) => hidden.includes(info.id)).map(
-    (info) => info.title,
-  );
-  return `Enciende ${names.join(", ")}`;
+  const [only] = RESTAURANT_FEATURE_INFO.filter((info) => hidden.includes(info.id));
+  return hidden.length === 1 && only
+    ? `Puedes encender ${only.title}`
+    : `Puedes encender ${hidden.length} más`;
 }
 
 /** What each setting is set to, only for the ones this person can open. */

@@ -14,6 +14,7 @@ import type { SettledSale } from "./CheckoutDialog";
 import { ItemCustomizerSheet } from "./ItemCustomizerSheet";
 import { OpenAccountsMenu } from "./OpenAccountsMenu";
 import { PosMobileAccountBar } from "./PosMobileAccountBar";
+import { PosEmptyMenu } from "./PosEmptyMenu";
 import { PosMenuBrowser } from "./PosMenuBrowser";
 import { PosTicketPanel, type DraftOrderSettings } from "./PosTicketPanel";
 import { SettledSaleDialog } from "./SettledSaleDialog";
@@ -150,6 +151,8 @@ export function PosWorkspaceClient({
     router.refresh();
   }
 
+  const hasMenu = bootstrap.items.length > 0 || activeOrder !== null;
+
   return (
     <SpatialCanvas theme={theme} className="flex min-h-dvh flex-col lg:h-dvh">
       <RegisterBar
@@ -161,51 +164,58 @@ export function PosWorkspaceClient({
       <div className="shrink-0 empty:hidden">
         <PrintBridge />
       </div>
-      <main
-        className={cn(
-          "grid gap-4 p-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_23.5rem] lg:gap-0 lg:p-0 xl:grid-cols-[minmax(0,1fr)_25rem]",
-          activeOrder && "pb-24 lg:pb-0",
-        )}
-      >
-        <h1 className="sr-only">Vender</h1>
-        <PosMenuBrowser
-          bootstrap={bootstrap}
-          order={activeOrder}
-          addingItemId={addingItemId}
-          accounts={
-            bootstrap.openOrders.length > 0 || activeOrder ? (
-              <OpenAccountsMenu
-                orders={bootstrap.openOrders}
-                activeOrderId={activeOrder?.id ?? null}
-                onNewAccount={startNewAccount}
-              />
-            ) : null
-          }
-          onSelect={handleDishTap}
-        />
-
-        <div ref={ticketRef} className="scroll-mt-32 lg:min-h-0">
-          <PosTicketPanel
-            usesTables={usesTables}
-            allergensByItem={allergensByItem}
-            taxZone={bootstrap.taxZone}
-            tables={bootstrap.tables}
-            pricelists={bootstrap.pricelists}
-            paymentMethods={bootstrap.paymentMethods}
-            terminal={bootstrap.terminal}
-            activeSession={bootstrap.activeSession}
-            permissions={bootstrap.permissions}
+      {hasMenu ? (
+        <main
+          className={cn(
+            "grid gap-4 p-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_23.5rem] lg:gap-0 lg:p-0 xl:grid-cols-[minmax(0,1fr)_25rem]",
+            activeOrder && "pb-24 lg:pb-0",
+          )}
+        >
+          <h1 className="sr-only">Vender</h1>
+          <PosMenuBrowser
+            bootstrap={bootstrap}
             order={activeOrder}
-            draftSettings={draftSettings}
-            onDraftSettingsChange={setDraftSettings}
-            onOrderUpdated={setActiveOrder}
-            onOrderSettled={(sale) => {
-              setActiveOrder(null);
-              setSettledSale(sale);
-            }}
+            addingItemId={addingItemId}
+            accounts={
+              bootstrap.openOrders.length > 0 || activeOrder ? (
+                <OpenAccountsMenu
+                  orders={bootstrap.openOrders}
+                  activeOrderId={activeOrder?.id ?? null}
+                  onNewAccount={startNewAccount}
+                />
+              ) : null
+            }
+            onSelect={handleDishTap}
           />
-        </div>
-      </main>
+
+          <div ref={ticketRef} className="scroll-mt-32 lg:min-h-0">
+            <PosTicketPanel
+              usesTables={usesTables}
+              allergensByItem={allergensByItem}
+              taxZone={bootstrap.taxZone}
+              tables={bootstrap.tables}
+              pricelists={bootstrap.pricelists}
+              paymentMethods={bootstrap.paymentMethods}
+              terminal={bootstrap.terminal}
+              activeSession={bootstrap.activeSession}
+              permissions={bootstrap.permissions}
+              order={activeOrder}
+              draftSettings={draftSettings}
+              onDraftSettingsChange={setDraftSettings}
+              onOrderUpdated={setActiveOrder}
+              onOrderSettled={(sale) => {
+                setActiveOrder(null);
+                setSettledSale(sale);
+              }}
+            />
+          </div>
+        </main>
+      ) : (
+        <main className="grid flex-1 place-items-center p-4">
+          <h1 className="sr-only">Vender</h1>
+          <PosEmptyMenu canAddDishes={bootstrap.permissions.canManageCatalog} />
+        </main>
+      )}
 
       {activeOrder ? <PosMobileAccountBar order={activeOrder} ticketRef={ticketRef} /> : null}
 

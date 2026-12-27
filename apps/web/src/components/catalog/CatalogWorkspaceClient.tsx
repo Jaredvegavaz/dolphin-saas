@@ -88,6 +88,8 @@ export function CatalogWorkspaceClient({
   const byId = <T extends { id: string }>(kind: EditorKind, rows: T[]): T | null =>
     editor.kind === kind ? (rows.find((row) => row.id === editor.id) ?? null) : null;
 
+  /** With no dishes yet there is only one thing to do. */
+  const startsEmpty = data.items.length === 0 && data.modifierGroups.length === 0;
   const actionsByTab: Partial<Record<typeof tab, ScreenAction[]>> = {
     items: [
       {
@@ -123,7 +125,7 @@ export function CatalogWorkspaceClient({
           actions={actionsByTab[tab]}
         />
 
-        {tab === "pricing" ? null : (
+        {tab === "pricing" || startsEmpty ? null : (
           <PillBar
             items={TABS}
             value={tab}
