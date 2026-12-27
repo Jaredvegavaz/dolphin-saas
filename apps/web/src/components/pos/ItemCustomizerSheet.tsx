@@ -173,7 +173,7 @@ export function ItemCustomizerSheet({
                   type="button"
                   onClick={() => setCourseId(crs.id)}
                   className={cn(
-                    "spatial-focus-ring inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-pill)] border px-3 text-xs font-medium",
+                    "spatial-focus-ring inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-control)] border px-3 text-xs font-medium",
                     courseId === crs.id
                       ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)] text-[var(--ink-primary)]"
                       : "border-[var(--border-subtle)] bg-[var(--glass-plane-2)] text-[var(--ink-secondary)]",

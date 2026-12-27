@@ -39,7 +39,7 @@ export const Checkbox = React.forwardRef<
         aria-describedby={ariaDescribedBy ?? field?.describedBy}
         className={cn(
           "group peer relative inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-md",
-          "border border-[var(--border-subtle)] bg-[var(--surface-input)] shadow-[var(--glass-rim-specular)]",
+          "border border-[var(--border-control)] bg-[var(--surface-input)] shadow-[var(--glass-rim-specular)]",
           "after:absolute after:-inset-3 after:content-['']",
           "data-[state=checked]:border-[var(--accent-secondary)] data-[state=checked]:bg-[var(--accent-secondary)] data-[state=checked]:text-[var(--accent-secondary-foreground)]",
           "data-[state=indeterminate]:border-[var(--accent-secondary)] data-[state=indeterminate]:bg-[var(--accent-secondary)] data-[state=indeterminate]:text-[var(--accent-secondary-foreground)]",

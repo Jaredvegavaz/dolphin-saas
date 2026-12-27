@@ -189,7 +189,7 @@ export function NumericKeypad({
   };
 
   const keyButtonClass = cn(
-    "spatial-focus-ring inline-flex min-h-[52px] min-w-[52px] items-center justify-center rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--glass-plane-2)] text-xl font-semibold text-[var(--ink-primary)] shadow-[var(--elevation-1)] select-none tabular-nums",
+    "spatial-focus-ring inline-flex min-h-[52px] min-w-[52px] items-center justify-center rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--glass-plane-2)] text-xl font-medium text-[var(--ink-primary)] shadow-[var(--elevation-1)] select-none tabular-nums",
     "transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] motion-reduce:transition-none",
     !disabled && "spatial-hover-glass cursor-pointer",
     !disabled && !reducedMotion && "active:scale-[0.96]",
@@ -231,7 +231,7 @@ export function NumericKeypad({
               disabled={disabled}
               onClick={() => handleQuickPill(amount)}
               className={cn(
-                "spatial-focus-ring inline-flex min-h-11 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--accent-secondary-soft)] px-2.5 text-sm font-semibold text-[var(--accent-secondary)] tabular-nums select-none",
+                "spatial-focus-ring inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--accent-secondary-soft)] px-2.5 text-sm font-semibold text-[var(--accent-secondary)] tabular-nums select-none",
                 "transition-[transform,background-color,opacity] duration-150 ease-[var(--ease-out)] motion-reduce:transition-none",
                 !disabled && "cursor-pointer hover:opacity-90",
                 !disabled && !reducedMotion && "active:scale-[0.96]",

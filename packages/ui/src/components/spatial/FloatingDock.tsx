@@ -90,14 +90,14 @@ export function FloatingDock({
                   {item.icon}
                   {item.badge !== undefined ? (
                     <span
-                      className="tabular-nums absolute -top-1.5 -right-2.5 inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-[var(--radius-pill)] bg-[var(--accent-primary)] px-1 text-[10px] font-semibold leading-none text-[var(--accent-primary-foreground)] shadow-[var(--elevation-1)]"
+                      className="tabular-nums absolute -top-1.5 -right-2.5 inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-[var(--radius-pill)] bg-[var(--accent-primary)] px-1 text-xs font-semibold leading-none text-[var(--accent-primary-foreground)] shadow-[var(--elevation-1)]"
                     >
                       {item.badge}
                     </span>
                   ) : null}
                 </span>
 
-                <span className="relative z-10 max-w-16 truncate text-[11px] leading-tight">
+                <span className="relative z-10 max-w-16 truncate text-xs leading-tight">
                   {item.label}
                 </span>
               </>

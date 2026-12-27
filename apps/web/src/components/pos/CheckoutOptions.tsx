@@ -83,7 +83,7 @@ export function CheckoutTipPicker({
             aria-pressed={option.value === value}
             onClick={() => onChange(option.value)}
             className={cn(
-              "spatial-focus-ring tabular-nums inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-pill)] border px-3 text-sm font-medium",
+              "spatial-focus-ring tabular-nums inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-control)] border px-3 text-sm font-medium",
               option.value === value ? SELECTED : UNSELECTED,
             )}
           >

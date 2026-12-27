@@ -9,13 +9,16 @@ import {
   REGISTER_LIMIT,
   takeAttempt,
 } from "@/lib/attempt-limit";
+import { DOLPHIN_APPS } from "@/lib/apps";
 import { auth } from "@/lib/auth";
 import { extractClientIp } from "@/lib/client-ip";
 import { ensureDemoUserCredential } from "@/lib/demo-auth";
+import { signInPathFor } from "@/lib/device";
+import { readDeviceMemory } from "@/lib/device-cookie";
 import { clearOperatorCookie } from "@/lib/operator-pin";
 import { claimRegistrationInvitation } from "@/lib/registration-invitation";
 import { getOnboardingStatusForUser } from "@/lib/session";
-import { clearStaffSessionCookie } from "@/lib/staff-session-cookies";
+import { clearStaffSessionCookie, readStaffSessionCookie } from "@/lib/staff-session-cookies";
 import {
   loginSchema,
   registerSchema,
@@ -139,10 +142,13 @@ function describeRegistrationError(error: unknown): AuthActionResult {
 }
 
 export async function signOutAction(): Promise<void> {
+  const wasPinSession = Boolean(await readStaffSessionCookie());
+  const device = await readDeviceMemory();
   await clearOperatorCookie();
   await clearStaffSessionCookie();
   await auth.api.signOut({
     headers: await headers(),
   }).catch(() => undefined);
-  redirect("/login");
+  if (device?.use) redirect(signInPathFor(DOLPHIN_APPS[device.use].path));
+  redirect(device && wasPinSession ? `/acceso/${device.slug}` : "/login");
 }

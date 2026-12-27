@@ -39,7 +39,7 @@ export function ActiveSessionPanel({
         {session.draftOrdersCount > 0 ? (
           <Link
             href="/app/pedidos"
-            className="spatial-focus-ring inline-flex min-h-11 items-center rounded-[var(--radius-pill)] font-medium text-[var(--accent-secondary)] underline-offset-4 hover:underline"
+            className="spatial-focus-ring inline-flex min-h-11 items-center rounded-[var(--radius-control)] font-medium text-[var(--accent-secondary)] underline-offset-4 hover:underline"
           >
             {session.draftOrdersCount === 1
               ? "1 cuenta por cobrar"

@@ -1,12 +1,7 @@
-import type { Metadata } from "next";
 import { getWaiterBootstrap } from "@/actions/waiter-queries";
 import { WaiterWorkspaceClient } from "@/components/meseros/WaiterWorkspaceClient";
 import { canUseMainMenu } from "@/components/shell/nav-items";
 import { requireTenantContext } from "@/lib/session";
-
-export const metadata: Metadata = {
-  title: "Dolphin Meseros",
-};
 
 export const dynamic = "force-dynamic";
 

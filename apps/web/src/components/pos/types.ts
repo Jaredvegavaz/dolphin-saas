@@ -351,6 +351,11 @@ const mxnFormatter = new Intl.NumberFormat("es-MX", { style: "currency", currenc
 export function formatMxn(cents: number): string {
   return mxnFormatter.format((Number.isFinite(cents) ? cents : 0) / 100);
 }
+
+/** Price on a menu button: cents only when there are any. */
+export function formatMenuPrice(cents: number): string {
+  return cents % 100 === 0 ? formatMxn(cents).replace(/\.00$/, "") : formatMxn(cents);
+}
 /** Parses a MXN pesos string (e.g. "$1,250.50") into integer cents; invalid/negative inputs return 0. */
 export function parsePesosInputToCents(raw: string): number {
   const cleaned = raw.trim().replace(/[$,\s]/g, "");

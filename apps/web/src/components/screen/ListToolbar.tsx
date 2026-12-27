@@ -109,7 +109,7 @@ export function ListToolbar({ search, filters = [] }: ListToolbarProps) {
                 type="button"
                 onClick={() => group.onChange(group.defaultValue)}
                 aria-label={`Quitar filtro ${label}`}
-                className="spatial-focus-ring inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)] px-3.5 text-sm font-medium text-[var(--ink-primary)]"
+                className="spatial-focus-ring inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] border border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)] px-3.5 text-sm font-medium text-[var(--ink-primary)]"
               >
                 <span>{label}</span>
                 <X className="h-4 w-4 text-[var(--ink-secondary)]" aria-hidden="true" />

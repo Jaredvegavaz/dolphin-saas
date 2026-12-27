@@ -237,7 +237,7 @@ export function OrderTrackingClient({
                       <div className="flex items-center justify-between gap-2">
                         <span
                           className={cn(
-                            "inline-flex h-6 w-6 items-center justify-center rounded-[var(--radius-pill)] text-xs font-semibold",
+                            "inline-flex h-6 w-6 items-center justify-center rounded-[var(--radius-tag)] text-xs font-semibold",
                             completed
                               ? "bg-[var(--accent-secondary)] text-[var(--accent-secondary-foreground)]"
                               : "bg-[var(--surface-subtle)] text-[var(--ink-muted)]",

@@ -3,14 +3,14 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "../lib/cn";
 
 export const badgeVariants = cva(
-  "tabular-nums inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] font-medium leading-none whitespace-nowrap",
+  "tabular-nums inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-tag)] font-medium leading-none whitespace-nowrap",
   {
     variants: {
       variant: {
-        available: "bg-[var(--status-available-soft)] text-[var(--ink-primary)]",
-        occupied: "bg-[var(--accent-secondary-soft)] text-[var(--ink-primary)]",
-        warning: "bg-[var(--status-warning-soft)] text-[var(--ink-primary)]",
-        danger: "bg-[var(--status-danger-soft)] text-[var(--ink-primary)]",
+        available: "bg-[var(--status-available-soft)] text-[var(--status-available)]",
+        occupied: "bg-[var(--accent-secondary-soft)] text-[var(--accent-secondary)]",
+        warning: "bg-[var(--status-warning-soft)] text-[var(--status-warning)]",
+        danger: "bg-[var(--status-danger-soft)] text-[var(--status-danger)]",
         neutral: "bg-[var(--status-neutral-soft)] text-[var(--ink-secondary)]",
       },
       size: {
@@ -39,7 +39,7 @@ export interface BadgeProps
   dot?: boolean;
 }
 
-/** Semantic sentence-case pill badge with tabular numbers and optional static indicator dot. */
+/** Semantic sentence-case tag with tabular numbers and optional static indicator dot. */
 export function Badge({
   className,
   variant = "neutral",

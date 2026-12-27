@@ -2,24 +2,11 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { SpatialCanvas } from "@dolphin/ui";
 import { PrintBridge } from "@/components/printing/PrintBridge";
+import { appIdentity, appViewport } from "@/lib/apps";
 import { requireTenantContext } from "@/lib/session";
 
-export const metadata: Metadata = {
-  title: "Meseros",
-  description:
-    "PWA móvil de piso para meseros: radar de mesas, pedidos a cocina, listos para entregar y avisos en tiempo real.",
-  appleWebApp: {
-    capable: true,
-    title: "Dolphin Meseros",
-    statusBarStyle: "default",
-  },
-};
-
-export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
-  viewportFit: "cover",
-};
+export const metadata: Metadata = { ...appIdentity("meseros"), title: "Meseros" };
+export const viewport: Viewport = appViewport("meseros");
 
 export const dynamic = "force-dynamic";
 

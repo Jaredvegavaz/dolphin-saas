@@ -68,7 +68,7 @@ export function ModifierGroupPicker({
                   else toast.error(`Máximo ${group.maxSelect} opciones en ${group.name}`);
                 }}
                 className={cn(
-                  "spatial-focus-ring inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[var(--radius-pill)] border px-3 py-1.5 text-xs font-medium",
+                  "spatial-focus-ring inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[var(--radius-control)] border px-3 py-1.5 text-xs font-medium",
                   selected
                     ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary)] text-[var(--accent-secondary-foreground)]"
                     : "border-[var(--border-subtle)] bg-[var(--glass-plane-2)] text-[var(--ink-primary)]",

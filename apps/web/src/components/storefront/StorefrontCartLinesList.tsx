@@ -44,7 +44,7 @@ export function StorefrontCartLinesList({
               type="button"
               aria-label={`Quitar ${line.menuItem.name}`}
               onClick={() => onRemoveItem(line.localId)}
-              className="spatial-focus-ring inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-pill)] text-[var(--ink-muted)] hover:bg-[var(--status-danger-soft)] hover:text-[var(--status-danger)]"
+              className="spatial-focus-ring inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-control)] text-[var(--ink-muted)] hover:bg-[var(--status-danger-soft)] hover:text-[var(--status-danger)]"
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
             </button>

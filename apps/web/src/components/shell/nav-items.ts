@@ -1,11 +1,11 @@
 import {
   BookOpen,
+  ChartColumn,
   ChefHat,
   ClipboardList,
   ConciergeBell,
   CookingPot,
   CreditCard,
-  LayoutDashboard,
   LayoutGrid,
   MonitorSmartphone,
   Package,
@@ -52,8 +52,8 @@ export const APP_HOME_NAV_ITEM: AppNavItemConfig = {
   id: "dashboard",
   label: esMxMessages.navigation.dashboard,
   href: "/app",
-  icon: LayoutDashboard,
-  keywords: ["inicio", "resumen", "sucursal", "panel"],
+  icon: ChartColumn,
+  keywords: ["inicio", "resumen", "sucursal", "panel", "ventas de hoy"],
 };
 
 export const APP_NAV_ITEMS: readonly AppNavItemConfig[] = [
@@ -189,32 +189,32 @@ export const APP_NAV_ITEMS: readonly AppNavItemConfig[] = [
 ];
 
 export interface AppNavGroupConfig {
-  id: "operation" | "products" | "business" | "setup";
+  id: "operation" | "screens" | "restaurant" | "business";
   label: string;
   itemIds: readonly AppNavIconKey[];
 }
 
-/** Sections of the main menu, by the job people do. "Inicio" stays above them. */
+/** Sections of the main menu, by the job people do. "Resumen" stays above them. */
 export const APP_NAV_GROUPS: readonly AppNavGroupConfig[] = [
   {
     id: "operation",
     label: esMxMessages.navigation.groups.operation,
-    itemIds: ["pos", "tables", "orders", "kds", "waiter", "cash"],
+    itemIds: ["orders", "tables", "cash"],
   },
   {
-    id: "products",
-    label: esMxMessages.navigation.groups.products,
-    itemIds: ["menu", "inventory", "purchasing"],
+    id: "screens",
+    label: esMxMessages.navigation.groups.screens,
+    itemIds: ["pos", "waiter", "kds"],
+  },
+  {
+    id: "restaurant",
+    label: esMxMessages.navigation.groups.restaurant,
+    itemIds: ["menu", "inventory", "purchasing", "staff", "kitchens", "printers"],
   },
   {
     id: "business",
     label: esMxMessages.navigation.groups.business,
-    itemIds: ["customers", "finance", "staff"],
-  },
-  {
-    id: "setup",
-    label: esMxMessages.navigation.groups.setup,
-    itemIds: ["kitchens", "printers", "settings"],
+    itemIds: ["finance", "customers", "settings"],
   },
 ];
 
@@ -254,20 +254,19 @@ export interface VisibleNavGroup {
   items: readonly AppNavItemConfig[];
 }
 
-/** Opened from Ajustes; the menu only lists them for people who cannot open Ajustes. */
-const INSIDE_SETTINGS_NAV_IDS: readonly AppNavIconKey[] = ["kitchens", "printers"];
-
 /** Menu sections for a role, without the ones that would be empty. */
 export function getVisibleAppNavGroups(
   memberRole: MemberRole,
 ): readonly VisibleNavGroup[] {
-  const items = getVisibleAppNavItems(memberRole);
-  const hasSettings = items.some((item) => item.id === "settings");
-  const visibleById = new Map(
-    items
-      .filter((item) => !hasSettings || !INSIDE_SETTINGS_NAV_IDS.includes(item.id))
-      .map((item) => [item.id, item]),
-  );
+  const visibleById = new Map(getVisibleAppNavItems(memberRole).map((item) => [item.id, item]));
+  const kitchens = visibleById.get("kitchens");
+  // Two halves of one job: whoever manages both gets a single entry.
+  if (kitchens && visibleById.delete("printers")) {
+    visibleById.set("kitchens", {
+      ...kitchens,
+      label: esMxMessages.navigation.kitchensAndPrinters,
+    });
+  }
   return APP_NAV_GROUPS.map((group) => ({
     id: group.id,
     label: group.label,
@@ -299,9 +298,7 @@ export function resolveActiveNavId(
   const id = resolveScreenNavId(pathname);
   const isListed = (candidate: AppNavIconKey) =>
     groups.some((group) => group.items.some((item) => item.id === candidate));
-  return INSIDE_SETTINGS_NAV_IDS.includes(id) && !isListed(id) && isListed("settings")
-    ? "settings"
-    : id;
+  return id === "printers" && !isListed(id) && isListed("kitchens") ? "kitchens" : id;
 }
 
 function resolveScreenNavId(pathname: string): AppNavIconKey {

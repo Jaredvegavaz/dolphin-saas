@@ -88,9 +88,9 @@ export const enMessages: Messages = {
     more: "More",
     groups: {
       operation: "Operations",
-      products: "Products",
+      screens: "Screens",
+      restaurant: "Restaurant",
       business: "Business",
-      setup: "Setup",
     },
     dashboard: "Dashboard",
     pos: "Point of Sale",
@@ -103,6 +103,7 @@ export const enMessages: Messages = {
     cash: "Cash & Shifts",
     printers: "Printers",
     kitchens: "Kitchens",
+    kitchensAndPrinters: "Kitchens & printers",
     inventory: "Inventory",
     purchasing: "Purchasing",
     customers: "Customers",
@@ -111,7 +112,7 @@ export const enMessages: Messages = {
     staff: "Staff",
     settings: "Settings",
     collapseDock: "Collapse dock",
-    openCommandPalette: "Open command palette",
+    openCommandPalette: "Search Dolphin",
   },
   branchSwitcher: {
     label: "Branch",

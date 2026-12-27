@@ -324,7 +324,7 @@ export function MobileOrderTaker({
                   onClick={() => handleQuickAdd(item)}
                   aria-label={`Agregar ${item.name}`}
                   className={cn(
-                    "spatial-focus-ring inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--radius-pill)] bg-[var(--accent-primary)] text-[var(--accent-primary-foreground)] shadow-[var(--elevation-1)] transition-transform duration-150 ease-[var(--ease-out)] active:scale-[0.94] motion-reduce:transition-none",
+                    "spatial-focus-ring inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-[var(--accent-primary)] text-[var(--accent-primary-foreground)] shadow-[var(--elevation-1)] transition-transform duration-150 ease-[var(--ease-out)] active:scale-[0.94] motion-reduce:transition-none",
                     item.snoozed ? "cursor-not-allowed opacity-40" : "cursor-pointer spatial-hover-cta",
                   )}
                 >

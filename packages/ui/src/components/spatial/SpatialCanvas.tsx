@@ -7,7 +7,7 @@ export interface SpatialCanvasProps extends HTMLAttributes<HTMLElement> {
   children?: ReactNode;
 }
 
-/** Full-surface ambient backdrop applying the Spatial Reef + Aero canvas and theme scope. */
+/** Full-page background and theme scope. */
 export function SpatialCanvas({
   theme = "light",
   as = "div",
@@ -27,7 +27,6 @@ export function SpatialCanvas({
       )}
       style={{
         backgroundColor: "var(--canvas-base)",
-        backgroundImage: "var(--canvas-warm-glow)",
         ...style,
       }}
       {...props}

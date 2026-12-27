@@ -14,7 +14,7 @@ import type {
   WaiterTableDto,
 } from "@/components/meseros/types";
 import type { PosOrderDetailDto } from "@/components/pos/types";
-import { useTheme } from "@/components/theme/ThemeProvider";
+import { POS_ROLE_LABELS } from "@/lib/i18n";
 import {
   createWaiterOfflineQueue,
   getPendingOfflineLinesForOrder,
@@ -27,11 +27,8 @@ import { KitchenReadyBanner } from "./KitchenReadyBanner";
 import { OpenTableSheet } from "./OpenTableSheet";
 import { TableOrderWorkspace } from "./TableOrderWorkspace";
 import { TablesRadar } from "./TablesRadar";
-import {
-  WaiterBottomDock,
-  WaiterHeaderBar,
-  type WaiterDockTab,
-} from "./WaiterChrome";
+import { ConnectionNotice, WaiterTabBar, type WaiterTab } from "./WaiterChrome";
+import { WaiterMoreTab } from "./WaiterMoreTab";
 import { WaiterOperatorModal } from "./WaiterOperatorModal";
 
 function subscribeOnlineStatus(callback: () => void): () => void {
@@ -62,7 +59,6 @@ export function WaiterWorkspaceClient({
   initialBootstrap,
   canOpenMenu,
 }: WaiterWorkspaceClientProps) {
-  const { theme, toggleTheme } = useTheme();
   const isOnline = useSyncExternalStore(
     subscribeOnlineStatus,
     getOnlineSnapshot,
@@ -82,7 +78,7 @@ export function WaiterWorkspaceClient({
   const [activeOrder, setActiveOrder] = useState<PosOrderDetailDto | null>(
     initialBootstrap.activeOrder,
   );
-  const [activeTab, setActiveTab] = useState<WaiterDockTab>("tables");
+  const [activeTab, setActiveTab] = useState<WaiterTab>("tables");
   const [openingTable, setOpeningTable] = useState<WaiterTableDto | null>(null);
   const [loadingTableId, setLoadingTableId] = useState<string | null>(null);
   const [pinModalOpen, setPinModalOpen] = useState(false);
@@ -248,20 +244,15 @@ export function WaiterWorkspaceClient({
     ? getPendingOfflineLinesForOrder(createWaiterOfflineQueue().load(), activeOrder.id)
     : [];
 
+  const personName = snapshot.operator?.fullName ?? snapshot.userName;
+
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-3 pt-3 sm:px-6">
-      <WaiterHeaderBar
-        canOpenMenu={canOpenMenu}
-        locationName={initialBootstrap.locationName}
-        operator={snapshot.operator}
-        userName={snapshot.userName}
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] sm:px-6">
+      <ConnectionNotice
         isOnline={isOnline}
-        syncingOffline={syncingOffline}
-        pendingQueueCount={pendingQueueCount}
-        theme={theme}
-        onSyncOffline={() => void syncOfflineQueue()}
-        onOpenPinModal={() => setPinModalOpen(true)}
-        onToggleTheme={toggleTheme}
+        syncing={syncingOffline}
+        pendingCount={pendingQueueCount}
+        onSync={() => void syncOfflineQueue()}
       />
 
       {!snapshot.permissions.canTakeOrders ? (
@@ -311,6 +302,7 @@ export function WaiterWorkspaceClient({
               readyOrders={snapshot.readyOrders}
               nowMs={nowMs}
               openingTableId={loadingTableId}
+              personName={personName}
               onSelectTable={handleSelectTable}
               onJumpToReady={() => setActiveTab("ready")}
             />
@@ -332,14 +324,24 @@ export function WaiterWorkspaceClient({
               onMessageSent={refreshSnapshot}
             />
           ) : null}
+
+          {activeTab === "more" ? (
+            <WaiterMoreTab
+              personName={personName}
+              personRole={snapshot.operator ? POS_ROLE_LABELS[snapshot.operator.posRole] : null}
+              locationName={initialBootstrap.locationName}
+              canOpenMenu={canOpenMenu}
+              onChangePerson={() => setPinModalOpen(true)}
+            />
+          ) : null}
         </main>
       )}
 
       {snapshot.permissions.canTakeOrders && !activeOrder ? (
-        <WaiterBottomDock
+        <WaiterTabBar
           activeTab={activeTab}
           readyCount={snapshot.readyOrders.length}
-          activeMessagesCount={activeMessagesCount}
+          messagesCount={activeMessagesCount}
           onTabChange={setActiveTab}
         />
       ) : null}

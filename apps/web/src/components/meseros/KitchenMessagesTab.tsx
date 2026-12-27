@@ -99,7 +99,7 @@ export function KitchenMessagesTab({
             type="button"
             onClick={() => setSelectedTableId("__general__")}
             className={cn(
-              "spatial-focus-ring inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-pill)] border px-3.5 text-xs font-semibold transition-colors",
+              "spatial-focus-ring inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-control)] border px-3.5 text-xs font-semibold transition-colors",
               selectedTableId === "__general__"
                 ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary)] text-[var(--accent-secondary-foreground)]"
                 : "border-[var(--border-subtle)] bg-[var(--glass-plane-1)] text-[var(--ink-secondary)]",
@@ -113,7 +113,7 @@ export function KitchenMessagesTab({
               type="button"
               onClick={() => setSelectedTableId(tbl.id)}
               className={cn(
-                "spatial-focus-ring inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-pill)] border px-3.5 text-xs font-semibold transition-colors",
+                "spatial-focus-ring inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-control)] border px-3.5 text-xs font-semibold transition-colors",
                 selectedTableId === tbl.id
                   ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary)] text-[var(--accent-secondary-foreground)]"
                   : "border-[var(--border-subtle)] bg-[var(--glass-plane-1)] text-[var(--ink-secondary)]",
@@ -130,7 +130,7 @@ export function KitchenMessagesTab({
               key={tpl}
               type="button"
               onClick={() => applyQuickTemplate(tpl)}
-              className="spatial-focus-ring inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 text-xs font-medium text-[var(--ink-primary)] spatial-hover-surface"
+              className="spatial-focus-ring inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 text-xs font-medium text-[var(--ink-primary)] spatial-hover-surface"
             >
               + {tpl}
             </button>

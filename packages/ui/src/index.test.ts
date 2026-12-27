@@ -101,6 +101,7 @@ describe("@dolphin/ui exports and utilities", () => {
       "NumericKeypad",
       "QuantityStepper",
       "DishCard",
+      "DishTile",
     ] as const;
 
     for (const symbol of requiredExports) {
@@ -108,31 +109,26 @@ describe("@dolphin/ui exports and utilities", () => {
     }
   });
 
-  it("defines restrained Spatial light/dark tokens and compiles cleanly with Tailwind v4", async () => {
+  it("defines the jade light/dark tokens and compiles cleanly with Tailwind v4", async () => {
     const tokensCss = readFileSync(TOKENS_PATH, "utf8");
     const tailwindEntry = readFileSync(TAILWIND_CSS_PATH, "utf8");
 
-    expect(tokensCss).toContain("--canvas-base: #F6F3EC;");
-    expect(tokensCss).toContain("--canvas-warm-glow: none;");
-    expect(tokensCss).toContain("--accent-primary: #C93D1E;");
-    expect(tokensCss).toContain("--accent-primary-hover: #B03217;");
-    expect(tokensCss).toContain("--accent-primary-active: #962912;");
-    expect(tokensCss).toContain("--accent-primary-foreground: #FAF8F4;");
-    expect(tokensCss).toContain("--accent-secondary: #0B6B74;");
-    expect(tokensCss).toContain("--radius-window: 20px;");
-    expect(tokensCss).toContain("--radius-sheet: 16px;");
+    expect(tokensCss).toContain("--canvas-base: #F5F7F6;");
+    expect(tokensCss).toContain("--accent-primary: #1B5245;");
+    expect(tokensCss).toContain("--accent-secondary: var(--accent-primary);");
+    expect(tokensCss).toContain("--brand-deep: #16392F;");
+    expect(tokensCss).toContain("--radius-window: 16px;");
     expect(tokensCss).toContain("--radius-card: 12px;");
     expect(tokensCss).toContain("--radius-control: 10px;");
-    expect(tokensCss).toContain("--status-available: #25B86B;");
-    expect(tokensCss).toContain("--status-warning: #FFB020;");
-    expect(tokensCss).toContain("--status-danger: #E53935;");
+    expect(tokensCss).toContain("--status-available: #1E7A4C;");
+    expect(tokensCss).toContain("--status-warning: #7A4B00;");
+    expect(tokensCss).toContain("--status-danger: #9C2B1B;");
     expect(tokensCss).toContain('[data-theme="spatial-dark"]');
-    expect(tokensCss).toContain("--canvas-base: #101316;");
+    expect(tokensCss).toContain("--canvas-base: #0E1513;");
     expect(tokensCss).toContain("prefers-reduced-motion: reduce");
-    expect(tokensCss).toContain("prefers-reduced-transparency: reduce");
+    expect(tokensCss).not.toContain("backdrop-filter");
     expect(tokensCss).toContain(".tabular-nums");
     expect(tokensCss).toContain(".no-scrollbar");
-    expect(tokensCss).not.toMatch(/#FFFFFF/i);
     expect(tokensCss).not.toContain("transition: all");
     expect(UI.SPATIAL_BOUNCE_SPRING).not.toHaveProperty("bounce");
 

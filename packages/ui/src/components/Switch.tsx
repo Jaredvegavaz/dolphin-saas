@@ -10,7 +10,7 @@ export type SwitchProps = React.ComponentPropsWithoutRef<
   typeof SwitchPrimitive.Root
 >;
 
-/** Lagoon Teal toggle switch with >= 44px hit area and crisp thumb transform. */
+/** Toggle switch with >= 44px hit area and crisp thumb transform. */
 export const Switch = React.forwardRef<
   React.ElementRef<typeof SwitchPrimitive.Root>,
   SwitchProps
@@ -38,10 +38,10 @@ export const Switch = React.forwardRef<
         aria-describedby={ariaDescribedBy ?? field?.describedBy}
         className={cn(
           "peer relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-[var(--radius-pill)]",
-          "border border-[var(--border-subtle)] shadow-[var(--glass-rim-specular)]",
+          "border border-[var(--border-control)]",
           "after:absolute after:-inset-x-0.5 after:-inset-y-2 after:content-['']",
           "data-[state=checked]:border-[var(--accent-secondary)] data-[state=checked]:bg-[var(--accent-secondary)]",
-          "data-[state=unchecked]:bg-[var(--surface-input)]",
+          "data-[state=unchecked]:bg-[var(--border-control)]",
           "transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)]",
           "motion-reduce:transition-none motion-reduce:active:scale-100",
           !reducedMotion && "active:scale-[0.97]",
@@ -54,7 +54,7 @@ export const Switch = React.forwardRef<
         <SwitchPrimitive.Thumb
           className={cn(
             "pointer-events-none block h-5 w-5 rounded-[var(--radius-pill)]",
-            "bg-[var(--accent-primary-foreground)] shadow-[var(--elevation-1)]",
+            "bg-[var(--glass-plane-2)]",
             "transition-transform duration-150 ease-[var(--ease-out)] motion-reduce:transition-none",
             "data-[state=checked]:translate-x-[23px] data-[state=unchecked]:translate-x-[3px]",
           )}

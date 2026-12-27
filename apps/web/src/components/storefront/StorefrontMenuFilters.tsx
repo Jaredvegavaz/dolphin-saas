@@ -74,7 +74,7 @@ export function StorefrontMenuFilters({
               onClick={() => onSelectCategory(category.id)}
               onKeyDown={(event) => handleKeyDown(event, index)}
               className={cn(
-                "spatial-focus-ring inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-pill)] border px-3.5 text-sm font-medium whitespace-nowrap select-none",
+                "spatial-focus-ring inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] border px-3.5 text-sm font-medium whitespace-nowrap select-none",
                 "transition-[background-color,border-color,color] duration-150 ease-[var(--ease-out)] motion-reduce:transition-none",
                 isSelected
                   ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary)] text-[var(--accent-secondary-foreground)] shadow-[var(--elevation-1)]"
@@ -84,9 +84,9 @@ export function StorefrontMenuFilters({
               <span>{category.label}</span>
               <span
                 className={cn(
-                  "tabular-nums inline-flex min-w-5 items-center justify-center rounded-[var(--radius-pill)] px-1.5 py-0.5 text-xs font-medium leading-none",
+                  "tabular-nums inline-flex min-w-5 items-center justify-center rounded-[var(--radius-tag)] px-1.5 py-0.5 text-xs font-medium leading-none",
                   isSelected
-                    ? "border border-[var(--glass-specular-edge)] text-[var(--accent-secondary-foreground)]"
+                    ? "text-[var(--accent-secondary-foreground)]"
                     : "bg-[var(--surface-subtle)] text-[var(--ink-muted)]",
                 )}
               >

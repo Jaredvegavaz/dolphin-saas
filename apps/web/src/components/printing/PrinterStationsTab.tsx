@@ -1,15 +1,11 @@
 "use client";
 
 import { Edit3, Printer, Trash2 } from "lucide-react";
-import { Badge, Button, EmptyState, GlassPanel, toast } from "@dolphin/ui";
+import { Badge, Button, EmptyState, GlassPanel } from "@dolphin/ui";
 import { SettingRow } from "@/components/screen/SettingRow";
 import { esMxMessages } from "@/lib/i18n";
-import { chooseUsbPrinter } from "./browser-bridge";
-import {
-  connectPrinterToDevice,
-  disconnectPrinterFromDevice,
-  usePrintDevice,
-} from "./print-device";
+import { setPrinterConnected } from "./connect-printer";
+import { usePrintDevice } from "./print-device";
 import { PRINTER_DRIVER_LABELS, type KitchenPrinterItem } from "./types";
 
 export interface PrinterStationsTabProps {
@@ -19,22 +15,6 @@ export interface PrinterStationsTabProps {
   onTestPrint: (printerId: string) => void;
   onEdit: (printer: KitchenPrinterItem) => void;
   onDelete: (printer: KitchenPrinterItem) => void;
-}
-
-async function setConnected(printer: KitchenPrinterItem, connected: boolean): Promise<void> {
-  if (!connected) {
-    disconnectPrinterFromDevice(printer.id);
-    return;
-  }
-  try {
-    const usb = printer.driverType === "WEB_USB" ? await chooseUsbPrinter() : undefined;
-    connectPrinterToDevice(printer.id, usb);
-    toast.success(`Este equipo ya imprime los tickets de ${printer.name}`);
-  } catch (error) {
-    // Closing the browser's window without choosing is not a failure.
-    if (error instanceof DOMException && error.name === "NotFoundError") return;
-    toast.error(error instanceof Error ? error.message : "No pudimos conectar la impresora");
-  }
 }
 
 function describeUse(printer: KitchenPrinterItem): string {
@@ -108,7 +88,7 @@ export function PrinterStationsTab({
               description="Actívalo en la computadora o tableta que tiene esta impresora."
               checked={device.printerIds.includes(printer.id)}
               disabled={!printer.isActive}
-              onCheckedChange={(next) => void setConnected(printer, next)}
+              onCheckedChange={(next) => void setPrinterConnected(printer, next)}
             />
 
             <div className="flex flex-wrap items-center justify-between gap-2">

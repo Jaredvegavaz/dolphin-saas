@@ -1,6 +1,8 @@
 import { getTenantDb, hasMemberPermission } from "@dolphin/db";
 import { canManageCatalogContext } from "@/actions/catalog-shared";
 import type { SettingsLinkId } from "@/components/settings/SettingsMenu";
+import { DOLPHIN_APPS } from "@/lib/apps";
+import { readDeviceMemory } from "@/lib/device-cookie";
 import { TAX_ZONE_LABELS } from "@/lib/i18n";
 import type { TenantSessionContext } from "@/lib/session";
 
@@ -26,7 +28,7 @@ export async function getSettingsSummaries(
   const db = getTenantDb(ctx.tenantCtx);
   const locationId = ctx.location.id;
   const active = { locationId, isActive: true };
-  const [stations, printers, methods, storefront, employees] = await Promise.all([
+  const [stations, printers, methods, storefront, employees, device] = await Promise.all([
     db.kitchenStation.findMany({ where: active, select: { usesScreen: true, printerId: true } }),
     db.kitchenPrinter.count({ where: active }),
     db.paymentMethodConfig.findMany({
@@ -36,15 +38,20 @@ export async function getSettingsSummaries(
     }),
     db.storefrontConfig.findFirst({ where: { locationId }, select: { isPublished: true } }),
     db.employee.count({ where: { isActive: true } }),
+    readDeviceMemory(),
   ]);
 
   const printerSummary =
     printers === 0 ? "Sin impresoras" : countLabel(printers, "impresora", "impresoras");
   const storefrontSummary = storefront?.isPublished ? "Publicada" : "Sin publicar";
+  const deviceSummary = device?.use
+    ? `Se usa para ${DOLPHIN_APPS[device.use].name}`
+    : "Elige si es la caja, la cocina o una tableta de meseros";
   if (!canManageCatalogContext(ctx)) {
-    return { printers: printerSummary, storefront: storefrontSummary };
+    return { device: deviceSummary, printers: printerSummary, storefront: storefrontSummary };
   }
   return {
+    device: deviceSummary,
     branch: `${ctx.location.name} · ${TAX_ZONE_LABELS[ctx.location.taxZone]}`,
     ...(hasMemberPermission(ctx.memberRole, "canManageTeam")
       ? { staff: countLabel(employees, "persona", "personas") }

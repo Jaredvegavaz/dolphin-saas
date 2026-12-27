@@ -47,7 +47,7 @@ export function TicketLookupStep({
           </p>
         </div>
         {hasQrPrefill ? (
-          <div className="inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--accent-secondary-soft)] px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)]">
+          <div className="inline-flex items-center gap-1.5 rounded-[var(--radius-tag)] border border-[var(--border-subtle)] bg-[var(--accent-secondary-soft)] px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)]">
             <QrCode className="h-4 w-4 text-[var(--accent-secondary)]" strokeWidth={1.5} aria-hidden="true" />
             <span>Ticket detectado desde QR</span>
           </div>

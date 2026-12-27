@@ -17,7 +17,7 @@ export function StaffSectionTabs({ active }: { active: (typeof SECTIONS)[number]
           href={section.href}
           aria-current={section.id === active ? "page" : undefined}
           className={cn(
-            "spatial-focus-ring inline-flex min-h-11 items-center rounded-[var(--radius-pill)] border px-4 text-sm font-semibold",
+            "spatial-focus-ring inline-flex min-h-11 items-center rounded-[var(--radius-control)] border px-4 text-sm font-semibold",
             section.id === active
               ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)] text-[var(--accent-secondary)]"
               : "border-[var(--border-subtle)] bg-[var(--glass-plane-2)] text-[var(--ink-secondary)]",

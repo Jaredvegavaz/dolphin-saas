@@ -68,7 +68,7 @@ export function SelfInvoiceHeader({
                 key={step.key}
                 aria-current={isCurrent ? "step" : undefined}
                 className={cn(
-                  "inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-pill)] border px-3.5 py-2 text-xs font-medium transition-[background-color,border-color,color] duration-150 ease-[var(--ease-out)] motion-reduce:transition-none",
+                  "inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] border px-3.5 py-2 text-xs font-medium transition-[background-color,border-color,color] duration-150 ease-[var(--ease-out)] motion-reduce:transition-none",
                   isCurrent
                     ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)] text-[var(--ink-primary)]"
                     : isCompleted

@@ -66,7 +66,7 @@ export function KdsAccessGate({
         radius="sheet"
         className="flex w-full max-w-md flex-col items-center gap-5 p-6 text-center"
       >
-        <div className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-pill)] bg-[var(--status-warning-soft)] text-[var(--status-warning)]">
+        <div className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-control)] bg-[var(--status-warning-soft)] text-[var(--status-warning)]">
           <ShieldAlert className="h-6 w-6" aria-hidden="true" />
         </div>
 

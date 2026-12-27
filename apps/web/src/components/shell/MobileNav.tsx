@@ -5,7 +5,6 @@ import Link from "next/link";
 import { Menu } from "lucide-react";
 import {
   cn,
-  GlassPanel,
   Sheet,
   SheetContent,
   SheetHeader,
@@ -27,12 +26,12 @@ export interface MobileNavProps {
 }
 
 const TAB_CLASS =
-  "spatial-focus-ring flex min-h-12 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[var(--radius-pill)] px-1 text-xs font-medium";
+  "spatial-focus-ring flex min-h-12 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[var(--radius-control)] px-1 text-xs font-medium";
 
 function tabTone(active: boolean): string {
   return active
-    ? "bg-[var(--accent-secondary-soft)] font-semibold text-[var(--accent-secondary)]"
-    : "text-[var(--ink-secondary)]";
+    ? "font-semibold text-[var(--accent-primary)]"
+    : "text-[var(--ink-muted)]";
 }
 
 /** Phone and portrait tablet menu: the four daily screens plus "Más", which holds every section. */
@@ -44,13 +43,9 @@ export function MobileNav({ groups, activeId, memberRole }: MobileNavProps) {
   return (
     <nav
       aria-label="Navegación móvil"
-      className="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-lg lg:hidden print:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--glass-plane-2)] pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden"
     >
-      <GlassPanel
-        plane={3}
-        radius="pill"
-        className="flex items-center gap-1 px-2 py-1.5"
-      >
+      <div className="mx-auto flex max-w-lg items-center gap-1 px-2 py-1.5">
         {primaryItems.map((item) => {
           const active = item.id === activeId;
           const Icon = item.icon;
@@ -79,7 +74,7 @@ export function MobileNav({ groups, activeId, memberRole }: MobileNavProps) {
           <Menu className="h-5 w-5" aria-hidden="true" />
           <span>{esMxMessages.navigation.more}</span>
         </button>
-      </GlassPanel>
+      </div>
 
       <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
         <SheetContent

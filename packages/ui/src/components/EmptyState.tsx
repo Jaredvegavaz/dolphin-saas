@@ -10,7 +10,7 @@ export interface EmptyStateProps {
   className?: string;
 }
 
-/** Calm spatial empty state supporting custom icons, media previews, and primary action slots. */
+/** Calm empty state supporting custom icons, media previews, and primary action slots. */
 export function EmptyState({
   icon,
   media,
@@ -33,7 +33,7 @@ export function EmptyState({
       ) : icon ? (
         <div
           aria-hidden="true"
-          className="flex h-14 w-14 items-center justify-center rounded-[var(--radius-sheet)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-[var(--accent-secondary)]"
+          className="flex h-14 w-14 items-center justify-center rounded-[var(--radius-sheet)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]"
         >
           {icon}
         </div>

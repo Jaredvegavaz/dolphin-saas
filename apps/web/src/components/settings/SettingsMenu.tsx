@@ -4,6 +4,7 @@ import {
   ChevronRight,
   CookingPot,
   Globe,
+  MonitorSmartphone,
   Percent,
   Printer,
   ReceiptText,
@@ -15,6 +16,7 @@ import {
 import { GlassPanel } from "@dolphin/ui";
 
 export type SettingsLinkId =
+  | "device"
   | "branch"
   | "staff"
   | "kitchens"
@@ -40,8 +42,9 @@ const GROUPS: readonly { label: string; links: readonly SettingsLink[] }[] = [
     ],
   },
   {
-    label: "Cocina e impresión",
+    label: "Equipos e impresión",
     links: [
+      { id: "device", href: "/app/configuracion/este-equipo", title: "Este equipo", icon: MonitorSmartphone },
       { id: "kitchens", href: "/app/cocinas", title: "Cocinas", icon: CookingPot },
       { id: "printers", href: "/app/impresoras", title: "Impresoras", icon: Printer },
       { id: "ticket", href: "/app/configuracion/ticket", title: "Ticket del cliente", icon: ReceiptText },

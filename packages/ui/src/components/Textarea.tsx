@@ -29,7 +29,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         aria-invalid={ariaInvalid ?? (field?.invalid ? true : undefined)}
         aria-describedby={ariaDescribedBy ?? field?.describedBy}
         className={cn(
-          "flex min-h-24 w-full resize-y rounded-[var(--radius-control)] border border-[var(--border-subtle)]",
+          "flex min-h-24 w-full resize-y rounded-[var(--radius-control)] border border-[var(--border-control)]",
           "bg-[var(--surface-input)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--ink-primary)]",
           "shadow-[var(--glass-rim-specular)] placeholder:text-[var(--ink-muted)]",
           "transition-[border-color,box-shadow,background-color] duration-150 ease-[var(--ease-out)] motion-reduce:transition-none",

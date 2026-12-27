@@ -96,7 +96,7 @@ export function OpenTableSheet({
                   type="button"
                   onClick={() => setGuestCount(preset)}
                   className={cn(
-                    "spatial-focus-ring tabular-nums inline-flex min-h-12 min-w-12 flex-1 cursor-pointer items-center justify-center rounded-[var(--radius-pill)] border px-3 text-base font-semibold transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] active:scale-[0.96] motion-reduce:transition-none",
+                    "spatial-focus-ring tabular-nums inline-flex min-h-12 min-w-12 flex-1 cursor-pointer items-center justify-center rounded-[var(--radius-control)] border px-3 text-base font-semibold transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] active:scale-[0.96] motion-reduce:transition-none",
                     selected
                       ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary)] text-[var(--accent-secondary-foreground)] shadow-[var(--elevation-1)]"
                       : "border-[var(--border-subtle)] bg-[var(--glass-plane-2)] text-[var(--ink-primary)]",

@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import {
   Button,
   Input,
@@ -12,7 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@dolphin/ui";
-import { SERVICE_LABELS, getOrderTitle } from "./order-title";
+import { SERVICE_LABELS } from "./order-title";
 import type {
   FloorPlanTableDto,
   PosOrderDetailDto,
@@ -29,6 +28,7 @@ export interface DraftOrderSettings {
   customerPhone: string;
 }
 
+/** Kind of service, table, people and price list of the account. */
 export function PosTicketContextBar({
   mode,
   tables,
@@ -37,6 +37,7 @@ export function PosTicketContextBar({
   draftSettings,
   onDraftSettingsChange,
   onSyncContext,
+  onDone,
 }: {
   mode: "table" | "fullscreen";
   tables: FloorPlanTableDto[];
@@ -45,35 +46,14 @@ export function PosTicketContextBar({
   draftSettings: DraftOrderSettings;
   onDraftSettingsChange: (next: DraftOrderSettings) => void;
   onSyncContext: (patch: Partial<DraftOrderSettings>) => void;
+  /** Closes the details of an account that already has dishes. */
+  onDone?: () => void;
 }) {
-  const [editing, setEditing] = useState(false);
-  const hasDishes = (order?.lines.length ?? 0) > 0;
   const freeTables = tables.filter(
     (t) =>
       t.parentTableId === null &&
       (t.status === "FREE" || t.id === order?.tableId || t.id === draftSettings.tableId),
   );
-
-  // Once there are dishes, the service details fold so the dishes get the room.
-  if (order && hasDishes && !editing) {
-    const summary = [
-      SERVICE_LABELS[order.serviceType],
-      order.tableName,
-      order.customerName,
-      order.guestCount === 1 ? "1 persona" : `${order.guestCount} personas`,
-      pricelists.find((pl) => pl.id === order.pricelistId)?.name,
-    ].filter((detail) => detail && detail !== getOrderTitle(order));
-    return (
-      <div className="flex items-center justify-between gap-2">
-        <p className="min-w-0 break-words text-sm text-[var(--ink-secondary)]">
-          {summary.join(" · ")}
-        </p>
-        <Button type="button" variant="glass" size="sm" onClick={() => setEditing(true)}>
-          Cambiar
-        </Button>
-      </div>
-    );
-  }
 
   return (
     <div className="flex flex-col gap-2">
@@ -138,7 +118,7 @@ export function PosTicketContextBar({
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="text-xs text-[var(--ink-secondary)]">Personas</span>
+          <span className="text-sm text-[var(--ink-secondary)]">Personas</span>
           <QuantityStepper
             size="sm"
             min={1}
@@ -170,8 +150,8 @@ export function PosTicketContextBar({
         ) : null}
       </div>
 
-      {hasDishes ? (
-        <Button type="button" variant="glass" size="sm" onClick={() => setEditing(false)}>
+      {onDone ? (
+        <Button type="button" variant="glass" size="sm" onClick={onDone}>
           Listo
         </Button>
       ) : null}

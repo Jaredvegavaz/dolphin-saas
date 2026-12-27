@@ -1,17 +1,18 @@
-import type { Metadata } from "next";
-import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Geist, Geist_Mono } from "next/font/google";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import {
   ThemeProvider,
   type ThemeMode,
 } from "@/components/theme/ThemeProvider";
+import { appIdentity, appViewport } from "@/lib/apps";
 import "./globals.css";
 
-const plusJakartaSans = Plus_Jakarta_Sans({
+const geistSans = Geist({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-jakarta",
+  weight: ["400", "500", "600"],
+  variable: "--font-geist",
   display: "swap",
 });
 
@@ -24,13 +25,15 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "dolphin — Operación espacial para restaurantes",
+    default: "Dolphin: software para restaurantes",
     template: "%s · dolphin",
   },
   description:
     "Plataforma operativa multi-sucursal para restaurantes en México: punto de venta, cocina, inventario y equipo.",
-  manifest: "/manifest.json",
+  ...appIdentity("dolphin"),
 };
+
+export const viewport: Viewport = appViewport("dolphin");
 
 export default async function RootLayout({
   children,
@@ -46,7 +49,7 @@ export default async function RootLayout({
     <html
       lang="es-MX"
       data-theme={initialTheme === "spatial-dark" ? "spatial-dark" : undefined}
-      className={`${plusJakartaSans.variable} ${geistMono.variable}`}
+      className={`${geistSans.variable} ${geistMono.variable}`}
       suppressHydrationWarning
     >
       <body className="min-h-screen font-sans antialiased">

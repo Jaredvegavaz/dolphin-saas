@@ -1,223 +1,101 @@
 "use client";
 
-import { useId } from "react";
-import {
-  BellRing,
-  LayoutGrid,
-  Megaphone,
-  Moon,
-  RefreshCw,
-  Sun,
-  UserCheck,
-  Wifi,
-  WifiOff,
-} from "lucide-react";
-import { motion } from "motion/react";
-import {
-  DolphinLogo,
-  GlassPanel,
-  SPATIAL_SPRING,
-  StatusPill,
-  cn,
-  useSpatialReducedMotion,
-} from "@dolphin/ui";
-import { esMxMessages } from "@dolphin/i18n";
-import { MenuExitLink } from "@/components/shell/MenuExitLink";
-import type { WaiterOperatorDto } from "@/components/meseros/types";
-import { POS_ROLE_LABELS } from "@/lib/i18n";
+import { ConciergeBell, LayoutGrid, Megaphone, Menu, RefreshCw, WifiOff } from "lucide-react";
+import { Button, cn } from "@dolphin/ui";
 
-export type WaiterDockTab = "tables" | "ready" | "messages";
+export type WaiterTab = "tables" | "ready" | "messages" | "more";
 
-export function WaiterHeaderBar({
-  canOpenMenu,
-  locationName,
-  operator,
-  userName,
+/** Shows up only when something is not reaching the kitchen. */
+export function ConnectionNotice({
   isOnline,
-  syncingOffline,
-  pendingQueueCount,
-  theme,
-  onSyncOffline,
-  onOpenPinModal,
-  onToggleTheme,
+  syncing,
+  pendingCount,
+  onSync,
 }: {
-  canOpenMenu: boolean;
-  locationName: string;
-  operator: WaiterOperatorDto | null;
-  userName: string;
   isOnline: boolean;
-  syncingOffline: boolean;
-  pendingQueueCount: number;
-  theme: "light" | "spatial-dark";
-  onSyncOffline: () => void;
-  onOpenPinModal: () => void;
-  onToggleTheme: () => void;
+  syncing: boolean;
+  pendingCount: number;
+  onSync: () => void;
 }) {
+  if (isOnline && pendingCount === 0) return null;
+  const pending =
+    pendingCount === 1 ? "1 pedido guardado sin enviar" : `${pendingCount} pedidos guardados sin enviar`;
   return (
-    <header className="sticky top-2 z-30">
-      <GlassPanel
-        plane={2}
-        radius="pill"
-        className="flex min-h-14 items-center justify-between gap-2 border border-[var(--border-subtle)] px-3 py-1.5"
-      >
-        <div className="flex min-w-0 items-center gap-2.5">
-          {canOpenMenu ? (
-            <MenuExitLink />
-          ) : (
-            <DolphinLogo variant="markOnly" size="sm" />
-          )}
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-[var(--ink-primary)]">
-              {esMxMessages.navigation.waiter}
-              <span className="hidden font-normal text-[var(--ink-secondary)] sm:inline">
-                {" "}
-                · {locationName}
-              </span>
-            </p>
-            <button
-              type="button"
-              onClick={onSyncOffline}
-              className="spatial-focus-ring inline-flex cursor-pointer items-center gap-1 rounded-[var(--radius-pill)] text-xs font-medium text-[var(--ink-secondary)]"
-            >
-              {syncingOffline ? (
-                <RefreshCw
-                  className="h-3 w-3 animate-spin text-[var(--accent-secondary)]"
-                  aria-hidden="true"
-                />
-              ) : isOnline ? (
-                <Wifi className="h-3 w-3 text-[var(--status-available)]" aria-hidden="true" />
-              ) : (
-                <WifiOff className="h-3 w-3 text-[var(--status-warning)]" aria-hidden="true" />
-              )}
-              <span>
-                {syncingOffline
-                  ? "Sincronizando..."
-                  : isOnline
-                    ? pendingQueueCount > 0
-                      ? `${pendingQueueCount} por enviar`
-                      : "En línea"
-                    : `Sin conexión${pendingQueueCount > 0 ? ` · ${pendingQueueCount}` : ""}`}
-              </span>
-            </button>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={onOpenPinModal}
-            className="spatial-focus-ring inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--glass-plane-3)] px-3 text-xs font-semibold text-[var(--ink-primary)] shadow-[var(--elevation-1)]"
-          >
-            <UserCheck className="h-4 w-4 text-[var(--accent-secondary)]" aria-hidden="true" />
-            <span className="max-w-16 truncate sm:max-w-28">
-              {operator ? operator.fullName : userName}
-            </span>
-            {operator ? (
-              <StatusPill variant="occupied" dot={false} className="hidden sm:inline-flex">
-                {POS_ROLE_LABELS[operator.posRole]}
-              </StatusPill>
-            ) : null}
-          </button>
-
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            aria-label="Cambiar tema claro/oscuro"
-            className="spatial-focus-ring inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--glass-plane-1)] text-[var(--ink-primary)]"
-          >
-            {theme === "spatial-dark" ? (
-              <Sun className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Moon className="h-4 w-4" aria-hidden="true" />
-            )}
-          </button>
-        </div>
-      </GlassPanel>
-    </header>
+    <div
+      role="status"
+      className="flex min-h-12 items-center gap-3 rounded-[var(--radius-card)] bg-[var(--status-warning-soft)] px-4 py-2 text-sm font-medium text-[var(--status-warning)]"
+    >
+      <WifiOff className="h-5 w-5 shrink-0" aria-hidden="true" />
+      <span className="flex-1">
+        {isOnline ? pending : `Sin conexión${pendingCount > 0 ? `, ${pending}` : ""}`}
+      </span>
+      {isOnline ? (
+        <Button type="button" variant="ghost" size="sm" loading={syncing} onClick={onSync}>
+          <RefreshCw className="h-4 w-4" aria-hidden="true" />
+          Enviar
+        </Button>
+      ) : null}
+    </div>
   );
 }
 
-export function WaiterBottomDock({
+const TABS = [
+  { id: "tables", label: "Mesas", icon: LayoutGrid },
+  { id: "ready", label: "Por recoger", icon: ConciergeBell },
+  { id: "messages", label: "Avisos", icon: Megaphone },
+  { id: "more", label: "Más", icon: Menu },
+] as const;
+
+export function WaiterTabBar({
   activeTab,
   readyCount,
-  activeMessagesCount,
+  messagesCount,
   onTabChange,
 }: {
-  activeTab: WaiterDockTab;
+  activeTab: WaiterTab;
   readyCount: number;
-  activeMessagesCount: number;
-  onTabChange: (tab: WaiterDockTab) => void;
+  messagesCount: number;
+  onTabChange: (tab: WaiterTab) => void;
 }) {
-  const dockId = useId();
-  const reducedMotion = useSpatialReducedMotion();
-
-  const dockItems = [
-    { id: "tables" as const, label: esMxMessages.waiter.tabs.tables, icon: LayoutGrid },
-    {
-      id: "ready" as const,
-      label: "Listos",
-      icon: BellRing,
-      badge: readyCount > 0 ? readyCount : undefined,
-    },
-    {
-      id: "messages" as const,
-      label: "Avisos",
-      icon: Megaphone,
-      badge: activeMessagesCount > 0 ? activeMessagesCount : undefined,
-    },
-  ];
-
+  const counts: Partial<Record<WaiterTab, number>> = {
+    ready: readyCount,
+    messages: messagesCount,
+  };
   return (
     <nav
       aria-label="Navegación de meseros"
-      className="pointer-events-none fixed inset-x-0 bottom-3 z-30 flex justify-center px-4"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border-subtle)] bg-[var(--glass-plane-2)] pb-[env(safe-area-inset-bottom)]"
     >
-      <GlassPanel
-        plane={3}
-        radius="pill"
-        className="pointer-events-auto grid w-full max-w-md grid-cols-3 gap-1 border border-[var(--border-subtle)] p-1.5"
-      >
-        {dockItems.map((item) => {
-          const Icon = item.icon;
-          const isSelected = activeTab === item.id;
+      <div className="mx-auto grid max-w-lg grid-cols-4">
+        {TABS.map(({ id, label, icon: Icon }) => {
+          const count = counts[id] ?? 0;
           return (
             <button
-              key={item.id}
+              key={id}
               type="button"
-              onClick={() => onTabChange(item.id)}
+              aria-current={activeTab === id ? "page" : undefined}
+              onClick={() => onTabChange(id)}
               className={cn(
-                "spatial-focus-ring relative inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-pill)] px-3 text-sm font-semibold transition-colors select-none",
-                isSelected
-                  ? "text-[var(--accent-secondary-foreground)]"
-                  : "text-[var(--ink-secondary)]",
+                "spatial-focus-ring flex min-h-16 cursor-pointer flex-col items-center justify-center gap-1 text-xs",
+                activeTab === id
+                  ? "font-semibold text-[var(--accent-primary)]"
+                  : "font-medium text-[var(--ink-muted)]",
               )}
             >
-              {isSelected ? (
-                reducedMotion ? (
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 rounded-[var(--radius-pill)] bg-[var(--accent-secondary)] shadow-[var(--elevation-1)]"
-                  />
-                ) : (
-                  <motion.span
-                    aria-hidden="true"
-                    layoutId={`waiter-dock-${dockId}`}
-                    transition={SPATIAL_SPRING}
-                    className="pointer-events-none absolute inset-0 rounded-[var(--radius-pill)] bg-[var(--accent-secondary)] shadow-[var(--elevation-1)]"
-                  />
-                )
-              ) : null}
-              <Icon className="relative z-10 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="relative z-10 truncate">{item.label}</span>
-              {item.badge !== undefined ? (
-                <span className="tabular-nums relative z-10 inline-flex h-5 min-w-5 items-center justify-center rounded-[var(--radius-pill)] bg-[var(--accent-primary)] px-1.5 text-xs font-semibold text-[var(--accent-primary-foreground)]">
-                  {item.badge}
-                </span>
-              ) : null}
+              <span className="relative">
+                <Icon className="h-6 w-6" aria-hidden="true" />
+                {count > 0 ? (
+                  <span className="absolute -top-1.5 left-4 inline-flex h-5 min-w-5 items-center justify-center rounded-[var(--radius-tag)] bg-[var(--accent-primary)] px-1 text-xs font-semibold tabular-nums text-[var(--accent-primary-foreground)]">
+                    {count}
+                    <span className="sr-only"> pendientes</span>
+                  </span>
+                ) : null}
+              </span>
+              {label}
             </button>
           );
         })}
-      </GlassPanel>
+      </div>
     </nav>
   );
 }

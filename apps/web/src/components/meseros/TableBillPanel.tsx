@@ -164,7 +164,7 @@ export function TableBillPanel({
                 ) : (
                   <span
                     title="Solo caja o gerente puede cancelar platillos ya enviados"
-                    className="inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2.5 text-[11px] font-medium text-[var(--ink-muted)]"
+                    className="inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2.5 text-[11px] font-medium text-[var(--ink-muted)]"
                   >
                     <Lock className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Enviado</span>

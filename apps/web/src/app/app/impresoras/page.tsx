@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTenantDb, hasMemberPermission, hasPosPermission } from "@dolphin/db";
+import { canManageCatalogContext } from "@/actions/catalog-shared";
 import { PrintHubClient } from "@/components/printing/PrintHubClient";
 import type {
   KitchenPrinterItem,
@@ -94,7 +95,7 @@ export default async function PrintersPage() {
       printers={printerItems}
       initialJobs={jobItems}
       canManagePrinters={canManagePrinters}
-      canOpenSettings={ctx.memberRole !== "waiter"}
+      canManageKitchens={canManageCatalogContext(ctx)}
     />
   );
 }

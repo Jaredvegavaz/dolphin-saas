@@ -164,7 +164,7 @@ export function formatCentsToInput(cents: number): string {
   return (cents / 100).toFixed(2);
 }
 
-function shiftCalendarDate(dateStr: string, deltaDays: number): string {
+export function shiftCalendarDate(dateStr: string, deltaDays: number): string {
   const [yStr, mStr, dStr] = dateStr.split("-");
   const shifted = new Date(
     Date.UTC(Number(yStr), Number(mStr) - 1, Number(dStr) + deltaDays),

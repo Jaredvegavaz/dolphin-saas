@@ -1,37 +1,38 @@
 {
-  "name": "Dolphin Restaurant OS",
+  "id": "/app",
+  "name": "Dolphin",
   "short_name": "Dolphin",
-  "description": "Sistema operativo multi-sucursal para restaurantes: punto de venta, cocina (KDS) y meseros.",
+  "description": "Ventas, equipo, menú y ajustes de tu restaurante.",
   "lang": "es-MX",
-  "start_url": "/pos",
-  "scope": "/",
+  "start_url": "/app",
+  "scope": "/app",
   "display": "standalone",
   "orientation": "any",
-  "theme_color": "#0E7C86",
-  "background_color": "#F6F3EC",
-  "categories": ["business", "food", "productivity"],
-  "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  "theme_color": "#F5F7F6",
+  "background_color": "#F5F7F6",
+  "categories": [
+    "business",
+    "food",
+    "productivity"
   ],
-  "shortcuts": [
+  "icons": [
     {
-      "name": "Punto de Venta (POS)",
-      "short_name": "POS",
-      "description": "Abrir terminal de cobro y órdenes",
-      "url": "/pos"
+      "src": "/marca/dolphin-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "name": "Cocina (KDS)",
-      "short_name": "Cocina",
-      "description": "Monitor de preparación en cocina",
-      "url": "/cocina"
+      "src": "/marca/dolphin-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "name": "Meseros y Mesas",
-      "short_name": "Meseros",
-      "description": "Mapa de mesas y toma de comandas",
-      "url": "/meseros"
+      "src": "/marca/dolphin-mascara-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

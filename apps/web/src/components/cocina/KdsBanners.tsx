@@ -67,7 +67,7 @@ export function KdsBanners({
         className="flex flex-wrap items-center justify-between gap-3 border border-[var(--border-subtle)] px-4 py-3"
       >
         <div className="flex items-start gap-3">
-          <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-pill)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]">
+          <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-tag)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]">
             {whatToCookNow.isLate ? (
               <Flame className="h-5 w-5" aria-hidden="true" />
             ) : (

@@ -1,17 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { TriangleAlert } from "lucide-react";
+import {
+  countLateTickets,
+  setPrintStatus,
+  usePrintStatus,
+  type PrintStatus,
+} from "./print-status";
 import { usePrintBridge } from "./usePrintBridge";
 
 const STATUS_CHECK_MS = 60_000;
-
-interface LatePrinter {
-  printerName: string;
-  count: number;
-}
 
 /**
  * Keeps this device printing on every screen and warns when tickets are stuck: with paper-only
@@ -20,7 +21,7 @@ interface LatePrinter {
 export function PrintBridge({ canOpenPrinters = true }: { canOpenPrinters?: boolean }) {
   usePrintBridge();
   const pathname = usePathname();
-  const [late, setLate] = useState<LatePrinter[]>([]);
+  const status = usePrintStatus();
 
   useEffect(() => {
     let stopped = false;
@@ -29,8 +30,8 @@ export function PrintBridge({ canOpenPrinters = true }: { canOpenPrinters?: bool
       try {
         const response = await fetch("/api/print/status", { cache: "no-store" });
         if (!response.ok) return;
-        const data = (await response.json()) as { late?: LatePrinter[] };
-        if (!stopped) setLate(data.late ?? []);
+        const data = (await response.json()) as PrintStatus;
+        if (!stopped) setPrintStatus(data);
       } catch {
         // The next check tries again.
       }
@@ -43,9 +44,9 @@ export function PrintBridge({ canOpenPrinters = true }: { canOpenPrinters?: bool
     };
   }, []);
 
-  if (late.length === 0 || pathname === "/app/impresoras") return null;
-  const total = late.reduce((sum, printer) => sum + printer.count, 0);
-  const names = late.map((printer) => printer.printerName).join(", ");
+  if (!status || status.late.length === 0 || pathname === "/app/impresoras") return null;
+  const total = countLateTickets(status);
+  const names = status.late.map((printer) => printer.printerName).join(", ");
 
   return (
     <div

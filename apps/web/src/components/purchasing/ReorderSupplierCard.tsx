@@ -244,13 +244,13 @@ export function ReorderSupplierCard({
                   </Select>
                 </div>
 
-                <div className="flex items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--surface-input)] p-1">
+                <div className="flex items-center gap-1 rounded-[var(--radius-tag)] border border-[var(--border-subtle)] bg-[var(--surface-input)] p-1">
                   <button
                     type="button"
                     onClick={() => onStepQty(item, -1)}
                     disabled={!canManagePurchasing}
                     aria-label={`Disminuir cantidad de ${item.itemName}`}
-                    className="spatial-focus-ring inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius-pill)] text-[var(--ink-primary)] spatial-hover-surface disabled:opacity-40"
+                    className="spatial-focus-ring inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius-control)] text-[var(--ink-primary)] spatial-hover-surface disabled:opacity-40"
                   >
                     <Minus className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -269,7 +269,7 @@ export function ReorderSupplierCard({
                     onClick={() => onStepQty(item, 1)}
                     disabled={!canManagePurchasing}
                     aria-label={`Aumentar cantidad de ${item.itemName}`}
-                    className="spatial-focus-ring inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius-pill)] text-[var(--ink-primary)] spatial-hover-surface disabled:opacity-40"
+                    className="spatial-focus-ring inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius-control)] text-[var(--ink-primary)] spatial-hover-surface disabled:opacity-40"
                   >
                     <Plus className="h-4 w-4" aria-hidden="true" />
                   </button>

@@ -212,7 +212,7 @@ function CustomerFormBody({
                     type="button"
                     onClick={() => handleRemoveTag(tag)}
                     aria-label={`Quitar etiqueta ${tag}`}
-                    className="spatial-focus-ring ml-1 inline-flex h-5 w-5 items-center justify-center rounded-full hover:bg-[var(--surface-subtle)]"
+                    className="spatial-focus-ring ml-1 inline-flex h-5 w-5 items-center justify-center rounded-[var(--radius-tag)] hover:bg-[var(--surface-subtle)]"
                   >
                     <X className="h-3 w-3" aria-hidden="true" />
                   </button>

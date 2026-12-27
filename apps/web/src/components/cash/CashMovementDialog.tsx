@@ -187,7 +187,7 @@ export function CashMovementDialog({
                 type="button"
                 disabled={isPending}
                 onClick={() => setReason(preset)}
-                className="spatial-focus-ring min-h-11 cursor-pointer rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--glass-plane-1)] px-3 text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                className="spatial-focus-ring min-h-11 cursor-pointer rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--glass-plane-1)] px-3 text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
               >
                 {preset}
               </button>

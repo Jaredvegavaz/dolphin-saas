@@ -3,7 +3,6 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight } from "lucide-react";
 import {
   Button,
   FormField,
@@ -13,6 +12,7 @@ import {
 import { registerWithEmailAction } from "@/actions/auth";
 import { esMxMessages } from "@/lib/i18n";
 import { registerSchema } from "@/schemas/auth";
+import { AccessTitle } from "./AccessTitle";
 import { PasswordInput } from "./PasswordInput";
 
 interface RegisterErrors {
@@ -88,14 +88,10 @@ export function RegisterForm({
 
   return (
     <>
-        <div className="flex flex-col gap-1">
-          <h1 className="text-3xl font-semibold tracking-[-0.03em] text-[var(--ink-primary)]">
-            {esMxMessages.auth.register}
-          </h1>
-          <p className="text-sm text-[var(--ink-secondary)]">
-            El acceso es por invitación. Ten a la mano el código que te mandamos.
-          </p>
-        </div>
+      <AccessTitle
+        title={esMxMessages.auth.register}
+        subtitle="Es por invitación. Ten a la mano el código que te mandamos."
+      />
 
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
         <FormField
@@ -184,8 +180,7 @@ export function RegisterForm({
           loading={submitting}
           className="mt-2 w-full"
         >
-          <span>{esMxMessages.auth.submitRegister}</span>
-          <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+          {esMxMessages.auth.submitRegister}
         </Button>
       </form>
 

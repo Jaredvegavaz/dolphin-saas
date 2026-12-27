@@ -104,7 +104,7 @@ describe("@dolphin/ui components SSR & accessibility invariants", () => {
     expect(pillMarkup).toContain('aria-selected="true"');
     expect(pillMarkup).toContain("tabular-nums");
     expect(pillMarkup).toContain("no-scrollbar");
-    expect(pillMarkup).toContain("rounded-[8px]");
+    expect(pillMarkup).toContain("rounded-[var(--radius-tag)]");
     expect(pillMarkup).toContain("whitespace-nowrap");
 
     const wrappedPillMarkup = renderToStaticMarkup(

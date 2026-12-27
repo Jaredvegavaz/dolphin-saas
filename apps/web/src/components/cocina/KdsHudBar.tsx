@@ -122,7 +122,7 @@ export function KdsHudBar({
                 : queueLabel
             }
             className={cn(
-              "spatial-focus-ring inline-flex min-h-11 items-center rounded-[var(--radius-pill)]",
+              "spatial-focus-ring inline-flex min-h-11 items-center rounded-[var(--radius-control)]",
               queuedCount > 0 && isOnline ? "cursor-pointer" : "cursor-default",
             )}
           >

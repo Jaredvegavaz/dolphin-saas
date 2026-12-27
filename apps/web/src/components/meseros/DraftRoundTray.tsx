@@ -91,7 +91,7 @@ export function DraftRoundTray({
                 type="button"
                 aria-label={`Quitar uno de ${line.menuItem.name}`}
                 onClick={() => onAdjustQty(line.clientLineUuid, -1)}
-                className="spatial-focus-ring inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--glass-plane-2)] text-[var(--ink-primary)]"
+                className="spatial-focus-ring inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--glass-plane-2)] text-[var(--ink-primary)]"
               >
                 <Minus className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -102,7 +102,7 @@ export function DraftRoundTray({
                 type="button"
                 aria-label={`Sumar uno a ${line.menuItem.name}`}
                 onClick={() => onAdjustQty(line.clientLineUuid, 1)}
-                className="spatial-focus-ring inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--glass-plane-2)] text-[var(--ink-primary)]"
+                className="spatial-focus-ring inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--glass-plane-2)] text-[var(--ink-primary)]"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
               </button>

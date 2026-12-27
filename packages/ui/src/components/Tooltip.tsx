@@ -40,7 +40,7 @@ export const TooltipContent = React.forwardRef<
         sideOffset={sideOffset}
         className={cn(
           "z-50 overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)]",
-          "bg-[var(--glass-plane-3)] [backdrop-filter:var(--glass-blur-3)]",
+          "bg-[var(--glass-plane-3)]",
           "px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)]",
           "shadow-[var(--elevation-2),var(--glass-rim-specular)]",
           "origin-[var(--radix-tooltip-content-transform-origin)]",

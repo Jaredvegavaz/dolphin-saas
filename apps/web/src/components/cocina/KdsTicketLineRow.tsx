@@ -80,7 +80,7 @@ export function KdsTicketLineRow({
           <div className="flex items-center gap-2">
             <span
               className={cn(
-                "tabular-nums inline-flex min-w-10 shrink-0 items-center justify-center rounded-[var(--radius-pill)] px-2 py-0.5 text-lg font-semibold",
+                "tabular-nums inline-flex min-w-10 shrink-0 items-center justify-center rounded-[var(--radius-tag)] px-2 py-0.5 text-lg font-semibold",
                 isDone
                   ? "bg-[var(--status-available)] text-[var(--accent-secondary-foreground)]"
                   : "bg-[var(--glass-plane-3)] text-[var(--ink-primary)]",
@@ -133,7 +133,7 @@ export function KdsTicketLineRow({
               {customizations.map((mod, idx) => (
                 <span
                   key={idx}
-                  className="rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--glass-plane-1)] px-2 py-0.5 text-sm font-medium text-[var(--ink-primary)]"
+                  className="rounded-[var(--radius-tag)] border border-[var(--border-subtle)] bg-[var(--glass-plane-1)] px-2 py-0.5 text-sm font-medium text-[var(--ink-primary)]"
                 >
                   {mod}
                 </span>
@@ -153,13 +153,13 @@ export function KdsTicketLineRow({
         </div>
 
         {isFree ? (
-          <span className="mt-0.5 inline-flex min-h-7 shrink-0 items-center rounded-[var(--radius-pill)] border border-[var(--accent-secondary)] px-2.5 text-sm font-semibold text-[var(--ink-primary)]">
+          <span className="mt-0.5 inline-flex min-h-7 shrink-0 items-center rounded-[var(--radius-tag)] border border-[var(--accent-secondary)] px-2.5 text-sm font-semibold text-[var(--ink-primary)]">
             Yo lo hago
           </span>
         ) : isOthers ? null : (
           <span
             className={cn(
-              "mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-pill)] border",
+              "mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-tag)] border",
               isDone
                 ? "border-[var(--status-available)] bg-[var(--status-available)] text-[var(--accent-secondary-foreground)]"
                 : "border-[var(--border-subtle)] bg-[var(--glass-plane-1)] text-[var(--ink-muted)]",

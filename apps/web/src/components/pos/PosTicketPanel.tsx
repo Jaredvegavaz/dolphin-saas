@@ -1,17 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChefHat } from "lucide-react";
 import {
-  Badge,
   Button,
   Dialog,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  GlassPanel,
-  StatusPill,
+  cn,
   toast,
 } from "@dolphin/ui";
 import { requestPreBillAction } from "@/actions/pos-checkout";
@@ -21,7 +18,8 @@ import { CheckoutDialog } from "./CheckoutDialog";
 import { PosTicketContextBar, type DraftOrderSettings } from "./PosTicketContextBar";
 import { AddCourseControl } from "./AddCourseControl";
 import { AllergyControl } from "./AllergyControl";
-import { getOrderTitleWithFolio } from "./order-title";
+import { AccountOptions } from "./AccountOptions";
+import { describeAccount, getOrderTitle } from "./order-title";
 import { PosTicketFooter } from "./PosTicketFooter";
 import { PosTicketLines } from "./PosTicketLines";
 import { SplitBillDialog } from "./SplitBillDialog";
@@ -68,6 +66,9 @@ export function PosTicketPanel({
   onOrderSettled: (receiptText: string | null) => void;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [editingService, setEditingService] = useState(false);
+  const [allergyOpen, setAllergyOpen] = useState(false);
+  const [addingCourse, setAddingCourse] = useState(false);
   const [sendingKitchen, setSendingKitchen] = useState(false);
   const [requestingPreBill, setRequestingPreBill] = useState(false);
   const [splitOpen, setSplitOpen] = useState(false);
@@ -83,6 +84,8 @@ export function PosTicketPanel({
 
   const orderId = order?.id;
   const lineCount = order?.lines.length ?? 0;
+  // Once there are dishes, the service details fold so the dishes get the room.
+  const isServiceOpen = editingService || lineCount === 0;
   const lastSeen = useRef({ orderId, lineCount });
 
   // Brings the dish just added into view; other changes leave the scroll alone.
@@ -170,65 +173,98 @@ export function PosTicketPanel({
 
   return (
     <>
-      <GlassPanel
-        plane={3}
-        radius="sheet"
-        className="flex flex-col gap-3 p-4 lg:h-full"
+      <section
+        aria-label="Cuenta"
+        className={cn(
+          "flex flex-col gap-3 bg-[var(--glass-plane-2)] p-4 lg:h-full",
+          mode === "fullscreen"
+            ? "rounded-[var(--radius-card)] shadow-[var(--surface-line)] lg:rounded-none lg:border-l lg:border-[var(--border-subtle)] lg:px-5 lg:shadow-none"
+            : "rounded-[var(--radius-card)] shadow-[var(--surface-line)]",
+        )}
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-base font-semibold text-[var(--ink-primary)]">
-                {order ? getOrderTitleWithFolio(order) : "Nueva cuenta"}
-              </h2>
-              {order?.billRequested ? (
-                <StatusPill variant="warning">Pre-cuenta</StatusPill>
-              ) : null}
-            </div>
+        <header className="flex shrink-0 items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-xl font-semibold tracking-[-0.015em] break-words text-[var(--ink-primary)]">
+              {order ? getOrderTitle(order) : "Nueva cuenta"}
+            </h2>
+            <p className="text-sm text-[var(--ink-muted)]">
+              {order ? describeAccount(order) : "Toca un platillo para abrirla"}
+            </p>
+            {order?.billRequested || taxZone === "BORDER_8" ? (
+              <p className="text-sm font-medium text-[var(--status-warning)]">
+                {[
+                  order?.billRequested ? "Pidió la cuenta" : null,
+                  taxZone === "BORDER_8" ? "IVA de frontera 8%" : null,
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
+              </p>
+            ) : null}
           </div>
-
-          {taxZone === "BORDER_8" ? <Badge variant="warning">Frontera 8%</Badge> : null}
-        </div>
+          {order ? (
+            <AccountOptions
+              canPrintBill={billTotalCents > 0}
+              busy={requestingPreBill}
+              hasAllergy={order.hasAllergy}
+              onPrintBill={() => void handleRequestPreBill()}
+              onEditService={() => setEditingService(true)}
+              onAllergy={() => setAllergyOpen(true)}
+              onAddCourse={() => setAddingCourse(true)}
+            />
+          ) : null}
+        </header>
 
         <div
           ref={scrollRef}
-          className="flex flex-col gap-3 lg:-mx-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-2 lg:py-1"
+          className="flex flex-col gap-3 border-t border-[var(--border-subtle)] pt-3 lg:-mx-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:px-2"
         >
-          <PosTicketContextBar
-            mode={mode}
-            tables={tables}
-            pricelists={pricelists}
-            order={order}
-            draftSettings={draftSettings}
-            onDraftSettingsChange={onDraftSettingsChange}
-            onSyncContext={(patch) => void syncContext(patch)}
-          />
-
-          {order ? (
-            <AllergyControl order={order} onOrderUpdated={onOrderUpdated} />
-          ) : null}
-
-          {order ? (
-            <PosTicketLines
-              order={order}
-              permissions={permissions}
-              onOrderUpdated={onOrderUpdated}
-            />
-          ) : (
-            <div className="flex flex-1 flex-col items-center justify-center gap-3 py-8 text-center">
-              <ChefHat className="h-8 w-8 text-[var(--ink-muted)]" aria-hidden="true" />
-              <p className="text-sm text-[var(--ink-secondary)]">
-                Toca un platillo para abrir la cuenta.
-              </p>
-              <Button type="button" variant="glass" size="sm" onClick={handleCreateBlankOrder}>
-                Abrir cuenta sin platillos
-              </Button>
+          {isServiceOpen ? (
+            <div>
+              <PosTicketContextBar
+                mode={mode}
+                tables={tables}
+                pricelists={pricelists}
+                order={order}
+                draftSettings={draftSettings}
+                onDraftSettingsChange={onDraftSettingsChange}
+                onSyncContext={(patch) => void syncContext(patch)}
+                onDone={lineCount > 0 ? () => setEditingService(false) : undefined}
+              />
             </div>
-          )}
-
-          {order && lineCount > 0 ? (
-            <AddCourseControl orderId={order.id} onOrderUpdated={onOrderUpdated} />
           ) : null}
+
+          {order ? (
+            <>
+              <AllergyControl
+                order={order}
+                open={allergyOpen}
+                onOpenChange={setAllergyOpen}
+                onOrderUpdated={onOrderUpdated}
+              />
+              <PosTicketLines
+                order={order}
+                permissions={permissions}
+                onOrderUpdated={onOrderUpdated}
+              />
+              {addingCourse ? (
+                <AddCourseControl
+                  orderId={order.id}
+                  onClose={() => setAddingCourse(false)}
+                  onOrderUpdated={onOrderUpdated}
+                />
+              ) : null}
+            </>
+          ) : (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="self-start"
+              onClick={handleCreateBlankOrder}
+            >
+              Abrir cuenta sin platillos
+            </Button>
+          )}
         </div>
 
         <PosTicketFooter
@@ -237,16 +273,14 @@ export function PosTicketPanel({
           unsentDeltaCount={unsentDeltaCount}
           canSettlePayments={permissions.canSettlePayments}
           sendingKitchen={sendingKitchen}
-          requestingPreBill={requestingPreBill}
           onSendKitchen={handleSendKitchen}
-          onRequestPreBill={handleRequestPreBill}
           onSplit={() => setSplitOpen(true)}
           onCheckout={() => {
             setPresetCheckoutAmount(null);
             setCheckoutOpen(true);
           }}
         />
-      </GlassPanel>
+      </section>
 
       {order ? (
         <>

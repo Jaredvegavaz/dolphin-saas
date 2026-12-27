@@ -158,7 +158,7 @@ export function TableOrderWorkspace({
             type="button"
             onClick={onBack}
             aria-label="Volver a mesas"
-            className="spatial-focus-ring inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--glass-plane-1)] text-[var(--ink-primary)]"
+            className="spatial-focus-ring inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--glass-plane-1)] text-[var(--ink-primary)]"
           >
             <ArrowLeft className="h-5 w-5" aria-hidden="true" />
           </button>

@@ -88,14 +88,14 @@ export function StorefrontHeader({
           <div
             role="group"
             aria-label="Modalidad de pedido"
-            className="inline-flex self-start rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-1 md:self-center"
+            className="inline-flex self-start rounded-[var(--radius-tag)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-1 md:self-center"
           >
             {storefront.pickupEnabled ? (
               <button
                 type="button"
                 onClick={() => onServiceModeChange("TAKEOUT")}
                 className={cn(
-                  "spatial-focus-ring inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-pill)] px-4 text-sm font-medium transition-[background-color,color] duration-150 ease-[var(--ease-out)] motion-reduce:transition-none",
+                  "spatial-focus-ring inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] px-4 text-sm font-medium transition-[background-color,color] duration-150 ease-[var(--ease-out)] motion-reduce:transition-none",
                   serviceMode === "TAKEOUT"
                     ? "bg-[var(--accent-secondary)] text-[var(--accent-secondary-foreground)] shadow-[var(--elevation-1)]"
                     : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]",
@@ -110,7 +110,7 @@ export function StorefrontHeader({
                 type="button"
                 onClick={() => onServiceModeChange("DELIVERY")}
                 className={cn(
-                  "spatial-focus-ring inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-pill)] px-4 text-sm font-medium transition-[background-color,color] duration-150 ease-[var(--ease-out)] motion-reduce:transition-none",
+                  "spatial-focus-ring inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] px-4 text-sm font-medium transition-[background-color,color] duration-150 ease-[var(--ease-out)] motion-reduce:transition-none",
                   serviceMode === "DELIVERY"
                     ? "bg-[var(--accent-secondary)] text-[var(--accent-secondary-foreground)] shadow-[var(--elevation-1)]"
                     : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]",

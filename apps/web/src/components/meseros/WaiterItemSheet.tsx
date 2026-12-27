@@ -178,7 +178,7 @@ export function WaiterItemSheet({
                   type="button"
                   onClick={() => setCourseId(crs.id)}
                   className={cn(
-                    "spatial-focus-ring inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-pill)] border px-3 text-xs font-medium",
+                    "spatial-focus-ring inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-control)] border px-3 text-xs font-medium",
                     resolvedCourseId === crs.id
                       ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)] text-[var(--ink-primary)]"
                       : "border-[var(--border-subtle)] bg-[var(--glass-plane-2)] text-[var(--ink-secondary)]",
@@ -200,7 +200,7 @@ export function WaiterItemSheet({
                 onClick={() =>
                   setKitchenNote((prev) => (prev ? `${prev}, ${chip}` : chip))
                 }
-                className="spatial-focus-ring inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 text-xs font-medium text-[var(--ink-primary)]"
+                className="spatial-focus-ring inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 text-xs font-medium text-[var(--ink-primary)]"
               >
                 + {chip}
               </button>

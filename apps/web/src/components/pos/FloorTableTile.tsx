@@ -181,7 +181,7 @@ function OptionsMenu({
           type="button"
           aria-label={`Opciones para ${table.name}`}
           className={cn(
-            "spatial-focus-ring pointer-events-auto relative z-10 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-pill)] text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)]",
+            "spatial-focus-ring pointer-events-auto relative z-10 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-control)] text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)]",
             className,
           )}
         >
@@ -216,7 +216,7 @@ function OptionsMenu({
 }
 
 const MOVE_BUTTON =
-  "spatial-focus-ring absolute z-10 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius-pill)] text-[var(--ink-secondary)] hover:bg-[var(--accent-secondary-soft)] hover:text-[var(--accent-secondary)]";
+  "spatial-focus-ring absolute z-10 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius-tag)] text-[var(--ink-secondary)] hover:bg-[var(--accent-secondary-soft)] hover:text-[var(--accent-secondary)]";
 
 /** Edit mode: a compass around the name that moves the table one grid cell at a time. */
 function MoveCross({

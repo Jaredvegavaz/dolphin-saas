@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ClipboardList, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import {
   Button,
   Dialog,
@@ -21,9 +21,11 @@ const SEARCH_FROM = 6;
 export function OpenAccountsMenu({
   orders,
   activeOrderId,
+  triggerClassName,
 }: {
   orders: PosWorkspaceBootstrap["openOrders"];
   activeOrderId: string | null;
+  triggerClassName: string;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -36,18 +38,16 @@ export function OpenAccountsMenu({
 
   return (
     <>
-      <Button
+      <button
         type="button"
-        variant="glass"
-        size="md"
+        className={triggerClassName}
         onClick={() => {
           setQuery("");
           setOpen(true);
         }}
       >
-        <ClipboardList className="h-4 w-4" aria-hidden="true" />
-        Cuentas abiertas ({orders.length})
-      </Button>
+        Cuentas abiertas{orders.length > 0 ? ` (${orders.length})` : ""}
+      </button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md" aria-describedby={undefined}>
           <DialogHeader>
@@ -65,7 +65,9 @@ export function OpenAccountsMenu({
             ) : null}
             {visible.length === 0 ? (
               <p className="py-6 text-center text-sm text-[var(--ink-secondary)]">
-                Ninguna cuenta coincide con la búsqueda.
+                {orders.length === 0
+                  ? "No hay cuentas abiertas en este momento."
+                  : "Ninguna cuenta coincide con la búsqueda."}
               </p>
             ) : (
               <ul className="flex max-h-[50dvh] flex-col gap-2 overflow-y-auto p-1">

@@ -108,7 +108,7 @@ export function Mascot({ side, className }: { side: PanelSide; className?: strin
             src={panel === "left" ? "/mascota/delfin-derecha.webp" : "/mascota/delfin-izquierda.webp"}
             alt=""
             width={900}
-            height={691}
+            height={712}
             loading="eager"
             data-resting={panel === side}
             className={styles.pose}
@@ -125,7 +125,7 @@ export function Mascot({ side, className }: { side: PanelSide; className?: strin
           src={side === "left" ? "/mascota/delfin-derecha-tapado.webp" : "/mascota/delfin-izquierda-tapado.webp"}
           alt=""
           width={900}
-          height={691}
+          height={712}
           loading="eager"
           className={styles.covered}
         />

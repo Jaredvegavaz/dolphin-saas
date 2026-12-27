@@ -1,6 +1,6 @@
 "use client";
 
-import { CreditCard, Receipt, Scissors, Send } from "lucide-react";
+import { Send, Split } from "lucide-react";
 import { Button } from "@dolphin/ui";
 import { formatMxn, type PosOrderDetailDto } from "./types";
 
@@ -11,9 +11,7 @@ export function PosTicketFooter({
   unsentDeltaCount,
   canSettlePayments,
   sendingKitchen,
-  requestingPreBill,
   onSendKitchen,
-  onRequestPreBill,
   onSplit,
   onCheckout,
 }: {
@@ -22,75 +20,71 @@ export function PosTicketFooter({
   unsentDeltaCount: number;
   canSettlePayments: boolean;
   sendingKitchen: boolean;
-  requestingPreBill: boolean;
   onSendKitchen: () => void;
-  onRequestPreBill: () => void;
   onSplit: () => void;
   onCheckout: () => void;
 }) {
+  const hasBill = order !== null && billTotalCents > 0;
   return (
     <div className="flex shrink-0 flex-col gap-3 border-t border-[var(--border-subtle)] pt-3">
-      <div className="flex items-end justify-between gap-3">
-        <div className="flex flex-col text-xs text-[var(--ink-secondary)]">
-          <span className="tabular-nums">
-            Subtotal {formatMxn(order?.subtotalExclCents ?? 0)}
-          </span>
-          <span className="tabular-nums">Impuestos {formatMxn(order?.taxCents ?? 0)}</span>
-          {order && order.discountCents > 0 ? (
-            <span className="tabular-nums text-[var(--status-available)]">
-              Descuento -{formatMxn(order.discountCents)}
-            </span>
-          ) : null}
+      <dl className="flex flex-col gap-1 text-sm text-[var(--ink-muted)]">
+        <AmountRow label="Subtotal" cents={order?.subtotalExclCents ?? 0} />
+        <AmountRow label="Impuestos" cents={order?.taxCents ?? 0} />
+        {order && order.discountCents > 0 ? (
+          <AmountRow label="Descuento" cents={-order.discountCents} />
+        ) : null}
+        <div className="flex items-baseline justify-between gap-3 text-[var(--ink-primary)]">
+          <dt className="text-base font-semibold">Total</dt>
+          <dd className="text-3xl font-semibold tracking-[-0.03em] tabular-nums">
+            {formatMxn(billTotalCents)}
+          </dd>
         </div>
-        <p className="tabular-nums text-xl font-semibold text-[var(--ink-primary)]">
-          Total {formatMxn(billTotalCents)}
-        </p>
-      </div>
+      </dl>
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-2">
         <Button
           type="button"
           variant="glass"
-          disabled={!order || billTotalCents <= 0}
-          loading={requestingPreBill}
-          onClick={onRequestPreBill}
-        >
-          <Receipt className="h-4 w-4" aria-hidden="true" />
-          Pre-cuenta
-        </Button>
-
-        <Button
-          type="button"
-          variant="glass"
-          disabled={!order || billTotalCents <= 0}
-          onClick={onSplit}
-        >
-          <Scissors className="h-4 w-4" aria-hidden="true" />
-          Dividir
-        </Button>
-
-        <Button
-          type="button"
-          variant="brand"
-          className="px-2"
+          size="lg"
+          className="px-3 text-sm"
           disabled={!order || unsentDeltaCount === 0}
           loading={sendingKitchen}
           onClick={onSendKitchen}
         >
-          <Send className="h-4 w-4" aria-hidden="true" />
+          <Send className="h-5 w-5" aria-hidden="true" />
           Enviar a cocina{unsentDeltaCount > 0 ? ` (${unsentDeltaCount})` : ""}
         </Button>
-
         <Button
           type="button"
-          variant="primary"
-          disabled={!order || billTotalCents <= 0 || !canSettlePayments}
-          onClick={onCheckout}
+          variant="glass"
+          size="lg"
+          className="px-3 text-sm"
+          disabled={!hasBill}
+          onClick={onSplit}
         >
-          <CreditCard className="h-4 w-4" aria-hidden="true" />
-          Cobrar
+          <Split className="h-5 w-5" aria-hidden="true" />
+          Dividir
         </Button>
       </div>
+      <Button
+        type="button"
+        variant="primary"
+        size="lg"
+        className="min-h-16 w-full text-lg"
+        disabled={!hasBill || !canSettlePayments}
+        onClick={onCheckout}
+      >
+        {hasBill ? `Cobrar ${formatMxn(billTotalCents)}` : "Cobrar"}
+      </Button>
+    </div>
+  );
+}
+
+function AmountRow({ label, cents }: { label: string; cents: number }) {
+  return (
+    <div className="flex justify-between gap-3">
+      <dt>{label}</dt>
+      <dd className="tabular-nums text-[var(--ink-primary)]">{formatMxn(cents)}</dd>
     </div>
   );
 }

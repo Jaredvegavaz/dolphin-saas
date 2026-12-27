@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Printer, Search } from "lucide-react";
+import { Printer } from "lucide-react";
 import {
   Button,
   Dialog,
@@ -10,10 +10,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DishCard,
-  EmptyState,
-  Input,
-  PillBar,
   SpatialCanvas,
   cn,
   toast,
@@ -26,10 +22,10 @@ import { useTheme } from "@/components/theme/ThemeProvider";
 import type { AddOrderItemInput } from "@/schemas/pos";
 import { ItemCustomizerSheet } from "./ItemCustomizerSheet";
 import { PosMobileAccountBar } from "./PosMobileAccountBar";
-import { PosWorkspaceHeader } from "./PosWorkspaceHeader";
+import { PosMenuBrowser } from "./PosMenuBrowser";
+import { PosTopBar, TableAccountHeader } from "./PosWorkspaceHeader";
 import { PosTicketPanel, type DraftOrderSettings } from "./PosTicketPanel";
 import {
-  formatMxn,
   type PosCatalogItemDto,
   type PosOrderDetailDto,
   type PosWorkspaceBootstrap,
@@ -39,18 +35,19 @@ export function PosWorkspaceClient({
   bootstrap,
   mode,
   initialTableId,
+  personName = "",
   canOpenMenu = true,
 }: {
   bootstrap: PosWorkspaceBootstrap;
   mode: "table" | "fullscreen";
   initialTableId?: string;
+  /** Who signed in; a person identified with their PIN goes first. */
+  personName?: string;
   canOpenMenu?: boolean;
 }) {
   const router = useRouter();
   const { theme } = useTheme();
   const ticketRef = useRef<HTMLDivElement>(null);
-  const [selectedCategoryId, setSelectedCategoryId] = useState("ALL");
-  const [searchQuery, setSearchQuery] = useState("");
   const [activeOrder, setActiveOrder] = useState<PosOrderDetailDto | null>(
     bootstrap.activeOrder,
   );
@@ -71,19 +68,6 @@ export function PosWorkspaceClient({
     customerName: bootstrap.activeOrder?.customerName ?? "",
     customerPhone: bootstrap.activeOrder?.customerPhone ?? "",
   }));
-
-  const filteredItems = bootstrap.items.filter((item) => {
-    if (selectedCategoryId !== "ALL" && item.categoryId !== selectedCategoryId) {
-      return false;
-    }
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      item.name.toLowerCase().includes(q) ||
-      (item.sku ?? "").toLowerCase().includes(q) ||
-      (item.barcode ?? "").toLowerCase().includes(q)
-    );
-  });
 
   function isComplexItem(item: PosCatalogItemDto): boolean {
     return (
@@ -152,92 +136,37 @@ export function PosWorkspaceClient({
     });
   }
 
+  const isFullscreen = mode === "fullscreen";
   const workspaceContent = (
     <div
       className={cn(
-        "flex flex-col gap-4 lg:min-h-[480px]",
-        mode === "fullscreen"
-          ? "lg:h-[calc(100dvh-2.5rem)]"
-          : "lg:h-[calc(100dvh-8.5rem)]",
+        "flex flex-col lg:min-h-[480px]",
+        isFullscreen ? "lg:min-h-0 lg:flex-1" : "gap-4 lg:h-[calc(100dvh-4.5rem)]",
         activeOrder && "pb-20 lg:pb-0",
       )}
     >
-      <PosWorkspaceHeader
-        bootstrap={bootstrap}
-        mode={mode}
-        tableName={mode === "table" ? (initialTable?.name ?? null) : null}
-        activeOrderId={activeOrder?.id ?? null}
-        canOpenMenu={canOpenMenu}
-      />
+      {isFullscreen ? null : (
+        <TableAccountHeader
+          tableName={initialTable?.name ?? "Mesa"}
+          activeOrderId={activeOrder?.id ?? null}
+        />
+      )}
 
-      <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[1fr_410px] xl:grid-cols-[1fr_430px]">
-        <div className="flex min-w-0 flex-col gap-3 lg:min-h-0">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <PillBar
-              ariaLabel="Categorías del menú"
-              value={selectedCategoryId}
-              onValueChange={setSelectedCategoryId}
-              items={[
-                { id: "ALL", label: "Todos" },
-                ...bootstrap.categories.map((c) => ({ id: c.id, label: c.name })),
-              ]}
-            />
-
-            <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
-              <Search
-                className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]"
-                aria-hidden="true"
-              />
-              <Input
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Buscar platillo"
-                aria-label="Buscar platillo o código"
-                className="pl-9"
-              />
-            </div>
-          </div>
-
-          {filteredItems.length === 0 ? (
-            <EmptyState
-              title="Sin platillos coincidentes"
-              description="Prueba otra categoría o limpia la búsqueda actual."
-            />
-          ) : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:min-h-0 lg:auto-rows-max lg:overflow-y-auto lg:p-1 xl:grid-cols-4">
-              {filteredItems.map((item) => {
-                const complex = isComplexItem(item);
-                const badgeText =
-                  item.itemType === "COMBO"
-                    ? "Combo"
-                    : item.variants.length > 0
-                      ? `${item.variants.length} tam.`
-                      : item.modifierGroups.length > 0
-                        ? "Opciones"
-                        : undefined;
-
-                return (
-                  <DishCard
-                    key={item.id}
-                    title={item.name}
-                    price={formatMxn(item.basePriceCents)}
-                    imageUrl={item.imageUrl}
-                    allergens={item.allergenTags}
-                    hasAllergens={item.hasMedicalAllergyWarning}
-                    snoozed={item.snoozed}
-                    snoozedLabel={item.snoozeReason ? `Agotado · ${item.snoozeReason}` : "Agotado"}
-                    badge={badgeText}
-                    disabled={addingItemId === item.id}
-                    onSelect={() =>
-                      complex ? setCustomizingItem(item) : handleDishTap(item)
-                    }
-                    onAdd={() => handleDishTap(item)}
-                  />
-                );
-              })}
-            </div>
-          )}
-        </div>
+      <div
+        className={cn(
+          "grid lg:min-h-0 lg:flex-1",
+          isFullscreen
+            ? "gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_23.5rem] lg:gap-0 lg:p-0 xl:grid-cols-[minmax(0,1fr)_25rem]"
+            : "gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]",
+        )}
+      >
+        <PosMenuBrowser
+          bootstrap={bootstrap}
+          order={activeOrder}
+          addingItemId={addingItemId}
+          flush={isFullscreen}
+          onSelect={handleDishTap}
+        />
 
         <div ref={ticketRef} className="scroll-mt-3 lg:min-h-0">
           <PosTicketPanel
@@ -322,16 +251,19 @@ export function PosWorkspaceClient({
     </div>
   );
 
-  if (mode === "fullscreen") {
-    return (
-      <SpatialCanvas theme={theme} className="min-h-screen p-3 sm:p-5">
-        <div className="mx-auto flex w-full max-w-[1520px] flex-col gap-3">
-          <PrintBridge />
-          {workspaceContent}
-        </div>
-      </SpatialCanvas>
-    );
-  }
-
-  return workspaceContent;
+  if (!isFullscreen) return workspaceContent;
+  return (
+    <SpatialCanvas theme={theme} className="flex min-h-dvh flex-col lg:h-dvh">
+      <PosTopBar
+        bootstrap={bootstrap}
+        activeOrderId={activeOrder?.id ?? null}
+        personName={bootstrap.activeOperatorName ?? personName}
+        canOpenMenu={canOpenMenu}
+      />
+      <div className="shrink-0 empty:hidden lg:px-4 lg:pt-3">
+        <PrintBridge />
+      </div>
+      <main className="flex min-h-0 flex-1 flex-col">{workspaceContent}</main>
+    </SpatialCanvas>
+  );
 }

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ChefHat, Plus } from "lucide-react";
 import { Badge, Button, EmptyState, GlassPanel } from "@dolphin/ui";
 import { RowButton, RowList } from "@/components/screen/RowList";
+import { KitchenPrinterLinks } from "@/components/kitchens/KitchenPrinterLinks";
 import { ScreenHeader } from "@/components/screen/ScreenHeader";
 import { esMxMessages } from "@/lib/i18n";
 import { KitchenDialog } from "./KitchenDialog";
@@ -45,7 +46,6 @@ export function KitchensClient({
     <GlassPanel plane={2} radius="window" className="flex flex-col gap-4 p-4 sm:p-6">
       <ScreenHeader
         title={esMxMessages.navigation.kitchens}
-        backHref="/app/configuracion"
         primary={
           stations.length > 0
             ? {
@@ -56,6 +56,7 @@ export function KitchensClient({
             : null
         }
       />
+      <KitchenPrinterLinks current="kitchens" />
 
       {active.length > 0 ? <KitchenScreensSwitch stations={active} /> : null}
 

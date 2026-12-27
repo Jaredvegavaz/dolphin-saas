@@ -89,7 +89,7 @@ export function ModifierOptionCard({
           {siblings.map((other) => (
             <label
               key={other.clientKey}
-              className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--surface-input)] px-3 text-xs text-[var(--ink-primary)]"
+              className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-input)] px-3 text-xs text-[var(--ink-primary)]"
             >
               <Checkbox
                 checked={option.excludedKeys.includes(other.clientKey)}

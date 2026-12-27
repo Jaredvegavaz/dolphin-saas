@@ -12,17 +12,21 @@ export async function GET() {
 
   const { ctx } = authResult;
   const db = getTenantDb(ctx.tenantCtx);
-  const jobs = await db.printJob.findMany({
-    where: unprintedJobsWhere(ctx.locationId),
-    select: { printer: { select: { name: true } } },
-    take: 100,
-  });
+  const [jobs, printersCount] = await Promise.all([
+    db.printJob.findMany({
+      where: unprintedJobsWhere(ctx.locationId),
+      select: { printer: { select: { name: true } } },
+      take: 100,
+    }),
+    db.kitchenPrinter.count({ where: { locationId: ctx.locationId, isActive: true } }),
+  ]);
 
   const countByPrinter = new Map<string, number>();
   for (const { printer } of jobs) {
     if (printer) countByPrinter.set(printer.name, (countByPrinter.get(printer.name) ?? 0) + 1);
   }
   return NextResponse.json({
+    printersCount,
     late: [...countByPrinter].map(([printerName, count]) => ({ printerName, count })),
   });
 }

@@ -25,7 +25,7 @@ export interface DishCardProps {
   className?: string;
 }
 
-/** Spatial dish tile with optional 4:3 photo header, typographic fallback, inline allergens, and 86'd state. */
+/** Dish card of the online menu with optional 4:3 photo header, typographic fallback, inline allergens, and 86'd state. */
 export function DishCard({
   title,
   price,
@@ -61,7 +61,7 @@ export function DishCard({
   const mediaAndInfo = (
     <>
       {hasPhoto ? (
-        <div className="relative mb-2.5 aspect-[4/3] w-full overflow-hidden rounded-[8px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)]">
+        <div className="relative mb-2.5 aspect-[4/3] w-full overflow-hidden rounded-[var(--radius-tag)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)]">
           <img
             src={imageUrl ?? undefined}
             alt={imageAlt ?? title}
@@ -72,7 +72,7 @@ export function DishCard({
           />
 
           {badge ? (
-            <span className="tabular-nums absolute top-2 left-2 inline-flex items-center rounded-[6px] border border-[var(--border-subtle)] bg-[var(--glass-plane-3)] px-2 py-0.5 text-xs font-medium text-[var(--ink-primary)] shadow-[var(--elevation-1)]">
+            <span className="tabular-nums absolute top-2 left-2 inline-flex items-center rounded-[var(--radius-tag)] border border-[var(--border-subtle)] bg-[var(--glass-plane-3)] px-2 py-0.5 text-xs font-medium text-[var(--ink-primary)] shadow-[var(--elevation-1)]">
               {badge}
             </span>
           ) : null}
@@ -83,7 +83,7 @@ export function DishCard({
               aria-label={snoozedLabel}
               className="absolute inset-0 flex items-center justify-center bg-[var(--glass-scrim)] p-2"
             >
-              <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--glass-plane-3)] px-2.5 py-1 text-xs font-medium text-[var(--status-danger)] shadow-[var(--elevation-1)]">
+              <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-tag)] border border-[var(--border-subtle)] bg-[var(--glass-plane-3)] px-2.5 py-1 text-xs font-medium text-[var(--status-danger)] shadow-[var(--elevation-1)]">
                 <Ban aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.5} />
                 <span>{snoozedLabel}</span>
               </span>
@@ -93,7 +93,7 @@ export function DishCard({
       ) : badge || snoozed ? (
         <div className="mb-2 flex flex-wrap items-center gap-1.5">
           {badge ? (
-            <span className="tabular-nums inline-flex items-center rounded-[6px] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--ink-secondary)]">
+            <span className="tabular-nums inline-flex items-center rounded-[var(--radius-tag)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--ink-secondary)]">
               {badge}
             </span>
           ) : null}
@@ -102,7 +102,7 @@ export function DishCard({
             <span
               role="status"
               aria-label={snoozedLabel}
-              className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--status-danger-soft)] px-2 py-0.5 text-xs font-medium text-[var(--status-danger)]"
+              className="inline-flex items-center gap-1 rounded-[var(--radius-tag)] border border-[var(--border-subtle)] bg-[var(--status-danger-soft)] px-2 py-0.5 text-xs font-medium text-[var(--status-danger)]"
             >
               <Ban aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={1.5} />
               <span>{snoozedLabel}</span>
@@ -114,7 +114,7 @@ export function DishCard({
       <div className="flex flex-col gap-1 text-left">
         <h3
           className={cn(
-            "line-clamp-2 text-sm font-semibold leading-snug text-[var(--ink-primary)]",
+            "line-clamp-2 text-base font-medium leading-snug text-[var(--ink-primary)]",
             snoozed && "text-[var(--ink-muted)]",
           )}
         >
@@ -161,7 +161,7 @@ export function DishCard({
           disabled={isUnavailable}
           onClick={onSelect}
           className={cn(
-            "spatial-focus-ring flex w-full flex-col rounded-[8px] text-left",
+            "spatial-focus-ring flex w-full flex-col rounded-[var(--radius-tag)] text-left",
             !isUnavailable ? "cursor-pointer" : "cursor-not-allowed",
           )}
         >
@@ -190,12 +190,12 @@ export function DishCard({
             "spatial-focus-ring inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-control)] select-none",
             "transition-[transform,background-color,border-color,color] duration-150 ease-[var(--ease-out)] motion-reduce:transition-none",
             !isUnavailable
-              ? "cursor-pointer bg-[var(--accent-primary)] text-[var(--accent-primary-foreground)] shadow-[var(--elevation-1)] hover:bg-[var(--accent-primary-hover)] active:bg-[var(--accent-primary-active)]"
+              ? "cursor-pointer border border-[var(--border-control)] bg-[var(--glass-plane-2)] text-[var(--accent-primary)] hover:bg-[var(--accent-primary-soft)] active:bg-[var(--surface-subtle-hover)]"
               : "cursor-not-allowed border border-[var(--border-subtle)] bg-[var(--surface-muted)] text-[var(--ink-secondary)] shadow-none",
             !isUnavailable && !reducedMotion && "active:scale-[0.96]",
           )}
         >
-          <Plus aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />
+          <Plus aria-hidden="true" className="h-5 w-5" strokeWidth={1.5} />
         </button>
       </div>
     </GlassPanel>
