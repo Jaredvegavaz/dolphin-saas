@@ -107,7 +107,7 @@ export function BranchSwitcher({
                   />
                   <div className="flex min-w-0 flex-col">
                     <span className="truncate font-medium">{loc.name}</span>
-                    <span className="tabular-nums text-[11px] text-[var(--ink-secondary)]">
+                    <span className="tabular-nums text-xs text-[var(--ink-secondary)]">
                       {loc.taxZone === "BORDER_8" ? "Frontera 8%" : "IVA 16%"}
                       {loc.postalCode ? ` · CP ${loc.postalCode}` : ""}
                     </span>

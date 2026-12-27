@@ -1,25 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, Clock, Megaphone, Send } from "lucide-react";
-import {
-  Badge,
-  Button,
-  EmptyState,
-  GlassPanel,
-  StatusPill,
-  Textarea,
-  cn,
-  toast,
-} from "@dolphin/ui";
+import { Megaphone, Send } from "lucide-react";
+import { Button, EmptyState, GlassPanel, PillBar, Textarea, cn, toast } from "@dolphin/ui";
 import { esMxMessages } from "@dolphin/i18n";
 import { sendKitchenMessageAction } from "@/actions/waiter-service-actions";
 import type {
   WaiterKitchenMessageDto,
   WaiterTableDto,
 } from "@/components/meseros/types";
-import { formatWaiterTimer } from "@/schemas/waiter";
+import { describeElapsed } from "@/lib/elapsed";
 
+const WHOLE_FLOOR = "__general__";
 const QUICK_MESSAGE_TEMPLATES = [
   "Apura bebidas",
   "Apura plato fuerte",
@@ -43,7 +35,7 @@ export function KitchenMessagesTab({
   const occupiedTables = tables.filter(
     (t) => t.parentTableId === null && t.status !== "FREE" && t.activeOrderId,
   );
-  const [selectedTableId, setSelectedTableId] = useState<string>("__general__");
+  const [selectedTableId, setSelectedTableId] = useState(WHOLE_FLOOR);
   const [messageText, setMessageText] = useState("");
   const [sending, setSending] = useState(false);
 
@@ -86,58 +78,40 @@ export function KitchenMessagesTab({
 
   return (
     <section aria-label={esMxMessages.waiter.tabs.kitchenNotices} className="flex flex-col gap-4">
-      <GlassPanel plane={2} radius="card" className="flex flex-col gap-3 p-4">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-[var(--ink-primary)]">
-            {esMxMessages.waiter.messages.toKitchen}
-          </h2>
-          <Badge variant="occupied">Tiempo real</Badge>
-        </div>
+      <header>
+        <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
+          {esMxMessages.waiter.tabs.kitchenNotices}
+        </h1>
+        <p className="text-sm text-[var(--ink-muted)]">Salen al momento en su pantalla</p>
+      </header>
 
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Mesa del aviso">
-          <button
-            type="button"
-            onClick={() => setSelectedTableId("__general__")}
-            className={cn(
-              "spatial-focus-ring inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-control)] border px-3.5 text-xs font-semibold transition-colors",
-              selectedTableId === "__general__"
-                ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary)] text-[var(--accent-secondary-foreground)]"
-                : "border-[var(--border-subtle)] bg-[var(--glass-plane-1)] text-[var(--ink-secondary)]",
-            )}
-          >
-            Aviso general
-          </button>
-          {occupiedTables.map((tbl) => (
-            <button
-              key={tbl.id}
-              type="button"
-              onClick={() => setSelectedTableId(tbl.id)}
-              className={cn(
-                "spatial-focus-ring inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-control)] border px-3.5 text-xs font-semibold transition-colors",
-                selectedTableId === tbl.id
-                  ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary)] text-[var(--accent-secondary-foreground)]"
-                  : "border-[var(--border-subtle)] bg-[var(--glass-plane-1)] text-[var(--ink-secondary)]",
-              )}
-            >
-              {tbl.name}
-            </button>
-          ))}
-        </div>
+      <GlassPanel asChild plane={2} radius="card" className="flex flex-col gap-4 p-4">
+        <form onSubmit={handleSubmit}>
+          <PillBar
+            ariaLabel="Mesa del aviso"
+            value={selectedTableId}
+            onValueChange={setSelectedTableId}
+            items={[
+              { id: WHOLE_FLOOR, label: "General" },
+              ...occupiedTables.map((table) => ({ id: table.id, label: table.name })),
+            ]}
+            className="w-full"
+          />
 
-        <div className="flex flex-wrap gap-2" aria-label="Atajos rápidos">
-          {QUICK_MESSAGE_TEMPLATES.map((tpl) => (
-            <button
-              key={tpl}
-              type="button"
-              onClick={() => applyQuickTemplate(tpl)}
-              className="spatial-focus-ring inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 text-xs font-medium text-[var(--ink-primary)] spatial-hover-surface"
-            >
-              + {tpl}
-            </button>
-          ))}
-        </div>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Avisos rápidos">
+            {QUICK_MESSAGE_TEMPLATES.map((template) => (
+              <Button
+                key={template}
+                type="button"
+                variant="glass"
+                size="sm"
+                onClick={() => applyQuickTemplate(template)}
+              >
+                {template}
+              </Button>
+            ))}
+          </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-3">
           <Textarea
             value={messageText}
             onChange={(e) => setMessageText(e.target.value)}
@@ -147,75 +121,54 @@ export function KitchenMessagesTab({
             className="min-h-20"
           />
 
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            loading={sending}
-            className="min-h-12 w-full"
-          >
-            <Send className="h-4 w-4" aria-hidden="true" />
-            <span>{esMxMessages.waiter.messages.send}</span>
+          <Button type="submit" variant="primary" size="lg" loading={sending} className="w-full">
+            <Send className="h-5 w-5" aria-hidden="true" />
+            {esMxMessages.waiter.messages.send}
           </Button>
         </form>
       </GlassPanel>
 
-      <div className="flex flex-col gap-2.5">
-        <h3 className="text-sm font-semibold text-[var(--ink-secondary)]">
-          Avisos recientes a cocina
-        </h3>
-
+      <GlassPanel plane={2} radius="card" className="overflow-hidden">
         {messages.length === 0 ? (
-          <GlassPanel plane={2} radius="card">
-            <EmptyState
-              icon={<Megaphone className="h-6 w-6" aria-hidden="true" />}
-              title={esMxMessages.waiter.messages.empty}
-              description="Tus avisos aparecerán en las pantallas de cocina y podrás ver cuando los atiendan."
-            />
-          </GlassPanel>
+          <EmptyState
+            icon={<Megaphone className="h-6 w-6" aria-hidden="true" />}
+            title={esMxMessages.waiter.messages.empty}
+            description="Aquí verás cuándo los atienden."
+          />
         ) : (
-          messages.map((msg) => {
-            const isDismissed = msg.status === "DISMISSED";
-            return (
-              <GlassPanel
-                key={msg.id}
-                plane={2}
-                radius="card"
-                className="flex flex-col gap-2 border border-[var(--border-subtle)] p-3.5"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <StatusPill variant={isDismissed ? "available" : "warning"}>
-                      {isDismissed ? "Atendido" : "Activo en cocina"}
-                    </StatusPill>
-                    {msg.tableName ? (
-                      <Badge variant="occupied">{msg.tableName}</Badge>
-                    ) : null}
+          <ul className="divide-y divide-[var(--border-subtle)]">
+            {messages.map((message) => {
+              const isDismissed = message.status === "DISMISSED";
+              return (
+                <li key={message.id} className="flex items-start gap-3 px-4 py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-base text-[var(--ink-primary)]">{message.message}</p>
+                    <p className="text-sm text-[var(--ink-muted)]">
+                      {[
+                        message.tableName,
+                        message.sentByName,
+                        describeElapsed(message.createdAtIso, nowMs),
+                      ]
+                        .filter(Boolean)
+                        .join(", ")}
+                    </p>
                   </div>
-                  <span className="tabular-nums inline-flex items-center gap-1 text-xs text-[var(--ink-muted)]">
-                    <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                    {formatWaiterTimer(msg.createdAtIso, nowMs)}
+                  <span
+                    className={cn(
+                      "shrink-0 text-sm font-medium",
+                      isDismissed
+                        ? "text-[var(--status-available)]"
+                        : "text-[var(--status-warning)]",
+                    )}
+                  >
+                    {isDismissed ? "Atendido" : "Sin atender"}
                   </span>
-                </div>
-
-                <p className="text-sm font-medium text-[var(--ink-primary)]">
-                  {msg.message}
-                </p>
-
-                <div className="flex items-center justify-between text-xs text-[var(--ink-muted)]">
-                  <span>Enviado por {msg.sentByName}</span>
-                  {isDismissed ? (
-                    <span className="inline-flex items-center gap-1 text-[var(--status-available)]">
-                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      Confirmado
-                    </span>
-                  ) : null}
-                </div>
-              </GlassPanel>
-            );
-          })
+                </li>
+              );
+            })}
+          </ul>
         )}
-      </div>
+      </GlassPanel>
     </section>
   );
 }

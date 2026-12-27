@@ -16,12 +16,8 @@ import {
 } from "@dolphin/ui";
 import { formatMenuPrice, type FloorPlanFloorDto } from "@/components/pos/types";
 import type { WaiterReadyOrderDto, WaiterTableDto } from "@/components/meseros/types";
-import {
-  describeElapsed,
-  describeTableState,
-  shortTableName,
-  type TableTone,
-} from "./table-state";
+import { describeElapsed } from "@/lib/elapsed";
+import { describeTableState, shortTableName, type TableTone } from "./table-state";
 
 export interface TablesRadarProps {
   floors: FloorPlanFloorDto[];

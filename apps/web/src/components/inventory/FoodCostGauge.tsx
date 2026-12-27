@@ -75,7 +75,7 @@ export function FoodCostGauge({
                 x="70"
                 y="68"
                 textAnchor="middle"
-                className="tabular-nums fill-[var(--ink-primary)] text-[20px] font-bold"
+                className="tabular-nums fill-[var(--ink-primary)] text-[20px] font-semibold"
               >
                 {hasMenuPrice
                   ? `${pct.toFixed(1)}%`

@@ -72,8 +72,8 @@ function AlertChips({ table }: { table: FloorPlanTableDto }) {
           size="sm"
           className="shrink-0 gap-1 px-1.5"
           title={`${table.unsentDeltaCount} sin enviar a cocina`}
-          aria-label={`${table.unsentDeltaCount} sin enviar a cocina`}
         >
+          <span className="sr-only">{table.unsentDeltaCount} sin enviar a cocina</span>
           <span aria-hidden="true" className="inline-flex items-center gap-1">
             <ChefHat className="h-3 w-3" />+{table.unsentDeltaCount}
           </span>
@@ -85,8 +85,8 @@ function AlertChips({ table }: { table: FloorPlanTableDto }) {
           size="sm"
           className="shrink-0 px-1.5"
           title="Alergia en el pedido"
-          aria-label="Alergia en el pedido"
         >
+          <span className="sr-only">Alergia en el pedido</span>
           <TriangleAlert className="h-3 w-3" aria-hidden="true" />
         </Badge>
       ) : null}

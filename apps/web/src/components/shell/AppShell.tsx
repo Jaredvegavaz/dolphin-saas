@@ -94,7 +94,7 @@ export function AppShell({
           </header>
 
           <div className="mx-auto flex w-full max-w-[1240px] flex-1 flex-col gap-4 px-4 pt-5 pb-28 sm:px-6 lg:px-8 lg:pt-7 lg:pb-10">
-            <PrintBridge />
+            <PrintBridge className="rounded-[var(--radius-card)]" />
             <main className="min-w-0 flex-1">{children}</main>
           </div>
         </div>

@@ -134,7 +134,7 @@ export function PosMenuBrowser({
         ) : (
           <div
             className={cn(
-              "grid grid-cols-2 gap-3 p-px sm:grid-cols-3 lg:min-h-0 lg:auto-rows-max lg:grid-cols-2 lg:overflow-y-auto 2xl:grid-cols-3",
+              "grid grid-cols-2 gap-3 p-0.5 sm:grid-cols-3 lg:min-h-0 lg:auto-rows-max lg:grid-cols-2 lg:overflow-y-auto 2xl:grid-cols-3",
               flush && "lg:grid-cols-3 lg:pr-4 lg:pb-4 lg:pl-1 xl:grid-cols-4 2xl:grid-cols-5",
             )}
           >

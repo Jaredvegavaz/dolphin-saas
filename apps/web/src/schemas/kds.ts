@@ -118,13 +118,6 @@ export function mapPrismaKdsStatusToDomain(
   }
 }
 
-export function formatKdsDurationMMSS(totalSeconds: number): string {
-  const safe = Math.max(0, Math.floor(totalSeconds));
-  const mins = Math.floor(safe / 60);
-  const secs = safe % 60;
-  return `${mins < 10 ? "0" : ""}${mins}:${secs < 10 ? "0" : ""}${secs}`;
-}
-
 export interface KdsShiftSummarySample {
   kdsStatus: "PENDING" | "IN_PREP" | "READY" | "DELIVERED";
   createdAtIso: string;

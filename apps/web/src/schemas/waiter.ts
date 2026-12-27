@@ -241,20 +241,6 @@ export function getPendingOfflineLinesForOrder(
   return out;
 }
 
-/** Formats elapsed time since `iso` in compact mm:ss or Xh Ym for waiter cards. */
-export function formatWaiterTimer(iso: string | null | undefined, nowMs: number = Date.now()): string {
-  if (!iso) return "0m";
-  const startedMs = Date.parse(iso);
-  if (Number.isNaN(startedMs)) return "0m";
-  const totalSeconds = Math.max(0, Math.floor((nowMs - startedMs) / 1000));
-  const totalMinutes = Math.floor(totalSeconds / 60);
-  if (totalMinutes < 1) return `${totalSeconds}s`;
-  if (totalMinutes < 60) return `${totalMinutes}m`;
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-  return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
-}
-
 export type OpenWaiterTableInput = z.infer<typeof openWaiterTableSchema>;
 export type WaiterRoundLineInput = z.infer<typeof waiterRoundLineSchema>;
 export type SubmitWaiterRoundInput = z.infer<typeof submitWaiterRoundSchema>;

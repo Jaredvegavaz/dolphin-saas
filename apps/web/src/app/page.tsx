@@ -10,7 +10,7 @@ import { TrialCalloutBand } from "@/components/marketing/TrialCalloutBand";
 import { getServerSession } from "@/lib/session";
 
 export const metadata: Metadata = {
-  title: "dolphin: operación espacial para restaurantes en México",
+  title: "Dolphin: sistema para restaurantes en México",
   description:
     "Plataforma multi-sucursal para México con punto de venta, cocina KDS, meseros offline, inventario y tienda propia.",
 };

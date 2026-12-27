@@ -56,3 +56,30 @@ export function assertNoLeakedSecrets(
 export function createInvitation(email: string): Promise<string> {
   return issueRegistrationInvitation(email);
 }
+
+/** Creates an owner with one branch; their manager PIN is 4286. */
+export async function signUp(page: Page): Promise<void> {
+  const suffix = `${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+  const email = `venta-${suffix}@dolphin.test`;
+  const invitationCode = await createInvitation(email);
+  await page.goto("/registro");
+  await page.locator('input[name="invitationCode"]').fill(invitationCode);
+  await page.locator('input[name="fullName"]').fill("Dueña E2E");
+  await page.locator('input[name="email"]').fill(email);
+  await page.locator('input[name="password"]').fill("DolphinE2e!2026");
+  await page.locator('input[name="confirmPassword"]').fill("DolphinE2e!2026");
+  await page.getByRole("button", { name: "Registrarme" }).click();
+  await expect(page).toHaveURL(/\/onboarding$/, { timeout: 15_000 });
+
+  await page.getByPlaceholder("Ej. Tacos El Güero").fill(`Fonda ${suffix}`);
+  await page.getByRole("button", { name: "Siguiente" }).click();
+  await page.getByPlaceholder("06700").fill("06700");
+  await page.getByRole("button", { name: /General · IVA 16%/ }).click();
+  await page.getByPlaceholder("Calle, número, colonia y ciudad").fill("Reforma 100");
+  await page.getByRole("button", { name: "Siguiente" }).click();
+  for (const digit of ["4", "2", "8", "6"]) {
+    await page.getByRole("button", { name: digit, exact: true }).click();
+  }
+  await page.getByRole("button", { name: "Finalizar configuración" }).click();
+  await expect(page).toHaveURL(/\/app$/, { timeout: 15_000 });
+}

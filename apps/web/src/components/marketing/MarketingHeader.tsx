@@ -10,7 +10,7 @@ export function MarketingHeader({
   isAuthenticated = false,
 }: MarketingHeaderProps) {
   return (
-    <header className="sticky top-0 z-30 w-full border-b border-[var(--border-subtle)] bg-[var(--glass-plane-2)] [backdrop-filter:var(--glass-blur-2)] [-webkit-backdrop-filter:var(--glass-blur-2)]">
+    <header className="sticky top-0 z-30 w-full border-b border-[var(--border-subtle)] bg-[var(--glass-plane-2)]">
       <nav
         aria-label="Navegación principal"
         className="mx-auto flex w-full max-w-[1360px] items-center justify-between gap-2 px-4 py-2 sm:gap-4 sm:px-8"
@@ -20,7 +20,7 @@ export function MarketingHeader({
           aria-label="Ir al inicio de dolphin"
           className="spatial-focus-ring inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius-control)] px-1"
         >
-          <DolphinLogo size="sm" className="sm:hidden" />
+          <DolphinLogo size="sm" variant="markOnly" className="sm:hidden" />
           <DolphinLogo size="md" className="hidden sm:inline-flex" />
         </Link>
 

@@ -22,15 +22,3 @@ export function describeTableState(table: WaiterTableDto): TableState {
 export function shortTableName(name: string): string {
   return /^mesa\s+(\S.*)$/i.exec(name.trim())?.[1] ?? name;
 }
-
-const MINUTE_MS = 60_000;
-
-/** "12 min", "1 h 10"; empty when there is no start. */
-export function describeElapsed(startedAtIso: string | null, nowMs: number): string {
-  const startedMs = startedAtIso ? Date.parse(startedAtIso) : Number.NaN;
-  if (Number.isNaN(startedMs)) return "";
-  const minutes = Math.max(0, Math.floor((nowMs - startedMs) / MINUTE_MS));
-  if (minutes < 60) return `${minutes} min`;
-  const rest = minutes % 60;
-  return rest === 0 ? `${Math.floor(minutes / 60)} h` : `${Math.floor(minutes / 60)} h ${rest}`;
-}

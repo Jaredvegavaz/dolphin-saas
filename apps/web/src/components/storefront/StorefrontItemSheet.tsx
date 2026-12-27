@@ -188,7 +188,7 @@ export function StorefrontItemSheet({
                     prev.trim() ? `${prev.trim()}, ${chip}` : chip,
                   )
                 }
-                className="spatial-focus-ring rounded-[var(--radius-tag)] border border-[var(--border-subtle)] bg-[var(--glass-plane-1)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink-secondary)] hover:bg-[var(--accent-secondary-soft)] hover:text-[var(--ink-primary)]"
+                className="spatial-focus-ring rounded-[var(--radius-tag)] border border-[var(--border-subtle)] bg-[var(--glass-plane-1)] px-2.5 py-1 text-xs font-medium text-[var(--ink-secondary)] hover:bg-[var(--accent-secondary-soft)] hover:text-[var(--ink-primary)]"
               >
                 + {chip}
               </button>

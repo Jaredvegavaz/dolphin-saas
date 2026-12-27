@@ -12,10 +12,6 @@ import {
   DialogHeader,
   DialogTitle,
   GlassPanel,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
   toast,
 } from "@dolphin/ui";
 import {
@@ -29,8 +25,8 @@ import { esMxMessages } from "@/lib/i18n";
 import { useLiveRefresh } from "@/lib/realtime/use-live-refresh";
 import { disconnectPrinterFromDevice, usePrintDevice } from "./print-device";
 import { PrinterFormDialog } from "./PrinterFormDialog";
-import { PrinterStationsTab } from "./PrinterStationsTab";
-import { PrintQueueTab } from "./PrintQueueTab";
+import { PrinterList } from "./PrinterList";
+import { PrintQueue } from "./PrintQueue";
 import { TicketPreviewModal } from "./TicketPreviewModal";
 import type { KitchenPrinterItem, PrintJobItem } from "./types";
 
@@ -53,7 +49,6 @@ export function PrintHubClient({
   const device = usePrintDevice();
   const [isPending, startTransition] = useTransition();
   const [polledJobs, setPolledJobs] = useState<PrintJobItem[] | null>(null);
-  const [statusFilter, setStatusFilter] = useState<string>("all");
   const [formOpen, setFormOpen] = useState(false);
   const [editingPrinter, setEditingPrinter] = useState<KitchenPrinterItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<KitchenPrinterItem | null>(null);
@@ -74,11 +69,14 @@ export function PrintHubClient({
 
   useLiveRefresh("print", refreshQueue);
 
-  const filteredJobs = useMemo(
-    () => (statusFilter === "all" ? jobs : jobs.filter((j) => j.status === statusFilter)),
-    [jobs, statusFilter],
-  );
-  const failedCount = jobs.filter((j) => j.status === "FAILED").length;
+  const lastPrintedAt = useMemo(() => {
+    const latest = new Map<string, string>();
+    // Newest first, so the first one found for each printer is the last it printed.
+    for (const { printerId, printedAt } of jobs) {
+      if (printerId && printedAt && !latest.has(printerId)) latest.set(printerId, printedAt);
+    }
+    return latest;
+  }, [jobs]);
 
   function openForm(printer: KitchenPrinterItem | null) {
     setEditingPrinter(printer);
@@ -128,7 +126,7 @@ export function PrintHubClient({
   }
 
   return (
-    <GlassPanel plane={2} radius="window" className="flex flex-col gap-4 p-4 sm:p-6">
+    <GlassPanel plane={2} radius="window" className="flex flex-col gap-5 p-4 sm:p-6">
       <ScreenHeader
         title={esMxMessages.printers.title}
         primary={
@@ -143,39 +141,26 @@ export function PrintHubClient({
       />
       {canManageKitchens ? <KitchenPrinterLinks current="printers" /> : null}
 
-      <Tabs defaultValue="printers" className="w-full">
-        <TabsList>
-          <TabsTrigger value="printers">Impresoras</TabsTrigger>
-          <TabsTrigger value="queue">
-            {failedCount > 0 ? `Tickets (${failedCount} no salieron)` : "Tickets"}
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="printers" className="mt-4">
-          <PrinterStationsTab
-            printers={printers}
-            canManagePrinters={canManagePrinters}
-            isPending={isPending}
-            onTestPrint={handleTestPrint}
-            onEdit={openForm}
-            onDelete={setDeleteTarget}
-          />
-        </TabsContent>
-
-        <TabsContent value="queue" className="mt-4">
-          <PrintQueueTab
-            jobs={jobs}
-            filteredJobs={filteredJobs}
-            statusFilter={statusFilter}
-            timeZone={timeZone}
-            isPending={isPending}
-            onFilterChange={setStatusFilter}
-            onRefresh={() => void refreshQueue()}
-            onPreview={setPreviewJob}
-            onRetry={handleRetry}
-          />
-        </TabsContent>
-      </Tabs>
+      <PrinterList
+        printers={printers}
+        lastPrintedAt={lastPrintedAt}
+        timeZone={timeZone}
+        canManagePrinters={canManagePrinters}
+        isPending={isPending}
+        onTestPrint={handleTestPrint}
+        onEdit={openForm}
+        onDelete={setDeleteTarget}
+      />
+      {printers.length > 0 || jobs.length > 0 ? (
+        <PrintQueue
+          jobs={jobs}
+          timeZone={timeZone}
+          isPending={isPending}
+          onRefresh={() => void refreshQueue()}
+          onPreview={setPreviewJob}
+          onRetry={handleRetry}
+        />
+      ) : null}
 
       <PrinterFormDialog
         // A fresh form per printer; reusing it left the fields of the previous one.

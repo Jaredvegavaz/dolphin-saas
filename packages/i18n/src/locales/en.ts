@@ -152,6 +152,11 @@ export const enMessages: Messages = {
     bartender: "Bartender",
     host: "Host",
   },
+  notFound: {
+    title: "We could not find this page",
+    description: "The link changed or is incomplete. Check it or go back home.",
+    goHome: "Go home",
+  },
   common: {
     save: "Save",
     cancel: "Cancel",

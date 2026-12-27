@@ -345,7 +345,7 @@ export function FinanceSummaryTab({
             description="Contabiliza un corte de caja o registra un gasto para reflejar saldos en las cuentas SAT."
           />
         ) : (
-          <div className="overflow-x-auto">
+          <div role="region" aria-label="Movimientos por cuenta" tabIndex={0} className="spatial-focus-ring overflow-x-auto">
             <table className="w-full border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-[var(--border-subtle)] text-xs text-[var(--ink-secondary)]">

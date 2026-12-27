@@ -207,7 +207,7 @@ export function FiscalConfigCard({
         </div>
 
         <div className="flex justify-end md:col-span-3">
-          <Button type="submit" variant="brand" size="md" loading={saving}>
+          <Button type="submit" variant="primary" size="md" loading={saving}>
             <Save className="h-4 w-4" aria-hidden="true" />
             {esMxMessages.cfdi.issuer.saveConfig}
           </Button>

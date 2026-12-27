@@ -82,7 +82,7 @@ export function PosTicketContextBar({
               value={draftSettings.tableId ?? ""}
               onValueChange={(id) => onSyncContext({ tableId: id })}
             >
-              <SelectTrigger>
+              <SelectTrigger aria-label="Mesa">
                 <SelectValue placeholder="Selecciona una mesa" />
               </SelectTrigger>
               <SelectContent>
@@ -135,7 +135,7 @@ export function PosTicketContextBar({
               onSyncContext({ pricelistId: val === "__none__" ? null : val })
             }
           >
-            <SelectTrigger className="w-40">
+            <SelectTrigger aria-label="Tarifa" className="w-40">
               <SelectValue placeholder="Tarifa" />
             </SelectTrigger>
             <SelectContent>

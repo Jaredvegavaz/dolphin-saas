@@ -230,7 +230,7 @@ export function WaiterItemSheet({
             onClick={handleConfirm}
             className="min-h-12 flex-[2]"
           >
-            Agregar · <span className="tabular-nums">{formatMxn(unitEstimatedCents * qty)}</span>
+            Agregar <span className="tabular-nums">{formatMxn(unitEstimatedCents * qty)}</span>
           </Button>
         </SheetFooter>
       </SheetContent>

@@ -174,7 +174,7 @@ export function TeamManagerClient({
         ) : null}
 
         <div
-          role="tablist"
+          role="group"
           aria-label="Filtrar equipo por sucursal"
           className="flex flex-wrap items-center gap-2"
         >
@@ -182,6 +182,7 @@ export function TeamManagerClient({
             type="button"
             variant={branchFilter === "all" ? "brand" : "glass"}
             size="sm"
+            aria-pressed={branchFilter === "all"}
             onClick={() => setBranchFilter("all")}
           >
             Todas ({employees.length})
@@ -194,6 +195,7 @@ export function TeamManagerClient({
                 type="button"
                 variant={branchFilter === loc.id ? "brand" : "glass"}
                 size="sm"
+                aria-pressed={branchFilter === loc.id}
                 onClick={() => setBranchFilter(loc.id)}
               >
                 {loc.name} ({count})

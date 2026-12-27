@@ -27,7 +27,7 @@ interface ScreenHeaderProps {
   title: string;
   /** For screens reached from Ajustes: goes back to it. */
   backHref?: string;
-  /** The only red button on the screen. */
+  /** The only solid button on the screen. */
   primary?: Pick<ScreenAction, "label" | "icon" | "onSelect"> | null;
   actions?: ScreenAction[];
 }

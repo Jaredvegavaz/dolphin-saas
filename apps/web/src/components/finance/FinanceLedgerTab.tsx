@@ -270,7 +270,7 @@ export function FinanceLedgerTab({
                 </div>
               </div>
 
-              <div className="overflow-x-auto">
+              <div role="region" aria-label="Movimientos de la póliza" tabIndex={0} className="spatial-focus-ring overflow-x-auto">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
                     <tr className="border-b border-[var(--border-subtle)] text-[var(--ink-secondary)]">

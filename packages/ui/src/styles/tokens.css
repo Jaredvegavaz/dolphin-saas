@@ -83,6 +83,8 @@
   --glass-plane-3: #1C2824;
   --glass-scrim: rgba(0, 0, 0, 0.62);
 
+  /* Declared again: a variable that uses another one keeps the value of where it was declared. */
+  --surface-line: 0 0 0 1px var(--border-subtle);
   --elevation-3: 0 16px 40px -12px rgba(0, 0, 0, 0.6);
 
   --accent-primary: #8CCDB8;

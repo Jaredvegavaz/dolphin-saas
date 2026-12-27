@@ -66,12 +66,10 @@ test.describe("SaaS Signup -> Onboarding -> App Shell -> Modules", () => {
     await page.getByRole("button", { name: "Finalizar configuración" }).click();
 
     await expect(page).toHaveURL(/\/app$/, { timeout: 15_000 });
-    await expect(
-      page.locator("header").getByText(restaurantName, { exact: true }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: "Sucursal Centro E2E" }),
-    ).toBeVisible();
+    const sidebar = page.getByRole("complementary");
+    await expect(sidebar.getByText(restaurantName, { exact: true })).toBeVisible();
+    await expect(sidebar.getByText("Sucursal Centro E2E", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Resumen de hoy" })).toBeVisible();
 
     for (const modulePath of APP_MODULES) {
       const moduleResponse = await page.goto(modulePath, {

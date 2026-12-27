@@ -173,7 +173,7 @@ export function DenominationCounter({
                         <span className="tabular-nums text-sm font-semibold text-[var(--ink-primary)]">
                           {denom.label}
                         </span>
-                        <p className="tabular-nums text-[11px] text-[var(--ink-muted)]">
+                        <p className="tabular-nums text-xs text-[var(--ink-muted)]">
                           {formatCentsToMxn(qty * denom.cents)}
                         </p>
                       </div>

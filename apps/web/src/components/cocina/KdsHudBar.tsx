@@ -1,35 +1,34 @@
 "use client";
 
+import Link from "next/link";
 import {
   Activity,
   History,
-  Lock,
-  MoreHorizontal,
+  KeyRound,
+  LayoutDashboard,
+  LogOut,
+  Menu,
   RefreshCw,
-  UserCheck,
-  Wifi,
+  User,
   WifiOff,
 } from "lucide-react";
 import {
   Button,
+  DolphinLogo,
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  GlassPanel,
   PillBar,
-  StatusPill,
   type PillBarItem,
-  cn,
 } from "@dolphin/ui";
-import { MenuExitLink } from "@/components/shell/MenuExitLink";
+import { signOutAction } from "@/actions/auth";
 import type { ActiveOperator } from "@/lib/operator-pin";
 
 export interface KdsHudMetrics {
-  inPrepCount: number;
-  readyWaitingCount: number;
+  cookingCount: number;
   averagePrepMinutes: number;
 }
 
@@ -41,6 +40,8 @@ export interface KdsHudBarProps {
   selectedStationId: string;
   onSelectStation: (stationId: string) => void;
   metrics: KdsHudMetrics;
+  /** Time in the restaurant, e.g. "7:42 p.m.". */
+  clock: string;
   wakeLockStatus: "active" | "inactive" | "unsupported";
   onToggleWakeLock: () => void;
   ttsEnabled: boolean;
@@ -56,6 +57,7 @@ export interface KdsHudBarProps {
   onOpenHistory: () => void;
 }
 
+/** Name of the kitchen, how much is waiting, and the clock; everything else is in the menu. */
 export function KdsHudBar({
   canOpenMenu,
   locationName,
@@ -64,6 +66,7 @@ export function KdsHudBar({
   selectedStationId,
   onSelectStation,
   metrics,
+  clock,
   wakeLockStatus,
   onToggleWakeLock,
   ttsEnabled,
@@ -78,84 +81,59 @@ export function KdsHudBar({
   onOpenShiftSummary,
   onOpenHistory,
 }: KdsHudBarProps) {
-  const queueVariant = !isOnline
-    ? "danger"
-    : queuedCount > 0 || isSyncing
-      ? "warning"
-      : "available";
-
-  const queueLabel = !isOnline
-    ? queuedCount > 0
-      ? `Sin conexión · ${queuedCount} en cola`
-      : "Sin conexión"
-    : isSyncing
-      ? "Sincronizando..."
-      : queuedCount > 0
-        ? `${queuedCount} en cola`
-        : "En línea";
+  // The first pill means "all of them"; with a single kitchen there is nothing to choose.
+  const kitchens = stations.slice(1);
+  const current =
+    kitchens.length === 1
+      ? kitchens[0]
+      : kitchens.find((station) => station.id === selectedStationId);
 
   return (
-    <header className="sticky top-3 z-30 flex flex-col gap-3">
-      <GlassPanel
-        plane={2}
-        radius="sheet"
-        className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
-      >
-        <div className="flex items-center gap-3">
-          {canOpenMenu ? <MenuExitLink /> : null}
-          <div className="flex flex-col">
-            <h1 className="text-base font-semibold leading-tight text-[var(--ink-primary)]">
-              Cocina
+    <header className="sticky top-0 z-30 -mx-4 flex flex-col gap-3 bg-[var(--canvas-base)] px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-3">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <DolphinLogo app="cocina" size="md" variant="markOnly" />
+          <div className="min-w-0">
+            <h1 className="truncate text-xl font-semibold leading-tight tracking-[-0.015em] text-[var(--ink-primary)]">
+              {current?.label ?? "Cocina"}
             </h1>
-            <span className="text-xs text-[var(--ink-muted)]">{locationName}</span>
+            <p className="truncate text-sm text-[var(--ink-muted)]">{locationName}</p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={queuedCount > 0 && isOnline ? onRetrySync : undefined}
-            disabled={!(queuedCount > 0 && isOnline)}
-            title={
-              queuedCount > 0 && isOnline
-                ? "Reintentar sincronización de cola local"
-                : queueLabel
-            }
-            className={cn(
-              "spatial-focus-ring inline-flex min-h-11 items-center rounded-[var(--radius-control)]",
-              queuedCount > 0 && isOnline ? "cursor-pointer" : "cursor-default",
-            )}
-          >
-            <StatusPill variant={queueVariant} size="md">
-              <span className="inline-flex items-center gap-1.5">
-                {!isOnline ? (
-                  <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
-                ) : isSyncing || queuedCount > 0 ? (
-                  <RefreshCw
-                    className={cn("h-3.5 w-3.5", isSyncing && "animate-spin motion-reduce:animate-none")}
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <Wifi className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-                <span>{queueLabel}</span>
-              </span>
-            </StatusPill>
-          </button>
+        <p
+          aria-label="Resumen de cocina"
+          className="order-last flex w-full gap-5 text-base tabular-nums md:order-none md:w-auto"
+        >
+          <span className="font-medium text-[var(--ink-primary)]">
+            {metrics.cookingCount === 1 ? "1 comanda" : `${metrics.cookingCount} comandas`}
+          </span>
+          {metrics.averagePrepMinutes > 0 ? (
+            <span className="text-[var(--ink-muted)]">
+              {metrics.averagePrepMinutes} min en promedio
+            </span>
+          ) : null}
+        </p>
+        <time className="hidden text-2xl font-semibold tracking-[-0.02em] tabular-nums text-[var(--ink-primary)] sm:block">
+          {clock}
+        </time>
 
-          <Button type="button" variant="glass" size="sm" onClick={onOpenPinSwitch}>
+        <div className="flex items-center gap-2">
+          <Button type="button" variant="glass" onClick={onOpenPinSwitch}>
             {operator ? (
-              <UserCheck className="h-4 w-4 text-[var(--accent-secondary)]" aria-hidden="true" />
+              <User className="h-5 w-5" aria-hidden="true" />
             ) : (
-              <Lock className="h-4 w-4 text-[var(--ink-muted)]" aria-hidden="true" />
+              <KeyRound className="h-5 w-5" aria-hidden="true" />
             )}
-            <span>{operator ? operator.fullName : "Entrar con PIN"}</span>
+            <span className="max-w-32 truncate">
+              {operator ? operator.fullName : "Entrar con PIN"}
+            </span>
           </Button>
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button type="button" variant="glass" size="icon" aria-label="Más opciones">
-                <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+                <Menu className="h-5 w-5" aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>
             {/* The menu opens outside the dark canvas, so it needs the theme again. */}
@@ -184,28 +162,51 @@ export function KdsHudBar({
                   ? "Este equipo puede apagar la pantalla"
                   : "Mantener la pantalla encendida"}
               </DropdownMenuCheckboxItem>
+              <DropdownMenuSeparator />
+              {canOpenMenu ? (
+                <DropdownMenuItem asChild>
+                  <Link href="/app">
+                    <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+                    <span>Ir a la administración</span>
+                  </Link>
+                </DropdownMenuItem>
+              ) : null}
+              <DropdownMenuItem onSelect={() => void signOutAction()}>
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                <span>Cerrar sesión</span>
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-      </GlassPanel>
+      </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      {!isOnline || queuedCount > 0 ? (
+        <div
+          role="status"
+          className="flex min-h-12 items-center gap-3 rounded-[var(--radius-card)] bg-[var(--status-warning-soft)] px-4 text-base font-medium text-[var(--status-warning)]"
+        >
+          <WifiOff className="h-5 w-5 shrink-0" aria-hidden="true" />
+          <span className="flex-1">
+            {isOnline ? "Hay cambios sin guardar" : "Sin conexión, puedes seguir marcando"}
+            {queuedCount > 0 ? ` (${queuedCount})` : ""}
+          </span>
+          {isOnline ? (
+            <Button type="button" variant="ghost" loading={isSyncing} onClick={onRetrySync}>
+              <RefreshCw className="h-5 w-5" aria-hidden="true" />
+              Reintentar
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {kitchens.length > 1 ? (
         <PillBar
           items={stations}
           value={selectedStationId}
           onValueChange={onSelectStation}
           ariaLabel="Estaciones de cocina"
         />
-        <p
-          aria-label="Resumen de cocina"
-          className="tabular-nums px-1 text-sm text-[var(--ink-secondary)]"
-        >
-          {metrics.inPrepCount} en preparación · {metrics.readyWaitingCount} listos sin recoger
-          {metrics.averagePrepMinutes > 0
-            ? ` · ${metrics.averagePrepMinutes} min en promedio`
-            : ""}
-        </p>
-      </div>
+      ) : null}
     </header>
   );
 }

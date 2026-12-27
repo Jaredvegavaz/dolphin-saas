@@ -45,7 +45,7 @@ export function StorefrontHeader({
                 {storefront.organizationName}
               </h1>
               <span className="text-sm text-[var(--ink-muted)]">
-                · {storefront.branchName}
+                {storefront.branchName}
               </span>
               <StatusPill
                 variant={storefront.isOpen ? "available" : "warning"}

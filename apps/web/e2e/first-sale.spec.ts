@@ -1,31 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { attachErrorCollectors, createInvitation, isJsonRecord } from "./helpers";
-
-async function signUp(page: Page): Promise<void> {
-  const suffix = `${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-  const email = `venta-${suffix}@dolphin.test`;
-  const invitationCode = await createInvitation(email);
-  await page.goto("/registro");
-  await page.locator('input[name="invitationCode"]').fill(invitationCode);
-  await page.locator('input[name="fullName"]').fill("Dueña E2E");
-  await page.locator('input[name="email"]').fill(email);
-  await page.locator('input[name="password"]').fill("DolphinE2e!2026");
-  await page.locator('input[name="confirmPassword"]').fill("DolphinE2e!2026");
-  await page.getByRole("button", { name: "Registrarme" }).click();
-  await expect(page).toHaveURL(/\/onboarding$/, { timeout: 15_000 });
-
-  await page.getByPlaceholder("Ej. Tacos El Güero").fill(`Fonda ${suffix}`);
-  await page.getByRole("button", { name: "Siguiente" }).click();
-  await page.getByPlaceholder("06700").fill("06700");
-  await page.getByRole("button", { name: /General · IVA 16%/ }).click();
-  await page.getByPlaceholder("Calle, número, colonia y ciudad").fill("Reforma 100");
-  await page.getByRole("button", { name: "Siguiente" }).click();
-  for (const digit of ["4", "2", "8", "6"]) {
-    await page.getByRole("button", { name: digit, exact: true }).click();
-  }
-  await page.getByRole("button", { name: "Finalizar configuración" }).click();
-  await expect(page).toHaveURL(/\/app$/, { timeout: 15_000 });
-}
+import { attachErrorCollectors, isJsonRecord, signUp } from "./helpers";
 
 async function addPrinter(page: Page, name: string): Promise<void> {
   await page.goto("/app/impresoras");
@@ -100,7 +74,6 @@ test("a new restaurant sells with a paper kitchen, from signup to the first bill
 
     await connect("Barra").click();
     await connect("Cocina caliente").click();
-    await page.getByRole("tab", { name: "Tickets" }).click();
     await expect(async () => {
       await page.getByRole("button", { name: "Actualizar" }).click();
       await expect(page.getByText("Impreso", { exact: true })).toBeVisible({ timeout: 1_000 });
@@ -117,7 +90,7 @@ test("a new restaurant sells with a paper kitchen, from signup to the first bill
     await page.goto("/pos");
     await page.getByRole("button", { name: /Cuentas abiertas/ }).click();
     await page.getByRole("dialog").getByRole("link", { name: /#1/ }).click();
-    await page.getByRole("button", { name: "Cobrar", exact: true }).click();
+    await page.getByRole("button", { name: "Cobrar $25.00" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Cobrar $25.00" }).click();
     await expect(page.getByRole("heading", { name: "Cuenta cobrada" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Imprimir" })).toBeVisible();

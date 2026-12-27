@@ -53,6 +53,13 @@ export const PRINTER_DRIVER_LABELS: Record<PrinterDriverType, string> = {
   RAWBT: "Tableta Android con la app RawBT",
 };
 
+/** Short names for the printers table. */
+export const PRINTER_DRIVER_SHORT_LABELS: Record<PrinterDriverType, string> = {
+  BROWSER: "En la computadora",
+  WEB_USB: "Cable USB",
+  RAWBT: "Tableta Android",
+};
+
 export const PRINTER_DRIVER_HELP: Record<PrinterDriverType, string> = {
   BROWSER:
     "Funciona con cualquier impresora que ya imprima desde esa computadora, por cable o por red. El navegador puede pedir confirmar cada ticket.",

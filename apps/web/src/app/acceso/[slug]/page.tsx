@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DEMO_ORGANIZATION_SLUG, prisma } from "@dolphin/db";
 import { DolphinLogo, SpatialCanvas } from "@dolphin/ui";
-import { appIdentity, DOLPHIN_APPS, isDeviceUse, type DeviceUse } from "@/lib/apps";
+import { appIdentity, appViewport, DOLPHIN_APPS, isDeviceUse, type DeviceUse } from "@/lib/apps";
 import { StaffPinLoginForm } from "@/components/auth/StaffPinLoginForm";
 import { ensureDemoStaffPins, isDemoAccessEnabled } from "@/lib/demo-auth";
 
@@ -36,6 +36,12 @@ export async function generateMetadata({
         ? `Acceso personal · ${org.name}`
         : "Acceso de personal",
   };
+}
+
+export async function generateViewport({
+  searchParams,
+}: Pick<StaffAccessProps, "searchParams">): Promise<Viewport> {
+  return appViewport(resolveApp((await searchParams).puesto));
 }
 
 export default async function DirectStaffAccessPage({

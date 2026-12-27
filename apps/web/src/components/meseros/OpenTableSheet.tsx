@@ -1,10 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Users } from "lucide-react";
 import {
   Button,
-  GlassPanel,
   QuantityStepper,
   Sheet,
   SheetContent,
@@ -19,7 +17,7 @@ import { openWaiterTableAction } from "@/actions/waiter-order-actions";
 import type { WaiterTableDto } from "@/components/meseros/types";
 import type { PosOrderDetailDto } from "@/components/pos/types";
 
-const QUICK_GUEST_PRESETS = [1, 2, 3, 4, 5, 6, 8] as const;
+const QUICK_GUEST_PRESETS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 
 export interface OpenTableSheetProps {
   table: WaiterTableDto | null;
@@ -77,17 +75,12 @@ export function OpenTableSheet({
     >
       <SheetContent side="bottom" className="mx-auto max-w-lg gap-5 pb-8">
         <SheetHeader>
-          <SheetTitle className="flex items-center gap-2">
-            <Users className="h-5 w-5 text-[var(--accent-secondary)]" aria-hidden="true" />
-            <span>Abrir {table.name}</span>
-          </SheetTitle>
-          <SheetDescription>
-            Capacidad sugerida: {table.seats} lugares. Selecciona cuántos comensales se sientan.
-          </SheetDescription>
+          <SheetTitle>{table.name}: ¿cuántas personas?</SheetTitle>
+          <SheetDescription>Tiene {table.seats} lugares.</SheetDescription>
         </SheetHeader>
 
-        <GlassPanel plane={1} radius="card" className="flex flex-col gap-4 p-4">
-          <div className="flex flex-wrap gap-2">
+        <div className="flex flex-col gap-4">
+          <div className="grid grid-cols-4 gap-2">
             {QUICK_GUEST_PRESETS.map((preset) => {
               const selected = guestCount === preset;
               return (
@@ -96,7 +89,7 @@ export function OpenTableSheet({
                   type="button"
                   onClick={() => setGuestCount(preset)}
                   className={cn(
-                    "spatial-focus-ring tabular-nums inline-flex min-h-12 min-w-12 flex-1 cursor-pointer items-center justify-center rounded-[var(--radius-control)] border px-3 text-base font-semibold transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] active:scale-[0.96] motion-reduce:transition-none",
+                    "spatial-focus-ring tabular-nums inline-flex min-h-14 cursor-pointer items-center justify-center rounded-[var(--radius-control)] border px-3 text-lg font-semibold transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] active:scale-[0.96] motion-reduce:transition-none",
                     selected
                       ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary)] text-[var(--accent-secondary-foreground)] shadow-[var(--elevation-1)]"
                       : "border-[var(--border-subtle)] bg-[var(--glass-plane-2)] text-[var(--ink-primary)]",
@@ -110,7 +103,7 @@ export function OpenTableSheet({
 
           <div className="flex items-center justify-between gap-3 pt-1">
             <span className="text-sm font-medium text-[var(--ink-secondary)]">
-              Número exacto de personas
+              ¿Son más?
             </span>
             <QuantityStepper
               value={guestCount}
@@ -120,7 +113,7 @@ export function OpenTableSheet({
               ariaLabel="Número de comensales"
             />
           </div>
-        </GlassPanel>
+        </div>
 
         <SheetFooter className="flex-row gap-2 pt-0">
           <Button
@@ -139,7 +132,7 @@ export function OpenTableSheet({
             onClick={handleConfirm}
             className="min-h-12 flex-[2]"
           >
-            Abrir mesa y tomar pedido
+            Abrir y tomar pedido
           </Button>
         </SheetFooter>
       </SheetContent>

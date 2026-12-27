@@ -143,7 +143,7 @@ export function CreateBranchDialog({
                 <span className="text-xs font-semibold text-[var(--ink-primary)]">
                   General 16%
                 </span>
-                <span className="text-[11px] text-[var(--ink-secondary)]">
+                <span className="text-xs text-[var(--ink-secondary)]">
                   CDMX / Interior
                 </span>
               </button>
@@ -161,7 +161,7 @@ export function CreateBranchDialog({
                 <span className="text-xs font-semibold text-[var(--ink-primary)]">
                   Frontera 8%
                 </span>
-                <span className="text-[11px] text-[var(--ink-secondary)]">
+                <span className="text-xs text-[var(--ink-secondary)]">
                   Región fronteriza
                 </span>
               </button>

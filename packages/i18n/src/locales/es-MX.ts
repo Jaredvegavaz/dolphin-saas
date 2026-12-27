@@ -151,6 +151,11 @@ export const esMxMessages = {
     bartender: "Bartender",
     host: "Anfitrión",
   },
+  notFound: {
+    title: "No encontramos esta página",
+    description: "El enlace cambió o está incompleto. Revísalo o vuelve al inicio.",
+    goHome: "Ir al inicio",
+  },
   common: {
     save: "Guardar",
     cancel: "Cancelar",

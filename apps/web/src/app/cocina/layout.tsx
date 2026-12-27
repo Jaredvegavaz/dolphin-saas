@@ -1,17 +1,11 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { SpatialCanvas } from "@dolphin/ui";
 import { PrintBridge } from "@/components/printing/PrintBridge";
+import { appIdentity, appViewport } from "@/lib/apps";
 
-export const metadata: Metadata = {
-  title: "Cocina",
-  description: "Pantalla industrial de cocina en tiempo real — dolphin",
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "black-translucent",
-    title: "Dolphin Cocina",
-  },
-};
+export const metadata: Metadata = { ...appIdentity("cocina"), title: "Cocina" };
+export const viewport: Viewport = appViewport("cocina");
 
 export const dynamic = "force-dynamic";
 

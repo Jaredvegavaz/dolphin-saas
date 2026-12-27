@@ -95,15 +95,15 @@ export function DayDetail({
 }) {
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <GlassPanel plane={1} radius="card" className="p-4 sm:p-5">
-          <SalesByHourChart
-            todayByHour={day.todayByHour}
-            lastWeekByHour={day.lastWeek?.byHour ?? null}
-            lastWeekLabel={`${weekday} pasado`}
-            currentHour={day.currentHour}
-          />
-        </GlassPanel>
-        {aside}
+      <GlassPanel plane={1} radius="card" className="p-4 sm:p-5">
+        <SalesByHourChart
+          todayByHour={day.todayByHour}
+          lastWeekByHour={day.lastWeek?.byHour ?? null}
+          lastWeekLabel={`${weekday} pasado`}
+          currentHour={day.currentHour}
+        />
+      </GlassPanel>
+      {aside}
     </div>
   );
 }

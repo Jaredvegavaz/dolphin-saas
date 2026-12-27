@@ -7,7 +7,7 @@ import { Loader2 } from "lucide-react";
 import { cn } from "../lib/cn";
 import { useSpatialReducedMotion } from "../lib/motion";
 
-/** Button variants following DESIGN.md. "brand" is the same jade as "primary". */
+/** Button variants following DESIGN.md. "primary" is the one solid button of a screen; "brand" marks what is chosen or comes second. */
 export const buttonVariants = cva(
   [
     "inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium select-none",
@@ -28,10 +28,10 @@ export const buttonVariants = cva(
           "data-[disabled]:border data-[disabled]:border-[var(--border-subtle)] data-[disabled]:bg-[var(--surface-muted)] data-[disabled]:text-[var(--ink-secondary)] data-[disabled]:shadow-none",
         ].join(" "),
         brand: [
-          "bg-[var(--accent-secondary)] text-[var(--accent-secondary-foreground)] shadow-[var(--elevation-1)]",
-          "hover:bg-[var(--accent-secondary-hover)] active:bg-[var(--accent-secondary-active)]",
-          "disabled:border disabled:border-[var(--border-subtle)] disabled:bg-[var(--surface-muted)] disabled:text-[var(--ink-secondary)] disabled:shadow-none",
-          "data-[disabled]:border data-[disabled]:border-[var(--border-subtle)] data-[disabled]:bg-[var(--surface-muted)] data-[disabled]:text-[var(--ink-secondary)] data-[disabled]:shadow-none",
+          "border border-[var(--accent-primary)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]",
+          "hover:bg-[var(--surface-subtle)] active:bg-[var(--surface-subtle-hover)]",
+          "disabled:border-[var(--border-subtle)] disabled:bg-[var(--surface-muted)] disabled:text-[var(--ink-secondary)]",
+          "data-[disabled]:border-[var(--border-subtle)] data-[disabled]:bg-[var(--surface-muted)] data-[disabled]:text-[var(--ink-secondary)]",
         ].join(" "),
         glass: [
           "border border-[var(--border-control)] bg-[var(--glass-plane-2)] text-[var(--ink-primary)]",

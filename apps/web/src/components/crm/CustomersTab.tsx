@@ -300,8 +300,8 @@ export function CustomersTab({
                     </div>
                   </div>
 
-                  <div className="text-right">
-                    <p className="tabular-nums text-base font-semibold text-[var(--accent-secondary)]">
+                  <div className="pl-14 sm:ml-auto sm:pl-0 sm:text-right">
+                    <p className="tabular-nums text-base font-semibold text-[var(--ink-primary)]">
                       {formatNumber(customer.pointsBalance)} pts
                     </p>
                     <p className="tabular-nums text-xs text-[var(--ink-muted)]">
@@ -347,7 +347,7 @@ export function CustomersTab({
 
                     <Button
                       type="button"
-                      variant="brand"
+                      variant="glass"
                       size="sm"
                       className="min-h-11"
                       onClick={() => {

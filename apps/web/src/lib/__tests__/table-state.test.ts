@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
-import {
-  describeElapsed,
-  describeTableState,
-  shortTableName,
-} from "@/components/meseros/table-state";
+import { describeTableState, shortTableName } from "@/components/meseros/table-state";
 import type { WaiterTableDto } from "@/components/meseros/types";
+import { describeElapsed } from "@/lib/elapsed";
 
 const table = (changes: Partial<WaiterTableDto>): WaiterTableDto => ({
   id: "t1",
@@ -61,6 +58,7 @@ describe("names and times", () => {
     expect(describeElapsed("2026-12-09T11:48:00Z", now)).toBe("12 min");
     expect(describeElapsed("2026-12-09T10:50:00Z", now)).toBe("1 h 10");
     expect(describeElapsed("2026-12-09T10:00:00Z", now)).toBe("2 h");
+    expect(describeElapsed("2026-12-06T10:00:00Z", now)).toBe("3 días");
     expect(describeElapsed(null, now)).toBe("");
   });
 });

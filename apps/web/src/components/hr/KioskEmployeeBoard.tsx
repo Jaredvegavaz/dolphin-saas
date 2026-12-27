@@ -177,7 +177,7 @@ function EmployeeBoardSection({
                         )}
                       </span>
                     </StatusPill>
-                    <span className="tabular-nums text-[11px] font-medium text-[var(--ink-secondary)]">
+                    <span className="tabular-nums text-xs font-medium text-[var(--ink-secondary)]">
                       {formatElapsedCompact(
                         emp.openAttendance.checkInAtIso,
                         nowMs,

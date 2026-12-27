@@ -260,7 +260,7 @@ export function PosWorkspaceClient({
         personName={bootstrap.activeOperatorName ?? personName}
         canOpenMenu={canOpenMenu}
       />
-      <div className="shrink-0 empty:hidden lg:px-4 lg:pt-3">
+      <div className="shrink-0 empty:hidden">
         <PrintBridge />
       </div>
       <main className="flex min-h-0 flex-1 flex-col">{workspaceContent}</main>

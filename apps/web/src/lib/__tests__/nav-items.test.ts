@@ -31,7 +31,7 @@ describe("main menu sections", () => {
     }
     expect(ids).toContain("waiter");
     expect(getVisibleAppNavGroups("kitchen").map((group) => group.id)).toEqual([
-      "operation",
+      "screens",
     ]);
   });
 
@@ -41,13 +41,22 @@ describe("main menu sections", () => {
     expect(resolveActiveNavId("/app/alineacion")).toBe("staff");
   });
 
-  it("opens kitchens and printers from Ajustes, for those who have it", () => {
+  it("keeps kitchens and printers one tap away", () => {
     const owner = getVisibleAppNavGroups("owner");
-    expect(owner.at(-1)?.items.map((item) => item.id)).toEqual(["settings"]);
-    expect(resolveActiveNavId("/app/cocinas", owner)).toBe("settings");
+    expect(owner.at(-1)?.items.map((item) => item.id)).toEqual([
+      "finance",
+      "customers",
+      "settings",
+    ]);
+    expect(resolveActiveNavId("/app/cocinas", owner)).toBe("kitchens");
+    expect(resolveActiveNavId("/app/impresoras", owner)).toBe("kitchens");
 
     const waiter = getVisibleAppNavGroups("waiter");
-    expect(waiter.at(-1)?.items.map((item) => item.id)).toEqual(["printers"]);
+    expect(waiter.at(-1)?.items.map((item) => item.id)).toEqual([
+      "menu",
+      "purchasing",
+      "printers",
+    ]);
     expect(resolveActiveNavId("/app/impresoras", waiter)).toBe("printers");
   });
 

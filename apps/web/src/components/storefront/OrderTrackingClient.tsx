@@ -250,7 +250,7 @@ export function OrderTrackingClient({
                           )}
                         </span>
                         {ts ? (
-                          <span className="tabular-nums text-[11px] text-[var(--ink-muted)]">
+                          <span className="tabular-nums text-xs text-[var(--ink-muted)]">
                             {ts}
                           </span>
                         ) : null}
