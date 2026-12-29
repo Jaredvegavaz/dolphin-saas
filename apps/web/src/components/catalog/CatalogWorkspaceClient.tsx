@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Layers, Percent, Plus } from "lucide-react";
+import { ClipboardPaste, Layers, Percent, Plus } from "lucide-react";
 import { GlassPanel, PillBar, toast, type PillBarItem } from "@dolphin/ui";
 import { toggleMenuItemActiveAction } from "@/actions/catalog-items";
 import { unsnoozeMenuItemAction } from "@/actions/catalog-snooze";
@@ -10,6 +10,7 @@ import { ScreenHeader, type ScreenAction } from "@/components/screen/ScreenHeade
 import { esMxMessages } from "@/lib/i18n";
 import { CategoriesTab } from "./CategoriesTab";
 import { CategoryDialog } from "./CategoryDialog";
+import { ImportMenuDialog } from "./ImportMenuDialog";
 import { ItemsCatalogTab } from "./ItemsCatalogTab";
 import { MenuItemSheet } from "./MenuItemSheet";
 import { ModifierGroupDialog } from "./ModifierGroupDialog";
@@ -52,6 +53,8 @@ export function CatalogWorkspaceClient({
     id: null,
   });
   const [snoozeTarget, setSnoozeTarget] = useState<CatalogMenuItemDto | null>(null);
+  const [importing, setImporting] = useState(false);
+  const dishNames = useMemo(() => data.items.map((item) => item.name), [data.items]);
   const [changingAvailability, setChangingAvailability] = useState(false);
   const tab = screen === "pricing" ? "pricing" : menuTab;
   const primary = PRIMARY[tab];
@@ -92,6 +95,14 @@ export function CatalogWorkspaceClient({
   const startsEmpty = data.items.length === 0 && data.modifierGroups.length === 0;
   const actionsByTab: Partial<Record<typeof tab, ScreenAction[]>> = {
     items: [
+      {
+        id: "import",
+        label: "Pegar desde Excel",
+        icon: <ClipboardPaste className="h-4 w-4" aria-hidden="true" />,
+        onSelect: () => setImporting(true),
+        // Loading the menu is the first job; afterwards it is rare.
+        menuOnly: !startsEmpty,
+      },
       {
         id: "combo",
         label: "Nuevo combo",
@@ -190,6 +201,11 @@ export function CatalogWorkspaceClient({
         item={snoozeTarget}
         locationName={data.activeLocation.name}
         onClose={() => setSnoozeTarget(null)}
+      />
+      <ImportMenuDialog
+        open={importing}
+        existingNames={dishNames}
+        onClose={() => setImporting(false)}
       />
       <CategoryDialog
         {...editorProps("category")}

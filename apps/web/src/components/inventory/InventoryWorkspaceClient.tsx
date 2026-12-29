@@ -1,10 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Flame, History, Plus, Trash2 } from "lucide-react";
+import { ClipboardPaste, Flame, History, Plus, Trash2 } from "lucide-react";
 import { GlassPanel } from "@dolphin/ui";
 import { ScreenHeader, type ScreenAction } from "@/components/screen/ScreenHeader";
 import { CountsTab } from "./CountsTab";
+import { ImportRecipesDialog } from "./ImportRecipesDialog";
 import { InventoryItemSheet } from "./InventoryItemSheet";
 import { isOpenBatch, isOpenCount } from "./inventory-utils";
 import { InventorySectionTabs, type InventoryTab } from "./InventorySectionTabs";
@@ -17,7 +18,7 @@ import { StockListTab } from "./StockListTab";
 import type { InventoryWorkspaceData } from "./types";
 import { WasteSheet } from "./WasteSheet";
 
-type InventorySheet = "item" | "edit" | "moves" | "waste" | "prep" | "count";
+type InventorySheet = "item" | "edit" | "moves" | "waste" | "prep" | "count" | "recipes";
 
 export function InventoryWorkspaceClient({
   data,
@@ -111,13 +112,26 @@ export function InventoryWorkspaceClient({
     },
   ];
 
+  const recipeActions: ScreenAction[] =
+    canManageInventory && !isRecordOpen
+      ? [
+          {
+            id: "import",
+            label: "Pegar desde Excel",
+            icon: <ClipboardPaste className="h-4 w-4" aria-hidden="true" />,
+            onSelect: () => openSheet("recipes"),
+            menuOnly: data.recipes.length > 0,
+          },
+        ]
+      : [];
+
   return (
     <>
       <GlassPanel plane={2} radius="window" className="flex flex-col gap-4 p-4 sm:p-6">
         <ScreenHeader
           title="Inventario"
           primary={primary}
-          actions={tab === "stock" ? actions : []}
+          actions={tab === "stock" ? actions : tab === "recipes" ? recipeActions : []}
         />
 
         <InventorySectionTabs active={tab} openCounts={openCounts} onSelect={selectTab} />
@@ -156,6 +170,12 @@ export function InventoryWorkspaceClient({
         ) : null}
       </GlassPanel>
 
+      <ImportRecipesDialog
+        open={sheet === "recipes"}
+        menuItems={data.menuItems}
+        recipes={data.recipes}
+        onClose={() => setSheet(null)}
+      />
       <ItemDetailSheet
         {...sheetProps("item")}
         item={item}

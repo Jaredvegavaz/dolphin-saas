@@ -59,7 +59,7 @@ describe("buildOrderTimeline", () => {
         dish({ type: "DELIVERED", at: at(22), recordedByName: "Luis" }),
       ],
     });
-    expect(ready).toMatchObject({ title: "Cocina fría terminó", detail: "1× Tacos" });
+    expect(ready).toMatchObject({ title: "Quedó listo en Cocina fría", detail: "1× Tacos" });
     expect(delivered).toMatchObject({ title: "Se entregó", detail: "1× Tacos · Lo marcó Luis" });
   });
 });

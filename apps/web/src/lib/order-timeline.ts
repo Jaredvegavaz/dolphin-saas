@@ -100,7 +100,7 @@ function dishTitle(event: TimelineDishEvent): string {
       return `${event.recordedByName ?? "Dolphin"} le asignó a ${name ?? "alguien más"}`;
     case "READY":
       // Without a name the credit is the kitchen's: the bill never invents a cook.
-      return name ? `${name} terminó` : `${kitchen} terminó`;
+      return name ? `${name} terminó` : `Quedó listo en ${event.stationName ?? "la cocina"}`;
     case "DELIVERED":
       return name ? `${name} llevó los platillos` : "Se entregó";
     case "REOPENED":
