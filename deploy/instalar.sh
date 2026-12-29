@@ -69,17 +69,7 @@ compose build
 compose up -d
 espera_salud || falla "Dolphin no respondió. Revisa con: docker logs dolphin-web-1 y docker logs dolphin-migrate-1"
 
-if command -v crontab >/dev/null; then
-  linea="30 4 * * * \"$RAIZ/deploy/respaldar.sh\" >>\"$RAIZ/respaldos/registro.log\" 2>&1"
-  mkdir -p "$CARPETA_RESPALDOS" "$RAIZ/respaldos"
-  actual="$(crontab -l 2>/dev/null || true)"
-  if ! grep -Fq "$RAIZ/deploy/respaldar.sh" <<<"$actual"; then
-    printf '%s\n%s\n' "$actual" "$linea" | sed '/^$/d' | crontab -
-  fi
-  echo "Respaldo diario programado a las 4:30 de la mañana."
-else
-  echo "AVISO: no hay cron en este equipo; el respaldo diario NO quedó programado."
-fi
+"$RAIZ/deploy/programar.sh"
 
 echo
 echo "Listo: $(lee_env NEXT_PUBLIC_APP_URL)"

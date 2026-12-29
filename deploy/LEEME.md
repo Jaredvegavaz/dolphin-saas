@@ -61,8 +61,8 @@ actualiza.
 
 ## 5. Copia fuera del equipo
 
-El respaldo diario se guarda en `respaldos/` (14 días). Si el equipo se pierde, se pierde con él, así que
-manda una copia a otro lado:
+Cada hora se guarda un respaldo en `respaldos/`: quedan todos los de las últimas 48 horas y uno por día durante
+14 días. Si el equipo se pierde, se pierden con él, así que manda una copia a otro lado:
 
 ```bash
 sudo apt install -y rclone
@@ -75,12 +75,13 @@ Crea ahí una conexión, por ejemplo a Google Drive con el nombre `drive`, y esc
 RESPALDO_REMOTO=drive:Dolphin
 ```
 
-Los archivos viajan cifrados. Las copias externas no se borran solas.
+Los archivos viajan cifrados. Afuera quedan hasta 24 copias por hora (`por-hora/`) y 31 por día (`por-dia/`); cada
+una reemplaza a la del día o mes anterior. Para usar una, bájala y dásela a `deploy/restaurar.sh`.
 
 ## 6. Avisos a tu teléfono
 
 - **Si Dolphin se cae**: en un servicio como UptimeRobot, vigila `https://TU-DIRECCION/api/health`.
-- **Si un día no hubo respaldo**: en un servicio como Healthchecks.io, crea un aviso diario y pega su dirección en
+- **Si una hora no hubo respaldo**: en un servicio como Healthchecks.io, crea un aviso de cada hora y pega su dirección en
   `.env.prod` como `RESPALDO_AVISO_URL=`.
 
 ## 7. Proteger el equipo
@@ -112,6 +113,7 @@ En la laptop: desactiva la suspensión, también al cerrar la tapa, y déjala co
 | --- | --- |
 | Actualizar Dolphin | `bash deploy/actualizar.sh` |
 | Crear un código de registro | `bash deploy/invitar.sh CORREO` |
+| Volver a programar los respaldos | `bash deploy/programar.sh` |
 | Respaldar ahora | `bash deploy/respaldar.sh` |
 | Regresar a un respaldo | `bash deploy/restaurar.sh respaldos/dolphin-FECHA.dump.gpg` |
 | Ver si está funcionando | `docker ps` |

@@ -11,6 +11,7 @@ docker tag dolphin-migrate:actual dolphin-migrate:anterior
 echo "Construyendo la versión nueva; mientras tanto Dolphin sigue funcionando..."
 compose build
 if compose up -d && espera_salud; then
+  "$RAIZ/deploy/programar.sh"
   docker image prune -f >/dev/null
   echo "Listo: $(git -C "$RAIZ" log -1 --format='%h %s')"
   exit 0

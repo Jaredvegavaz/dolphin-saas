@@ -152,7 +152,7 @@ DATABASE_URL="<url-directa>" pnpm --filter @dolphin/db db:seed
 `docker-compose.prod.yml` runs `postgres`, one-shot `migrate`, `web` and an optional public entry: `caddy` (automatic HTTPS) or a Cloudflare tunnel. PostgreSQL is never published and `web` only listens on `127.0.0.1`.
 
 ```bash
-bash deploy/instalar.sh     # creates strong secrets, builds, migrates, schedules daily backups
+bash deploy/instalar.sh     # creates strong secrets, builds, migrates, schedules hourly backups
 bash deploy/actualizar.sh   # backs up, updates, and rolls back if the new version does not respond
 ```
 
