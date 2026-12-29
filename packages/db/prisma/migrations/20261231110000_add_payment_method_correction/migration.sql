@@ -1,0 +1,2 @@
+-- AlterEnum
+ALTER TYPE "OrderAdjustmentKind" ADD VALUE IF NOT EXISTS 'PAYMENT_METHOD';
