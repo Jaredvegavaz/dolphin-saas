@@ -1,59 +1,106 @@
 import { describe, expect, it } from "vitest";
 import {
-  APP_NAV_GROUPS,
   APP_NAV_ITEMS,
-  getMobilePrimaryNavItems,
-  getVisibleAppNavGroups,
+  getMainMenu,
+  getPhoneMenu,
+  getRegisterMenu,
+  getVisibleAppNavItems,
   resolveActiveNavId,
+  type AppNavItemConfig,
+  type NavAccess,
 } from "@/components/shell/nav-items";
+import { RESTAURANT_FEATURES } from "@/lib/restaurant-features";
 
-describe("main menu sections", () => {
-  it("places every screen in exactly one section, except home", () => {
-    const grouped = APP_NAV_GROUPS.flatMap((group) => [...group.itemIds]).sort();
-    const screens = APP_NAV_ITEMS.map((item) => item.id)
-      .filter((id) => id !== "dashboard")
-      .sort();
-    expect(grouped).toEqual(screens);
-  });
+const ids = (items: readonly AppNavItemConfig[]) => items.map((item) => item.id);
+const as = (
+  memberRole: NavAccess["memberRole"],
+  hiddenFeatures: NavAccess["hiddenFeatures"] = [],
+): NavAccess => ({ memberRole, hiddenFeatures });
 
+describe("main menu", () => {
   it("gives every screen its own icon", () => {
-    const icons = new Set(APP_NAV_ITEMS.map((item) => item.icon));
-    expect(icons.size).toBe(APP_NAV_ITEMS.length);
+    expect(new Set(APP_NAV_ITEMS.map((item) => item.icon)).size).toBe(APP_NAV_ITEMS.length);
   });
 
-  it("hides restricted screens from waiters and drops empty sections", () => {
-    const ids = getVisibleAppNavGroups("waiter").flatMap((group) =>
-      group.items.map((item) => item.id),
-    );
-    expect(ids).not.toContain("finance");
-    for (const id of ["cash", "inventory", "customers", "staff"]) {
-      expect(ids).not.toContain(id);
-    }
-    expect(ids).toContain("waiter");
-    expect(getVisibleAppNavGroups("kitchen").map((group) => group.id)).toEqual([
-      "operation",
-    ]);
+  it("keeps the owner's menu short: selling, the day, the restaurant and settings", () => {
+    const menu = getMainMenu(as("owner"));
+    expect(menu.sell?.id).toBe("pos");
+    expect(ids(menu.daily)).toEqual(["dashboard", "orders", "tables", "cash"]);
+    expect(ids(menu.manage)).toEqual(["menu", "inventory", "staff", "customers", "finance"]);
+    expect(ids(menu.workScreens)).toEqual(["waiter", "kds"]);
+    expect(menu.settings?.id).toBe("settings");
   });
 
-  it("shows the owner's day only to owners and admins", () => {
-    const sees = (role: "owner" | "admin" | "manager" | "cashier" | "waiter") =>
-      getVisibleAppNavGroups(role).some((g) => g.items.some((item) => item.id === "ownerDay"));
+  it("never offers a screen that would refuse the person", () => {
+    expect(ids(getMainMenu(as("manager")).manage)).not.toContain("finance");
+    expect(ids(getVisibleAppNavItems(as("waiter")))).toEqual(["waiter"]);
+    expect(ids(getVisibleAppNavItems(as("kitchen")))).toEqual(["kds"]);
+  });
+
+  it("opens the owner's day from the summary, only for whoever sees the finances", () => {
+    const sees = (role: NavAccess["memberRole"]) =>
+      ids(getVisibleAppNavItems(as(role, RESTAURANT_FEATURES))).includes("ownerDay");
     expect([sees("owner"), sees("admin")]).toEqual([true, true]);
     expect([sees("manager"), sees("cashier"), sees("waiter")]).toEqual([false, false, false]);
+    expect(resolveActiveNavId("/app/mi-dia")).toBe("dashboard");
   });
 
-  it("marks Personal as active on both staff screens", () => {
-    expect(resolveActiveNavId("/app/equipo")).toBe("staff");
-    expect(resolveActiveNavId("/app/asistencia")).toBe("staff");
-    expect(resolveActiveNavId("/app/alineacion")).toBe("staff");
+  it("leaves out the parts of Dolphin the restaurant does not use", () => {
+    const menu = getMainMenu(as("owner", RESTAURANT_FEATURES));
+    expect(ids(menu.daily)).toEqual(["dashboard", "orders", "cash"]);
+    expect(ids(menu.manage)).toEqual(["menu", "staff"]);
+    expect(ids(menu.workScreens)).toEqual(["kds"]);
+  });
+});
+
+describe("register tabs", () => {
+  it("gives the cashier four tabs and puts the rest away", () => {
+    const { tabs, more } = getRegisterMenu(as("cashier"));
+    expect(ids(tabs)).toEqual(["pos", "orders", "tables", "cash"]);
+    expect(ids(more)).toEqual(["customers", "inventory", "printers"]);
   });
 
-  it("keeps four direct links on phones", () => {
-    expect(getMobilePrimaryNavItems("owner").map((item) => item.id)).toEqual([
+  it("drops Mesas in a restaurant without tables", () => {
+    expect(ids(getRegisterMenu(as("cashier", ["tables"])).tabs)).toEqual(["pos", "orders", "cash"]);
+  });
+});
+
+describe("phone menu", () => {
+  it("keeps four direct links and the rest under Más, without repeating any", () => {
+    const { bar, more } = getPhoneMenu(as("owner"));
+    expect(ids(bar)).toEqual(["dashboard", "pos", "orders", "tables"]);
+    expect(ids(more)).toEqual([
+      "cash",
+      "menu",
+      "inventory",
+      "staff",
+      "customers",
+      "finance",
+      "settings",
+    ]);
+  });
+
+  it("fills the spot of Mesas when there are none", () => {
+    expect(ids(getPhoneMenu(as("owner", ["tables"])).bar)).toEqual([
       "dashboard",
       "pos",
-      "tables",
       "orders",
+      "cash",
     ]);
+  });
+});
+
+describe("active menu entry", () => {
+  it.each([
+    ["/app", "dashboard"],
+    ["/app/equipo", "staff"],
+    ["/app/asistencia", "staff"],
+    ["/app/alineacion", "staff"],
+    ["/app/compras", "inventory"],
+    ["/app/cocinas", "settings"],
+    ["/app/impresoras", "settings"],
+    ["/app/configuracion/ticket", "settings"],
+  ])("marks %s as %s", (pathname, id) => {
+    expect(resolveActiveNavId(pathname)).toBe(id);
   });
 });

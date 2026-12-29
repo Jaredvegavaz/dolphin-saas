@@ -75,7 +75,7 @@ export function PreviewCocinaTab({
                     {statusMeta.label}
                   </StatusPill>
                   {ticket.allergyNote ? (
-                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--status-danger-soft)] px-2.5 py-1 text-xs font-medium leading-none text-[var(--ink-primary)]">
+                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-tag)] border border-[var(--border-subtle)] bg-[var(--status-danger-soft)] px-2.5 py-1 text-xs font-medium leading-none text-[var(--ink-primary)]">
                       <AlertTriangle
                         className="h-3.5 w-3.5 shrink-0 stroke-[1.5] text-[var(--status-danger)]"
                         strokeWidth={1.5}

@@ -20,7 +20,7 @@ import { cn } from "../lib/cn";
 export { toast, useSonner };
 export type { ExternalToast, ToasterProps };
 
-/** Spatial glass Toaster mounted once at root layout, elevated above modals (z-100). */
+/** Toaster mounted once at root layout, elevated above modals (z-100). */
 export function Toaster({
   theme = "system",
   richColors = true,
@@ -79,8 +79,7 @@ export function Toaster({
           background: "var(--glass-plane-3)",
           color: "var(--ink-primary)",
           border: "1px solid var(--border-subtle)",
-          boxShadow: "var(--elevation-3), var(--glass-rim-specular)",
-          backdropFilter: "var(--glass-blur-3)",
+          boxShadow: "var(--elevation-3)",
           borderRadius: "var(--radius-card)",
           fontFamily: "var(--font-sans)",
           ...toastOptions?.style,
@@ -89,11 +88,11 @@ export function Toaster({
           title: "!font-medium !text-[var(--ink-primary)]",
           description: "!text-[var(--ink-secondary)]",
           actionButton:
-            "!min-h-11 !rounded-[var(--radius-pill)] !bg-[var(--accent-primary)] !px-4 !text-sm !font-medium !text-[var(--accent-primary-foreground)]",
+            "!min-h-11 !rounded-[var(--radius-control)] !bg-[var(--accent-primary)] !px-4 !text-sm !font-medium !text-[var(--accent-primary-foreground)]",
           cancelButton:
-            "!min-h-11 !rounded-[var(--radius-pill)] !border !border-[var(--border-subtle)] !bg-[var(--glass-plane-2)] !px-4 !text-sm !font-medium !text-[var(--ink-primary)]",
+            "!min-h-11 !rounded-[var(--radius-control)] !border !border-[var(--border-subtle)] !bg-[var(--glass-plane-2)] !px-4 !text-sm !font-medium !text-[var(--ink-primary)]",
           closeButton:
-            "!border-[var(--border-subtle)] !bg-[var(--glass-plane-3)] !text-[var(--ink-secondary)]",
+            "!border-[var(--border-subtle)] !bg-[var(--glass-plane-3)] !text-[var(--ink-secondary)] after:absolute after:-inset-3 after:content-['']",
           ...toastOptions?.classNames,
         },
       }}

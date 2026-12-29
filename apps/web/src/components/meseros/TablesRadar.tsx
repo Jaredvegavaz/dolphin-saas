@@ -1,243 +1,282 @@
 "use client";
 
 import { useState } from "react";
-import { BellRing, Clock, Receipt, TriangleAlert, Users } from "lucide-react";
-import { motion } from "motion/react";
+import { ChevronRight, ConciergeBell, LayoutGrid, Plus, TriangleAlert, User } from "lucide-react";
 import {
-  Badge,
+  Button,
+  cn,
   EmptyState,
   GlassPanel,
   PillBar,
-  StatusPill,
-  cn,
-  useSpatialReducedMotion,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
 } from "@dolphin/ui";
-import { formatMxn, type FloorPlanFloorDto } from "@/components/pos/types";
+import { formatMenuPrice, type FloorPlanFloorDto } from "@/components/pos/types";
 import type { WaiterReadyOrderDto, WaiterTableDto } from "@/components/meseros/types";
-import { formatWaiterTimer } from "@/schemas/waiter";
+import { describeElapsed } from "@/lib/elapsed";
+import { describeTableState, shortTableName, type TableTone } from "./table-state";
 
 export interface TablesRadarProps {
   floors: FloorPlanFloorDto[];
   tables: WaiterTableDto[];
   readyOrders: WaiterReadyOrderDto[];
+  personName: string;
   nowMs: number;
   openingTableId: string | null;
   onSelectTable: (table: WaiterTableDto) => void;
   onJumpToReady: () => void;
 }
 
+const TONE_CLASS: Record<TableTone, string> = {
+  ready: "font-semibold text-[var(--accent-primary)]",
+  warning: "font-medium text-[var(--status-warning)]",
+  muted: "text-[var(--ink-muted)]",
+  normal: "text-[var(--ink-primary)]",
+};
+
+/** Tables of the shift: first the ones this person opened, with the whole floor one tap away. */
 export function TablesRadar({
   floors,
   tables,
   readyOrders,
+  personName,
   nowMs,
   openingTableId,
   onSelectTable,
   onJumpToReady,
 }: TablesRadarProps) {
-  const reducedMotion = useSpatialReducedMotion();
-  const [selectedFloorId, setSelectedFloorId] = useState<string>(() => floors[0]?.id ?? "ALL");
+  const rootTables = tables.filter((table) => table.parentTableId === null);
+  const mine = rootTables.filter(
+    (table) => table.status !== "FREE" && table.waiterName === personName,
+  );
+  const [chosenView, setChosenView] = useState<"mine" | "all" | null>(null);
+  const [chosenFloorId, setChosenFloorId] = useState<string | null>(null);
+  const [choosingFree, setChoosingFree] = useState(false);
 
-  const rootTables = tables.filter((t) => t.parentTableId === null);
-  const activeFloorId =
-    selectedFloorId === "ALL" || floors.some((f) => f.id === selectedFloorId)
-      ? selectedFloorId
-      : (floors[0]?.id ?? "ALL");
+  const view = chosenView ?? (mine.length > 0 ? "mine" : "all");
+  const floorId = floors.some((floor) => floor.id === chosenFloorId)
+    ? chosenFloorId
+    : (floors[0]?.id ?? null);
+  const onFloor = rootTables.filter((table) => floorId === null || table.floorId === floorId);
+  const free = rootTables.filter((table) => table.status === "FREE");
+  const visible = view === "mine" ? mine : onFloor;
 
-  const visibleTables =
-    activeFloorId === "ALL" ? rootTables : rootTables.filter((t) => t.floorId === activeFloorId);
-
-  const freeCount = visibleTables.filter((t) => t.status === "FREE").length;
-  const occupiedCount = visibleTables.filter((t) => t.status !== "FREE").length;
-  const readyCount = visibleTables.filter((t) => t.hasReadyItems).length;
-
-  const pillItems = [
-    ...floors.map((floor) => ({
-      id: floor.id,
-      label: floor.name,
-    })),
-    ...(floors.length > 1 ? [{ id: "ALL", label: "Todas" }] : []),
-  ];
+  const floorPills =
+    floors.length > 1 ? (
+      <PillBar
+        ariaLabel="Salones del restaurante"
+        items={floors.map((floor) => ({ id: floor.id, label: floor.name }))}
+        value={floorId ?? ""}
+        onValueChange={setChosenFloorId}
+      />
+    ) : null;
 
   return (
     <section aria-label="Mesas" className="flex flex-col gap-4">
-      {readyOrders.length > 0 ? (
-        <button
-          type="button"
-          onClick={onJumpToReady}
-          className="spatial-focus-ring w-full cursor-pointer text-left transition-transform duration-150 ease-[var(--ease-out)] active:scale-[0.99] motion-reduce:transition-none"
-        >
-          <GlassPanel
-            plane={3}
-            radius="card"
-            className="flex min-h-14 items-center justify-between gap-3 border border-[var(--status-available)] bg-[var(--status-available-soft)] px-4 py-3"
-          >
-            <div className="flex items-center gap-3">
-              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-pill)] bg-[var(--status-available)] text-[var(--accent-secondary-foreground)] shadow-[var(--elevation-1)]">
-                <BellRing className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div className="flex flex-col">
-                <span className="text-sm font-semibold text-[var(--ink-primary)]">
-                  {readyOrders.length === 1
-                    ? "1 pedido listo en cocina"
-                    : `${readyOrders.length} pedidos listos en cocina`}
-                </span>
-                <span className="text-xs text-[var(--ink-secondary)]">
-                  Toca para recoger y entregar
-                </span>
-              </div>
-            </div>
-            <Badge variant="available" size="md">
-              Ver listos
-            </Badge>
-          </GlassPanel>
-        </button>
-      ) : null}
-
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        {pillItems.length > 0 ? (
-          <PillBar
-            ariaLabel="Salones del restaurante"
-            items={pillItems}
-            value={activeFloorId}
-            onValueChange={setSelectedFloorId}
-            className="w-full sm:w-auto"
-          />
-        ) : null}
-
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="tabular-nums text-sm text-[var(--ink-secondary)]">
-            {freeCount} libres · {occupiedCount} ocupadas
-          </span>
-          {readyCount > 0 ? (
-            <StatusPill variant="warning">{readyCount} con platos listos</StatusPill>
-          ) : null}
+      <header className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
+            {view === "mine" ? "Mis mesas" : "Todas las mesas"}
+          </h1>
+          <p className="truncate text-sm text-[var(--ink-muted)]">
+            {view === "mine"
+              ? `${personName}, ${mine.length === 1 ? "1 abierta" : `${mine.length} abiertas`}`
+              : `${free.length} libres de ${rootTables.length}`}
+          </p>
         </div>
-      </div>
+        <Button
+          type="button"
+          variant="glass"
+          className="shrink-0"
+          onClick={() => setChosenView(view === "mine" ? "all" : "mine")}
+        >
+          {view === "mine" ? (
+            <LayoutGrid className="h-5 w-5" aria-hidden="true" />
+          ) : (
+            <User className="h-5 w-5" aria-hidden="true" />
+          )}
+          {view === "mine" ? "Todas" : "Mis mesas"}
+        </Button>
+      </header>
 
-      {visibleTables.length === 0 ? (
+      <ReadyCard orders={readyOrders} onOpen={onJumpToReady} />
+      {view === "all" ? floorPills : null}
+
+      {visible.length === 0 ? (
         <GlassPanel plane={2} radius="card">
           <EmptyState
-            title="Sin mesas en este salón"
-            description="Configura mesas desde el panel de piso o cambia de salón."
+            title={view === "mine" ? "No tienes mesas abiertas" : "Este salón no tiene mesas"}
+            description={
+              view === "mine"
+                ? "Abre una y aparecerá aquí."
+                : "Se agregan en la administración, en Mesas."
+            }
           />
         </GlassPanel>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {visibleTables.map((table) => {
-            const isLoading = openingTableId === table.id;
-            const isFree = table.status === "FREE";
-            const isBillRequested = table.status === "BILL_REQUESTED";
-
-            return (
-              <button
-                key={table.id}
-                type="button"
-                disabled={isLoading}
-                onClick={() => onSelectTable(table)}
-                className={cn(
-                  "spatial-focus-ring group relative flex min-h-36 w-full cursor-pointer flex-col text-left transition-transform duration-150 ease-[var(--ease-out)] motion-reduce:transition-none",
-                  !reducedMotion && "active:scale-[0.97]",
-                  isLoading && "opacity-65",
-                )}
-              >
-                <GlassPanel
-                  plane={table.hasReadyItems ? 3 : 2}
-                  radius="card"
-                  className={cn(
-                    "flex h-full w-full flex-col justify-between gap-3 border p-3.5",
-                    table.hasReadyItems
-                      ? "border-[var(--status-available)]"
-                      : isBillRequested
-                        ? "border-[var(--status-warning)]"
-                        : !isFree
-                          ? "border-[var(--accent-secondary)]"
-                          : "border-[var(--border-subtle)]",
-                  )}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <h3 className="truncate text-base font-semibold tracking-[-0.01em] text-[var(--ink-primary)]">
-                        {table.name}
-                      </h3>
-                      <p className="tabular-nums text-xs text-[var(--ink-secondary)]">
-                        {table.seats} lugares
-                        {table.mergedChildCount > 0 ? ` · +${table.mergedChildCount}` : ""}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {isFree ? null : (
-                      <StatusPill variant={isBillRequested ? "warning" : "occupied"}>
-                        {isBillRequested ? "Pidió la cuenta" : "Ocupada"}
-                      </StatusPill>
-                    )}
-                    {table.hasReadyItems ? (
-                      reducedMotion ? (
-                        <span className="tabular-nums inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--status-available)] px-2.5 py-1 text-xs font-semibold text-[var(--accent-secondary-foreground)] shadow-[var(--elevation-1)]">
-                          <BellRing className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Listo ({table.readyItemsCount})</span>
-                        </span>
-                      ) : (
-                        <motion.span
-                          animate={{ scale: [1, 1.04, 1], opacity: [0.92, 1, 0.92] }}
-                          transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
-                          className="tabular-nums inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--status-available)] px-2.5 py-1 text-xs font-semibold text-[var(--accent-secondary-foreground)] shadow-[var(--elevation-1)]"
-                        >
-                          <BellRing className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Listo ({table.readyItemsCount})</span>
-                        </motion.span>
-                      )
-                    ) : null}
-
-                    {table.hasAllergy ? (
-                      <Badge variant="danger">
-                        <TriangleAlert className="h-3 w-3" aria-hidden="true" />
-                        <span>Alergia</span>
-                      </Badge>
-                    ) : null}
-                  </div>
-
-                  {isFree ? (
-                    <div className="mt-auto">
-                      <StatusPill variant="available">Libre</StatusPill>
-                    </div>
-                  ) : (
-                    <div className="mt-auto flex flex-col gap-1.5 pt-1">
-                      <div className="flex items-center justify-between gap-2 text-xs text-[var(--ink-secondary)]">
-                        <span className="tabular-nums inline-flex items-center gap-1">
-                          <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                          {table.guestCount}
-                        </span>
-                        <span className="tabular-nums inline-flex items-center gap-1">
-                          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                          {formatWaiterTimer(table.openedAtIso, nowMs)}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="truncate text-xs text-[var(--ink-muted)]">
-                          {table.waiterName ?? ""}
-                        </span>
-                        <span className="tabular-nums inline-flex items-center gap-1 text-sm font-semibold text-[var(--ink-primary)]">
-                          {isBillRequested ? (
-                            <Receipt
-                              className="h-3.5 w-3.5 text-[var(--status-warning)]"
-                              aria-hidden="true"
-                            />
-                          ) : null}
-                          {formatMxn(table.activeTotalCents)}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-                </GlassPanel>
-              </button>
-            );
-          })}
-        </div>
+        <GlassPanel asChild plane={2} radius="card" className="overflow-hidden">
+          <ul className="divide-y divide-[var(--border-subtle)]">
+            {visible.map((table) => (
+              <li key={table.id}>
+                <TableRow
+                  table={table}
+                  nowMs={nowMs}
+                  showWaiter={view === "all"}
+                  loading={openingTableId === table.id}
+                  onSelect={() => onSelectTable(table)}
+                />
+              </li>
+            ))}
+          </ul>
+        </GlassPanel>
       )}
+
+      {view === "mine" && free.length > 0 ? (
+        <Button
+          type="button"
+          variant="primary"
+          size="lg"
+          className="w-full"
+          onClick={() => setChoosingFree(true)}
+        >
+          <Plus className="h-5 w-5" aria-hidden="true" />
+          Abrir otra mesa
+        </Button>
+      ) : null}
+
+      <Sheet open={choosingFree} onOpenChange={setChoosingFree}>
+        <SheetContent side="bottom" className="mx-auto max-h-[80dvh] max-w-lg gap-4 pb-8">
+          <SheetHeader>
+            <SheetTitle>¿Qué mesa vas a abrir?</SheetTitle>
+            <SheetDescription>Solo se muestran las que están libres.</SheetDescription>
+          </SheetHeader>
+          {floorPills}
+          <ul className="grid grid-cols-3 gap-3 overflow-y-auto p-px">
+            {free
+              .filter((table) => floorId === null || table.floorId === floorId)
+              .map((table) => (
+                <li key={table.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChoosingFree(false);
+                      onSelectTable(table);
+                    }}
+                    className="spatial-focus-ring spatial-hover-surface flex min-h-20 w-full cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[var(--radius-control)] border border-[var(--border-control)] px-2 text-center"
+                  >
+                    <span className="max-w-full truncate text-lg font-semibold text-[var(--ink-primary)]">
+                      {shortTableName(table.name)}
+                    </span>
+                    <span className="text-xs text-[var(--ink-muted)]">{table.seats} lugares</span>
+                  </button>
+                </li>
+              ))}
+          </ul>
+        </SheetContent>
+      </Sheet>
     </section>
+  );
+}
+
+function ReadyCard({
+  orders,
+  onOpen,
+}: {
+  orders: readonly WaiterReadyOrderDto[];
+  onOpen: () => void;
+}) {
+  const first = orders[0];
+  if (!first) return null;
+  const pieces = first.items.reduce((sum, item) => sum + item.qty, 0);
+  const title = first.tableName ?? `Pedido ${first.dailyFolio}`;
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="spatial-focus-ring flex min-h-20 w-full cursor-pointer items-center gap-4 rounded-[var(--radius-card)] bg-[var(--accent-primary)] px-4 py-3 text-left text-[var(--accent-primary-foreground)]"
+    >
+      <ConciergeBell className="h-7 w-7 shrink-0" aria-hidden="true" />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-base font-semibold">
+          {orders.length === 1
+            ? `${title}: lista para recoger`
+            : `${title} y ${orders.length - 1} más: listas para recoger`}
+        </span>
+        <span className="text-sm opacity-85">
+          {orders.length === 1
+            ? `${pieces === 1 ? "1 platillo" : `${pieces} platillos`} en cocina`
+            : "Toca para ver qué lleva cada una"}
+        </span>
+      </span>
+      <ChevronRight className="h-5 w-5 shrink-0" aria-hidden="true" />
+    </button>
+  );
+}
+
+function TableRow({
+  table,
+  nowMs,
+  showWaiter,
+  loading,
+  onSelect,
+}: {
+  table: WaiterTableDto;
+  nowMs: number;
+  showWaiter: boolean;
+  loading: boolean;
+  onSelect: () => void;
+}) {
+  const isFree = table.status === "FREE";
+  const state = describeTableState(table);
+  const details = isFree
+    ? `${table.seats} lugares`
+    : [
+        describeElapsed(table.openedAtIso, nowMs),
+        table.guestCount === 1 ? "1 persona" : `${table.guestCount} personas`,
+        showWaiter ? table.waiterName : null,
+      ]
+        .filter(Boolean)
+        .join(", ");
+
+  return (
+    <button
+      type="button"
+      disabled={loading}
+      aria-label={`${table.name}, ${state.label}`}
+      onClick={onSelect}
+      className={cn(
+        "spatial-focus-ring spatial-hover-surface flex min-h-18 w-full cursor-pointer items-center gap-4 px-4 py-2.5 text-left",
+        loading && "opacity-60",
+      )}
+    >
+      <span
+        className={cn(
+          "min-w-9 max-w-28 truncate text-2xl font-semibold tracking-[-0.02em]",
+          isFree ? "text-[var(--ink-muted)]" : "text-[var(--ink-primary)]",
+        )}
+      >
+        {shortTableName(table.name)}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className={cn("text-base", TONE_CLASS[state.tone])}>{state.label}</span>
+        <span className="truncate text-sm text-[var(--ink-muted)]">{details}</span>
+        {table.hasAllergy ? (
+          <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--status-danger)]">
+            <TriangleAlert className="h-4 w-4" aria-hidden="true" />
+            Alergia
+          </span>
+        ) : null}
+      </span>
+      {isFree ? (
+        <span className="text-base font-medium text-[var(--accent-primary)]">Abrir</span>
+      ) : (
+        <span className="text-base font-semibold tabular-nums text-[var(--ink-primary)]">
+          {formatMenuPrice(table.activeTotalCents)}
+        </span>
+      )}
+    </button>
   );
 }

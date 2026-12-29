@@ -108,20 +108,22 @@ export function KdsTicketGrid({
   return (
     <>
       {needsPin ? (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-4 py-3">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] bg-[var(--surface-subtle)] px-4 py-3">
           <p className="text-base text-[var(--ink-primary)]">
             Entra con tu PIN para ver primero tus platillos.
           </p>
-          <Button type="button" variant="brand" onClick={onNeedPin}>
+          <Button type="button" variant="primary" onClick={onNeedPin}>
             Poner mi PIN
           </Button>
         </div>
       ) : null}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {ordered.map((view) => (
           <KdsTicketCard
             key={view.ticket.id}
             view={view}
+            // Seen from every kitchen at once, each dish already says whose it is.
+            waitingFor={stationId ? view.waitingFor : []}
             getStationLabel={getStationLabel}
             nowMs={nowMs}
             isTopPriority={priorityOrderId === view.ticket.id}

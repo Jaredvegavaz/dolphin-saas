@@ -37,6 +37,15 @@ import { KdsStationChooser } from "./KdsStationChooser";
 import { useKdsHistory } from "./useKdsHistory";
 import { useKdsLiveSync } from "./useKdsLiveSync";
 
+function formatClock(nowMs: number, timeZone: string): string {
+  return new Intl.DateTimeFormat("es-MX", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    timeZone,
+  }).format(nowMs);
+}
+
 export function KdsWorkspaceClient({
   initialData,
   initialStationId,
@@ -199,7 +208,7 @@ export function KdsWorkspaceClient({
   );
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-[1680px] flex-col gap-4 px-4 py-4">
+    <div className="mx-auto flex min-h-dvh w-full max-w-[1680px] flex-col gap-4 px-4 pb-6">
       <KdsHudBar
         canOpenMenu={canOpenMenu}
         locationName={board.locationName}
@@ -208,10 +217,10 @@ export function KdsWorkspaceClient({
         selectedStationId={selectedStationId}
         onSelectStation={handleSelectStation}
         metrics={{
-          inPrepCount: cooking.filter(({ ticket }) => ticket.kdsStatus === "IN_PREP").length,
-          readyWaitingCount: ready.length,
+          cookingCount: cooking.length,
           averagePrepMinutes: board.shiftSummary.averagePrepMinutes,
         }}
+        clock={formatClock(nowMs, board.timezone)}
         wakeLockStatus={wakeLockStatus}
         onToggleWakeLock={() => void toggleWakeLock()}
         ttsEnabled={ttsEnabled}
@@ -237,8 +246,12 @@ export function KdsWorkspaceClient({
         {orderedActiveTickets.length === 0 ? (
           <EmptyState
             icon={<ChefHat className="h-7 w-7" aria-hidden="true" />}
-            title="Cocina al corriente"
-            description="No hay pedidos pendientes o en preparación en esta estación."
+            title={board.isPaperOnly ? "Tu cocina trabaja con impresora" : "Cocina al corriente"}
+            description={
+              board.isPaperOnly
+                ? "Los pedidos salen impresos. Aquí solo aparecen los de la tienda en línea."
+                : "Los pedidos nuevos aparecen aquí."
+            }
           />
         ) : (
           <KdsTicketGrid

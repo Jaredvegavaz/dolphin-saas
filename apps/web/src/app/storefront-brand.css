@@ -1,0 +1,132 @@
+/*
+ * Colours a restaurant can choose for its own ordering page. They replace the
+ * jade accent and nothing else. Every pair keeps at least 5.8:1 with its text.
+ */
+[data-brand] {
+  --accent-secondary: var(--accent-primary);
+  --accent-secondary-hover: var(--accent-primary-hover);
+  --accent-secondary-active: var(--accent-primary-active);
+  --accent-secondary-soft: var(--accent-primary-soft);
+  --accent-secondary-foreground: var(--accent-primary-foreground);
+}
+
+/* Jade is written too, so its sample shows jade inside a page of another colour. */
+[data-brand="jade"] {
+  --accent-primary: #1B5245;
+  --accent-primary-hover: #174639;
+  --accent-primary-active: #16392F;
+  --accent-primary-soft: #E9F1ED;
+}
+
+[data-theme="spatial-dark"][data-brand="jade"],
+[data-theme="spatial-dark"] [data-brand="jade"] {
+  --accent-primary: #8CCDB8;
+  --accent-primary-hover: #A2D9C7;
+  --accent-primary-active: #79BFA9;
+  --accent-primary-soft: #1F332C;
+}
+
+[data-brand="marino"] {
+  --accent-primary: #1D4570;
+  --accent-primary-hover: #193B60;
+  --accent-primary-active: #153251;
+  --accent-primary-soft: #E8ECF1;
+}
+
+[data-theme="spatial-dark"][data-brand="marino"],
+[data-theme="spatial-dark"] [data-brand="marino"] {
+  --accent-primary: #A9B8C9;
+  --accent-primary-hover: #BAC6D4;
+  --accent-primary-active: #95A2B1;
+  --accent-primary-soft: #182E40;
+}
+
+[data-brand="vino"] {
+  --accent-primary: #7B2438;
+  --accent-primary-hover: #6A1F30;
+  --accent-primary-active: #591A28;
+  --accent-primary-soft: #F2E9EB;
+}
+
+[data-theme="spatial-dark"][data-brand="vino"],
+[data-theme="spatial-dark"] [data-brand="vino"] {
+  --accent-primary: #CDACB3;
+  --accent-primary-hover: #D7BDC2;
+  --accent-primary-active: #B4979E;
+  --accent-primary-soft: #422027;
+}
+
+[data-brand="terracota"] {
+  --accent-primary: #9A3F1D;
+  --accent-primary-hover: #843619;
+  --accent-primary-active: #6F2D15;
+  --accent-primary-soft: #F5ECE8;
+}
+
+[data-theme="spatial-dark"][data-brand="terracota"],
+[data-theme="spatial-dark"] [data-brand="terracota"] {
+  --accent-primary: #D9B6A9;
+  --accent-primary-hover: #E1C5BA;
+  --accent-primary-active: #BFA095;
+  --accent-primary-soft: #502C1B;
+}
+
+[data-brand="mostaza"] {
+  --accent-primary: #7A5300;
+  --accent-primary-hover: #694700;
+  --accent-primary-active: #583C00;
+  --accent-primary-soft: #F2EEE6;
+}
+
+[data-theme="spatial-dark"][data-brand="mostaza"],
+[data-theme="spatial-dark"] [data-brand="mostaza"] {
+  --accent-primary: #CCBE9E;
+  --accent-primary-hover: #D6CBB1;
+  --accent-primary-active: #B4A78B;
+  --accent-primary-soft: #41350E;
+}
+
+[data-brand="rosa"] {
+  --accent-primary: #A62567;
+  --accent-primary-hover: #8F2059;
+  --accent-primary-active: #781B4A;
+  --accent-primary-soft: #F6E9F0;
+}
+
+[data-theme="spatial-dark"][data-brand="rosa"],
+[data-theme="spatial-dark"] [data-brand="rosa"] {
+  --accent-primary: #DDACC5;
+  --accent-primary-hover: #E4BDD1;
+  --accent-primary-active: #C297AD;
+  --accent-primary-soft: #55203C;
+}
+
+[data-brand="morado"] {
+  --accent-primary: #573589;
+  --accent-primary-hover: #4B2E76;
+  --accent-primary-active: #3F2663;
+  --accent-primary-soft: #EEEBF3;
+}
+
+[data-theme="spatial-dark"][data-brand="morado"],
+[data-theme="spatial-dark"] [data-brand="morado"] {
+  --accent-primary: #BFB2D2;
+  --accent-primary-hover: #CCC1DB;
+  --accent-primary-active: #A89DB9;
+  --accent-primary-soft: #32274B;
+}
+
+[data-brand="negro"] {
+  --accent-primary: #26292B;
+  --accent-primary-hover: #212325;
+  --accent-primary-active: #1B1E1F;
+  --accent-primary-soft: #E9EAEA;
+}
+
+[data-theme="spatial-dark"][data-brand="negro"],
+[data-theme="spatial-dark"] [data-brand="negro"] {
+  --accent-primary: #ADAEAE;
+  --accent-primary-hover: #BDBEBE;
+  --accent-primary-active: #989999;
+  --accent-primary-soft: #1C2221;
+}

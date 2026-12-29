@@ -5,6 +5,7 @@ import type {
   PublicStorefrontBootstrapDto,
   PublicStorefrontHeaderDto,
 } from "@/components/storefront/types";
+import { toBrandColor } from "@/lib/storefront/brand";
 import {
   hashTrackingToken,
   isValidTrackingTokenShape,
@@ -35,6 +36,15 @@ const PUBLIC_STOREFRONT_SELECT = {
   deliveryEnabled: true,
   qrSelfOrderEnabled: true,
   prepTimeMinutesDefault: true,
+  displayName: true,
+  announcement: true,
+  hoursText: true,
+  brandColor: true,
+  logoUrl: true,
+  coverUrl: true,
+  instagram: true,
+  facebook: true,
+  whatsapp: true,
   organization: {
     select: {
       name: true,
@@ -55,16 +65,30 @@ const PUBLIC_STOREFRONT_SELECT = {
   },
 } as const;
 
+/** Links and printed codes from before the restaurant changed its address. */
+async function findByOldSlug(slug: string) {
+  const alias = await prisma.storefrontSlugAlias.findUnique({
+    where: { slug },
+    select: { locationId: true },
+  });
+  if (!alias) return null;
+  return prisma.storefrontConfig.findUnique({
+    where: { locationId: alias.locationId },
+    select: PUBLIC_STOREFRONT_SELECT,
+  });
+}
+
 export async function resolvePublicStorefrontTarget(
   slug: string,
 ): Promise<ResolvedStorefrontTarget | null> {
   const normalizedSlug = slug.trim().toLowerCase();
   if (!normalizedSlug) return null;
 
-  const row = await prisma.storefrontConfig.findUnique({
+  const current = await prisma.storefrontConfig.findUnique({
     where: { slug: normalizedSlug },
     select: PUBLIC_STOREFRONT_SELECT,
   });
+  const row = current ?? (await findByOldSlug(normalizedSlug));
   if (!row) return null;
 
   return {
@@ -74,10 +98,18 @@ export async function resolvePublicStorefrontTarget(
     taxZone: row.location.taxZone,
     isPublished: row.isPublished,
     header: {
-      organizationName: row.organization.name,
+      organizationName: row.displayName ?? row.organization.name,
       branchName: row.location.name,
       slug: row.slug,
       tagline: row.tagline,
+      announcement: row.announcement,
+      hoursText: row.hoursText,
+      brandColor: toBrandColor(row.brandColor),
+      logoUrl: row.logoUrl,
+      coverUrl: row.coverUrl,
+      instagram: row.instagram,
+      facebook: row.facebook,
+      whatsapp: row.whatsapp,
       address: row.location.address,
       phone: row.location.phone,
       timezone: row.location.timezone || row.organization.timezone,
@@ -266,6 +298,8 @@ export async function getPublicOrderTrackingByToken(
 
   return {
     slug: target.header.slug,
+    brandColor: target.header.brandColor,
+    logoUrl: target.header.logoUrl,
     organizationName: target.header.organizationName,
     branchName: target.header.branchName,
     branchAddress: target.header.address,

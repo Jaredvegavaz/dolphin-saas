@@ -7,10 +7,8 @@ import { requireTenantContext } from "@/lib/session";
 import {
   deleteShiftScheduleSchema,
   shiftScheduleUpsertSchema,
-  toggleShiftScheduleSchema,
   type DeleteShiftScheduleInput,
   type ShiftScheduleUpsertInput,
-  type ToggleShiftScheduleInput,
 } from "@/schemas/hr";
 import {
   assertCanManageHr,
@@ -131,49 +129,6 @@ export async function upsertShiftScheduleAction(
       };
     }
     return { ok: false, error: "No pudimos guardar el horario" };
-  }
-}
-
-export async function toggleShiftScheduleAction(
-  rawInput: ToggleShiftScheduleInput,
-): Promise<HrActionResult<ShiftScheduleDto>> {
-  const parsed = toggleShiftScheduleSchema.safeParse(rawInput);
-  if (!parsed.success) {
-    return { ok: false, error: "Solicitud inválida" };
-  }
-
-  const ctx = await requireTenantContext();
-  const denied = assertCanManageHr(ctx);
-  if (denied) return { ok: false, error: denied };
-
-  try {
-    const updated = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
-      const schedule = await tx.shiftSchedule.update({
-        where: { id: parsed.data.scheduleId },
-        data: { isActive: parsed.data.isActive },
-        include: {
-          location: { select: { name: true } },
-          _count: { select: { assignments: true } },
-        },
-      });
-
-      await writeHrAuditLog(tx, ctx, {
-        action: schedule.isActive
-          ? "hr.schedule_activated"
-          : "hr.schedule_paused",
-        entityType: "ShiftSchedule",
-        entityId: schedule.id,
-        locationId: schedule.locationId,
-        metadata: { isActive: schedule.isActive },
-      });
-
-      return schedule;
-    });
-
-    revalidatePath("/app/asistencia");
-    return { ok: true, data: serializeShiftSchedule(updated) };
-  } catch {
-    return { ok: false, error: "No pudimos actualizar el horario" };
   }
 }
 

@@ -14,7 +14,7 @@ export default function StaffAccessNotFound() {
         className="flex w-full max-w-md flex-col items-center gap-5 p-6 text-center sm:p-8"
       >
         <DolphinLogo size="md" />
-        <div className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-pill)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)]">
+        <div className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-control)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)]">
           <SearchX className="h-6 w-6" aria-hidden="true" />
         </div>
         <div className="flex flex-col gap-1.5">

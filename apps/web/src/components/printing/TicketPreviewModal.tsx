@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Printer } from "lucide-react";
 import {
-  Badge,
   Button,
   Dialog,
   DialogContent,
@@ -14,87 +13,69 @@ import {
   toast,
 } from "@dolphin/ui";
 import { esMxMessages } from "@/lib/i18n";
-import { dispatchPrintJobLocally } from "./browser-bridge";
-import { PRINT_JOB_TYPE_LABELS, type PrintJobItem } from "./types";
+import { printTextOnThisDevice } from "./browser-bridge";
+import { describePrintJob } from "./PrintQueue";
+import type { PrintJobItem } from "./types";
+import { TicketPaper } from "@/components/screen/TicketPaper";
 
-export interface TicketPreviewModalProps {
+interface TicketPreviewModalProps {
   job: PrintJobItem | null;
+  isPending: boolean;
+  onRetry: (jobId: string) => void;
   onClose: () => void;
 }
 
-export function TicketPreviewModal({ job, onClose }: TicketPreviewModalProps) {
+/** The ticket as it comes out on paper, with the way to print it again. */
+export function TicketPreviewModal({ job, isPending, onRetry, onClose }: TicketPreviewModalProps) {
   const [printing, setPrinting] = useState(false);
+  if (!job) return null;
+  const { payloadText, printerPaperSize } = job;
+  const canRetry = job.printerId !== null && job.status !== "PRINTED";
 
   async function handleLocalPrint() {
-    if (!job) return;
     setPrinting(true);
     try {
-      await dispatchPrintJobLocally({
-        driverType: job.printerDriverType,
-        paperSize: job.printerPaperSize,
-        payloadText: job.payloadText,
-        escposBase64: job.escposBase64,
-      });
-      toast.success("Ticket enviado a impresión local");
-    } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "No se pudo imprimir localmente",
-      );
+      await printTextOnThisDevice(payloadText, printerPaperSize);
+      toast.success("Ticket enviado a la impresora de este equipo");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "No pudimos imprimir en este equipo");
     } finally {
       setPrinting(false);
     }
   }
 
   return (
-    <Dialog open={job !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-lg">
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Vista previa de ticket</DialogTitle>
-          <DialogDescription>
-            {job
-              ? `${job.printerName} · ${PRINT_JOB_TYPE_LABELS[job.jobType]} · ${job.printerPaperSize === "MM_58" ? "58mm" : "80mm"}`
-              : ""}
-          </DialogDescription>
+          <DialogTitle>{describePrintJob(job)}</DialogTitle>
+          <DialogDescription>{job.printerName}</DialogDescription>
         </DialogHeader>
-
-        {job ? (
-          <div className="mt-4 flex flex-col gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="neutral" size="sm">
-                Driver {job.printerDriverType}
-              </Badge>
-              {job.claimedByDevice ? (
-                <Badge variant="occupied" size="sm">
-                  Dispositivo: {job.claimedByDevice}
-                </Badge>
-              ) : null}
-              {job.escposBase64 ? (
-                <Badge variant="available" size="sm">
-                  Listo para imprimir
-                </Badge>
-              ) : null}
-            </div>
-
-            <pre className="max-h-80 overflow-auto rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--glass-plane-1)] p-4 font-mono text-xs leading-relaxed text-[var(--ink-primary)]">
-              {job.payloadText}
-            </pre>
-
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="glass"
-                loading={printing}
-                onClick={() => void handleLocalPrint()}
-              >
-                <Printer className="h-4 w-4" aria-hidden="true" />
-                <span>{esMxMessages.common.print}</span>
-              </Button>
-              <Button type="button" variant="primary" onClick={onClose}>
-                <span>{esMxMessages.common.close}</span>
-              </Button>
-            </DialogFooter>
-          </div>
+        {job.errorMessage ? (
+          <p className="mt-3 text-sm text-[var(--status-danger)]">{job.errorMessage}</p>
         ) : null}
+        <TicketPaper text={payloadText} className="mt-4" />
+        <DialogFooter>
+          <Button
+            type="button"
+            variant={canRetry ? "glass" : "primary"}
+            loading={printing}
+            onClick={() => void handleLocalPrint()}
+          >
+            <Printer className="h-4 w-4" aria-hidden="true" />
+            <span>{canRetry ? "Imprimir aquí" : esMxMessages.common.print}</span>
+          </Button>
+          {canRetry ? (
+            <Button
+              type="button"
+              variant="primary"
+              loading={isPending}
+              onClick={() => onRetry(job.id)}
+            >
+              {esMxMessages.printers.queue.retryJob}
+            </Button>
+          ) : null}
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

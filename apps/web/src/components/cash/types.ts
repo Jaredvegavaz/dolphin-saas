@@ -105,8 +105,8 @@ export interface PosTerminalItem {
 }
 
 export const CASH_MOVEMENT_LABELS: Record<CashMovementType, string> = {
-  CASH_IN: "Entrada de efectivo",
-  CASH_OUT: "Salida de efectivo",
+  CASH_IN: "Entró dinero",
+  CASH_OUT: "Salió dinero",
   OPENING_DIFF: "Diferencia al abrir",
   CLOSING_DIFF: "Diferencia al cerrar",
 };

@@ -59,12 +59,14 @@ const DEMO_BADGE_PINS: Record<string, string> = {
   "CM-TJ-CSH-01": "2222",
 };
 
+/** On this machine, and on Vercel previews that have their own demo database. */
 export function isDemoAccessEnabled(): boolean {
-  return process.env.NODE_ENV !== "production";
+  if (process.env.NODE_ENV !== "production") return true;
+  return process.env.VERCEL_ENV === "preview" && process.env.DEMO_DATABASE === "1";
 }
 
 /**
- * In non-production environments, ensures seeded Casa Marea Demo employees have
+ * Where demo access is enabled, ensures seeded Casa Marea Demo employees have
  * Argon2 PIN hashes and O(1) pinLookupHash digests populated so `/acceso/casa-marea-demo`
  * and `/login` work immediately even before an owner signs in by email.
  */
@@ -149,7 +151,7 @@ export async function ensureDemoStaffPins(
 }
 
 /**
- * In non-production environments, provisions initial Better Auth credential rows
+ * Where demo access is enabled, provisions initial Better Auth credential rows
  * and default Argon2 employee PINs + lookup hashes for seeded Casa Marea Demo users.
  */
 export async function ensureDemoUserCredential(email: string): Promise<void> {

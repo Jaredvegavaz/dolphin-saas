@@ -1,13 +1,32 @@
 "use client";
 
-import { FormField, Input, Switch } from "@dolphin/ui";
+import type { MenuItemType } from "@dolphin/db";
+import {
+  FormField,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Switch,
+  Textarea,
+} from "@dolphin/ui";
+import { ImageField } from "@/components/media/ImageField";
 import { MoreOptions } from "@/components/screen/MoreOptions";
 import { esMxMessages } from "@/lib/i18n";
+import { ITEM_TYPE_LABELS } from "./catalog-utils";
+import { KitchenSelect } from "./KitchenSelect";
 import type { MenuItemFormDraft } from "./menu-item-form-helpers";
 import { MenuItemTaxes } from "./MenuItemTaxes";
-import type { CatalogTaxDto } from "./types";
+import type { CatalogKitchenDto, CatalogTaxDto } from "./types";
+
+const ITEM_TYPE_OPTIONS: readonly MenuItemType[] = ["CONSUMABLE", "SERVICE", "COMBO"];
 
 const ADVANCED_FIELDS = [
+  "description",
+  "imageUrl",
+  "itemType",
   "costCents",
   "prepTimeMinutes",
   "allergenTags",
@@ -31,20 +50,75 @@ export function MenuItemAdvancedFields({
   draft,
   errors,
   taxes,
+  kitchens,
+  categoryKitchenName,
   disabled,
   onUpdate,
 }: {
   draft: MenuItemFormDraft;
   errors: Record<string, string>;
   taxes: CatalogTaxDto[];
+  kitchens: CatalogKitchenDto[];
+  categoryKitchenName: string | null;
   disabled: boolean;
   onUpdate: <K extends keyof MenuItemFormDraft>(key: K, value: MenuItemFormDraft[K]) => void;
 }) {
   return (
     <MoreOptions
-      hint="Disponibilidad, alérgenos, costo, impuestos y códigos"
+      hint="Foto, descripción, cocina, alérgenos, impuestos y códigos"
       hasErrors={ADVANCED_FIELDS.some((field) => Boolean(errors[field]))}
     >
+      <FormField label={esMxMessages.catalog.items.description} error={errors.description}>
+        <Textarea
+          rows={2}
+          placeholder={esMxMessages.catalog.items.descriptionPlaceholder}
+          value={draft.description}
+          onChange={(e) => onUpdate("description", e.target.value)}
+          disabled={disabled}
+        />
+      </FormField>
+
+      <ImageField
+        label="Foto"
+        hint={errors.imageUrl}
+        shape="dish"
+        value={draft.imageUrl || null}
+        onChange={(url) => onUpdate("imageUrl", url ?? "")}
+        disabled={disabled}
+      />
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField label="Tipo" error={errors.itemType}>
+          <Select
+            value={draft.itemType}
+            onValueChange={(value) => onUpdate("itemType", value as MenuItemType)}
+            disabled={disabled}
+          >
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {ITEM_TYPE_OPTIONS.map((type) => (
+                <SelectItem key={type} value={type}>
+                  {ITEM_TYPE_LABELS[type]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </FormField>
+        {draft.itemType === "COMBO" ? null : (
+          <KitchenSelect
+            kitchens={kitchens}
+            value={draft.kitchenStationId}
+            defaultLabel={
+              categoryKitchenName ? `${categoryKitchenName} (por su categoría)` : "Todas las cocinas"
+            }
+            disabled={disabled}
+            onChange={(stationId) => onUpdate("kitchenStationId", stationId)}
+          />
+        )}
+      </div>
+
       <div className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
         {SWITCHES.map(({ key, label }) => (
           <label

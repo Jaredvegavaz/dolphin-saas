@@ -47,7 +47,6 @@ export const printersEn: Messages["printers"] = {
   },
   testTicket: {
     title: "Test ticket",
-    printTest: "Print test ticket",
     sending: "Sending test ticket to printer...",
     success: "Test ticket sent successfully",
     error: "Failed to print test ticket",

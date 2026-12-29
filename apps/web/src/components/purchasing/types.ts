@@ -182,36 +182,3 @@ export interface PurchasingWorkspaceData {
   reorderSummary: ReorderSummaryDto;
   purchaseOrders: PurchaseOrderDto[];
 }
-
-const qtyFormatter = new Intl.NumberFormat("es-MX", {
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 3,
-});
-
-const dateFormatter = new Intl.DateTimeFormat("es-MX", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
-
-const shortDateFormatter = new Intl.DateTimeFormat("es-MX", {
-  dateStyle: "medium",
-});
-
-export function formatQty(value: number, symbol?: string): string {
-  const formatted = qtyFormatter.format(value);
-  return symbol ? `${formatted} ${symbol}` : formatted;
-}
-
-export function formatDateTimeMx(iso: string | null): string {
-  if (!iso) return "—";
-  const parsed = new Date(iso);
-  return Number.isNaN(parsed.getTime()) ? "—" : dateFormatter.format(parsed);
-}
-
-export function formatDateMx(iso: string | null): string {
-  if (!iso) return "Sin fecha";
-  const parsed = new Date(iso);
-  return Number.isNaN(parsed.getTime())
-    ? "Sin fecha"
-    : shortDateFormatter.format(parsed);
-}

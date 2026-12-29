@@ -34,6 +34,7 @@ import {
   ModifierOptionCard,
   type ModifierOptionDraft,
 } from "./ModifierOptionCard";
+import { DeleteModifierGroupDialog } from "./DeleteModifierGroupDialog";
 import type { CatalogModifierGroupDto } from "./types";
 
 function createInitialOptions(group: CatalogModifierGroupDto | null): ModifierOptionDraft[] {
@@ -63,9 +64,11 @@ function createInitialOptions(group: CatalogModifierGroupDto | null): ModifierOp
 function ModifierGroupForm({
   group,
   onClose,
+  onDelete,
 }: {
   group: CatalogModifierGroupDto | null;
   onClose: () => void;
+  onDelete: () => void;
 }) {
   const router = useRouter();
   const [name, setName] = useState(group?.name ?? "");
@@ -323,10 +326,21 @@ function ModifierGroupForm({
             disabled={submitting}
           />
         </FormField>
+        {group ? (
+          <Button
+            type="button"
+            variant="ghost"
+            className="-ml-3 self-start text-[var(--status-danger)]"
+            disabled={submitting}
+            onClick={onDelete}
+          >
+            Eliminar grupo
+          </Button>
+        ) : null}
       </MoreOptions>
 
       <DialogFooter>
-        <Button type="button" variant="glass" disabled={submitting} onClick={onClose}>
+        <Button type="button" variant="ghost" disabled={submitting} onClick={onClose}>
           {esMxMessages.common.cancel}
         </Button>
         <Button type="submit" variant="primary" loading={submitting}>
@@ -346,7 +360,9 @@ export function ModifierGroupDialog({
   onOpenChange: (open: boolean) => void;
   group: CatalogModifierGroupDto | null;
 }) {
+  const [deleteTarget, setDeleteTarget] = useState<CatalogModifierGroupDto | null>(null);
   return (
+    <>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
@@ -358,9 +374,19 @@ export function ModifierGroupDialog({
           </DialogDescription>
         </DialogHeader>
         {open ? (
-          <ModifierGroupForm key={group?.id ?? "new"} group={group} onClose={() => onOpenChange(false)} />
+          <ModifierGroupForm
+            key={group?.id ?? "new"}
+            group={group}
+            onClose={() => onOpenChange(false)}
+            onDelete={() => {
+              onOpenChange(false);
+              setDeleteTarget(group);
+            }}
+          />
         ) : null}
       </DialogContent>
     </Dialog>
+    <DeleteModifierGroupDialog group={deleteTarget} onClose={() => setDeleteTarget(null)} />
+    </>
   );
 }

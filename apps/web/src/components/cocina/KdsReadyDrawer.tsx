@@ -1,17 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import {
-  BellRing,
-  CheckCheck,
-  ChevronDown,
-  ChevronUp,
-  PackageCheck,
-  RotateCcw,
-} from "lucide-react";
+import { BellRing, RotateCcw } from "lucide-react";
 import { getOrderWaiterAndChannel } from "@dolphin/domain";
-import { Badge, Button, GlassPanel, cn } from "@dolphin/ui";
-import { formatKdsDurationMMSS } from "@/schemas/kds";
+import { Button, GlassPanel } from "@dolphin/ui";
+import { describeElapsed } from "@/lib/elapsed";
 import { toDomainKdsOrder } from "./kds-domain-adapter";
 import type { KdsStationTicket } from "./kds-station-view";
 
@@ -26,6 +18,7 @@ export interface KdsReadyDrawerProps {
   onPingWaiter: (orderId: string) => void;
 }
 
+/** Finished orders nobody has picked up; gone when there are none. */
 export function KdsReadyDrawer({
   readyTickets,
   waitingTickets,
@@ -35,156 +28,117 @@ export function KdsReadyDrawer({
   onRecallOrder,
   onPingWaiter,
 }: KdsReadyDrawerProps) {
-  const [expanded, setExpanded] = useState(true);
+  if (readyTickets.length + waitingTickets.length === 0) return null;
 
   return (
-    <GlassPanel plane={2} radius="sheet" className="overflow-hidden border border-[var(--border-subtle)]">
-      <button
-        type="button"
-        onClick={() => setExpanded((prev) => !prev)}
-        aria-expanded={expanded}
-        className="spatial-focus-ring flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left spatial-hover-surface"
-      >
-        <div className="flex items-center gap-2.5">
-          <PackageCheck
-            className="h-5 w-5 text-[var(--status-available)]"
-            aria-hidden="true"
-          />
-          <span className="text-sm font-semibold text-[var(--ink-primary)]">
-            Listos sin recoger
-          </span>
-          <Badge variant={readyTickets.length > 0 ? "available" : "neutral"} dot>
-            {readyTickets.length}
-          </Badge>
-        </div>
-
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ink-secondary)]">
-          <span>{expanded ? "Ocultar" : "Mostrar"}</span>
-          {expanded ? (
-            <ChevronDown className="h-4 w-4" aria-hidden="true" />
-          ) : (
-            <ChevronUp className="h-4 w-4" aria-hidden="true" />
-          )}
+    <section aria-label="Listas para recoger" className="flex flex-col gap-3">
+      <h2 className="text-lg font-semibold text-[var(--ink-primary)]">
+        Listas para recoger{" "}
+        <span className="font-normal tabular-nums text-[var(--ink-muted)]">
+          {readyTickets.length}
         </span>
-      </button>
-
-      {expanded ? (
-        <div className="border-t border-[var(--border-subtle)] px-4 py-3">
-          {readyTickets.length + waitingTickets.length === 0 ? (
-            <p className="py-2 text-sm text-[var(--ink-muted)]">
-              No hay pedidos listos esperando recolección en barra.
-            </p>
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {readyTickets.map(({ ticket }) => {
-                const domainOrder = toDomainKdsOrder(ticket);
-                const channel = getOrderWaiterAndChannel(domainOrder);
-                const readySinceMs = Date.parse(ticket.readyAtIso ?? ticket.updatedAtIso);
-                const waitingSeconds = Number.isFinite(readySinceMs)
-                  ? Math.max(0, Math.floor((nowMs - readySinceMs) / 1000))
-                  : 0;
-                const isBusy = pendingOrderId === ticket.id;
-
-                return (
-                  <div
-                    key={ticket.id}
-                    className={cn(
-                      "flex flex-col justify-between gap-3 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3",
-                    )}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-[var(--ink-primary)]">
-                          {channel.displayTitle}
-                        </p>
-                        <p className="text-xs text-[var(--ink-secondary)]">
-                          #{ticket.ticketCode || ticket.dailyFolio}
-                          {channel.waiterName ? ` · ${channel.waiterName}` : ""}
-                        </p>
-                        {ticket.claimedByName ? (
-                          <Badge variant="occupied" className="mt-1">
-                            En camino: {ticket.claimedByName}
-                          </Badge>
-                        ) : null}
-                      </div>
-                      <Badge variant={waitingSeconds >= 180 ? "warning" : "available"}>
-                        {formatKdsDurationMMSS(waitingSeconds)}
-                      </Badge>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Button
-                        type="button"
-                        variant="primary"
-                        size="sm"
-                        loading={isBusy}
-                        onClick={() => onMarkDelivered(ticket.id)}
-                        className="flex-1"
-                      >
-                        <CheckCheck className="h-4 w-4" aria-hidden="true" />
-                        <span>Entregado</span>
-                      </Button>
-
-                      <Button
-                        type="button"
-                        variant="glass"
-                        size="icon"
-                        loading={isBusy}
-                        onClick={() => onPingWaiter(ticket.id)}
-                        aria-label="Llamar mesero"
-                        title="Llamar mesero"
-                      >
-                        <BellRing className="h-4 w-4" aria-hidden="true" />
-                      </Button>
-
-                      <Button
-                        type="button"
-                        variant="glass"
-                        size="icon"
-                        loading={isBusy}
-                        onClick={() => onRecallOrder(ticket.id)}
-                        aria-label="Recuperar"
-                        title="Regresar a preparación"
-                      >
-                        <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                      </Button>
-                    </div>
+      </h2>
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {readyTickets.map(({ ticket }) => {
+          const channel = getOrderWaiterAndChannel(toDomainKdsOrder(ticket));
+          const isBusy = pendingOrderId === ticket.id;
+          return (
+            <GlassPanel key={ticket.id} asChild plane={2} radius="card">
+              <li className="flex flex-col gap-3 px-5 py-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xl font-semibold break-words text-[var(--ink-primary)]">
+                      {channel.displayTitle}
+                    </p>
+                    <p className="text-sm text-[var(--ink-muted)]">
+                      {ticket.claimedByName
+                        ? `Va por ella ${ticket.claimedByName}`
+                        : (channel.waiterName ?? channel.channelLabel)}
+                    </p>
                   </div>
-                );
-              })}
-              {waitingTickets.map(({ ticket, waitingFor }) => {
-                const channel = getOrderWaiterAndChannel(toDomainKdsOrder(ticket));
-                return (
-                  <div
-                    key={ticket.id}
-                    className="flex items-center justify-between gap-3 rounded-[var(--radius-card)] border border-[var(--border-subtle)] p-3"
+                  <span className="shrink-0 text-lg font-semibold tabular-nums text-[var(--ink-primary)]">
+                    {describeElapsed(ticket.readyAtIso ?? ticket.updatedAtIso, nowMs)}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="glass"
+                    loading={isBusy}
+                    onClick={() => onMarkDelivered(ticket.id)}
+                    className="flex-1"
                   >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-[var(--ink-primary)]">
-                        {channel.displayTitle}
-                      </p>
-                      <p className="text-sm text-[var(--ink-secondary)]">
-                        Falta: {waitingFor.join(", ") || "otra cocina"}
-                      </p>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="glass"
-                      size="icon"
-                      loading={pendingOrderId === ticket.id}
-                      onClick={() => onRecallOrder(ticket.id)}
-                      aria-label="Recuperar"
-                      title="Regresar a preparación"
-                    >
-                      <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                    </Button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      ) : null}
-    </GlassPanel>
+                    Entregada
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="glass"
+                    size="icon"
+                    loading={isBusy}
+                    onClick={() => onPingWaiter(ticket.id)}
+                    aria-label={`Llamar mesero, ${channel.displayTitle}`}
+                    title="Llamar mesero"
+                  >
+                    <BellRing className="h-5 w-5" aria-hidden="true" />
+                  </Button>
+                  <RecallButton
+                    title={channel.displayTitle}
+                    loading={isBusy}
+                    onClick={() => onRecallOrder(ticket.id)}
+                  />
+                </div>
+              </li>
+            </GlassPanel>
+          );
+        })}
+        {waitingTickets.map(({ ticket, waitingFor }) => {
+          const title = getOrderWaiterAndChannel(toDomainKdsOrder(ticket)).displayTitle;
+          return (
+            <li
+              key={ticket.id}
+              className="flex items-center justify-between gap-3 rounded-[var(--radius-card)] border border-[var(--border-subtle)] px-5 py-4"
+            >
+              <div className="min-w-0">
+                <p className="text-xl font-semibold break-words text-[var(--ink-primary)]">
+                  {title}
+                </p>
+                <p className="text-sm text-[var(--ink-muted)]">
+                  Falta {waitingFor.join(", ") || "otra cocina"}
+                </p>
+              </div>
+              <RecallButton
+                title={title}
+                loading={pendingOrderId === ticket.id}
+                onClick={() => onRecallOrder(ticket.id)}
+              />
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function RecallButton({
+  title,
+  loading,
+  onClick,
+}: {
+  title: string;
+  loading: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="glass"
+      size="icon"
+      loading={loading}
+      onClick={onClick}
+      aria-label={`Regresar a preparación, ${title}`}
+      title="Regresar a preparación"
+    >
+      <RotateCcw className="h-5 w-5" aria-hidden="true" />
+    </Button>
   );
 }

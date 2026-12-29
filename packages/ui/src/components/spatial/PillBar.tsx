@@ -4,7 +4,7 @@ import { useId, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { cn } from "../../lib/cn";
 import { SPATIAL_CRITICALLY_DAMPED, useSpatialReducedMotion } from "../../lib/motion";
-import { GlassPanel } from "./GlassPanel";
+import { useRevealSelected } from "../../lib/use-reveal-selected";
 
 export interface PillBarItem {
   id: string;
@@ -20,25 +20,39 @@ export interface PillBarProps {
   onValueChange: (id: string) => void;
   ariaLabel?: string;
   wrap?: boolean;
+  /** "solid" is for picking with one hand while serving; the rest of the app stays quiet. */
+  emphasis?: "soft" | "solid";
   className?: string;
 }
 
-const ACTIVE_PILL_CLASS =
-  "pointer-events-none absolute inset-0 rounded-[8px] bg-[var(--accent-secondary)] shadow-[var(--elevation-1)]";
+const ACTIVE_PILL_CLASS = {
+  soft: "border border-[var(--accent-primary)] bg-[var(--accent-primary-soft)]",
+  solid: "bg-[var(--accent-primary)]",
+} as const;
+const ACTIVE_TEXT_CLASS = {
+  soft: "text-[var(--accent-primary)]",
+  solid: "text-[var(--accent-primary-foreground)]",
+} as const;
 
-/** Floating horizontal filter and floor switcher with roving-tabindex keyboard support. */
+/** Horizontal filter and floor switcher with roving-tabindex keyboard support. */
 export function PillBar({
   items,
   value,
   onValueChange,
   ariaLabel = "Filtros",
   wrap = false,
+  emphasis = "soft",
   className,
 }: PillBarProps) {
   const barId = useId();
+  const rowRef = useRevealSelected<HTMLDivElement>(value);
   const reducedMotion = useSpatialReducedMotion();
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const pillLayoutId = `dolphin-pillbar-${barId}`;
+  const activePillClass = cn(
+    "pointer-events-none absolute -inset-px rounded-[var(--radius-control)]",
+    ACTIVE_PILL_CLASS[emphasis],
+  );
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
     const enabledIndices: number[] = [];
@@ -89,13 +103,12 @@ export function PillBar({
   const firstEnabledId = items.find((item) => !item.disabled)?.id;
 
   return (
-    <GlassPanel
-      plane={2}
-      radius="control"
+    <div
+      ref={rowRef}
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
-        "no-scrollbar inline-flex max-w-full items-center gap-1 p-0.5",
+        "no-scrollbar inline-flex max-w-full items-center gap-2 p-0.5",
         wrap ? "flex-wrap" : "overflow-x-auto",
         className,
       )}
@@ -123,11 +136,11 @@ export function PillBar({
             }}
             onKeyDown={(event) => handleKeyDown(event, index)}
             className={cn(
-              "spatial-focus-ring relative inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-[8px] px-4 text-sm font-medium whitespace-nowrap select-none",
+              "spatial-focus-ring relative inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-[var(--radius-control)] border px-3.5 text-sm font-medium whitespace-nowrap select-none",
               "transition-[transform,color,background-color] duration-150 ease-[var(--ease-out)]",
               isSelected
-                ? "text-[var(--accent-secondary-foreground)]"
-                : "text-[var(--ink-secondary)]",
+                ? cn("border-transparent", ACTIVE_TEXT_CLASS[emphasis])
+                : "border-[var(--border-subtle)] bg-[var(--glass-plane-2)] text-[var(--ink-primary)]",
               !isSelected && !isDisabled && "spatial-hover-surface cursor-pointer",
               !isDisabled && !reducedMotion && "active:scale-[0.98]",
               isDisabled && "cursor-not-allowed text-[var(--ink-muted)] opacity-60",
@@ -135,13 +148,13 @@ export function PillBar({
           >
             {isSelected ? (
               reducedMotion ? (
-                <span aria-hidden="true" className={ACTIVE_PILL_CLASS} />
+                <span aria-hidden="true" className={activePillClass} />
               ) : (
                 <motion.span
                   aria-hidden="true"
                   layoutId={pillLayoutId}
                   transition={SPATIAL_CRITICALLY_DAMPED}
-                  className={ACTIVE_PILL_CLASS}
+                  className={activePillClass}
                 />
               )
             ) : null}
@@ -157,10 +170,8 @@ export function PillBar({
             {item.count !== undefined ? (
               <span
                 className={cn(
-                  "tabular-nums relative z-10 inline-flex min-w-5 items-center justify-center rounded-[6px] px-1.5 py-0.5 text-xs font-medium leading-none",
-                  isSelected
-                    ? "border border-[var(--glass-specular-edge)] text-[var(--accent-secondary-foreground)]"
-                    : "bg-[var(--surface-subtle)] text-[var(--ink-secondary)]",
+                  "tabular-nums relative z-10 inline-flex min-w-5 items-center justify-center rounded-[var(--radius-tag)] px-1.5 py-0.5 text-xs font-medium leading-none",
+                  !isSelected && "text-[var(--ink-muted)]",
                 )}
               >
                 {item.count}
@@ -169,6 +180,6 @@ export function PillBar({
           </button>
         );
       })}
-    </GlassPanel>
+    </div>
   );
 }

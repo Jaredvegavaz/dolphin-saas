@@ -11,7 +11,5 @@ export const dynamic = "force-dynamic";
 
 export default async function ComprasPage() {
   const ctx = await requireTenantContext();
-  const data = await loadPurchasingWorkspaceData(ctx);
-
-  return <PurchasingWorkspaceClient data={data} />;
+  return <PurchasingWorkspaceClient data={await loadPurchasingWorkspaceData(ctx)} />;
 }

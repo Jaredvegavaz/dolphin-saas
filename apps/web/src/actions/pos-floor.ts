@@ -6,9 +6,10 @@ import {
   PermissionDeniedError,
   Prisma,
   withTenantTransaction,
+  type TenantTxClient,
 } from "@dolphin/db";
 import type { PosActionResult } from "@/components/pos/types";
-import { requireTenantContext } from "@/lib/session";
+import { requireTenantContext, type TenantSessionContext } from "@/lib/session";
 import {
   createFloorSchema,
   createTableSchema,
@@ -74,6 +75,22 @@ export async function createFloorAction(
   }
 }
 
+/** Most restaurants have one room, so nobody is asked to create it before the first table. */
+async function createFirstFloor(tx: TenantTxClient, ctx: TenantSessionContext) {
+  return tx.restaurantFloor.create({
+    data: {
+      id: createId(),
+      organizationId: ctx.organization.id,
+      locationId: ctx.location.id,
+      name: "Salón",
+      sequence: 10,
+      layoutConfig: { width: 960, height: 640 },
+      isActive: true,
+    },
+    select: { id: true },
+  });
+}
+
 export async function createTableAction(
   rawInput: CreateTableInput,
 ): Promise<PosActionResult<{ tableId: string }>> {
@@ -94,10 +111,17 @@ export async function createTableAction(
 
   try {
     const res = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
-      const floor = await tx.restaurantFloor.findFirst({
-        where: { id: parsed.data.floorId, locationId: ctx.location.id, isActive: true },
+      const { floorId } = parsed.data;
+      const existing = await tx.restaurantFloor.findFirst({
+        where: {
+          locationId: ctx.location.id,
+          isActive: true,
+          ...(floorId === null ? {} : { id: floorId }),
+        },
+        orderBy: { sequence: "asc" },
         select: { id: true },
       });
+      const floor = existing ?? (floorId === null ? await createFirstFloor(tx, ctx) : null);
       if (!floor) {
         return { error: "El salón seleccionado no pertenece a esta sucursal" as const };
       }

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { OfflineMutationQueue } from "@dolphin/domain";
@@ -330,22 +330,27 @@ describe("Dexie offline schema and storage adapter", () => {
 });
 
 describe("PWA manifest and service worker", () => {
-  it("configures manifest.json with Dolphin branding, theme colors, and shortcuts", () => {
-    const raw = readFileSync(resolve(process.cwd(), "public/manifest.json"), "utf8");
+  it.each([
+    ["manifest.json", "Dolphin", "/app"],
+    ["manifest-caja.json", "Dolphin Caja", "/pos"],
+    ["manifest-meseros.json", "Dolphin Meseros", "/meseros"],
+    ["manifest-cocina.json", "Dolphin Cocina", "/cocina"],
+  ])("installs %s as its own app", (file, name, path) => {
+    const raw = readFileSync(resolve(process.cwd(), "public", file), "utf8");
     const manifest = JSON.parse(raw) as {
+      id: string;
       name: string;
-      theme_color: string;
-      background_color: string;
-      shortcuts: Array<{ url: string }>;
+      start_url: string;
+      scope: string;
+      icons: Array<{ src: string; purpose: string }>;
     };
-    expect(manifest.name).toBe("Dolphin Restaurant OS");
-    expect(manifest.theme_color).toBe("#0E7C86");
-    expect(manifest.background_color).toBe("#F6F3EC");
-    expect(manifest.shortcuts.map((s) => s.url)).toEqual([
-      "/pos",
-      "/cocina",
-      "/meseros",
-    ]);
+    expect(manifest.name).toBe(name);
+    // Different ids and scopes are what lets the four icons live side by side on one device.
+    expect([manifest.id, manifest.start_url, manifest.scope]).toEqual([path, path, path]);
+    expect(manifest.icons.some((icon) => icon.purpose === "maskable")).toBe(true);
+    for (const icon of manifest.icons) {
+      expect(existsSync(resolve(process.cwd(), `public${icon.src}`))).toBe(true);
+    }
   });
 
   it("configures sw.js for Network-First shell caching and /api/ bypass", () => {

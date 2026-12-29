@@ -35,10 +35,10 @@ describe("onboarding schemas", () => {
     );
   });
 
-  it("accepts valid 3-step onboarding payload", () => {
+  it("accepts a complete onboarding payload", () => {
     const res = onboardingSchema.safeParse({
       restaurantName: "Casa Marea",
-      slug: "casa-marea",
+      serviceStyles: ["tables"],
       locationName: "Roma Norte",
       postalCode: "06700",
       taxZone: "GENERAL_16",
@@ -51,7 +51,7 @@ describe("onboarding schemas", () => {
   it("rejects non-5-digit postal codes and short PINs", () => {
     const res = onboardingSchema.safeParse({
       restaurantName: "Casa Marea",
-      slug: "casa-marea",
+      serviceStyles: ["tables"],
       locationName: "Tijuana",
       postalCode: "2201",
       taxZone: "BORDER_8",

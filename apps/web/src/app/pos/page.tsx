@@ -1,31 +1,30 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { getPosWorkspaceBootstrap } from "@/actions/pos-queries";
 import { PosWorkspaceClient } from "@/components/pos/PosWorkspaceClient";
-import { canUseMainMenu } from "@/components/shell/nav-items";
+import { appIdentity, appViewport } from "@/lib/apps";
 import { requireTenantContext } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Vender" };
+export const metadata: Metadata = { ...appIdentity("caja"), title: "Vender" };
+export const viewport: Viewport = appViewport("caja");
 export const dynamic = "force-dynamic";
 
-export default async function PosFullscreenPage({
+export default async function PosPage({
   searchParams,
 }: {
   searchParams: Promise<{ orderId?: string; tableId?: string }>;
 }) {
-  const resolvedParams = await searchParams;
+  const { orderId, tableId } = await searchParams;
   const ctx = await requireTenantContext();
-  const bootstrap = await getPosWorkspaceBootstrap(ctx, {
-    orderId: resolvedParams.orderId,
-    tableId: resolvedParams.tableId,
-  });
+  const bootstrap = await getPosWorkspaceBootstrap(ctx, { orderId, tableId });
+  const table = bootstrap.tables.find((candidate) => candidate.id === tableId);
 
   return (
     <PosWorkspaceClient
-      key={resolvedParams.orderId ?? resolvedParams.tableId ?? "new"}
+      key={orderId ?? tableId ?? "new"}
       bootstrap={bootstrap}
-      mode="fullscreen"
-      canOpenMenu={canUseMainMenu(ctx.memberRole)}
-      initialTableId={resolvedParams.tableId}
+      access={{ memberRole: ctx.memberRole, hiddenFeatures: ctx.organization.hiddenFeatures }}
+      initialTableId={table?.id}
+      personName={ctx.user.name}
     />
   );
 }

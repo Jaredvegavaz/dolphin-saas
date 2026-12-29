@@ -10,7 +10,7 @@ import { FLIPPER_FRAMES, FLIPPER_SHEET, useFlippers } from "./useFlippers";
 import { WAVE_FRAMES, WAVE_SHEET, useGreeting } from "./useGreeting";
 import styles from "./water.module.css";
 
-const TURN_SHEET = "/mascota/delfin-giro.webp";
+const TURN_SHEET = "/mascota/jade-giro.webp";
 const TURN_FRAMES = 17;
 
 /** Share of the turn already done: it happens only while in the air. */
@@ -105,10 +105,10 @@ export function Mascot({ side, className }: { side: PanelSide; className?: strin
         {(["left", "right"] as const).map((panel) => (
           <Image
             key={panel}
-            src={panel === "left" ? "/mascota/delfin-derecha.webp" : "/mascota/delfin-izquierda.webp"}
+            src={panel === "left" ? "/mascota/jade-derecha.webp" : "/mascota/jade-izquierda.webp"}
             alt=""
             width={900}
-            height={691}
+            height={712}
             loading="eager"
             data-resting={panel === side}
             className={styles.pose}
@@ -122,10 +122,10 @@ export function Mascot({ side, className }: { side: PanelSide; className?: strin
         />
         <Image
           key={`covered-${side}`}
-          src={side === "left" ? "/mascota/delfin-derecha-tapado.webp" : "/mascota/delfin-izquierda-tapado.webp"}
+          src={side === "left" ? "/mascota/jade-derecha-tapado.webp" : "/mascota/jade-izquierda-tapado.webp"}
           alt=""
           width={900}
-          height={691}
+          height={712}
           loading="eager"
           className={styles.covered}
         />

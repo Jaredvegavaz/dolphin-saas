@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import {
   Button,
   FormField,
-  Input,
   Select,
   SelectContent,
   SelectItem,
@@ -39,7 +38,7 @@ export function NewCountSheet({ open, onOpenChange, zones, onCreated }: NewCount
         <SheetHeader>
           <SheetTitle>Nuevo conteo</SheetTitle>
           <SheetDescription>
-            Elige qué zona vas a contar. Puedes guardar el avance y seguir después.
+            Puedes guardar el avance y seguir después.
           </SheetDescription>
         </SheetHeader>
         <NewCountForm zones={zones} onClose={() => onOpenChange(false)} onCreated={onCreated} />
@@ -63,7 +62,6 @@ function NewCountForm({
 }) {
   const router = useRouter();
   const [zoneId, setZoneId] = useState(zones[0]?.id ?? EVERY_ZONE);
-  const [name, setName] = useState(() => countNameFor(zones[0]));
   const [blindMode, setBlindMode] = useState(true);
   const [opening, setOpening] = useState(false);
 
@@ -72,7 +70,7 @@ function NewCountForm({
     setOpening(true);
     try {
       const res = await openStockCountAction({
-        name,
+        name: countNameFor(zones.find((zone) => zone.id === zoneId)),
         zoneId: zoneId === EVERY_ZONE ? null : zoneId,
         blindMode,
       });
@@ -91,20 +89,17 @@ function NewCountForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-4 flex flex-1 flex-col gap-4">
-      <FormField label="Zona">
+    <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4">
+      <FormField label="¿Qué vas a contar?">
         <Select
           value={zoneId}
-          onValueChange={(value) => {
-            setZoneId(value);
-            setName(countNameFor(zones.find((zone) => zone.id === value)));
-          }}
+          onValueChange={setZoneId}
         >
           <SelectTrigger>
             <SelectValue placeholder="Zona" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={EVERY_ZONE}>Todas las zonas</SelectItem>
+            <SelectItem value={EVERY_ZONE}>Todo</SelectItem>
             {zones.map((zone) => (
               <SelectItem key={zone.id} value={zone.id}>
                 {zone.name}
@@ -114,33 +109,24 @@ function NewCountForm({
         </Select>
       </FormField>
 
-      <FormField label="Nombre" required>
-        <Input
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          placeholder="Ej. Conteo semanal Cámara Fría"
-          required
-        />
-      </FormField>
-
       <label className="flex min-h-11 items-center justify-between gap-3 rounded-[var(--radius-control)] bg-[var(--surface-subtle)] px-3 py-2">
         <span className="flex flex-col">
           <span className="text-sm font-medium text-[var(--ink-primary)]">
-            Contar sin ver la existencia esperada
+            No mostrar cuánto debería haber
           </span>
           <span className="text-xs text-[var(--ink-secondary)]">
-            Así el conteo no se copia del sistema
+            Para que cuenten de verdad, sin copiar el número
           </span>
         </span>
         <Switch checked={blindMode} onCheckedChange={setBlindMode} />
       </label>
 
       <SheetFooter>
-        <Button type="button" variant="glass" onClick={onClose} disabled={opening}>
+        <Button type="button" variant="ghost" onClick={onClose} disabled={opening}>
           Cancelar
         </Button>
         <Button type="submit" variant="primary" loading={opening}>
-          Iniciar conteo
+          Empezar a contar
         </Button>
       </SheetFooter>
     </form>

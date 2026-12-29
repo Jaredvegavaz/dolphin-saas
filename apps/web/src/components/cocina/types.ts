@@ -120,6 +120,8 @@ export interface KdsBoardBootstrap {
   /** Whoever is here may move dishes from one cook to another. */
   canAssignDishes: boolean;
   stations: KdsStationDto[];
+  /** Every kitchen works with printed tickets, so no screen is expected to have orders. */
+  isPaperOnly: boolean;
   /** Kitchen staff, to tap who cooked or who will cook; empty when no kitchen uses names. */
   crew: KitchenCrewMember[];
   tickets: KdsTicketDto[];

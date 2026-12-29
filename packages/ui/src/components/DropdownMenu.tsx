@@ -65,7 +65,7 @@ export const DropdownMenuSubContent = React.forwardRef<
       ref={ref}
       className={cn(
         "z-50 min-w-[10rem] overflow-hidden rounded-[var(--radius-card)] border border-[var(--border-subtle)]",
-        "bg-[var(--glass-plane-3)] [backdrop-filter:var(--glass-blur-3)] p-1.5 text-[var(--ink-primary)]",
+        "bg-[var(--glass-plane-3)] p-1.5 text-[var(--ink-primary)]",
         "shadow-[var(--elevation-3),var(--glass-rim-specular)]",
         "origin-[var(--radix-dropdown-menu-content-transform-origin)]",
         "transition-[transform,opacity] duration-150 ease-[var(--ease-out)]",
@@ -94,7 +94,7 @@ export const DropdownMenuContent = React.forwardRef<
         sideOffset={sideOffset}
         className={cn(
           "z-50 min-w-[12rem] overflow-hidden rounded-[var(--radius-card)] border border-[var(--border-subtle)]",
-          "bg-[var(--glass-plane-3)] [backdrop-filter:var(--glass-blur-3)] p-1.5 text-[var(--ink-primary)]",
+          "bg-[var(--glass-plane-3)] p-1.5 text-[var(--ink-primary)]",
           "shadow-[var(--elevation-3),var(--glass-rim-specular)]",
           "origin-[var(--radix-dropdown-menu-content-transform-origin)]",
           "transition-[transform,opacity] duration-150 ease-[var(--ease-out)]",

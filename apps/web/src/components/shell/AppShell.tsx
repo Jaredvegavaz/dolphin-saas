@@ -3,54 +3,36 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  KeyRound,
-  LogOut,
-  Moon,
-  Search,
-  Store,
-  Sun,
-} from "lucide-react";
-import {
-  Avatar,
-  AvatarFallback,
-  Badge,
-  Button,
-  DolphinLogo,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-  GlassPanel,
-  SpatialCanvas,
-} from "@dolphin/ui";
-import type { MemberRole } from "@dolphin/db";
-import { signOutAction } from "@/actions/auth";
+import { DolphinLogo, SpatialCanvas } from "@dolphin/ui";
+import { PrintBridge } from "@/components/printing/PrintBridge";
 import { useTheme } from "@/components/theme/ThemeProvider";
-import {
-  esMxMessages,
-  getInitials,
-  MEMBER_ROLE_LABELS,
-  POS_ROLE_LABELS,
-} from "@/lib/i18n";
 import type { ActiveOperator } from "@/lib/operator-pin";
 import type {
   LocationSummary,
   OrganizationSummary,
   SessionUserSummary,
 } from "@/lib/session";
+import { AccountMenu, type AccountMenuProps } from "./AccountMenu";
 import { AppCommandPalette } from "./AppCommandPalette";
-import { BranchSwitcher } from "./BranchSwitcher";
 import { AppSidebar } from "./AppSidebar";
+import { BranchSwitcher, type BranchSwitcherProps } from "./BranchSwitcher";
 import { MobileNav } from "./MobileNav";
-import { getVisibleAppNavGroups, resolveActiveNavId } from "./nav-items";
+import {
+  canUseBackOffice,
+  getMainMenu,
+  resolveActiveNavId,
+  type NavAccess,
+} from "./nav-items";
 import { OperatorPinModal } from "./OperatorPinModal";
+import { RegisterBar } from "./RegisterBar";
+
+const REGISTER_SCREENS = ["/app/pedidos", "/app/mesas", "/app/caja"];
 
 export interface AppShellProps {
   organization: OrganizationSummary;
-  memberRole: MemberRole;
+  access: NavAccess;
+  /** This computer is the register: its screens keep the register tabs, whoever is signed in. */
+  isRegisterDevice: boolean;
   canManageBranches: boolean;
   isPlatformAdmin: boolean;
   location: LocationSummary;
@@ -62,7 +44,8 @@ export interface AppShellProps {
 
 export function AppShell({
   organization,
-  memberRole,
+  access,
+  isRegisterDevice,
   canManageBranches,
   isPlatformAdmin,
   location,
@@ -72,180 +55,95 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const pathname = usePathname();
-  const { theme, toggleTheme } = useTheme();
+  const { theme } = useTheme();
   const [commandOpen, setCommandOpen] = useState(false);
   const [pinModalOpen, setPinModalOpen] = useState(false);
 
+  const showsRegisterTabs =
+    !canUseBackOffice(access.memberRole) ||
+    (isRegisterDevice && REGISTER_SCREENS.some((screen) => pathname.startsWith(screen)));
+  if (showsRegisterTabs) {
+    return (
+      <SpatialCanvas theme={theme} className="flex min-h-dvh flex-col">
+        <RegisterBar
+          access={access}
+          locationName={location.name}
+          personName={operator?.fullName ?? user.name}
+        />
+        <div className="mx-auto flex w-full max-w-[1240px] flex-1 flex-col gap-4 px-4 py-5 sm:px-6 lg:px-8">
+          <PrintBridge className="rounded-[var(--radius-card)]" />
+          <main className="min-w-0 flex-1">{children}</main>
+        </div>
+      </SpatialCanvas>
+    );
+  }
+
+  const menu = getMainMenu(access);
   const activeNavId = resolveActiveNavId(pathname);
-  const navGroups = getVisibleAppNavGroups(memberRole);
+
+  const accountProps: AccountMenuProps = {
+    user,
+    memberRole: access.memberRole,
+    workScreens: menu.workScreens,
+    operator,
+    isPlatformAdmin,
+    onSearch: () => setCommandOpen(true),
+    onChangeOperator: () => setPinModalOpen(true),
+  };
+  // With one branch there is nothing to switch; a new one is added from Ajustes.
+  const hasBranches = locations.length > 1;
+  const branchProps: BranchSwitcherProps = {
+    activeLocation: location,
+    locations,
+    canManageBranches,
+  };
 
   return (
-    <SpatialCanvas theme={theme} className="min-h-screen px-3 py-3 sm:px-5 sm:py-4">
-      <div className="mx-auto flex w-full max-w-[1440px] gap-4 pb-20 lg:pb-4">
-        <aside className="hidden shrink-0 lg:block">
-          <div className="sticky top-4">
-            <AppSidebar groups={navGroups} activeId={activeNavId} />
+    <SpatialCanvas theme={theme} className="min-h-dvh">
+      <div className="flex min-h-dvh w-full">
+        <AppSidebar
+          organizationName={organization.name}
+          menu={menu}
+          activeId={activeNavId}
+          onSearch={() => setCommandOpen(true)}
+          branchSwitcher={hasBranches ? <BranchSwitcher {...branchProps} className="w-full" /> : null}
+          accountMenu={<AccountMenu {...accountProps} />}
+        />
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--glass-plane-2)] px-4 lg:hidden print:hidden">
+            <div className="flex min-w-0 items-center gap-2">
+              <Link
+                href="/app"
+                aria-label={`${organization.name}, ir al resumen`}
+                className="spatial-focus-ring inline-flex min-h-11 min-w-11 shrink-0 items-center rounded-[var(--radius-control)]"
+              >
+                <DolphinLogo size="sm" variant="markOnly" />
+              </Link>
+              {hasBranches ? (
+                <BranchSwitcher {...branchProps} />
+              ) : (
+                <span className="truncate text-base font-semibold text-[var(--ink-primary)]">
+                  {organization.name}
+                </span>
+              )}
+            </div>
+            <AccountMenu {...accountProps} compact />
+          </header>
+
+          <div className="mx-auto flex w-full max-w-[1240px] flex-1 flex-col gap-4 px-4 pt-5 pb-28 sm:px-6 lg:px-8 lg:pt-7 lg:pb-10">
+            <PrintBridge className="rounded-[var(--radius-card)]" />
+            <main className="min-w-0 flex-1">{children}</main>
           </div>
-        </aside>
-
-        <div className="flex min-w-0 flex-1 flex-col gap-4">
-          <GlassPanel
-            asChild
-            plane={2}
-            radius="sheet"
-          >
-            <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-              <div className="flex min-w-0 flex-wrap items-center gap-3">
-                <Link
-                  href="/app"
-                  className="spatial-focus-ring inline-flex items-center gap-2 rounded-[var(--radius-control)] pr-1"
-                >
-                  <DolphinLogo size="sm" className="lg:hidden" />
-                  <span className="truncate text-sm font-semibold tracking-[-0.015em] text-[var(--ink-primary)]">
-                    {organization.name}
-                  </span>
-                </Link>
-
-                <BranchSwitcher
-                  activeLocation={location}
-                  locations={locations}
-                  canManageBranches={canManageBranches}
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  variant="glass"
-                  size="sm"
-                  onClick={() => setCommandOpen(true)}
-                  aria-label={esMxMessages.navigation.openCommandPalette}
-                  className="gap-2 px-3"
-                >
-                  <Search className="h-4 w-4" aria-hidden="true" />
-                  <span className="hidden sm:inline text-xs text-[var(--ink-secondary)]">
-                    Buscar...
-                  </span>
-                  <kbd className="hidden rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--ink-muted)] sm:inline">
-                    ⌘K
-                  </kbd>
-                </Button>
-
-                <Button
-                  type="button"
-                  variant="glass"
-                  size="sm"
-                  onClick={() => setPinModalOpen(true)}
-                  className="gap-2 px-3"
-                >
-                  <KeyRound
-                    className="h-4 w-4 text-[var(--accent-primary)]"
-                    aria-hidden="true"
-                  />
-                  {operator ? (
-                    <span className="flex items-center gap-1.5">
-                      <span className="max-w-28 truncate text-xs font-semibold">
-                        {operator.fullName}
-                      </span>
-                      <Badge variant="available" size="sm">
-                        {POS_ROLE_LABELS[operator.posRole]}
-                      </Badge>
-                    </span>
-                  ) : (
-                    <span className="text-xs font-medium text-[var(--ink-secondary)]">
-                      Operador · PIN
-                    </span>
-                  )}
-                </Button>
-
-                <Button
-                  type="button"
-                  variant="glass"
-                  size="icon"
-                  onClick={toggleTheme}
-                  aria-label={esMxMessages.theme.toggle}
-                  title={esMxMessages.theme.toggle}
-                >
-                  {theme === "spatial-dark" ? (
-                    <Sun className="h-4 w-4" aria-hidden="true" />
-                  ) : (
-                    <Moon className="h-4 w-4" aria-hidden="true" />
-                  )}
-                </Button>
-
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      type="button"
-                      aria-label="Menú de usuario"
-                      className="spatial-focus-ring inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--glass-plane-2)] px-2 py-1 pr-3 shadow-[var(--elevation-1)]"
-                    >
-                      <Avatar size="sm">
-                        <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
-                      </Avatar>
-                      <span className="hidden max-w-28 truncate text-xs font-medium text-[var(--ink-primary)] sm:inline">
-                        {user.name}
-                      </span>
-                    </button>
-                  </DropdownMenuTrigger>
-
-                  <DropdownMenuContent align="end" className="w-60">
-                    <DropdownMenuLabel className="flex flex-col gap-0.5">
-                      <span className="truncate font-semibold text-[var(--ink-primary)]">
-                        {user.name}
-                      </span>
-                      {user.email ? (
-                        <span className="truncate text-xs font-normal text-[var(--ink-secondary)]">
-                          {user.email}
-                        </span>
-                      ) : null}
-                      <span className="mt-1 inline-flex w-fit">
-                        <Badge variant="occupied" size="sm">
-                          {MEMBER_ROLE_LABELS[memberRole]}
-                        </Badge>
-                      </span>
-                    </DropdownMenuLabel>
-
-                    <DropdownMenuSeparator />
-
-                    {isPlatformAdmin ? (
-                      <DropdownMenuItem asChild>
-                        <Link href="/admin/socios">
-                          <Store className="h-4 w-4" aria-hidden="true" />
-                          <span>Socios Fundadores</span>
-                        </Link>
-                      </DropdownMenuItem>
-                    ) : null}
-
-                    <DropdownMenuItem
-                      destructive
-                      onSelect={() => {
-                        void signOutAction();
-                      }}
-                    >
-                      <LogOut className="h-4 w-4" aria-hidden="true" />
-                      <span>{esMxMessages.auth.logout}</span>
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-            </header>
-          </GlassPanel>
-
-          <main className="min-w-0 flex-1">{children}</main>
         </div>
       </div>
 
-      <MobileNav
-        groups={navGroups}
-        activeId={activeNavId}
-        memberRole={memberRole}
-      />
+      <MobileNav access={access} activeId={activeNavId} />
 
       <AppCommandPalette
         open={commandOpen}
         onOpenChange={setCommandOpen}
-        memberRole={memberRole}
+        access={access}
         locations={locations}
         activeLocationId={location.id}
         onOpenOperatorModal={() => setPinModalOpen(true)}

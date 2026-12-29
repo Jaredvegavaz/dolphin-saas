@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import {
   Button,
   Input,
@@ -12,7 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@dolphin/ui";
-import { SERVICE_LABELS, getOrderTitle } from "./order-title";
+import { SERVICE_LABELS } from "./order-title";
 import type {
   FloorPlanTableDto,
   PosOrderDetailDto,
@@ -29,151 +28,134 @@ export interface DraftOrderSettings {
   customerPhone: string;
 }
 
+const SERVICE_ITEMS = (["DINE_IN", "TAKEOUT", "DELIVERY"] as const).map((id) => ({
+  id,
+  label: SERVICE_LABELS[id],
+}));
+
+/** Kind of service and only the details that kind needs. */
 export function PosTicketContextBar({
-  mode,
+  usesTables,
   tables,
   pricelists,
   order,
   draftSettings,
   onDraftSettingsChange,
   onSyncContext,
+  onDone,
 }: {
-  mode: "table" | "fullscreen";
+  usesTables: boolean;
   tables: FloorPlanTableDto[];
   pricelists: PosPricelistDto[];
   order: PosOrderDetailDto | null;
   draftSettings: DraftOrderSettings;
   onDraftSettingsChange: (next: DraftOrderSettings) => void;
   onSyncContext: (patch: Partial<DraftOrderSettings>) => void;
+  /** Present while editing an open account: adds the price list and a way out. */
+  onDone?: () => void;
 }) {
-  const [editing, setEditing] = useState(false);
-  const hasDishes = (order?.lines.length ?? 0) > 0;
+  const { serviceType } = draftSettings;
   const freeTables = tables.filter(
     (t) =>
       t.parentTableId === null &&
       (t.status === "FREE" || t.id === order?.tableId || t.id === draftSettings.tableId),
   );
 
-  // Once there are dishes, the service details fold so the dishes get the room.
-  if (order && hasDishes && !editing) {
-    const summary = [
-      SERVICE_LABELS[order.serviceType],
-      order.tableName,
-      order.customerName,
-      order.guestCount === 1 ? "1 persona" : `${order.guestCount} personas`,
-      pricelists.find((pl) => pl.id === order.pricelistId)?.name,
-    ].filter((detail) => detail && detail !== getOrderTitle(order));
-    return (
-      <div className="flex items-center justify-between gap-2">
-        <p className="min-w-0 break-words text-sm text-[var(--ink-secondary)]">
-          {summary.join(" · ")}
-        </p>
-        <Button type="button" variant="glass" size="sm" onClick={() => setEditing(true)}>
-          Cambiar
-        </Button>
-      </div>
-    );
+  function chooseService(next: PosServiceTypeDto) {
+    const tableId =
+      next === "DINE_IN" && usesTables
+        ? (draftSettings.tableId ?? freeTables[0]?.id ?? null)
+        : null;
+    onSyncContext({ serviceType: next, tableId });
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      {mode === "fullscreen" ? (
-        <div className="flex flex-col gap-2">
-          <PillBar
-            ariaLabel="Tipo de servicio"
-            value={draftSettings.serviceType}
-            onValueChange={(v) => {
-              const nextType = v as PosServiceTypeDto;
-              const nextTable =
-                nextType === "DINE_IN"
-                  ? (draftSettings.tableId ?? freeTables[0]?.id ?? null)
-                  : null;
-              onSyncContext({ serviceType: nextType, tableId: nextTable });
-            }}
-            items={[
-              { id: "DINE_IN", label: SERVICE_LABELS.DINE_IN },
-              { id: "TAKEOUT", label: SERVICE_LABELS.TAKEOUT },
-              { id: "DELIVERY", label: SERVICE_LABELS.DELIVERY },
-            ]}
-          />
+    <div className="flex flex-col gap-3">
+      <PillBar
+        ariaLabel="Tipo de servicio"
+        value={serviceType}
+        onValueChange={(value) => chooseService(value as PosServiceTypeDto)}
+        items={SERVICE_ITEMS}
+      />
 
-          {draftSettings.serviceType === "DINE_IN" ? (
-            <Select
-              value={draftSettings.tableId ?? ""}
-              onValueChange={(id) => onSyncContext({ tableId: id })}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Selecciona una mesa" />
-              </SelectTrigger>
-              <SelectContent>
-                {freeTables.map((t) => (
-                  <SelectItem key={t.id} value={t.id}>
-                    {t.name} ({t.seats} sillas)
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : (
-            <div className="grid grid-cols-2 gap-2">
-              <Input
-                value={draftSettings.customerName}
-                onChange={(e) =>
-                  onDraftSettingsChange({ ...draftSettings, customerName: e.target.value })
-                }
-                onBlur={() => onSyncContext({ customerName: draftSettings.customerName })}
-                placeholder="Nombre cliente"
-              />
-              <Input
-                value={draftSettings.customerPhone}
-                onChange={(e) =>
-                  onDraftSettingsChange({ ...draftSettings, customerPhone: e.target.value })
-                }
-                onBlur={() => onSyncContext({ customerPhone: draftSettings.customerPhone })}
-                placeholder="Teléfono"
-              />
-            </div>
-          )}
-        </div>
-      ) : null}
-
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-[var(--ink-secondary)]">Personas</span>
-          <QuantityStepper
-            size="sm"
-            min={1}
-            max={100}
-            value={order?.guestCount ?? draftSettings.guestCount}
-            onValueChange={(g) => onSyncContext({ guestCount: g })}
-          />
-        </div>
-
-        {pricelists.length > 0 ? (
+      {serviceType === "DINE_IN" && usesTables ? (
+        <>
           <Select
-            value={order?.pricelistId ?? draftSettings.pricelistId ?? "__none__"}
-            onValueChange={(val) =>
-              onSyncContext({ pricelistId: val === "__none__" ? null : val })
-            }
+            value={draftSettings.tableId ?? ""}
+            onValueChange={(id) => onSyncContext({ tableId: id })}
           >
-            <SelectTrigger className="w-40">
-              <SelectValue placeholder="Tarifa" />
+            <SelectTrigger aria-label="Mesa">
+              <SelectValue placeholder="Selecciona una mesa" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="__none__">Precio base</SelectItem>
-              {pricelists.map((pl) => (
-                <SelectItem key={pl.id} value={pl.id}>
-                  {pl.name}
+              {freeTables.map((t) => (
+                <SelectItem key={t.id} value={t.id}>
+                  {t.name} ({t.seats} sillas)
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
-        ) : null}
-      </div>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm text-[var(--ink-secondary)]">Personas</span>
+            <QuantityStepper
+              size="sm"
+              min={1}
+              max={100}
+              value={order?.guestCount ?? draftSettings.guestCount}
+              onValueChange={(guestCount) => onSyncContext({ guestCount })}
+            />
+          </div>
+        </>
+      ) : (
+        <Input
+          value={draftSettings.customerName}
+          onChange={(e) =>
+            onDraftSettingsChange({ ...draftSettings, customerName: e.target.value })
+          }
+          onBlur={() => onSyncContext({ customerName: draftSettings.customerName })}
+          aria-label="Nombre del cliente"
+          placeholder="Nombre del cliente (opcional)"
+        />
+      )}
+      {serviceType === "DELIVERY" ? (
+        <Input
+          type="tel"
+          value={draftSettings.customerPhone}
+          onChange={(e) =>
+            onDraftSettingsChange({ ...draftSettings, customerPhone: e.target.value })
+          }
+          onBlur={() => onSyncContext({ customerPhone: draftSettings.customerPhone })}
+          aria-label="Teléfono del cliente"
+          placeholder="Teléfono"
+        />
+      ) : null}
 
-      {hasDishes ? (
-        <Button type="button" variant="glass" size="sm" onClick={() => setEditing(false)}>
-          Listo
-        </Button>
+      {onDone ? (
+        <>
+          {pricelists.length > 0 ? (
+            <Select
+              value={order?.pricelistId ?? draftSettings.pricelistId ?? "__none__"}
+              onValueChange={(value) =>
+                onSyncContext({ pricelistId: value === "__none__" ? null : value })
+              }
+            >
+              <SelectTrigger aria-label="Lista de precios">
+                <SelectValue placeholder="Lista de precios" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__none__">Precios normales</SelectItem>
+                {pricelists.map((pl) => (
+                  <SelectItem key={pl.id} value={pl.id}>
+                    {pl.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : null}
+          <Button type="button" variant="glass" onClick={onDone}>
+            Listo
+          </Button>
+        </>
       ) : null}
     </div>
   );

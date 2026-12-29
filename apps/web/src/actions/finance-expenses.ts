@@ -11,7 +11,6 @@ import {
 import {
   AccountingError,
   SAT_ACCOUNTS,
-  applyBasisPoints,
   buildExpenseEntry,
   getZonedDateRange,
   type ExpensePaymentSource,
@@ -23,6 +22,7 @@ import type {
 import { requireTenantContext } from "@/lib/session";
 import {
   recordExpenseSchema,
+  splitExpenseTotal,
   type RecordExpenseInput,
 } from "@/schemas/finance";
 import {
@@ -63,11 +63,11 @@ export async function recordExpenseAction(
 
   const data = parsed.data;
   const isDeductible = data.categoryAccountCode !== "601.83.01";
-  const ivaCents =
-    isDeductible && data.includeIva16
-      ? applyBasisPoints(data.subtotalCents, 1600)
-      : 0;
-  const totalCents = data.subtotalCents + ivaCents;
+  const { totalCents } = data;
+  const { subtotalCents, ivaCents } = splitExpenseTotal(
+    totalCents,
+    isDeductible && data.includeIva16,
+  );
 
   try {
     const created = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
@@ -100,7 +100,7 @@ export async function recordExpenseAction(
       const journalEntry = buildExpenseEntry({
         reference: moveNumber,
         description: data.description,
-        subtotalCents: data.subtotalCents,
+        subtotalCents,
         ivaCents,
         isDeductible,
         expenseAccountCode: domainAccountCode,
@@ -126,7 +126,7 @@ export async function recordExpenseAction(
           moveType: AccountMoveType.EXPENSE_REPORT,
           state: AccountMoveState.POSTED,
           date: expenseDateUtc,
-          amountUntaxedCents: data.subtotalCents,
+          amountUntaxedCents: subtotalCents,
           amountTaxCents: ivaCents,
           amountTotalCents: totalCents,
           notes: data.description,
@@ -179,7 +179,7 @@ export async function recordExpenseAction(
           supplierRfc: data.supplierRfc,
           description: data.description,
           expenseDate: expenseDateUtc,
-          amountUntaxedCents: data.subtotalCents,
+          amountUntaxedCents: subtotalCents,
           taxCents: ivaCents,
           amountTotalCents: totalCents,
           paidBy: data.paidBy,
@@ -227,6 +227,6 @@ export async function recordExpenseAction(
     if (err instanceof AccountingError) {
       return { ok: false, error: err.message };
     }
-    return { ok: false, error: "No pudimos registrar el gasto ni su póliza SAT" };
+    return { ok: false, error: "No pudimos guardar el gasto. Inténtalo otra vez." };
   }
 }

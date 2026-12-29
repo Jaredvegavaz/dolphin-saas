@@ -12,6 +12,8 @@ export interface KdsTicketLineRowProps {
   /** Shown above the dish when it helps to know who cooks it. */
   stationLabel: string | null;
   disabled: boolean;
+  /** The order has dishes of several courses, so each one says which. */
+  showsCourse: boolean;
   /** Someone at the table declared an allergy, so each dish's allergens matter now. */
   highlightAllergens: boolean;
   /** Null in kitchens where nobody takes dishes. */
@@ -26,6 +28,7 @@ export function KdsTicketLineRow({
   line,
   stationLabel,
   disabled,
+  showsCourse,
   highlightAllergens,
   holder,
   onTake,
@@ -39,12 +42,6 @@ export function KdsTicketLineRow({
   );
   const isDone = isKitchenLineDone(line);
   const nextQty = isDone ? 0 : doneQty + 1;
-  const allergenClass = cn(
-    "text-xs",
-    highlightAllergens
-      ? "font-semibold text-[var(--status-danger)]"
-      : "text-[var(--ink-secondary)]",
-  );
   const isFree = holder === "free" && !isDone;
   const isMine = holder === "mine" && !isDone && line.takenByEmployeeId !== null;
   const isOthers = holder === "other" && !isDone;
@@ -59,126 +56,100 @@ export function KdsTicketLineRow({
           : `Lo tiene ${line.takenByName ?? "alguien más"}`;
   const customizations = getLineCustomizations(line);
 
+  // Only an order with an allergy needs to read what each dish carries.
+  const allergens = highlightAllergens
+    ? line.allergenTags.join(", ") || (line.hasMedicalAllergyWarning ? "revisar receta" : "")
+    : "";
+  const place = [
+    stationLabel,
+    line.comboName,
+    showsCourse && line.courseName
+      ? line.courseFired === false
+        ? `${line.courseName}, espera a que lo pidan`
+        : line.courseName
+      : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
   return (
     <li>
       <button
         type="button"
+        aria-pressed={isDone}
         disabled={disabled || isOthers}
         onClick={() => (isFree ? onTake(line.id, "TAKE") : onAdvance(line.id, nextQty))}
         className={cn(
-          "spatial-focus-ring flex min-h-11 w-full cursor-pointer items-start justify-between gap-3 rounded-[var(--radius-control)] border px-3 py-2.5 text-left",
-          "transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)] active:scale-[0.98] motion-reduce:active:scale-100",
-          isDone
-            ? "border-[var(--status-available)] bg-[var(--status-available-soft)]"
-            : isMine
-              ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)]"
-              : "border-[var(--border-subtle)] bg-[var(--surface-subtle)] spatial-hover-surface",
-          isOthers && "cursor-default",
+          "spatial-focus-ring flex min-h-12 w-full items-start gap-3 rounded-[var(--radius-control)] py-1.5 text-left",
+          isOthers ? "cursor-default opacity-70" : "cursor-pointer",
         )}
       >
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <div className="flex items-center gap-2">
-            <span
-              className={cn(
-                "tabular-nums inline-flex min-w-10 shrink-0 items-center justify-center rounded-[var(--radius-pill)] px-2 py-0.5 text-lg font-semibold",
-                isDone
-                  ? "bg-[var(--status-available)] text-[var(--accent-secondary-foreground)]"
-                  : "bg-[var(--glass-plane-3)] text-[var(--ink-primary)]",
-              )}
-            >
-              {totalQty}×
+        <span
+          className={cn(
+            "min-w-7 text-xl font-semibold tabular-nums",
+            isDone ? "text-[var(--ink-muted)]" : "text-[var(--ink-primary)]",
+          )}
+        >
+          {totalQty}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span
+            className={cn(
+              "text-xl leading-snug",
+              isDone ? "text-[var(--ink-muted)] line-through" : "text-[var(--ink-primary)]",
+            )}
+          >
+            {line.productNameSnapshot}
+          </span>
+          {customizations.length > 0 ? (
+            <span className="text-base font-medium text-[var(--status-warning)]">
+              {customizations.join(", ")}
             </span>
-            <span
-              className={cn(
-                "text-lg font-semibold leading-snug text-[var(--ink-primary)]",
-                isDone && "line-through opacity-75",
-              )}
-            >
-              {line.productNameSnapshot}
-            </span>
-          </div>
-
-          {holderLabel ? (
-            <span className="text-sm font-medium text-[var(--ink-primary)]">{holderLabel}</span>
           ) : null}
-
+          {allergens ? (
+            <span
+              className="text-sm font-semibold text-[var(--status-danger)]"
+            >
+              Alérgenos: {allergens}
+            </span>
+          ) : null}
+          {place ? <span className="text-sm text-[var(--ink-muted)]">{place}</span> : null}
           {doneQty > 0 && !isDone ? (
-            <span className="tabular-nums text-sm text-[var(--ink-secondary)]">
+            <span className="text-sm tabular-nums text-[var(--ink-secondary)]">
               {doneQty} de {totalQty} listos
             </span>
           ) : null}
-
-          {stationLabel || line.comboName ? (
-            <span className="text-sm text-[var(--ink-secondary)]">
-              {[stationLabel, line.comboName].filter(Boolean).join(" · ")}
-            </span>
+          {holderLabel ? (
+            <span className="text-sm font-medium text-[var(--accent-primary)]">{holderLabel}</span>
           ) : null}
-
-          {line.courseName ? (
-            <span
-              className={cn(
-                "text-sm",
-                line.courseFired === false
-                  ? "font-semibold text-[var(--ink-primary)]"
-                  : "text-[var(--ink-secondary)]",
-              )}
-            >
-              {line.courseName}
-              {line.courseFired === false ? " · en espera" : ""}
-            </span>
-          ) : null}
-
-          {customizations.length > 0 ? (
-            <div className="flex flex-wrap gap-1">
-              {customizations.map((mod, idx) => (
-                <span
-                  key={idx}
-                  className="rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--glass-plane-1)] px-2 py-0.5 text-sm font-medium text-[var(--ink-primary)]"
-                >
-                  {mod}
-                </span>
-              ))}
-            </div>
-          ) : null}
-
-          {line.allergenTags.length > 0 ? (
-            <span className={allergenClass}>
-              Alérgenos: {line.allergenTags.join(", ")}
-            </span>
-          ) : line.hasMedicalAllergyWarning ? (
-            <span className={allergenClass}>
-              Contiene alérgenos
-            </span>
-          ) : null}
-        </div>
+        </span>
 
         {isFree ? (
-          <span className="mt-0.5 inline-flex min-h-7 shrink-0 items-center rounded-[var(--radius-pill)] border border-[var(--accent-secondary)] px-2.5 text-sm font-semibold text-[var(--ink-primary)]">
+          <span className="mt-0.5 shrink-0 text-base font-semibold text-[var(--accent-primary)]">
             Yo lo hago
           </span>
         ) : isOthers ? null : (
           <span
-            className={cn(
-              "mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-pill)] border",
-              isDone
-                ? "border-[var(--status-available)] bg-[var(--status-available)] text-[var(--accent-secondary-foreground)]"
-                : "border-[var(--border-subtle)] bg-[var(--glass-plane-1)] text-[var(--ink-muted)]",
-            )}
             aria-hidden="true"
+            className={cn(
+              "mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-tag)] border",
+              isDone
+                ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-primary-foreground)]"
+                : "border-[var(--border-control)]",
+            )}
           >
-            <Check className="h-4 w-4" />
+            {isDone ? <Check className="h-5 w-5" /> : null}
           </span>
         )}
       </button>
       {isMine || isOthers || canAssign ? (
-        <div className="mt-1 flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-1 pl-7">
           {isMine || isOthers ? (
             <Button
               type="button"
               variant="ghost"
               size="sm"
               disabled={disabled}
-              className="min-h-11"
               aria-label={`${isMine ? "Soltar" : "Pásamelo"}: ${line.productNameSnapshot}`}
               onClick={() => onTake(line.id, isMine ? "RELEASE" : "TAKE_OVER")}
             >
@@ -191,7 +162,6 @@ export function KdsTicketLineRow({
               variant="ghost"
               size="sm"
               disabled={disabled}
-              className="min-h-11"
               aria-label={`Dárselo a otro cocinero: ${line.productNameSnapshot}`}
               onClick={onAssign}
             >

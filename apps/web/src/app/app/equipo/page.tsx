@@ -41,15 +41,19 @@ export default async function TeamPage() {
   const canManageTeam = hasMemberPermission(ctx.memberRole, "canManageTeam");
 
   return (
-    <div className="flex flex-col gap-4">
-      <StaffSectionTabs active="team" />
-      <TeamManagerClient
-        organizationSlug={ctx.organization.slug}
-        employees={rows}
-        locations={ctx.locations}
-        activeLocationId={ctx.location.id}
-        canManageTeam={canManageTeam}
-      />
-    </div>
+    <TeamManagerClient
+      organizationSlug={ctx.organization.slug}
+      employees={rows}
+      locations={ctx.locations}
+      activeLocationId={ctx.location.id}
+      canManageTeam={canManageTeam}
+      sectionTabs={
+        <StaffSectionTabs
+          active="team"
+          hiddenFeatures={ctx.organization.hiddenFeatures}
+          canManageTeam={canManageTeam}
+        />
+      }
+    />
   );
 }

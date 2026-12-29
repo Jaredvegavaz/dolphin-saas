@@ -7,7 +7,6 @@ import {
   getTenantDb,
   hasMemberPermission,
   PermissionDeniedError,
-  prisma,
   withTenantTransaction,
 } from "@dolphin/db";
 import type {
@@ -25,14 +24,11 @@ import {
   storefrontConfigUpdateSchema,
   type StorefrontConfigUpdateInput,
 } from "@/schemas/storefront";
-
-function buildDefaultSlug(orgSlug: string, locationSlug: string): string {
-  const raw = `${orgSlug}-${locationSlug}`
-    .toLowerCase()
-    .replace(/[^a-z0-9-]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return raw.slice(0, 72) || "mi-restaurante";
-}
+import {
+  emptyAdminStorefrontDto,
+  ensureStorefrontConfig,
+  toAdminStorefrontDto,
+} from "./storefront-config-helpers";
 
 export async function getAdminStorefrontWorkspaceBootstrap(): Promise<AdminStorefrontWorkspaceBootstrapDto> {
   // Exposed as a server action by the file's "use server": never trust a
@@ -65,38 +61,9 @@ export async function getAdminStorefrontWorkspaceBootstrap(): Promise<AdminStore
     }),
   ]);
 
-  const fallbackSlug = buildDefaultSlug(ctx.organization.slug, ctx.location.slug);
-  const storefront: AdminStorefrontConfigDto = storefrontRaw
-    ? {
-        id: storefrontRaw.id,
-        slug: storefrontRaw.slug,
-        isPublished: storefrontRaw.isPublished,
-        tagline: storefrontRaw.tagline,
-        pickupEnabled: storefrontRaw.pickupEnabled,
-        deliveryEnabled: storefrontRaw.deliveryEnabled,
-        qrSelfOrderEnabled: storefrontRaw.qrSelfOrderEnabled,
-        prepTimeMinutesDefault: storefrontRaw.prepTimeMinutesDefault,
-        hasWebhookSecret: Boolean(storefrontRaw.deliveryWebhookSecret),
-        webhookSecretMasked: maskWebhookSecret(
-          storefrontRaw.deliveryWebhookSecret,
-        ),
-        deliveryWebhookSecret: canManage
-          ? storefrontRaw.deliveryWebhookSecret
-          : null,
-      }
-    : {
-        id: null,
-        slug: fallbackSlug,
-        isPublished: false,
-        tagline: null,
-        pickupEnabled: true,
-        deliveryEnabled: false,
-        qrSelfOrderEnabled: true,
-        prepTimeMinutesDefault: 25,
-        hasWebhookSecret: false,
-        webhookSecretMasked: null,
-        deliveryWebhookSecret: null,
-      };
+  const storefront = storefrontRaw
+    ? toAdminStorefrontDto(storefrontRaw, canManage)
+    : emptyAdminStorefrontDto(ctx);
 
   return {
     organization: {
@@ -114,7 +81,7 @@ export async function getAdminStorefrontWorkspaceBootstrap(): Promise<AdminStore
       slug: ctx.location.slug,
       postalCode: ctx.location.postalCode,
       address: ctx.location.address,
-      phone: null,
+      phone: ctx.location.phone,
       taxZone: ctx.location.taxZone,
       isOpen: ctx.location.isOpen,
     },
@@ -174,53 +141,17 @@ export async function upsertStorefrontConfigAction(
   }
 
   try {
-    const slugOwner = await prisma.storefrontConfig.findUnique({
-      where: { slug: parsed.data.slug },
-      select: { locationId: true },
-    });
-    if (slugOwner && slugOwner.locationId !== ctx.location.id) {
-      return {
-        ok: false,
-        error: `El identificador "/r/${parsed.data.slug}" ya está en uso por otra sucursal`,
-      };
-    }
-
     const updated = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
-      const existing = await tx.storefrontConfig.findFirst({
-        where: { locationId: ctx.location.id },
+      const current = await ensureStorefrontConfig(tx, ctx);
+      const saved = await tx.storefrontConfig.update({
+        where: { id: current.id },
+        data: {
+          ...parsed.data,
+          ...(current.deliveryWebhookSecret
+            ? {}
+            : { deliveryWebhookSecret: generateDeliveryWebhookSecret() }),
+        },
       });
-
-      const saved = existing
-        ? await tx.storefrontConfig.update({
-            where: { id: existing.id },
-            data: {
-              slug: parsed.data.slug,
-              isPublished: parsed.data.isPublished,
-              tagline: parsed.data.tagline?.trim() || null,
-              pickupEnabled: parsed.data.pickupEnabled,
-              deliveryEnabled: parsed.data.deliveryEnabled,
-              qrSelfOrderEnabled: parsed.data.qrSelfOrderEnabled,
-              prepTimeMinutesDefault: parsed.data.prepTimeMinutesDefault,
-              ...(existing.deliveryWebhookSecret
-                ? {}
-                : { deliveryWebhookSecret: generateDeliveryWebhookSecret() }),
-            },
-          })
-        : await tx.storefrontConfig.create({
-            data: {
-              id: createId(),
-              organizationId: ctx.organization.id,
-              locationId: ctx.location.id,
-              slug: parsed.data.slug,
-              isPublished: parsed.data.isPublished,
-              tagline: parsed.data.tagline?.trim() || null,
-              pickupEnabled: parsed.data.pickupEnabled,
-              deliveryEnabled: parsed.data.deliveryEnabled,
-              qrSelfOrderEnabled: parsed.data.qrSelfOrderEnabled,
-              prepTimeMinutesDefault: parsed.data.prepTimeMinutesDefault,
-              deliveryWebhookSecret: generateDeliveryWebhookSecret(),
-            },
-          });
 
       await tx.auditLog.create({
         data: {
@@ -248,24 +179,7 @@ export async function upsertStorefrontConfigAction(
     revalidatePath("/app/configuracion");
     revalidatePath(`/r/${updated.slug}`);
 
-    return {
-      ok: true,
-      data: {
-        storefront: {
-          id: updated.id,
-          slug: updated.slug,
-          isPublished: updated.isPublished,
-          tagline: updated.tagline,
-          pickupEnabled: updated.pickupEnabled,
-          deliveryEnabled: updated.deliveryEnabled,
-          qrSelfOrderEnabled: updated.qrSelfOrderEnabled,
-          prepTimeMinutesDefault: updated.prepTimeMinutesDefault,
-          hasWebhookSecret: Boolean(updated.deliveryWebhookSecret),
-          webhookSecretMasked: maskWebhookSecret(updated.deliveryWebhookSecret),
-          deliveryWebhookSecret: updated.deliveryWebhookSecret,
-        },
-      },
-    };
+    return { ok: true, data: { storefront: toAdminStorefrontDto(updated, true) } };
   } catch {
     return { ok: false, error: "No pudimos guardar la configuración de tienda" };
   }

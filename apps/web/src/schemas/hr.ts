@@ -185,11 +185,6 @@ export const shiftScheduleUpsertSchema = z
   .refine(hasValidUnpaidBreak, SHIFT_BREAK_REFINE);
 export type ShiftScheduleUpsertInput = z.infer<typeof shiftScheduleUpsertSchema>;
 
-export const toggleShiftScheduleSchema = z.object({
-  scheduleId: z.string().trim().min(1),
-  isActive: z.boolean(),
-});
-export type ToggleShiftScheduleInput = z.infer<typeof toggleShiftScheduleSchema>;
 
 export const deleteShiftScheduleSchema = z.object({
   scheduleId: z.string().trim().min(1),
@@ -322,6 +317,15 @@ export function buildShiftDateTimeBounds(
       : shiftDateStr;
   const endsAt = zonedWallClockToUtc(endDateStr, endHHMM, timeZone);
   return { shiftDate, startsAt, endsAt };
+}
+
+/** Worked time the way people say it: "8 h 15 min". */
+export function describeMinutes(minutes: number): string {
+  const total = Math.max(0, Math.round(minutes));
+  const hours = Math.floor(total / 60);
+  const rest = total % 60;
+  if (hours === 0) return `${rest} min`;
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 }
 
 export function formatMinutesAsHours(minutes: number): string {

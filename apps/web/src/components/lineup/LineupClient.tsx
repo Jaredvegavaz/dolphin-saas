@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Users } from "lucide-react";
 import { EmptyState, GlassPanel, Input, PillBar, toast } from "@dolphin/ui";
@@ -11,12 +11,17 @@ import {
   type LineupActionResult,
 } from "@/actions/lineup";
 import { ScreenHeader } from "@/components/screen/ScreenHeader";
-import { esMxMessages } from "@/lib/i18n";
 import { CustomShiftDialog } from "./CustomShiftDialog";
 import { LineupRow } from "./LineupRow";
 import { worksInKitchen, type LineupData, type LineupPerson, type LineupShift } from "./types";
 
-export function LineupClient({ data }: { data: LineupData }) {
+export function LineupClient({
+  data,
+  sectionTabs,
+}: {
+  data: LineupData;
+  sectionTabs: ReactNode;
+}) {
   const { date, today, tomorrow, people, schedules, kitchens } = data;
   const router = useRouter();
   const [isRefreshing, startRefresh] = useTransition();
@@ -55,7 +60,8 @@ export function LineupClient({ data }: { data: LineupData }) {
 
   return (
     <GlassPanel plane={2} radius="window" className="flex flex-col gap-4 p-4 sm:p-6">
-      <ScreenHeader title={esMxMessages.navigation.lineup} />
+      <ScreenHeader title="Personal" />
+      {sectionTabs}
 
       <div className="flex flex-wrap items-center gap-2">
         <PillBar
@@ -83,7 +89,7 @@ export function LineupClient({ data }: { data: LineupData }) {
           role="status"
           className="rounded-[var(--radius-control)] border border-[var(--status-warning)] bg-[var(--status-warning-soft)] px-3 py-2 text-sm text-[var(--ink-primary)]"
         >
-          Nadie asignado en: {uncovered.map((kitchen) => kitchen.name).join(", ")}.
+          Nadie está en: {uncovered.map((kitchen) => kitchen.name).join(", ")}.
         </p>
       ) : null}
 
@@ -91,7 +97,7 @@ export function LineupClient({ data }: { data: LineupData }) {
         <EmptyState
           icon={<Users className="h-7 w-7" aria-hidden="true" />}
           title="Aún no hay personal"
-          description="Agrega a tu equipo en Equipo y aquí decides quién trabaja cada día."
+          description="Agrega a tu gente en Equipo y aquí eliges quién trabaja cada día."
         />
       ) : (
         groups.map((group) => (

@@ -1,9 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDownCircle, ArrowUpCircle } from "lucide-react";
-import { formatCentsToMxn, toCentsFromPesos } from "@dolphin/domain";
+import { formatCentsToMxn } from "@dolphin/domain";
 import {
   Button,
   Dialog,
@@ -13,216 +12,142 @@ import {
   DialogHeader,
   DialogTitle,
   FormField,
-  GlassPanel,
   Input,
-  NumericKeypad,
+  PillBar,
   toast,
 } from "@dolphin/ui";
 import { registerCashMovementAction } from "@/actions/cash";
+import { parsePesosInputToCents } from "@/components/pos/types";
+import { FormError } from "@/components/screen/FormError";
 import { esMxMessages } from "@/lib/i18n";
 
-export interface CashMovementDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  sessionId: string;
-  sessionCode: string;
-}
+type MovementType = "CASH_IN" | "CASH_OUT";
 
-const PRESET_REASONS: Record<"CASH_IN" | "CASH_OUT", readonly string[]> = {
-  CASH_IN: ["Depósito para cambio", "Reembolso a caja", "Ajuste de fondo"],
-  CASH_OUT: [
-    "Compra de hielo",
-    "Retiro parcial de seguridad",
-    "Pago a proveedor en efectivo",
-  ],
+const { movements: copy } = esMxMessages.cash;
+
+const COMMON_REASONS: Record<MovementType, readonly string[]> = {
+  CASH_OUT: ["Pago a proveedor", "Guardar dinero", "Compra de hielo"],
+  CASH_IN: ["Cambio para la caja", "Devolución de dinero"],
 };
 
 export function CashMovementDialog({
   open,
   onOpenChange,
   sessionId,
-  sessionCode,
-}: CashMovementDialogProps) {
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  sessionId: string;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>{copy.title}</DialogTitle>
+          <DialogDescription>
+            Dinero que sale o entra a la caja sin ser una venta.
+          </DialogDescription>
+        </DialogHeader>
+        {open ? <MovementForm sessionId={sessionId} onClose={() => onOpenChange(false)} /> : null}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function MovementForm({ sessionId, onClose }: { sessionId: string; onClose: () => void }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [type, setType] = useState<"CASH_IN" | "CASH_OUT">("CASH_OUT");
-  const [amountInput, setAmountInput] = useState("");
+  const [type, setType] = useState<MovementType>("CASH_OUT");
+  const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const parsedNum = Number.parseFloat(amountInput || "0");
-  const amountCents =
-    Number.isFinite(parsedNum) && parsedNum > 0
-      ? toCentsFromPesos(parsedNum)
-      : 0;
-
-  function resetAndClose(nextOpen: boolean) {
-    if (!nextOpen) {
-      setAmountInput("");
-      setReason("");
-      setError(null);
-    }
-    onOpenChange(nextOpen);
-  }
-
-  function handleSubmit() {
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    const amountCents = parsePesosInputToCents(amount);
     if (amountCents <= 0) {
-      setError("Ingresa un monto mayor a cero");
+      setError("Escribe cuánto dinero es.");
       return;
     }
     if (reason.trim().length < 3) {
-      setError("Describe el motivo del movimiento (mínimo 3 caracteres)");
+      setError("Escribe para qué es.");
       return;
     }
-
     setError(null);
     startTransition(async () => {
-      const res = await registerCashMovementAction({
+      const result = await registerCashMovementAction({
         sessionId,
         type,
         amountCents,
         reason: reason.trim(),
       });
-
-      if (!res.ok) {
-        setError(res.error);
+      if (!result.ok) {
+        setError(result.error);
         return;
       }
-
       toast.success(
-        `${type === "CASH_IN" ? "Entrada" : "Salida"} de ${formatCentsToMxn(amountCents)} registrada`,
+        `${type === "CASH_IN" ? "Entraron" : "Salieron"} ${formatCentsToMxn(amountCents)}`,
       );
-      resetAndClose(false);
+      onClose();
       router.refresh();
     });
   }
 
   return (
-    <Dialog open={open} onOpenChange={resetAndClose}>
-      <DialogContent className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{esMxMessages.cash.movements.title}</DialogTitle>
-          <DialogDescription>
-            Turno {sessionCode} · Queda auditado con tu operador activo
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="mt-4 flex flex-col gap-4">
-          <div className="grid grid-cols-2 gap-2">
-            <Button
-              type="button"
-              variant={type === "CASH_IN" ? "brand" : "glass"}
-              disabled={isPending}
-              onClick={() => {
-                setType("CASH_IN");
-                setError(null);
-              }}
-            >
-              <ArrowDownCircle className="h-4 w-4" aria-hidden="true" />
-              <span>{esMxMessages.cash.movements.cashIn}</span>
-            </Button>
-
-            <Button
-              type="button"
-              variant={type === "CASH_OUT" ? "primary" : "glass"}
-              disabled={isPending}
-              onClick={() => {
-                setType("CASH_OUT");
-                setError(null);
-              }}
-            >
-              <ArrowUpCircle className="h-4 w-4" aria-hidden="true" />
-              <span>{esMxMessages.cash.movements.cashOut}</span>
-            </Button>
-          </div>
-
-          <GlassPanel
-            plane={1}
-            radius="card"
-            className="flex items-center justify-between px-4 py-3"
-          >
-            <span className="text-xs font-medium text-[var(--ink-secondary)]">
-              {esMxMessages.cash.movements.amount}
-            </span>
-            <span className="tabular-nums text-2xl font-semibold text-[var(--ink-primary)]">
-              {formatCentsToMxn(amountCents)}
-            </span>
-          </GlassPanel>
-
-          <div className="flex justify-center">
-            <NumericKeypad
-              value={amountInput}
-              onValueChange={(next) => {
-                setAmountInput(next);
-                if (error) setError(null);
-              }}
-              quickAmounts={[50, 100, 200, 500]}
-              quickAmountMode="set"
-              disabled={isPending}
-              ariaLabel="Monto del movimiento"
-            />
-          </div>
-
-          <FormField
-            label={esMxMessages.cash.movements.reason}
-            htmlFor="cash-movement-reason"
-            required
-          >
-            <Input
-              id="cash-movement-reason"
-              value={reason}
-              disabled={isPending}
-              onChange={(e) => {
-                setReason(e.target.value);
-                if (error) setError(null);
-              }}
-              placeholder={esMxMessages.cash.movements.reasonPlaceholder}
-            />
-          </FormField>
-
-          <div className="flex flex-wrap gap-1.5">
-            {PRESET_REASONS[type].map((preset) => (
-              <button
-                key={preset}
-                type="button"
-                disabled={isPending}
-                onClick={() => setReason(preset)}
-                className="spatial-focus-ring min-h-11 cursor-pointer rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--glass-plane-1)] px-3 text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-              >
-                {preset}
-              </button>
-            ))}
-          </div>
-
-          {error ? (
-            <p
-              role="alert"
-              className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--status-danger-soft)] px-3 py-2 text-sm font-medium text-[var(--ink-primary)]"
-            >
-              {error}
-            </p>
-          ) : null}
-        </div>
-
-        <DialogFooter>
+    <form onSubmit={handleSubmit} noValidate className="mt-4 flex flex-col gap-4">
+      <PillBar
+        ariaLabel="Entrada o salida"
+        className="self-start"
+        value={type}
+        onValueChange={(value) => setType(value as MovementType)}
+        items={[
+          { id: "CASH_OUT", label: copy.cashOut },
+          { id: "CASH_IN", label: copy.cashIn },
+        ]}
+      />
+      <FormField label={copy.amount} htmlFor="cash-movement-amount" required>
+        <Input
+          id="cash-movement-amount"
+          inputMode="decimal"
+          autoComplete="off"
+          value={amount}
+          placeholder="0"
+          disabled={isPending}
+          onChange={(event) => setAmount(event.target.value)}
+          className="tabular-nums h-14 text-2xl font-semibold"
+        />
+      </FormField>
+      <FormField label={copy.reason} htmlFor="cash-movement-reason" required>
+        <Input
+          id="cash-movement-reason"
+          value={reason}
+          disabled={isPending}
+          onChange={(event) => setReason(event.target.value)}
+        />
+      </FormField>
+      <div className="-mt-1 flex flex-wrap gap-2">
+        {COMMON_REASONS[type].map((common) => (
           <Button
+            key={common}
             type="button"
             variant="glass"
+            size="sm"
             disabled={isPending}
-            onClick={() => resetAndClose(false)}
+            onClick={() => setReason(common)}
           >
-            {esMxMessages.common.cancel}
+            {common}
           </Button>
-          <Button
-            type="button"
-            variant="primary"
-            loading={isPending}
-            onClick={handleSubmit}
-          >
-            <span>{esMxMessages.cash.movements.registerMovement}</span>
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        ))}
+      </div>
+      <FormError message={error} />
+      <DialogFooter>
+        <Button type="button" variant="ghost" disabled={isPending} onClick={onClose}>
+          {esMxMessages.common.cancel}
+        </Button>
+        <Button type="submit" variant="primary" loading={isPending}>
+          {copy.registerMovement}
+        </Button>
+      </DialogFooter>
+    </form>
   );
 }

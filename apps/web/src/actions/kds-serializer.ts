@@ -6,7 +6,7 @@ import type {
 import { selectKitchenLines } from "@/lib/kitchen-lines";
 import {
   loadKitchenRouting,
-  resolveKitchenStationId,
+  resolveScreenStationId,
   type KitchenRouting,
 } from "@/lib/kitchen-routing";
 import type { TenantSessionContext } from "@/lib/session";
@@ -128,7 +128,7 @@ export function serializeKdsTicket(order: RawKdsOrder, routing: KitchenRouting):
     const combo = line.comboParentLineId ? combosById.get(line.comboParentLineId) : undefined;
     return {
       id: line.id,
-      stationId: resolveKitchenStationId(routing, {
+      stationId: resolveScreenStationId(routing, {
         menuItemId: line.menuItemId,
         categoryId: line.menuItem.categoryId,
       }),

@@ -6,10 +6,8 @@ import { requireTenantContext } from "@/lib/session";
 import {
   loyaltyCouponUpsertSchema,
   loyaltyProgramUpsertSchema,
-  toggleLoyaltyCouponStatusSchema,
   type LoyaltyCouponUpsertInput,
   type LoyaltyProgramUpsertInput,
-  type ToggleLoyaltyCouponStatusInput,
 } from "@/schemas/crm";
 import {
   canManageLoyaltyContext,
@@ -238,56 +236,6 @@ export async function upsertLoyaltyCouponAction(
     return { ok: true, data: res.coupon };
   } catch {
     return { ok: false, error: "No pudimos guardar el cupón" };
-  }
-}
-
-export async function toggleLoyaltyCouponStatusAction(
-  rawInput: ToggleLoyaltyCouponStatusInput,
-): Promise<CrmActionResult<LoyaltyCouponDto>> {
-  const parsed = toggleLoyaltyCouponStatusSchema.safeParse(rawInput);
-  if (!parsed.success) {
-    return { ok: false, error: "Parámetros inválidos" };
-  }
-
-  const ctx = await requireTenantContext();
-  if (!canManageLoyaltyContext(ctx)) {
-    return {
-      ok: false,
-      error: "No tienes permisos para administrar cupones",
-    };
-  }
-
-  try {
-    const res = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
-      const existing = await tx.loyaltyCoupon.findFirst({
-        where: { id: parsed.data.id },
-        select: { id: true, code: true },
-      });
-      if (!existing) return { error: "Cupón no encontrado" as const };
-
-      const updated = await tx.loyaltyCoupon.update({
-        where: { id: existing.id },
-        data: { isActive: parsed.data.isActive },
-      });
-
-      await writeCrmAuditLog(tx, ctx, {
-        action: "loyalty_coupon.toggled",
-        entityType: "LoyaltyCoupon",
-        entityId: updated.id,
-        metadata: { code: updated.code, isActive: updated.isActive },
-      });
-
-      return { coupon: serializeLoyaltyCoupon(updated) };
-    });
-
-    if ("error" in res && res.error) {
-      return { ok: false, error: res.error };
-    }
-
-    revalidateCrmPaths();
-    return { ok: true, data: res.coupon };
-  } catch {
-    return { ok: false, error: "No pudimos actualizar el estado del cupón" };
   }
 }
 

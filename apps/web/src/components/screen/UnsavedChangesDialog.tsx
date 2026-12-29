@@ -28,7 +28,7 @@ export function UnsavedChangesDialog({ open, onStay, onLeave }: UnsavedChangesDi
           <Button type="button" variant="glass" onClick={onLeave}>
             Salir sin guardar
           </Button>
-          <Button type="button" variant="brand" onClick={onStay}>
+          <Button type="button" variant="primary" onClick={onStay}>
             Seguir editando
           </Button>
         </DialogFooter>

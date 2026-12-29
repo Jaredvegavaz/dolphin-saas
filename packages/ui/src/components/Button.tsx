@@ -7,7 +7,7 @@ import { Loader2 } from "lucide-react";
 import { cn } from "../lib/cn";
 import { useSpatialReducedMotion } from "../lib/motion";
 
-/** Spatial CVA variants for Dolphin buttons following DESIGN.md tokens. */
+/** Button variants following DESIGN.md. "primary" is the one solid button of a screen; "brand" marks what is chosen or comes second. */
 export const buttonVariants = cva(
   [
     "inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium select-none",
@@ -28,14 +28,14 @@ export const buttonVariants = cva(
           "data-[disabled]:border data-[disabled]:border-[var(--border-subtle)] data-[disabled]:bg-[var(--surface-muted)] data-[disabled]:text-[var(--ink-secondary)] data-[disabled]:shadow-none",
         ].join(" "),
         brand: [
-          "bg-[var(--accent-secondary)] text-[var(--accent-secondary-foreground)] shadow-[var(--elevation-1)]",
-          "hover:bg-[var(--accent-secondary-hover)] active:bg-[var(--accent-secondary-active)]",
-          "disabled:border disabled:border-[var(--border-subtle)] disabled:bg-[var(--surface-muted)] disabled:text-[var(--ink-secondary)] disabled:shadow-none",
-          "data-[disabled]:border data-[disabled]:border-[var(--border-subtle)] data-[disabled]:bg-[var(--surface-muted)] data-[disabled]:text-[var(--ink-secondary)] data-[disabled]:shadow-none",
+          "border border-[var(--accent-primary)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]",
+          "hover:bg-[var(--surface-subtle)] active:bg-[var(--surface-subtle-hover)]",
+          "disabled:border-[var(--border-subtle)] disabled:bg-[var(--surface-muted)] disabled:text-[var(--ink-secondary)]",
+          "data-[disabled]:border-[var(--border-subtle)] data-[disabled]:bg-[var(--surface-muted)] data-[disabled]:text-[var(--ink-secondary)]",
         ].join(" "),
         glass: [
-          "border border-[var(--border-subtle)] bg-[var(--glass-plane-2)] text-[var(--ink-primary)] [backdrop-filter:var(--glass-blur-2)] shadow-[var(--glass-rim-specular),var(--elevation-1)]",
-          "hover:bg-[var(--glass-plane-3)] active:bg-[var(--surface-subtle-hover)]",
+          "border border-[var(--border-control)] bg-[var(--glass-plane-2)] text-[var(--ink-primary)]",
+          "hover:bg-[var(--surface-subtle)] active:bg-[var(--surface-subtle-hover)]",
           "disabled:border-[var(--border-subtle)] disabled:bg-[var(--surface-muted)] disabled:text-[var(--ink-secondary)] disabled:shadow-none",
           "data-[disabled]:border-[var(--border-subtle)] data-[disabled]:bg-[var(--surface-muted)] data-[disabled]:text-[var(--ink-secondary)] data-[disabled]:shadow-none",
         ].join(" "),
@@ -53,13 +53,13 @@ export const buttonVariants = cva(
         ].join(" "),
       },
       size: {
-        sm: "min-h-11 px-4 text-sm",
-        md: "min-h-11 px-5 text-sm",
-        lg: "min-h-12 px-6 text-base",
+        sm: "min-h-11 px-3.5 text-sm",
+        md: "min-h-11 px-4 text-sm",
+        lg: "min-h-13 px-5 text-base",
         icon: "h-11 w-11 p-0",
       },
       shape: {
-        pill: "rounded-[var(--radius-pill)]",
+        pill: "rounded-[var(--radius-tag)]",
         control: "rounded-[var(--radius-control)]",
       },
     },
@@ -80,7 +80,7 @@ export interface ButtonProps
   loading?: boolean;
 }
 
-/** Tactile POS-ready button with >= 44px touch targets and restrained spatial variants. */
+/** Tactile POS-ready button with >= 44px touch targets and sober variants. */
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   (
     {

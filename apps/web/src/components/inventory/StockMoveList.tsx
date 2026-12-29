@@ -1,13 +1,8 @@
-import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
-import type { StockMoveKind } from "@dolphin/db";
 import { formatCentsToMxn } from "@dolphin/domain";
-import { Badge, GlassPanel } from "@dolphin/ui";
-import {
-  formatInventoryTimestamp,
-  formatQty,
-  isInboundMove,
-  MOVE_KIND_LABELS,
-} from "./inventory-utils";
+import { formatMoment } from "@/lib/moments";
+import { describeQuantity } from "@/lib/quantities";
+import { joinFacts } from "@/lib/text";
+import { isInboundMove, MOVE_KIND_LABELS } from "./inventory-utils";
 import type { StockMoveDto } from "./types";
 
 interface StockMoveListProps {
@@ -16,82 +11,46 @@ interface StockMoveListProps {
   showItemName: boolean;
 }
 
-function getMoveBadgeVariant(
-  kind: StockMoveKind,
-): "available" | "occupied" | "warning" | "danger" | "neutral" {
-  switch (kind) {
-    case "RECEIPT":
-    case "PREP_PRODUCE":
-    case "POS_RETURN":
-      return "available";
-    case "WASTE":
-      return "danger";
-    case "COUNT_ADJUST":
-      return "warning";
-    case "POS_BACKFLUSH":
-    case "PREP_CONSUME":
-      return "occupied";
-    default:
-      return "neutral";
-  }
+function describeMove(move: StockMoveDto): string {
+  if (move.originType === "InitialStock") return "Lo que ya tenías";
+  if (move.kind === "POS_BACKFLUSH" && move.notes) return move.notes;
+  const label = MOVE_KIND_LABELS[move.kind];
+  return move.wasteReasonName ? `${label}, ${move.wasteReasonName.toLowerCase()}` : label;
 }
 
+/** What entered and what left, newest first. */
 export function StockMoveList({ moves, timezone, showItemName }: StockMoveListProps) {
   return (
-    <div className="flex flex-col gap-2.5">
+    <ul className="flex flex-col divide-y divide-[var(--border-subtle)]">
       {moves.map((move) => {
-        const inbound = isInboundMove(move);
-        const signedPrefix = inbound ? "+" : "-";
+        const what = describeMove(move);
         return (
-          <GlassPanel key={move.id} plane={1} radius="card" className="flex flex-col gap-2 p-3.5">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant={getMoveBadgeVariant(move.kind)} dot>
-                  {MOVE_KIND_LABELS[move.kind]}
-                </Badge>
-                {showItemName ? (
-                  <span className="text-sm font-semibold text-[var(--ink-primary)]">
-                    {move.itemName}
-                  </span>
-                ) : null}
-              </div>
-              <span
-                className={
-                  inbound
-                    ? "tabular-nums inline-flex items-center gap-1 text-sm font-semibold text-[var(--status-available)]"
-                    : "tabular-nums inline-flex items-center gap-1 text-sm font-semibold text-[var(--status-danger)]"
-                }
-              >
-                {inbound ? (
-                  <ArrowDownLeft className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                )}
-                {signedPrefix}
-                {formatQty(move.stockUomDoneQty, 3)} {move.stockUomSymbol}
+          <li key={move.id} className="flex items-start justify-between gap-3 py-2.5">
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="text-sm font-medium text-[var(--ink-primary)]">
+                {showItemName ? move.itemName : what}
               </span>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-secondary)]">
-              <span>
-                {move.srcZoneName} → {move.destZoneName}
-                {move.wasteReasonName ? ` · Motivo: ${move.wasteReasonName}` : ""}
+              <span className="text-sm text-[var(--ink-secondary)]">
+                {joinFacts([
+                  showItemName && what,
+                  move.kind === "WASTE" && move.notes,
+                  formatMoment(move.doneAt ?? move.createdAt, timezone),
+                  move.createdByName,
+                ])}
               </span>
-              <span className="tabular-nums font-medium text-[var(--ink-primary)]">
+            </span>
+            <span className="flex shrink-0 flex-col items-end gap-0.5 tabular-nums text-sm">
+              <span className="font-semibold text-[var(--ink-primary)]">
+                {isInboundMove(move) ? "+" : "−"}
+                {describeQuantity(move.stockUomDoneQty, move.stockUomSymbol)}
+              </span>
+              <span className="text-[var(--ink-secondary)]">
                 {formatCentsToMxn(move.totalValueCents)}
               </span>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-muted)]">
-              <span>{move.notes ?? ""}</span>
-              <span className="tabular-nums">
-                {formatInventoryTimestamp(move.doneAt ?? move.createdAt, timezone)}
-                {move.createdByName ? ` · ${move.createdByName}` : ""}
-              </span>
-            </div>
-          </GlassPanel>
+            </span>
+          </li>
         );
       })}
-    </div>
+    </ul>
   );
 }

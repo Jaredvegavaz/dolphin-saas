@@ -71,7 +71,7 @@ export function QuantityStepper({
 
   const buttonClass = (enabled: boolean) =>
     cn(
-      "spatial-focus-ring inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-pill)] text-[var(--ink-primary)] select-none",
+      "spatial-focus-ring inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-control)] text-[var(--ink-primary)] select-none",
       "transition-[transform,background-color,opacity] duration-150 ease-[var(--ease-out)] motion-reduce:transition-none",
       enabled
         ? "spatial-hover-surface cursor-pointer"
@@ -84,7 +84,7 @@ export function QuantityStepper({
       role="group"
       aria-label={ariaLabel}
       className={cn(
-        "inline-flex items-center rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--glass-plane-2)] p-1 shadow-[var(--glass-rim-specular),var(--elevation-1)]",
+        "inline-flex items-center rounded-[var(--radius-tag)] border border-[var(--border-subtle)] bg-[var(--glass-plane-2)] p-1 shadow-[var(--glass-rim-specular),var(--elevation-1)]",
         disabled && "opacity-60",
         className,
       )}

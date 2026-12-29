@@ -10,7 +10,6 @@ const PROTECTED_ROUTES = [
   "/pos",
   "/cocina",
   "/meseros",
-  "/reloj",
 ] as const;
 
 test.describe("Public & Security", () => {
@@ -56,16 +55,18 @@ test.describe("Public & Security", () => {
     }
   });
 
-  test("unauthenticated visits to protected routes redirect to /login", async ({
+  test("each app asks unknown devices to sign in under its own address", async ({
     page,
   }) => {
     for (const protectedRoute of PROTECTED_ROUTES) {
       await page.goto(protectedRoute, { waitUntil: "domcontentloaded" });
-      await expect(page).toHaveURL(/\/login(?:\?|$)/);
+      await expect(page).toHaveURL(new RegExp(`${protectedRoute}/entrar$`));
       await expect(
-        page.getByRole("heading", { name: "Iniciar sesión" }),
+        page.getByRole("heading", { name: "Entra a tu restaurante" }),
       ).toBeVisible();
     }
+    await page.goto("/reloj", { waitUntil: "domcontentloaded" });
+    await expect(page).toHaveURL(/\/login$/);
   });
 
   test("anti-IDOR order tracking route rejects invalid tokens with 404", async ({

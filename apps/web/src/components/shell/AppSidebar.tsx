@@ -1,19 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
-import { ChevronDown } from "lucide-react";
-import { cn, DolphinLogo, GlassPanel } from "@dolphin/ui";
-import {
-  APP_HOME_NAV_ITEM,
-  type AppNavIconKey,
-  type AppNavItemConfig,
-  type VisibleNavGroup,
-} from "./nav-items";
+import { Search } from "lucide-react";
+import { Button, cn, DolphinLogo } from "@dolphin/ui";
+import { esMxMessages } from "@/lib/i18n";
+import type { AppNavIconKey, AppNavItemConfig, MainMenu } from "./nav-items";
 
 export interface AppSidebarProps {
-  groups: readonly VisibleNavGroup[];
+  organizationName: string;
+  menu: MainMenu;
   activeId: AppNavIconKey;
+  onSearch: () => void;
+  /** Null with a single branch. */
+  branchSwitcher: ReactNode;
+  accountMenu: ReactNode;
 }
 
 export function NavRow({
@@ -32,95 +33,103 @@ export function NavRow({
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "spatial-focus-ring flex min-h-11 items-center gap-3 rounded-[var(--radius-control)] px-3 text-sm",
+        "spatial-focus-ring flex min-h-11 w-full items-center gap-3 rounded-[var(--radius-control)] px-3 text-sm",
         active
-          ? "bg-[var(--accent-secondary-soft)] font-semibold text-[var(--accent-secondary)]"
+          ? "bg-[var(--accent-secondary-soft)] font-semibold text-[var(--accent-primary)]"
           : "spatial-hover-surface font-medium text-[var(--ink-primary)]",
       )}
     >
-      <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-      <span>{item.label}</span>
+      <Icon
+        className={cn("h-5 w-5 shrink-0", !active && "text-[var(--ink-muted)]")}
+        aria-hidden="true"
+      />
+      <span className="truncate">{item.label}</span>
     </Link>
   );
 }
 
-/** Desktop menu: one section open at a time, starting with the current one. */
-export function AppSidebar({ groups, activeId }: AppSidebarProps) {
-  const activeGroupId =
-    groups.find((group) => group.items.some((item) => item.id === activeId))
-      ?.id ?? groups[0]?.id;
-  const [openState, setOpenState] = useState({
-    forActiveId: activeId,
-    openId: activeGroupId as VisibleNavGroup["id"] | undefined,
-  });
-
-  // Arriving at another page reopens the section that holds it.
-  if (openState.forActiveId !== activeId) {
-    setOpenState({ forActiveId: activeId, openId: activeGroupId });
-  }
-
+function NavList({
+  label,
+  items,
+  activeId,
+}: {
+  label: string;
+  items: readonly AppNavItemConfig[];
+  activeId: AppNavIconKey;
+}) {
+  if (items.length === 0) return null;
   return (
-    <GlassPanel asChild plane={2} radius="sheet">
+    <ul aria-label={label}>
+      {items.map((item) => (
+        <li key={item.id}>
+          <NavRow item={item} active={item.id === activeId} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Desktop menu. Selling comes first; the rest fits without scrolling. */
+export function AppSidebar({
+  organizationName,
+  menu,
+  activeId,
+  onSearch,
+  branchSwitcher,
+  accountMenu,
+}: AppSidebarProps) {
+  const { sell, daily, manage, settings } = menu;
+  return (
+    <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--glass-plane-2)] lg:flex print:hidden">
+      <div className="flex flex-col gap-2 px-3 pt-4 pb-4">
+        <div className="flex items-center gap-1">
+          <Link
+            href="/app"
+            aria-label={`${organizationName}, ir al resumen`}
+            className="spatial-focus-ring flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-[var(--radius-control)] px-2"
+          >
+            <DolphinLogo size="sm" variant="markOnly" />
+            <span className="line-clamp-2 text-sm leading-tight font-semibold text-[var(--ink-primary)]">
+              {organizationName}
+            </span>
+          </Link>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={onSearch}
+            aria-label={esMxMessages.navigation.openCommandPalette}
+            title="Buscar (⌘K)"
+          >
+            <Search className="h-5 w-5" aria-hidden="true" />
+          </Button>
+        </div>
+        {branchSwitcher}
+        {sell ? (
+          <Button asChild variant="brand" className="w-full gap-2">
+            <Link href={sell.href}>
+              <sell.icon className="h-5 w-5" aria-hidden="true" />
+              {sell.label}
+            </Link>
+          </Button>
+        ) : null}
+      </div>
+
       <nav
         aria-label="Navegación principal"
-        className="flex max-h-[calc(100dvh-2rem)] w-52 flex-col gap-1 overflow-y-auto p-3"
+        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pb-3"
       >
-        <Link
-          href="/app"
-          aria-label="Dolphin, ir a Inicio"
-          className="spatial-focus-ring mb-2 flex min-h-11 items-center rounded-[var(--radius-control)] px-2"
-        >
-          <DolphinLogo size="sm" />
-        </Link>
-
-        <NavRow
-          item={APP_HOME_NAV_ITEM}
-          active={activeId === APP_HOME_NAV_ITEM.id}
-        />
-
-        {groups.map((group) => {
-          const isOpen = openState.openId === group.id;
-          const listId = `nav-group-${group.id}`;
-          const holdsActive = group.id === activeGroupId && activeId !== "dashboard";
-          return (
-            <div key={group.id} className="flex flex-col">
-              <button
-                type="button"
-                aria-expanded={isOpen}
-                aria-controls={listId}
-                onClick={() =>
-                  setOpenState({
-                    forActiveId: activeId,
-                    openId: isOpen ? undefined : group.id,
-                  })
-                }
-                className={cn(
-                  "spatial-focus-ring flex min-h-11 cursor-pointer items-center justify-between rounded-[var(--radius-control)] px-3 text-left text-xs font-semibold",
-                  holdsActive && !isOpen
-                    ? "text-[var(--accent-secondary)]"
-                    : "text-[var(--ink-secondary)]",
-                )}
-              >
-                {group.label}
-                <ChevronDown
-                  aria-hidden="true"
-                  className={cn(
-                    "h-4 w-4 transition-transform duration-150 motion-reduce:transition-none",
-                    isOpen && "rotate-180",
-                  )}
-                />
-              </button>
-              <ul id={listId} hidden={!isOpen}>
-                {group.items.map((item) => (
-                  <li key={item.id}>
-                    <NavRow item={item} active={item.id === activeId} />
-                  </li>
-                ))}
-              </ul>
-            </div>
-          );
-        })}
+        <NavList label="Hoy" items={daily} activeId={activeId} />
+        <div className="mx-3 border-t border-[var(--border-subtle)]" aria-hidden="true" />
+        <NavList label="Tu restaurante" items={manage} activeId={activeId} />
+        {settings ? (
+          <div className="mt-auto">
+            <NavRow item={settings} active={settings.id === activeId} />
+          </div>
+        ) : null}
       </nav>
-    </GlassPanel>
+
+      <div className="border-t border-[var(--border-subtle)] p-3">{accountMenu}</div>
+    </aside>
   );
 }

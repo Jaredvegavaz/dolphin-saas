@@ -19,7 +19,12 @@ import {
   writePosAuditLog,
 } from "./pos-engine";
 import { loadOrderDetailDto } from "./pos-order-serializer";
-import { enqueueOrderReceiptPrintJob } from "./pos-printing-helpers";
+import {
+  buildCustomerReceiptTextFromOrder,
+  enqueueOrderReceiptPrintJob,
+  resolveReceiptRoute,
+  type ReceiptRoute,
+} from "./pos-printing-helpers";
 
 function revalidateCheckoutPaths(tableId?: string | null): void {
   revalidatePath("/app/mesas");
@@ -67,7 +72,7 @@ export async function requestPreBillAction(
       const dto = await loadOrderDetailDto(tx, ctx, order.id);
       if (!dto) return { error: "No pudimos cargar el pedido" as const };
 
-      const receiptText = await enqueueOrderReceiptPrintJob(tx, ctx, dto, "PRE_BILL", {
+      const { text: receiptText } = await enqueueOrderReceiptPrintJob(tx, ctx, dto, "PRE_BILL", {
         tipPresetBps: terminal?.tipPresetBps,
       });
 
@@ -92,7 +97,14 @@ export async function requestPreBillAction(
 
 export async function settleOrderAction(
   rawInput: SettleOrderInput,
-): Promise<PosActionResult<{ order: PosOrderDetailDto; settled: boolean; receiptText: string | null }>> {
+): Promise<
+  PosActionResult<{
+    order: PosOrderDetailDto;
+    settled: boolean;
+    receiptText: string | null;
+    receiptRoute: ReceiptRoute | null;
+  }>
+> {
   const parsed = settleOrderSchema.safeParse(rawInput);
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Datos de cobro inválidos" };
@@ -130,7 +142,16 @@ export async function settleOrderAction(
         }
         const dto = await loadOrderDetailDto(tx, ctx, parsed.data.orderId);
         if (!dto) return { error: "No pudimos cargar el pedido actualizado" as const };
-        return { order: dto, settled: dto.state !== "DRAFT", receiptText: null, repeated: true };
+        const settled = dto.state !== "DRAFT";
+        // The first answer got lost, and with it the ticket the device was going to print.
+        const { route } = await resolveReceiptRoute(tx, ctx.location.id, parsed.data.device);
+        return {
+          order: dto,
+          settled,
+          receiptText: settled ? buildCustomerReceiptTextFromOrder(ctx, dto).text : null,
+          receiptRoute: settled ? route : null,
+          repeated: true,
+        };
       }
 
       const order = await tx.posOrder.findFirst({
@@ -290,13 +311,13 @@ export async function settleOrderAction(
       const dto = await loadOrderDetailDto(tx, ctx, order.id);
       if (!dto) return { error: "No pudimos cargar el pedido actualizado" as const };
 
-      let receiptText: string | null = null;
-      if (isSettled) {
-        receiptText = await enqueueOrderReceiptPrintJob(tx, ctx, dto, "CUSTOMER_RECEIPT", {
-          openCashDrawer: anyOpensDrawer,
-          cashTenderedByPaymentId: cashTenderMap,
-        });
-      }
+      const receipt = isSettled
+        ? await enqueueOrderReceiptPrintJob(tx, ctx, dto, "CUSTOMER_RECEIPT", {
+            openCashDrawer: anyOpensDrawer,
+            cashTenderedByPaymentId: cashTenderMap,
+            device: parsed.data.device,
+          })
+        : null;
 
       await writePosAuditLog(tx, ctx, {
         action: isSettled ? "order.settled" : "order.partial_payment",
@@ -311,7 +332,13 @@ export async function settleOrderAction(
       });
 
       const finalDto = await loadOrderDetailDto(tx, ctx, order.id);
-      return { order: finalDto ?? dto, settled: isSettled, receiptText, repeated: false };
+      return {
+        order: finalDto ?? dto,
+        settled: isSettled,
+        receiptText: receipt?.text ?? null,
+        receiptRoute: receipt?.route ?? null,
+        repeated: false,
+      };
     });
 
     if (!res.order) return { ok: false, error: res.error ?? "No pudimos registrar el pago" };
@@ -336,7 +363,12 @@ export async function settleOrderAction(
     revalidateCheckoutPaths(res.order.tableId);
     return {
       ok: true,
-      data: { order: res.order, settled: res.settled, receiptText: res.receiptText },
+      data: {
+        order: res.order,
+        settled: res.settled,
+        receiptText: res.receiptText,
+        receiptRoute: res.receiptRoute,
+      },
     };
   } catch {
     return { ok: false, error: "No pudimos registrar el pago" };

@@ -68,7 +68,7 @@ export const SheetOverlay = React.forwardRef<
       exit={{ opacity: 0 }}
       transition={SPATIAL_REDUCED_TRANSITION}
       className={cn(
-        "fixed inset-0 z-50 bg-[var(--glass-scrim)] [backdrop-filter:var(--glass-blur-1)]",
+        "fixed inset-0 z-50 bg-[var(--glass-scrim)]",
         className,
       )}
     />
@@ -167,7 +167,7 @@ export const SheetContent = React.forwardRef<
             }
             className={cn(
               "fixed z-50 flex flex-col overflow-y-auto border-[var(--border-subtle)]",
-              "bg-[var(--glass-plane-3)] [backdrop-filter:var(--glass-blur-3)] p-6",
+              "bg-[var(--glass-plane-3)] p-6",
               "text-[var(--ink-primary)] shadow-[var(--elevation-3),var(--glass-rim-specular)]",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-secondary)]",
               SHEET_SIDE_CLASSES[side],
@@ -179,7 +179,7 @@ export const SheetContent = React.forwardRef<
               <DialogPrimitive.Close
                 className={cn(
                   "absolute right-3 top-3 inline-flex h-11 w-11 items-center justify-center",
-                  "rounded-[var(--radius-pill)] text-[var(--ink-secondary)]",
+                  "rounded-[var(--radius-tag)] text-[var(--ink-secondary)]",
                   "transition-[transform,background-color,color] duration-150 ease-[var(--ease-out)]",
                   "motion-reduce:transition-none motion-reduce:active:scale-100",
                   !reducedMotion && "active:scale-[0.97]",

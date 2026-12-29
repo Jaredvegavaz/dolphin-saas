@@ -24,15 +24,25 @@ export interface FilterGroup {
   onChange: (value: string) => void;
 }
 
+/** Below this many rows, looking is faster than searching. */
+const USEFUL_FROM = 8;
+
 interface ListToolbarProps {
+  /** Rows without any filter. A short list shows no toolbar at all. */
+  itemCount?: number;
   /** Omit the search when the list only needs filters. */
   search?: { value: string; label: string; onChange: (value: string) => void };
   filters?: FilterGroup[];
 }
 
 /** Search plus a single "Filtros" button; active filters become removable chips. */
-export function ListToolbar({ search, filters = [] }: ListToolbarProps) {
+export function ListToolbar({
+  itemCount = USEFUL_FROM,
+  search,
+  filters = [],
+}: ListToolbarProps) {
   const active = filters.filter((group) => group.value !== group.defaultValue);
+  if (itemCount < USEFUL_FROM && active.length === 0 && !search?.value) return null;
 
   return (
     <div className="flex flex-col gap-2">
@@ -109,7 +119,7 @@ export function ListToolbar({ search, filters = [] }: ListToolbarProps) {
                 type="button"
                 onClick={() => group.onChange(group.defaultValue)}
                 aria-label={`Quitar filtro ${label}`}
-                className="spatial-focus-ring inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)] px-3.5 text-sm font-medium text-[var(--ink-primary)]"
+                className="spatial-focus-ring inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] border border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)] px-3.5 text-sm font-medium text-[var(--ink-primary)]"
               >
                 <span>{label}</span>
                 <X className="h-4 w-4 text-[var(--ink-secondary)]" aria-hidden="true" />

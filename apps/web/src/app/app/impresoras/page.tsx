@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { getTenantDb, hasMemberPermission, hasPosPermission } from "@dolphin/db";
+import { canManageCatalogContext } from "@/actions/catalog-shared";
 import { PrintHubClient } from "@/components/printing/PrintHubClient";
-import type {
-  KitchenPrinterItem,
-  PrintJobItem,
-} from "@/components/printing/types";
+import type { KitchenPrinterItem } from "@/components/printing/types";
+import { PRINT_JOB_INCLUDE, toPrintJobItem } from "@/lib/print-jobs";
 import { requireTenantContext } from "@/lib/session";
 
 export const metadata: Metadata = {
@@ -27,24 +26,7 @@ export default async function PrintersPage() {
     }),
     db.printJob.findMany({
       where: { locationId: ctx.location.id },
-      include: {
-        printer: {
-          select: {
-            id: true,
-            name: true,
-            driverType: true,
-            paperSize: true,
-            openCashDrawer: true,
-          },
-        },
-        order: {
-          select: {
-            id: true,
-            orderNumber: true,
-            ticketCode: true,
-          },
-        },
-      },
+      include: PRINT_JOB_INCLUDE,
       orderBy: { createdAt: "desc" },
       take: 50,
     }),
@@ -67,34 +49,13 @@ export default async function PrintersPage() {
     createdAt: p.createdAt.toISOString(),
   }));
 
-  const jobItems: PrintJobItem[] = jobs.map((job) => ({
-    id: job.id,
-    printerId: job.printerId,
-    printerName: job.printer?.name ?? "Sin impresora asignada",
-    printerDriverType: job.printer?.driverType ?? "BROWSER",
-    printerPaperSize: job.printer?.paperSize ?? "MM_80",
-    openCashDrawer: job.printer?.openCashDrawer ?? false,
-    orderId: job.orderId,
-    orderNumber: job.order?.orderNumber ?? null,
-    ticketCode: job.order?.ticketCode ?? null,
-    jobType: job.jobType,
-    status: job.status,
-    payloadText: job.payloadText,
-    escposBase64: job.escposBase64,
-    claimedByDevice: job.claimedByDevice,
-    claimedAt: job.claimedAt ? job.claimedAt.toISOString() : null,
-    printedAt: job.printedAt ? job.printedAt.toISOString() : null,
-    errorMessage: job.errorMessage,
-    createdAt: job.createdAt.toISOString(),
-  }));
-
   return (
     <PrintHubClient
-      branchName={ctx.location.name}
       timeZone={ctx.location.timezone}
       printers={printerItems}
-      initialJobs={jobItems}
+      initialJobs={jobs.map(toPrintJobItem)}
       canManagePrinters={canManagePrinters}
+      canOpenSettings={canManageCatalogContext(ctx)}
     />
   );
 }

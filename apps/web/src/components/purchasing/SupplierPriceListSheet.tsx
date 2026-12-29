@@ -2,13 +2,11 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { formatCentsToMxn } from "@dolphin/domain";
 import {
-  Badge,
   Button,
   FormField,
-  GlassPanel,
   Input,
   Select,
   SelectContent,
@@ -26,19 +24,25 @@ import {
   deleteSupplierPriceEntryAction,
   upsertSupplierPriceEntryAction,
 } from "@/actions/purchasing-suppliers";
+import { MoreOptions } from "@/components/screen/MoreOptions";
+import { RowButton, RowList } from "@/components/screen/RowList";
+import { BackButton } from "@/components/screen/ScreenHeader";
 import {
   formatCentsToInput,
   parsePesosToCents,
   parsePositiveQtyString,
 } from "@/schemas/purchasing";
+import { formatPhone } from "@/lib/phone";
+import { describeQuantity } from "@/lib/quantities";
+import { SupplierFormDialog } from "./SupplierFormDialog";
 import {
-  formatQty,
   type PurchasingItemOptionDto,
   type PurchasingUomDto,
   type SupplierDto,
   type SupplierPriceEntryDto,
 } from "./types";
 
+/** One supplier: how to reach them and what they sell. */
 export function SupplierPriceListSheet({
   supplier,
   items,
@@ -66,10 +70,11 @@ export function SupplierPriceListSheet({
   const [scope, setScope] = useState<"org" | "branch">("branch");
   const [vendorSku, setVendorSku] = useState("");
   const [minQty, setMinQty] = useState("1");
-  const [pricePesos, setPricePesos] = useState("0.00");
+  const [pricePesos, setPricePesos] = useState("");
   const [leadDays, setLeadDays] = useState(String(supplier?.leadDays ?? 1));
   const [priority, setPriority] = useState("1");
-  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [view, setView] = useState<"list" | "form">("list");
+  const [editingSupplier, setEditingSupplier] = useState(false);
 
   if (!supplier) return null;
 
@@ -88,15 +93,21 @@ export function SupplierPriceListSheet({
     setPricePesos(formatCentsToInput(pe.unitPriceCents));
     setLeadDays(String(pe.leadDays));
     setPriority(String(pe.priority));
+    setView("form");
   };
 
   const resetForm = () => {
     setEditingEntryId(undefined);
     setVendorSku("");
     setMinQty("1");
-    setPricePesos("0.00");
+    setPricePesos("");
     setLeadDays(String(supplier.leadDays));
     setPriority("1");
+  };
+
+  const showList = () => {
+    resetForm();
+    setView("list");
   };
 
   const handleSaveEntry = () => {
@@ -135,8 +146,8 @@ export function SupplierPriceListSheet({
         toast.error(res.error);
         return;
       }
-      toast.success("Precio de lista guardado");
-      resetForm();
+      toast.success("Precio guardado");
+      showList();
       router.refresh();
     });
   };
@@ -148,249 +159,219 @@ export function SupplierPriceListSheet({
         toast.error(res.error);
         return;
       }
-      toast.success("Precio eliminado");
-      setPendingDeleteId(null);
+      toast.success("Producto quitado de la lista");
+      showList();
       router.refresh();
     });
   };
 
+  const contact = [formatPhone(supplier.phone), supplier.email].filter(Boolean).join(", ");
+
   return (
-    <Sheet open={Boolean(supplier)} onOpenChange={(next) => !next && onClose()}>
-      <SheetContent side="right" className="w-full max-w-2xl">
-        <SheetHeader>
-          <SheetTitle>Lista de precios · {supplier.name}</SheetTitle>
-          <SheetDescription>
-            Vincula insumos con su unidad de compra, precio acordado, código del proveedor y prioridad.
-          </SheetDescription>
-        </SheetHeader>
+    <>
+      <Sheet open onOpenChange={(open) => !open && onClose()}>
+        <SheetContent side="right" className="max-w-xl">
+          <SheetHeader>
+            <SheetTitle>{supplier.name}</SheetTitle>
+            <SheetDescription>{contact || "Sin teléfono ni correo"}</SheetDescription>
+          </SheetHeader>
 
-        <div className="mt-5 flex flex-col gap-4">
-          {canManagePurchasing ? (
-            <GlassPanel
-              plane={1}
-              radius="card"
-              className="flex flex-col gap-3 p-4"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-[var(--ink-primary)]">
-                  {editingEntryId
-                    ? "Editar precio de insumo"
-                    : "Agregar insumo a lista de precios"}
-                </span>
-                {editingEntryId ? (
-                  <Button variant="ghost" size="sm" onClick={resetForm}>
-                    Cancelar edición
-                  </Button>
-                ) : null}
-              </div>
+          {view === "form" ? (
+            <div className="mt-4 flex flex-col gap-4">
+              <BackButton label="Lista de precios" onClick={showList} />
+              <FormField label="Producto" required>
+                <Select
+                  value={itemId}
+                  onValueChange={(nextId) => {
+                    setItemId(nextId);
+                    const nextItem = items.find((i) => i.id === nextId);
+                    if (nextItem) setPurchaseUomId(nextItem.purchaseUom.id);
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Elige un insumo" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {items.map((it) => (
+                      <SelectItem key={it.id} value={it.id}>
+                        {it.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </FormField>
 
-              <div className="grid gap-3 sm:grid-cols-2">
-                <FormField label="Insumo" required>
-                  <div>
-                    <Select
-                      value={itemId}
-                      onValueChange={(nextId) => {
-                        setItemId(nextId);
-                        const nextItem = items.find((i) => i.id === nextId);
-                        if (nextItem) {
-                          setPurchaseUomId(nextItem.purchaseUom.id);
-                        }
-                      }}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Elegir insumo" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {items.map((it) => (
-                          <SelectItem key={it.id} value={it.id}>
-                            {it.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </FormField>
-
-                <FormField label="Unidad de compra" required>
-                  <div>
-                    <Select
-                      value={purchaseUomId}
-                      onValueChange={setPurchaseUomId}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Unidad" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {allowedUoms.map((u) => (
-                          <SelectItem key={u.id} value={u.id}>
-                            {u.symbol} ({u.name})
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </FormField>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-4">
-                <FormField label="Precio ($ MXN)" required>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <FormField label="Precio" required>
                   <Input
-                    type="text"
                     inputMode="decimal"
                     tabularNums
+                    placeholder="0.00"
                     value={pricePesos}
                     onChange={(e) => setPricePesos(e.target.value)}
                   />
                 </FormField>
-                <FormField label="Mín. pedido">
-                  <Input
-                    type="text"
-                    inputMode="decimal"
-                    tabularNums
-                    value={minQty}
-                    onChange={(e) => setMinQty(e.target.value)}
-                  />
-                </FormField>
-                <FormField label="Entrega (días)">
-                  <Input
-                    type="number"
-                    min={0}
-                    max={90}
-                    tabularNums
-                    value={leadDays}
-                    onChange={(e) => setLeadDays(e.target.value)}
-                  />
-                </FormField>
-                <FormField label="Prioridad (1=pref)">
-                  <Input
-                    type="number"
-                    min={1}
-                    max={99}
-                    tabularNums
-                    value={priority}
-                    onChange={(e) => setPriority(e.target.value)}
-                  />
-                </FormField>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <FormField label="Código del proveedor">
-                  <Input
-                    value={vendorSku}
-                    onChange={(e) => setVendorSku(e.target.value)}
-                    placeholder="Ej. MP-CAM-U15"
-                  />
-                </FormField>
-
-                <FormField label="Alcance">
-                  <div>
-                    <Select
-                      value={scope}
-                      onValueChange={(v) => setScope(v as "org" | "branch")}
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="branch">
-                          Solo {activeLocation.name}
+                <FormField label="Por cada" required>
+                  <Select value={purchaseUomId} onValueChange={setPurchaseUomId}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Unidad" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {allowedUoms.map((u) => (
+                        <SelectItem key={u.id} value={u.id}>
+                          {u.name}
                         </SelectItem>
-                        <SelectItem value="org">Todas las sucursales</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </FormField>
               </div>
 
-              <div className="flex justify-end pt-1">
+              <MoreOptions hint="Mínimo, entrega, código, sucursal y preferencia">
+                <div className="grid items-end gap-4 sm:grid-cols-2">
+                  <FormField label="Mínimo que te vende">
+                    <Input
+                      inputMode="decimal"
+                      tabularNums
+                      value={minQty}
+                      onChange={(e) => setMinQty(e.target.value)}
+                    />
+                  </FormField>
+                  <FormField label="Días en entregarlo">
+                    <Input
+                      type="number"
+                      min={0}
+                      max={90}
+                      tabularNums
+                      value={leadDays}
+                      onChange={(e) => setLeadDays(e.target.value)}
+                    />
+                  </FormField>
+                  <FormField
+                    label="Orden de preferencia"
+                    hint="El 1 se sugiere primero cuando varios venden lo mismo"
+                  >
+                    <Input
+                      type="number"
+                      min={1}
+                      max={99}
+                      tabularNums
+                      value={priority}
+                      onChange={(e) => setPriority(e.target.value)}
+                    />
+                  </FormField>
+                  <FormField label="Código del proveedor">
+                    <Input
+                      value={vendorSku}
+                      onChange={(e) => setVendorSku(e.target.value)}
+                      placeholder="Opcional"
+                    />
+                  </FormField>
+                </div>
+                <FormField label="Dónde aplica este precio">
+                  <Select value={scope} onValueChange={(v) => setScope(v as "org" | "branch")}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="branch">Solo en {activeLocation.name}</SelectItem>
+                      <SelectItem value="org">En todas las sucursales</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </FormField>
+              </MoreOptions>
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                {editingEntryId ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="-ml-3 text-[var(--status-danger)]"
+                    disabled={isPending}
+                    onClick={() => handleDeleteEntry(editingEntryId)}
+                  >
+                    Quitar de la lista
+                  </Button>
+                ) : (
+                  <span />
+                )}
                 <Button
+                  type="button"
                   variant="primary"
-                  size="sm"
                   loading={isPending}
                   onClick={handleSaveEntry}
                 >
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                  <span>
-                    {editingEntryId ? "Actualizar precio" : "Guardar precio"}
-                  </span>
+                  Guardar
                 </Button>
               </div>
-            </GlassPanel>
-          ) : null}
+            </div>
+          ) : (
+            <div className="mt-4 flex flex-col gap-4">
+              {canManagePurchasing ? (
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    disabled={items.length === 0}
+                    onClick={() => {
+                      resetForm();
+                      setView("form");
+                    }}
+                  >
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                    Agregar producto
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="glass"
+                    size="sm"
+                    onClick={() => setEditingSupplier(true)}
+                  >
+                    Editar proveedor
+                  </Button>
+                </div>
+              ) : null}
 
-          <div className="flex flex-col gap-2.5">
-            {supplier.priceEntries.length === 0 ? (
-              <p className="py-6 text-center text-sm text-[var(--ink-secondary)]">
-                Este proveedor aún no tiene precios registrados.
-              </p>
-            ) : (
-              supplier.priceEntries.map((pe) => (
-                <GlassPanel
-                  key={pe.id}
-                  plane={1}
-                  radius="card"
-                  className="flex flex-wrap items-center justify-between gap-3 p-3.5"
-                >
-                  <div className="flex flex-col gap-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium text-[var(--ink-primary)]">
-                        {pe.itemName}
+              {supplier.notes ? (
+                <p className="text-sm text-[var(--ink-secondary)]">{supplier.notes}</p>
+              ) : null}
+
+              {supplier.priceEntries.length === 0 ? (
+                <p className="text-sm text-[var(--ink-secondary)]">
+                  {items.length === 0
+                    ? "Primero registra tus insumos en Inventario."
+                    : "Agrega lo que te vende y su precio, y te sugerimos cuándo pedirlo."}
+                </p>
+              ) : (
+                <RowList label={`Lista de precios de ${supplier.name}`}>
+                  {supplier.priceEntries.map((entry) => (
+                    <RowButton
+                      key={entry.id}
+                      gridClassName="md:grid-cols-[minmax(0,1fr)_auto_1rem]"
+                      title={entry.itemName}
+                      subtitle={
+                        entry.minQty > 1
+                          ? `Mínimo ${describeQuantity(entry.minQty, entry.purchaseUomSymbol)}`
+                          : undefined
+                      }
+                      onOpen={() => canManagePurchasing && startEdit(entry)}
+                    >
+                      <span className="tabular-nums text-right text-sm font-medium text-[var(--ink-primary)]">
+                        {formatCentsToMxn(entry.unitPriceCents)} / {entry.purchaseUomSymbol}
                       </span>
-                      <Badge variant="neutral" size="sm">
-                        Prioridad {pe.priority}
-                      </Badge>
-                      <Badge variant="occupied" size="sm">
-                        {pe.locationName ?? "Todas las sucursales"}
-                      </Badge>
-                    </div>
-                    <p className="tabular-nums text-xs text-[var(--ink-secondary)]">
-                      {formatCentsToMxn(pe.unitPriceCents)} /{" "}
-                      {pe.purchaseUomSymbol} · Mín:{" "}
-                      {formatQty(pe.minQty, pe.purchaseUomSymbol)} · Entrega{" "}
-                      {pe.leadDays}d
-                      {pe.vendorSku ? ` · Código: ${pe.vendorSku}` : ""}
-                    </p>
-                  </div>
+                    </RowButton>
+                  ))}
+                </RowList>
+              )}
+            </div>
+          )}
+        </SheetContent>
+      </Sheet>
 
-                  {canManagePurchasing ? (
-                    <div className="flex items-center gap-2">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => startEdit(pe)}
-                      >
-                        Editar
-                      </Button>
-                      {pendingDeleteId === pe.id ? (
-                        <Button
-                          variant="danger"
-                          size="sm"
-                          loading={isPending}
-                          onClick={() => handleDeleteEntry(pe.id)}
-                        >
-                          Confirmar
-                        </Button>
-                      ) : (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`Eliminar precio de ${pe.itemName}`}
-                          onClick={() => setPendingDeleteId(pe.id)}
-                        >
-                          <Trash2
-                            className="h-4 w-4 text-[var(--status-danger)]"
-                            aria-hidden="true"
-                          />
-                        </Button>
-                      )}
-                    </div>
-                  ) : null}
-                </GlassPanel>
-              ))
-            )}
-          </div>
-        </div>
-      </SheetContent>
-    </Sheet>
+      {editingSupplier ? (
+        <SupplierFormDialog open supplier={supplier} onOpenChange={setEditingSupplier} />
+      ) : null}
+    </>
   );
 }

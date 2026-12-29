@@ -11,7 +11,6 @@ import {
   convertQuantity,
   explodeRecipe,
   formatCentsToMxn,
-  formatDateInTimezone,
   getAvcoUnitCostExactCents,
   toDecimal,
   type DishFoodCostResult,
@@ -19,6 +18,7 @@ import {
   type RecipeSpec,
   type UomDefinition,
 } from "@dolphin/domain";
+import { getPricingUnit } from "@/lib/quantities";
 import { toDomainItemSpec, toDomainUom } from "@/schemas/inventory";
 import type {
   InventoryItemDto,
@@ -28,29 +28,21 @@ import type {
 } from "./types";
 
 export const MOVE_KIND_LABELS: Record<StockMoveKind, string> = {
-  RECEIPT: "Entrada por compra",
+  RECEIPT: "Compra",
   POS_BACKFLUSH: "Venta",
   POS_RETURN: "Devolución",
-  PREP_CONSUME: "Consumo producción",
-  PREP_PRODUCE: "Producción en lote",
-  COUNT_ADJUST: "Ajuste de conteo",
+  PREP_CONSUME: "Usado en una preparación",
+  PREP_PRODUCE: "Preparación hecha",
+  COUNT_ADJUST: "Conteo",
   WASTE: "Merma",
   TRANSFER: "Traspaso",
 };
 
 export const COUNT_STATE_LABELS: Record<StockCountState, string> = {
-  DRAFT: "Borrador",
-  COUNTING: "En conteo",
-  REVIEW: "En revisión",
-  POSTED: "Aplicado",
-  CANCELLED: "Cancelado",
-};
-
-export const BATCH_STATE_LABELS: Record<PrepBatchOrderState, string> = {
-  DRAFT: "Borrador",
-  CONFIRMED: "Confirmado",
-  IN_PROGRESS: "En proceso",
-  DONE: "Completado",
+  DRAFT: "Sin terminar",
+  COUNTING: "Sin terminar",
+  REVIEW: "Por revisar",
+  POSTED: "Terminado",
   CANCELLED: "Cancelado",
 };
 
@@ -89,14 +81,16 @@ export function formatQty(value: string | number, maxDecimals = 2): string {
     .replace(/\.0+$/, "");
 }
 
+/** Average cost of one unit, or of several when the price is said by the kilo. */
 export function formatAvcoUnitCost(
   avgUnitCostCents: number,
   avgCostSubCents: number,
+  units = 1,
 ): string {
   const exactCents = getAvcoUnitCostExactCents(
     Math.max(0, avgUnitCostCents),
     avgCostSubCents,
-  );
+  ).mul(units);
   const pesos = exactCents.div(100);
   if (pesos.gt(0) && pesos.lt(1)) {
     return `$${pesos.toFixed(4).replace(/(\.\d{2,}?)0+$/, "$1")}`;
@@ -104,22 +98,20 @@ export function formatAvcoUnitCost(
   return formatCentsToMxn(Math.round(exactCents.toNumber()));
 }
 
-export function formatInventoryTimestamp(
-  iso: string | null,
-  timezone: string,
-): string {
-  if (!iso) return "—";
-  return formatDateInTimezone(iso, timezone, {
-    month: "short",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
-}
-
 export function isInboundMove(move: StockMoveDto): boolean {
   return move.destZoneUsage === "INTERNAL" && move.srcZoneUsage !== "INTERNAL";
+}
+
+/** Counting speaks in kilos and litres, like the scale does. */
+export function getSpokenUomId(item: InventoryItemDto, uoms: readonly UomDto[]): string {
+  const { unit } = getPricingUnit(item.stockUomSymbol);
+  return uoms.find((uom) => uom.symbol === unit)?.id ?? item.stockUomId;
+}
+
+/** Recipes speak in grams and millilitres even when the storeroom counts kilos and litres. */
+export function getRecipeUomId(item: InventoryItemDto, uoms: readonly UomDto[]): string {
+  const small = { kg: "g", L: "ml" }[item.stockUomSymbol];
+  return uoms.find((uom) => uom.symbol === small)?.id ?? item.stockUomId;
 }
 
 export function getCompatibleUomsForItem(

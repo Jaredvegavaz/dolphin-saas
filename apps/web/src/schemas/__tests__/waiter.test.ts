@@ -7,7 +7,6 @@ import {
   createWaiterOfflineQueue,
   evaluateWaiterPermission,
   fireWaiterCourseSchema,
-  formatWaiterTimer,
   getPendingOfflineLinesForOrder,
   openWaiterTableSchema,
   requestWaiterBillSchema,
@@ -189,13 +188,5 @@ describe("Waiter offline round queue & timer formatting", () => {
     expect(drainRes.status).toBe("drained");
     expect(drainRes.syncedCount).toBe(1);
     expect(queue.load()).toHaveLength(0);
-  });
-
-  it("formats elapsed timer consistently in seconds, minutes, and hours", () => {
-    const baseMs = Date.parse("2026-12-09T12:00:00.000Z");
-    expect(formatWaiterTimer("2026-12-09T11:59:20.000Z", baseMs)).toBe("40s");
-    expect(formatWaiterTimer("2026-12-09T11:46:00.000Z", baseMs)).toBe("14m");
-    expect(formatWaiterTimer("2026-12-09T10:35:00.000Z", baseMs)).toBe("1h 25m");
-    expect(formatWaiterTimer(null, baseMs)).toBe("0m");
   });
 });

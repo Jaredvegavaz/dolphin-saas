@@ -6,7 +6,6 @@ import {
 } from "@dolphin/domain";
 import {
   computeKdsShiftStats,
-  formatKdsDurationMMSS,
   kdsAckAllergySchema,
   kdsBumpReadySchema,
   kdsDismissMessageSchema,
@@ -120,13 +119,6 @@ describe("KDS pure helpers and domain compatibility", () => {
     expect(mapPrismaKdsStatusToDomain("IN_PREP", "CANCELLED")).toBe(
       "CANCELLED",
     );
-  });
-
-  it("formats elapsed seconds as MM:SS", () => {
-    expect(formatKdsDurationMMSS(0)).toBe("00:00");
-    expect(formatKdsDurationMMSS(65)).toBe("01:05");
-    expect(formatKdsDurationMMSS(754)).toBe("12:34");
-    expect(formatKdsDurationMMSS(-5)).toBe("00:00");
   });
 
   it("computes shift summary metrics with on-time vs late counts", () => {

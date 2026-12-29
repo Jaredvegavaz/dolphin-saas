@@ -16,7 +16,7 @@ export async function generateMetadata({
     return { title: "Pedido no encontrado" };
   }
   return {
-    title: `Pedido #${order.dailyFolio} · ${order.organizationName}`,
+    title: { absolute: `Pedido #${order.dailyFolio} · ${order.organizationName}` },
     description: "Seguimiento en vivo de tu pedido.",
   };
 }

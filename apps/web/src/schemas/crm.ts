@@ -281,12 +281,6 @@ export const loyaltyCouponUpsertSchema = z
 export type LoyaltyCouponUpsertInput = z.input<typeof loyaltyCouponUpsertSchema>;
 export type LoyaltyCouponUpsertParsed = z.output<typeof loyaltyCouponUpsertSchema>;
 
-export const toggleLoyaltyCouponStatusSchema = z.object({
-  id: z.string().trim().min(1),
-  isActive: z.boolean(),
-});
-
-export type ToggleLoyaltyCouponStatusInput = z.infer<typeof toggleLoyaltyCouponStatusSchema>;
 
 export const deliveryWebhookItemSchema = z.object({
   skuOrName: z.string().trim().min(1, "Platillo requerido").max(160),

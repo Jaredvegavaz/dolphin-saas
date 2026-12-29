@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ClipboardList, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import {
   Button,
   Dialog,
@@ -12,6 +12,7 @@ import {
   cn,
 } from "@dolphin/ui";
 import { ListToolbar } from "@/components/screen/ListToolbar";
+import { joinFacts } from "@/lib/text";
 import { SERVICE_LABELS, getOrderTitleWithFolio } from "./order-title";
 import { formatElapsedDuration, formatMxn, type PosWorkspaceBootstrap } from "./types";
 
@@ -21,9 +22,11 @@ const SEARCH_FROM = 6;
 export function OpenAccountsMenu({
   orders,
   activeOrderId,
+  onNewAccount,
 }: {
   orders: PosWorkspaceBootstrap["openOrders"];
   activeOrderId: string | null;
+  onNewAccount: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -39,14 +42,13 @@ export function OpenAccountsMenu({
       <Button
         type="button"
         variant="glass"
-        size="md"
+        className="min-h-12"
         onClick={() => {
           setQuery("");
           setOpen(true);
         }}
       >
-        <ClipboardList className="h-4 w-4" aria-hidden="true" />
-        Cuentas abiertas ({orders.length})
+        Cuentas abiertas{orders.length > 0 ? ` (${orders.length})` : ""}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md" aria-describedby={undefined}>
@@ -58,14 +60,16 @@ export function OpenAccountsMenu({
               <ListToolbar
                 search={{
                   value: query,
-                  label: "Buscar mesa, cliente o folio",
+                  label: "Buscar cuenta",
                   onChange: setQuery,
                 }}
               />
             ) : null}
             {visible.length === 0 ? (
               <p className="py-6 text-center text-sm text-[var(--ink-secondary)]">
-                Ninguna cuenta coincide con la búsqueda.
+                {orders.length === 0
+                  ? "No hay cuentas abiertas en este momento."
+                  : "Ninguna cuenta coincide con la búsqueda."}
               </p>
             ) : (
               <ul className="flex max-h-[50dvh] flex-col gap-2 overflow-y-auto p-1">
@@ -87,10 +91,12 @@ export function OpenAccountsMenu({
                           {getOrderTitleWithFolio(order)}
                         </span>
                         <span className="block text-xs text-[var(--ink-secondary)]">
-                          {order.tableName || order.customerName
-                            ? `${SERVICE_LABELS[order.serviceType]} · `
-                            : ""}
-                          Hace {formatElapsedDuration(order.createdAtIso)}
+                          {joinFacts([
+                            order.customerName && !order.tableName
+                              ? SERVICE_LABELS[order.serviceType]
+                              : null,
+                            `hace ${formatElapsedDuration(order.createdAtIso)}`,
+                          ])}
                         </span>
                       </span>
                       <span className="tabular-nums text-sm font-semibold text-[var(--ink-primary)]">
@@ -101,11 +107,16 @@ export function OpenAccountsMenu({
                 ))}
               </ul>
             )}
-            <Button asChild variant="brand" size="md">
-              <Link href="/pos" onClick={() => setOpen(false)}>
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Nueva cuenta
-              </Link>
+            <Button
+              type="button"
+              variant="brand"
+              onClick={() => {
+                setOpen(false);
+                onNewAccount();
+              }}
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Nueva cuenta
             </Button>
           </div>
         </DialogContent>

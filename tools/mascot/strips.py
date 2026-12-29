@@ -2,7 +2,7 @@
 
 python strips.py TURN_DIR COVER_DIR HELLO_DIR OUTPUT_DIR
 
-TURN_DIR has 0.png to 16.png; the others, the files named in the README. Every
+TURN_DIR has 0.png to 16.png plus the two big poses; the others, the files named in the README. Every
 picture gets the crop of the turn, so swapping one for another never jumps.
 """
 import sys
@@ -26,8 +26,15 @@ def strip(paths, name, w=520, quality=78):
     sheet.save(f'{out}/{name}.webp', quality=quality, method=6)
 
 
+def still(path, name, w=900):
+    im = load(path); k = im.width / W
+    h = round((crop[3] - crop[1]) * w / (crop[2] - crop[0]))
+    im.crop([round(v * k) for v in crop]).resize((w, h), Image.LANCZOS).save(f'{out}/{name}.webp', quality=88, method=6)
+
+
+strip([f'{turn}/{n}.png' for n in range(17)], 'jade-giro', 440, 80)
 for t, name in enumerate(SIDES):
-    strip([f'{cover}/tapa-{t}-{n}.png' for n in range(1, 9)], f'delfin-tapa-{name}')
-    strip([f'{hello}/saluda-{t}-{n}.png' for n in range(1, 8)], f'delfin-saluda-{name}')
-    im = load(f'{cover}/{name}-tapado.png'); k = im.width / W
-    im.crop([round(v * k) for v in crop]).resize((900, 691), Image.LANCZOS).save(f'{out}/delfin-{name}-tapado.webp', quality=88, method=6)
+    strip([f'{cover}/tapa-{t}-{n}.png' for n in range(1, 9)], f'jade-tapa-{name}')
+    strip([f'{hello}/saluda-{t}-{n}.png' for n in range(1, 8)], f'jade-saluda-{name}')
+    still(f'{turn}/{name}.png', f'jade-{name}')
+    still(f'{cover}/{name}-tapado.png', f'jade-{name}-tapado')

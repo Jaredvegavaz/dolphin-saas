@@ -8,8 +8,8 @@ export const FLIPPER_FRAMES = 8;
 const FLIPPER_MS = 340;
 
 export const FLIPPER_SHEET: Record<PanelSide, string> = {
-  left: "/mascota/delfin-tapa-derecha.webp",
-  right: "/mascota/delfin-tapa-izquierda.webp",
+  left: "/mascota/jade-tapa-derecha.webp",
+  right: "/mascota/jade-tapa-izquierda.webp",
 };
 
 /**

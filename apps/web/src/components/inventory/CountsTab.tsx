@@ -3,16 +3,17 @@
 import { ClipboardCheck } from "lucide-react";
 import { EmptyState, StatusPill } from "@dolphin/ui";
 import { RowButton, RowList } from "@/components/screen/RowList";
+import { formatMoment } from "@/lib/moments";
+import { joinFacts } from "@/lib/text";
 import { CycleCountSessionPanel } from "./CycleCountSessionPanel";
 import {
   COUNT_STATE_LABELS,
   COUNT_STATE_VARIANTS,
-  formatInventoryTimestamp,
   isOpenCount,
 } from "./inventory-utils";
 import type { InventoryItemDto, StockCountSessionDto, UomDto } from "./types";
 
-const GRID = "md:grid-cols-[minmax(0,1fr)_10rem_8rem_8.5rem_1rem]";
+const GRID = "md:grid-cols-[minmax(0,1fr)_6rem_8.5rem_1rem]";
 
 interface CountsTabProps {
   sessions: StockCountSessionDto[];
@@ -57,7 +58,7 @@ export function CountsTab({
       <EmptyState
         icon={<ClipboardCheck className="h-6 w-6" aria-hidden="true" />}
         title="Aún no hay conteos"
-        description="Cuenta lo que hay en cada zona. Al terminar verás las diferencias antes de ajustar."
+        description="Cuenta lo que hay de verdad y te decimos si falta o sobra algo."
       />
     );
   }
@@ -67,41 +68,26 @@ export function CountsTab({
   );
 
   return (
-    <RowList
-      label="Conteos"
-      gridClassName={GRID}
-      columns={[
-        { label: "Conteo" },
-        { label: "Fecha" },
-        { label: "Contados", align: "right" },
-        { label: "Estado" },
-      ]}
-    >
-      {ordered.map((s) => {
-        const date = formatInventoryTimestamp(s.createdAt, timezone);
+    <RowList label="Conteos">
+      {ordered.map((count) => {
+        const counted = count.lines.filter((line) => line.countedQty !== null).length;
         return (
           <RowButton
-            key={s.id}
+            key={count.id}
             gridClassName={GRID}
-            title={s.name}
-            subtitle={
-              <>
-                {s.zoneName ?? "Todas las zonas"} · {s.createdByName}
-                <span className="tabular-nums md:hidden"> · {date}</span>
-              </>
-            }
-            onOpen={() => onOpenSessionChange(s.id)}
+            title={count.name}
+            subtitle={joinFacts([formatMoment(count.createdAt, timezone), count.createdByName])}
+            onOpen={() => onOpenSessionChange(count.id)}
           >
-            <span className="tabular-nums hidden text-sm text-[var(--ink-secondary)] md:block">
-              {date}
-            </span>
-            <span className="tabular-nums text-right text-sm font-semibold text-[var(--ink-primary)]">
-              {s.lines.filter((line) => line.countedQty !== null).length} de {s.lines.length}
+            <span className="tabular-nums text-right text-sm text-[var(--ink-secondary)]">
+              {isOpenCount(count.state) ? `${counted} de ${count.lines.length}` : ""}
             </span>
             <span>
-              <StatusPill variant={COUNT_STATE_VARIANTS[s.state]}>
-                {COUNT_STATE_LABELS[s.state]}
-              </StatusPill>
+              {count.state === "POSTED" ? null : (
+                <StatusPill variant={COUNT_STATE_VARIANTS[count.state]}>
+                  {COUNT_STATE_LABELS[count.state]}
+                </StatusPill>
+              )}
             </span>
           </RowButton>
         );

@@ -1,8 +1,8 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import type { PrinterDriverType, PrinterPaperSize } from "@dolphin/db";
 import { formatRawBtIntentUrl, resolveThermalPaperSize } from "@/schemas/printing";
+import { readPrintDevice, type UsbPrinterRef } from "./print-device";
 
 interface UsbEndpointLike {
   direction: "in" | "out";
@@ -10,6 +10,7 @@ interface UsbEndpointLike {
 }
 
 interface UsbAlternateInterfaceLike {
+  interfaceClass: number;
   endpoints: UsbEndpointLike[];
 }
 
@@ -23,6 +24,9 @@ interface UsbConfigurationLike {
 }
 
 interface UsbDeviceLike {
+  vendorId: number;
+  productId: number;
+  serialNumber?: string | null;
   configuration: UsbConfigurationLike | null;
   open: () => Promise<void>;
   selectConfiguration: (configurationValue: number) => Promise<void>;
@@ -38,23 +42,21 @@ interface NavigatorWithUsb extends Navigator {
   };
 }
 
-const DEVICE_ID_STORAGE_KEY = "dolphin_print_device_id";
+const USB_PRINTER_CLASS = 7;
+/** Android opens the printing app per ticket; without a pause the next one replaces it. */
+const RAWBT_PAUSE_MS = 1_500;
+const USB_UNSUPPORTED = "Este navegador no permite imprimir por USB. Usa Chrome o Edge.";
 
-function getOrCreatePrintDeviceId(): string {
-  const existing = window.localStorage.getItem(DEVICE_ID_STORAGE_KEY);
-  if (existing && existing.length >= 2) return existing;
-  const generated = `web-${Math.random().toString(36).slice(2, 8)}`;
-  window.localStorage.setItem(DEVICE_ID_STORAGE_KEY, generated);
-  return generated;
-}
-
-function subscribeNever(): () => void {
-  return () => undefined;
-}
-
-/** Empty while rendering on the server, so the first client render matches it. */
-export function usePrintDeviceId(): string {
-  return useSyncExternalStore(subscribeNever, getOrCreatePrintDeviceId, () => "");
+/** Asks which USB printer to use. Must run from a tap: the browser shows its own window. */
+export async function chooseUsbPrinter(): Promise<UsbPrinterRef> {
+  const { usb } = navigator as NavigatorWithUsb;
+  if (!usb) throw new Error(USB_UNSUPPORTED);
+  const device = await usb.requestDevice({ filters: [{ classCode: USB_PRINTER_CLASS }] });
+  return {
+    vendorId: device.vendorId,
+    productId: device.productId,
+    serialNumber: device.serialNumber ?? null,
+  };
 }
 
 function decodeBase64ToBytes(base64: string): Uint8Array {
@@ -73,10 +75,51 @@ function escapeHtml(raw: string): string {
     .replaceAll(">", "&gt;");
 }
 
+const PRINT_SHEET_ID = "dolphin-print-sheet";
+/** The print window reads the sheet after `print()` returns, so it stays a while. */
+const PRINT_SHEET_MS = 60_000;
+
+/** iPads introduce themselves as a Mac with a touch screen. */
+function isAppleTouchDevice(): boolean {
+  return (
+    /iP(hone|ad|od)/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  );
+}
+
+/**
+ * Safari on iPhone and iPad ignores the hidden frame and prints the whole page,
+ * so there the ticket goes in the page and everything else is hidden on paper.
+ */
+function printViaPage(payloadText: string): void {
+  document.getElementById(PRINT_SHEET_ID)?.remove();
+  const sheet = document.createElement("div");
+  sheet.id = PRINT_SHEET_ID;
+  const style = document.createElement("style");
+  style.textContent = `
+    @media screen { #${PRINT_SHEET_ID} { display: none; } }
+    @media print {
+      @page { margin: 2mm; }
+      html, body { height: auto !important; min-height: 0 !important; background: #fff !important; }
+      body > :not(#${PRINT_SHEET_ID}) { display: none !important; }
+      #${PRINT_SHEET_ID} pre { margin: 0; color: #000; font: 11px/1.35 ui-monospace, Menlo, monospace; white-space: pre-wrap; }
+    }`;
+  const paper = document.createElement("pre");
+  paper.textContent = payloadText;
+  sheet.append(style, paper);
+  document.body.append(sheet);
+  window.print();
+  window.setTimeout(() => sheet.remove(), PRINT_SHEET_MS);
+}
+
 async function printViaBrowserFrame(
   payloadText: string,
   paperSize: PrinterPaperSize,
 ): Promise<void> {
+  if (isAppleTouchDevice()) {
+    printViaPage(payloadText);
+    return;
+  }
   const widthMm = resolveThermalPaperSize(paperSize) === "58mm" ? "58mm" : "80mm";
   const iframe = document.createElement("iframe");
   iframe.style.position = "fixed";
@@ -115,35 +158,41 @@ async function printViaBrowserFrame(
   }
 }
 
-async function printViaWebUsb(escposBase64: string | null): Promise<void> {
+async function printViaWebUsb(printerId: string | null, escposBase64: string | null): Promise<void> {
   if (!escposBase64) {
     throw new Error("Este ticket no se puede imprimir por USB");
   }
-  const nav = navigator as NavigatorWithUsb;
-  if (!nav.usb) {
-    throw new Error("Este navegador no permite imprimir por USB. Usa Chrome o Edge.");
-  }
+  const { usb } = navigator as NavigatorWithUsb;
+  if (!usb) throw new Error(USB_UNSUPPORTED);
 
-  const devices = await nav.usb.getDevices();
-  const device =
-    devices[0] ?? (await nav.usb.requestDevice({ filters: [] }));
+  const ref = printerId ? readPrintDevice().usbByPrinter[printerId] : undefined;
+  const device = ref
+    ? (await usb.getDevices()).find(
+        (candidate) =>
+          candidate.vendorId === ref.vendorId &&
+          candidate.productId === ref.productId &&
+          (candidate.serialNumber ?? null) === ref.serialNumber,
+      )
+    : undefined;
+  if (!device) {
+    throw new Error("No encontramos la impresora USB. Revisa el cable y conéctala de nuevo en Impresoras.");
+  }
 
   await device.open();
   try {
     if (!device.configuration) {
       await device.selectConfiguration(1);
     }
-    const iface = device.configuration?.interfaces[0];
-    if (!iface) {
-      throw new Error("No se encontró interfaz USB en la impresora");
+    const interfaces = device.configuration?.interfaces ?? [];
+    const target =
+      interfaces.find((entry) => entry.alternate.interfaceClass === USB_PRINTER_CLASS) ??
+      interfaces[0];
+    const output = target?.alternate.endpoints.find((endpoint) => endpoint.direction === "out");
+    if (!target || !output) {
+      throw new Error("Ese aparato USB no parece una impresora de tickets");
     }
-    await device.claimInterface(iface.interfaceNumber);
-    const outEp = iface.alternate.endpoints.find((ep) => ep.direction === "out");
-    if (!outEp) {
-      throw new Error("No encontramos la impresora USB");
-    }
-    const payload = decodeBase64ToBytes(escposBase64);
-    await device.transferOut(outEp.endpointNumber, payload as BufferSource);
+    await device.claimInterface(target.interfaceNumber);
+    await device.transferOut(output.endpointNumber, decodeBase64ToBytes(escposBase64) as BufferSource);
   } finally {
     await device.close().catch(() => undefined);
   }
@@ -161,19 +210,29 @@ async function printViaRawBt(
   const isAndroid = /android/i.test(navigator.userAgent);
   if (isAndroid) {
     window.location.href = formatRawBtIntentUrl(escposBase64);
+    await new Promise((resolve) => setTimeout(resolve, RAWBT_PAUSE_MS));
     return;
   }
   await printViaBrowserFrame(payloadText, paperSize);
 }
 
+/** Prints with whatever printer this device already has installed. */
+export function printTextOnThisDevice(
+  payloadText: string,
+  paperSize: PrinterPaperSize = "MM_80",
+): Promise<void> {
+  return printViaBrowserFrame(payloadText, paperSize);
+}
+
 export async function dispatchPrintJobLocally(input: {
+  printerId: string | null;
   driverType: PrinterDriverType;
   paperSize: PrinterPaperSize;
   payloadText: string;
   escposBase64: string | null;
 }): Promise<void> {
   if (input.driverType === "WEB_USB") {
-    await printViaWebUsb(input.escposBase64);
+    await printViaWebUsb(input.printerId, input.escposBase64);
     return;
   }
   if (input.driverType === "RAWBT") {

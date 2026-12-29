@@ -8,7 +8,6 @@ import {
   DishCard,
   EmptyState,
   GlassPanel,
-  SpatialCanvas,
   toast,
 } from "@dolphin/ui";
 import {
@@ -27,6 +26,7 @@ import {
   StorefrontMenuFilters,
   type MenuCategoryFilterItem,
 } from "./StorefrontMenuFilters";
+import { StorefrontFooter, StorefrontPage } from "./StorefrontPage";
 import type {
   PublicMenuItemDto,
   PublicQrActiveOrderSummaryDto,
@@ -190,7 +190,7 @@ export function QrTableOrderClient({
   }
 
   return (
-    <SpatialCanvas as="main" className="pb-28">
+    <StorefrontPage brandColor={storefront.brandColor} className="pb-28">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-5 sm:px-6 sm:py-7">
         <StorefrontHeader
           storefront={storefront}
@@ -255,6 +255,7 @@ export function QrTableOrderClient({
             ))}
           </div>
         )}
+        <StorefrontFooter storefront={storefront} />
       </div>
 
       {roundCount > 0 ? (
@@ -321,6 +322,6 @@ export function QrTableOrderClient({
         }
         onSubmit={handleSubmitRound}
       />
-    </SpatialCanvas>
+    </StorefrontPage>
   );
 }

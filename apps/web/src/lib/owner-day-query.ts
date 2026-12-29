@@ -3,7 +3,6 @@ import { getTodayDateString, getZonedDateRange } from "@dolphin/domain";
 import {
   BUSY_WEEKS,
   buildOwnerDayReport,
-  computeChangePct,
   shiftIsoDate,
   type DayCostRow,
   type HourlySalesRow,
@@ -97,37 +96,4 @@ export async function loadOwnerDayReport(
     rows,
     costs,
   });
-}
-
-export interface SalesPulse {
-  salesCents: number;
-  orders: number;
-  lastWeekCents: number;
-  changePct: number | null;
-}
-
-/** Today in every branch against last week at this time, for the home page. */
-export async function loadSalesPulse(ctx: TenantSessionContext): Promise<SalesPulse> {
-  const now = new Date();
-  const today = getTodayDateString(ctx.location.timezone, now);
-  const lastWeekDay = shiftIsoDate(today, -7);
-  const scope = {
-    organizationId: ctx.organization.id,
-    locationIds: ctx.locations.map((location) => location.id),
-    now,
-  };
-  const [current, previous] = await withTenantTransaction(ctx.tenantCtx, async (tx) => [
-    await loadHourlySales(tx, { ...scope, from: today, to: today }),
-    await loadHourlySales(tx, { ...scope, from: lastWeekDay, to: lastWeekDay }),
-  ]);
-  const net = (rows: readonly HourlySalesRow[]) =>
-    rows.reduce((total, row) => total + row.salesCents - row.refundsCents, 0);
-  const salesCents = net(current);
-  const lastWeekCents = net(previous.filter((row) => row.isBeforeNow));
-  return {
-    salesCents,
-    orders: current.reduce((total, row) => total + row.orders, 0),
-    lastWeekCents,
-    changePct: computeChangePct(salesCents, lastWeekCents),
-  };
 }

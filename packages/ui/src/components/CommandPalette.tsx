@@ -44,13 +44,13 @@ export function CommandDialog({
   return (
     <RadixDialog.Root {...props}>
       <RadixDialog.Portal>
-        <RadixDialog.Overlay className="fixed inset-0 z-50 bg-[var(--glass-scrim)] [backdrop-filter:var(--glass-blur-1)]" />
+        <RadixDialog.Overlay className="fixed inset-0 z-50 bg-[var(--glass-scrim)]" />
         <div className="pointer-events-none fixed inset-0 z-50 flex items-start justify-center p-4 pt-[12vh]">
           <RadixDialog.Content
             className={cn(
               "pointer-events-auto relative z-50 w-full max-w-xl overflow-hidden",
               "rounded-[var(--radius-sheet)] border border-[var(--border-subtle)]",
-              "bg-[var(--glass-plane-3)] [backdrop-filter:var(--glass-blur-3)]",
+              "bg-[var(--glass-plane-3)]",
               "text-[var(--ink-primary)] shadow-[var(--elevation-3),var(--glass-rim-specular)]",
               "focus-visible:outline-none",
               className,
@@ -83,7 +83,7 @@ export const CommandInput = React.forwardRef<
     <CommandPrimitive.Input
       ref={ref}
       className={cn(
-        "flex min-h-11 w-full rounded-[var(--radius-control)] bg-transparent py-2 text-sm text-[var(--ink-primary)]",
+        "flex min-h-11 w-full rounded-[var(--radius-control)] bg-transparent py-2 text-[length:var(--field-font-size)] text-[var(--ink-primary)]",
         "placeholder:text-[var(--ink-muted)]",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-secondary)]",
         "disabled:cursor-not-allowed disabled:opacity-50",

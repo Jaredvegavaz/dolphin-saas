@@ -16,7 +16,6 @@ import {
   sendKitchenDeltaSchema,
   settleOrderSchema,
   splitBillSchema,
-  transferTableOrderSchema,
   unmergeTableSchema,
   updateOrderContextSchema,
   updateOrderLineSchema,
@@ -51,14 +50,13 @@ describe("POS floor & table schemas", () => {
     ).toBe(true);
   });
 
-  it("validates updateTableLayoutSchema, unmergeTableSchema and transferTableOrderSchema", () => {
+  it("validates updateTableLayoutSchema and unmergeTableSchema", () => {
     expect(
       updateTableLayoutSchema.safeParse({ tableId: "tbl_1", posX: 400, posY: 220, seats: 6, name: "VIP 1" })
         .success,
     ).toBe(true);
     expect(updateTableLayoutSchema.safeParse({ tableId: "tbl_1", posX: -1, posY: 10 }).success).toBe(false);
     expect(unmergeTableSchema.safeParse({ tableId: "tbl_1" }).success).toBe(true);
-    expect(transferTableOrderSchema.safeParse({ orderId: "ord_1", targetTableId: "tbl_2" }).success).toBe(true);
   });
 
   it("rejects self-merge in mergeTablesSchema with Spanish message", () => {
@@ -72,8 +70,7 @@ describe("POS floor & table schemas", () => {
 });
 
 describe("POS order & line schemas", () => {
-  it("requires non-empty tableId for DINE_IN on openOrCreateOrderSchema", () => {
-    expect(openOrCreateOrderSchema.safeParse({ serviceType: "DINE_IN", tableId: null }).success).toBe(false);
+  it("rejects a blank tableId and fills the defaults on openOrCreateOrderSchema", () => {
     expect(openOrCreateOrderSchema.safeParse({ serviceType: "DINE_IN", tableId: "   " }).success).toBe(false);
 
     const dineIn = openOrCreateOrderSchema.parse({
@@ -87,9 +84,9 @@ describe("POS order & line schemas", () => {
     expect(openOrCreateOrderSchema.safeParse({ serviceType: "DELIVERY" }).success).toBe(true);
   });
 
-  it("validates updateOrderContextSchema refine for DINE_IN when tableId is provided", () => {
+  it("validates updateOrderContextSchema for DINE_IN", () => {
     expect(
-      updateOrderContextSchema.safeParse({ orderId: "ord_1", serviceType: "DINE_IN", tableId: null }).success,
+      updateOrderContextSchema.safeParse({ orderId: "ord_1", serviceType: "DINE_IN", tableId: "" }).success,
     ).toBe(false);
     expect(updateOrderContextSchema.safeParse({ orderId: "ord_1", serviceType: "DINE_IN" }).success).toBe(true);
     expect(
@@ -295,9 +292,9 @@ describe("POS client formatting & pesos parsing utilities", () => {
     expect(formatted).toContain("$");
 
     const base = Date.parse("2026-12-08T20:00:00.000Z");
-    expect(formatElapsedDuration("2026-12-08T19:46:00.000Z", base)).toBe("14m");
-    expect(formatElapsedDuration("2026-12-08T18:35:00.000Z", base)).toBe("1h 25m");
-    expect(formatElapsedDuration("2026-12-08T18:00:00.000Z", base)).toBe("2h");
-    expect(formatElapsedDuration("invalid-iso", base)).toBe("0m");
+    expect(formatElapsedDuration("2026-12-08T19:46:00.000Z", base)).toBe("14 min");
+    expect(formatElapsedDuration("2026-12-08T18:35:00.000Z", base)).toBe("1 h 25");
+    expect(formatElapsedDuration("2026-12-08T18:00:00.000Z", base)).toBe("2 h");
+    expect(formatElapsedDuration("invalid-iso", base)).toBe("0 min");
   });
 });

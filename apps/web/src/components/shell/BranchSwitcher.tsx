@@ -2,10 +2,10 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Building2, Check, ChevronDown, Plus } from "lucide-react";
+import { Check, ChevronDown, Plus } from "lucide-react";
 import {
-  Badge,
   Button,
+  cn,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -23,12 +23,14 @@ export interface BranchSwitcherProps {
   activeLocation: LocationSummary;
   locations: LocationSummary[];
   canManageBranches: boolean;
+  className?: string;
 }
 
 export function BranchSwitcher({
   activeLocation,
   locations,
   canManageBranches,
+  className,
 }: BranchSwitcherProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -60,7 +62,7 @@ export function BranchSwitcher({
             size="sm"
             loading={isPending}
             aria-label={esMxMessages.branchSwitcher.switchBranch}
-            className="max-w-64 justify-between gap-2 px-3"
+            className={cn("min-w-0 max-w-64 justify-between gap-2 px-3", className)}
           >
             <span className="flex min-w-0 items-center gap-2">
               <span
@@ -71,21 +73,12 @@ export function BranchSwitcher({
                     : "bg-[var(--status-warning)]"
                 }`}
               />
-              <Building2
-                className="h-4 w-4 shrink-0 text-[var(--accent-secondary)]"
-                aria-hidden="true"
-              />
-              <span className="truncate font-semibold">{activeLocation.name}</span>
+              <span className="truncate font-medium">{activeLocation.name}</span>
             </span>
-            <span className="flex items-center gap-1.5">
-              <Badge variant="occupied" size="sm">
-                {activeLocation.taxZone === "BORDER_8" ? "8%" : "16%"}
-              </Badge>
-              <ChevronDown
-                className="h-4 w-4 shrink-0 text-[var(--ink-secondary)]"
-                aria-hidden="true"
-              />
-            </span>
+            <ChevronDown
+              className="h-4 w-4 shrink-0 text-[var(--ink-muted)]"
+              aria-hidden="true"
+            />
           </Button>
         </DropdownMenuTrigger>
 
@@ -114,7 +107,7 @@ export function BranchSwitcher({
                   />
                   <div className="flex min-w-0 flex-col">
                     <span className="truncate font-medium">{loc.name}</span>
-                    <span className="tabular-nums text-[11px] text-[var(--ink-secondary)]">
+                    <span className="tabular-nums text-xs text-[var(--ink-secondary)]">
                       {loc.taxZone === "BORDER_8" ? "Frontera 8%" : "IVA 16%"}
                       {loc.postalCode ? ` · CP ${loc.postalCode}` : ""}
                     </span>

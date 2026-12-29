@@ -15,13 +15,13 @@ export const TIDE_STEP = 1 / 120;
 const NODE_COUNT = 18;
 const COUPLING = 210;
 
-/** Resting place of both panel edges; the outer one stays outside the card. */
+/** Resting place of both panel edges; the outer one stays outside the screen. */
 export const PANEL_REST: Record<
   PanelSide,
   { start: number; end: number; center: number }
 > = {
-  left: { start: -190, end: 466, center: 218 },
-  right: { start: 534, end: 1190, center: 782 },
+  left: { start: -120, end: 555, center: 270 },
+  right: { start: 445, end: 1120, center: 730 },
 };
 
 export function waveOffset(index: number, time: number, amplitude: number): number {
@@ -105,10 +105,6 @@ function curve(nodes: readonly number[], axis: Axis, reverse = false): string {
     path += ` Q ${point(current.across, current.along, axis)} ${middle}`;
   }
   return `${path} L ${point(last.across, last.along, axis)}`;
-}
-
-export function linePath(nodes: readonly number[], axis: Axis): string {
-  return `M ${curve(nodes, axis)}`;
 }
 
 /** Closed body of water between two vertical edges. */

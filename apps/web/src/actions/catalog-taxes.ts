@@ -1,10 +1,9 @@
 "use server";
 
-import { createId, TaxCategory, withTenantTransaction } from "@dolphin/db";
+import { createId, withTenantTransaction } from "@dolphin/db";
+import { DEFAULT_MEXICAN_TAXES } from "@/lib/branch-setup";
 import {
-  toggleTaxActiveSchema,
   upsertTaxSchema,
-  type ToggleTaxActiveInput,
   type UpsertTaxInput,
 } from "@/schemas/catalog";
 import {
@@ -14,61 +13,6 @@ import {
   writeCatalogAuditLog,
   type CatalogActionResult,
 } from "./catalog-shared";
-
-const DEFAULT_MEXICAN_TAXES = [
-  {
-    code: "IVA_16",
-    name: "IVA 16%",
-    receiptLabel: "IVA 16%",
-    taxCategory: TaxCategory.IVA,
-    rateBps: 1600,
-    priceInclude: true,
-    includeBaseAmount: false,
-    isBaseAffected: true,
-    sequence: 20,
-    satTaxCode: "002",
-    satFactorType: "TASA",
-  },
-  {
-    code: "IVA_8",
-    name: "IVA 8% Frontera",
-    receiptLabel: "IVA 8%",
-    taxCategory: TaxCategory.IVA,
-    rateBps: 800,
-    priceInclude: true,
-    includeBaseAmount: false,
-    isBaseAffected: true,
-    sequence: 20,
-    satTaxCode: "002",
-    satFactorType: "TASA",
-  },
-  {
-    code: "IEPS_8",
-    name: "IEPS 8% (Cascada)",
-    receiptLabel: "IEPS 8%",
-    taxCategory: TaxCategory.IEPS,
-    rateBps: 800,
-    priceInclude: true,
-    includeBaseAmount: true,
-    isBaseAffected: false,
-    sequence: 10,
-    satTaxCode: "003",
-    satFactorType: "TASA",
-  },
-  {
-    code: "IVA_0",
-    name: "IVA 0%",
-    receiptLabel: "IVA 0%",
-    taxCategory: TaxCategory.IVA,
-    rateBps: 0,
-    priceInclude: true,
-    includeBaseAmount: false,
-    isBaseAffected: true,
-    sequence: 20,
-    satTaxCode: "002",
-    satFactorType: "TASA",
-  },
-] as const;
 
 export async function upsertTaxAction(
   rawInput: UpsertTaxInput,
@@ -124,44 +68,6 @@ export async function upsertTaxAction(
       return { ok: false, error: `Ya existe un impuesto con el código "${data.code}"` };
     }
     return { ok: false, error: "No pudimos guardar el impuesto" };
-  }
-}
-
-export async function toggleTaxActiveAction(
-  rawInput: ToggleTaxActiveInput,
-): Promise<CatalogActionResult<{ taxId: string; isActive: boolean }>> {
-  const parsed = toggleTaxActiveSchema.safeParse(rawInput);
-  if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Solicitud inválida" };
-  }
-
-  const auth = await authorizeCatalogAction("manage", "No tienes permisos para actualizar impuestos");
-  if (!auth.ok) return auth;
-  const { ctx } = auth;
-
-  const { taxId, isActive } = parsed.data;
-  try {
-    const updated = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
-      const tax = await tx.tax.update({
-        where: { id: taxId },
-        data: { isActive },
-        select: { id: true, code: true, isActive: true },
-      });
-
-      await writeCatalogAuditLog(tx, ctx, {
-        action: isActive ? "catalog.tax_activated" : "catalog.tax_deactivated",
-        entityType: "Tax",
-        entityId: tax.id,
-        metadata: { code: tax.code, isActive },
-      });
-
-      return tax;
-    });
-
-    revalidateCatalogPaths();
-    return { ok: true, data: { taxId: updated.id, isActive: updated.isActive } };
-  } catch {
-    return { ok: false, error: "No pudimos actualizar el estado del impuesto" };
   }
 }
 

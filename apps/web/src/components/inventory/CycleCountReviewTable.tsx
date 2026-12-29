@@ -1,10 +1,10 @@
 "use client";
 
-import { CheckCircle2, ShieldAlert } from "lucide-react";
-import { formatCentsToMxn, toDecimal } from "@dolphin/domain";
-import { Button, GlassPanel } from "@dolphin/ui";
-import { formatStockQty } from "./stock-rows";
-import type { StockCountSessionDto } from "./types";
+import { formatCentsToMxn } from "@dolphin/domain";
+import { Button } from "@dolphin/ui";
+import { MoreOptions } from "@/components/screen/MoreOptions";
+import { describeQuantity } from "@/lib/quantities";
+import type { StockCountLineDto, StockCountSessionDto } from "./types";
 
 interface CycleCountReviewTableProps {
   session: StockCountSessionDto;
@@ -13,125 +13,115 @@ interface CycleCountReviewTableProps {
   onPostAdjustments: () => void;
 }
 
+function sumCents(lines: readonly StockCountLineDto[], sign: 1 | -1): number {
+  return lines.reduce((sum, line) => {
+    const cents = line.varianceCents ?? 0;
+    return Math.sign(cents) === sign ? sum + Math.abs(cents) : sum;
+  }, 0);
+}
+
+/** "Faltan $90.00 y sobran $12.00." */
+function describeDifference(lines: readonly StockCountLineDto[]): string {
+  const missing = sumCents(lines, -1);
+  const extra = sumCents(lines, 1);
+  const parts = [
+    missing > 0 ? `faltan ${formatCentsToMxn(missing)}` : null,
+    extra > 0 ? `sobran ${formatCentsToMxn(extra)}` : null,
+  ].filter((part) => part !== null);
+  if (parts.length === 0) return "Todo cuadró";
+  const text = parts.join(" y ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function CountedLine({ line }: { line: StockCountLineDto }) {
+  const difference = Number(line.diffStockQty ?? 0);
+  return (
+    <li className="flex items-center justify-between gap-3 py-2.5 tabular-nums text-sm">
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="font-medium text-[var(--ink-primary)]">{line.itemName}</span>
+        <span className="text-[var(--ink-secondary)]">
+          {line.theoreticalQty === null
+            ? null
+            : `Debía haber ${describeQuantity(line.theoreticalQty, line.stockUomSymbol)}`}
+          {line.countedQty === null
+            ? null
+            : `, contaron ${describeQuantity(line.countedQty, line.countUomSymbol)}`}
+        </span>
+      </span>
+      {difference === 0 ? null : (
+        <span className="flex shrink-0 flex-col items-end gap-0.5">
+          <span className="font-semibold text-[var(--ink-primary)]">
+            {difference > 0 ? "Sobran" : "Faltan"}{" "}
+            {describeQuantity(Math.abs(difference), line.stockUomSymbol)}
+          </span>
+          <span className="text-[var(--ink-secondary)]">
+            {formatCentsToMxn(Math.abs(line.varianceCents ?? 0))}
+          </span>
+        </span>
+      )}
+    </li>
+  );
+}
+
+/** What does not match first; what does is only a tap away. */
 export function CycleCountReviewTable({
   session,
   canManageInventory,
   busyAction,
   onPostAdjustments,
 }: CycleCountReviewTableProps) {
-  let surplusCents = 0;
-  let shortageCents = 0;
-  for (const line of session.lines) {
-    const v = line.varianceCents ?? 0;
-    if (v > 0) surplusCents += v;
-    if (v < 0) shortageCents += v;
-  }
-  const netCents = surplusCents + shortageCents;
+  const different = session.lines.filter((line) => Number(line.diffStockQty ?? 0) !== 0);
+  const matching = session.lines.filter((line) => Number(line.diffStockQty ?? 0) === 0);
+  const list = "flex flex-col divide-y divide-[var(--border-subtle)]";
 
   return (
-    <>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <GlassPanel plane={2} radius="control" className="p-3">
-          <div className="text-xs text-[var(--ink-secondary)]">Sobrantes</div>
-          <div className="tabular-nums text-base font-semibold text-[var(--status-available)]">
-            {formatCentsToMxn(surplusCents, { showPlusSign: true })}
-          </div>
-        </GlassPanel>
-        <GlassPanel plane={2} radius="control" className="p-3">
-          <div className="text-xs text-[var(--ink-secondary)]">Faltantes</div>
-          <div className="tabular-nums text-base font-semibold text-[var(--status-danger)]">
-            {formatCentsToMxn(shortageCents)}
-          </div>
-        </GlassPanel>
-        <GlassPanel plane={2} radius="control" className="p-3">
-          <div className="text-xs text-[var(--ink-secondary)]">Diferencia neta</div>
-          <div className="tabular-nums text-base font-semibold text-[var(--ink-primary)]">
-            {formatCentsToMxn(netCents, { showPlusSign: true })}
-          </div>
-        </GlassPanel>
-      </div>
+    <div className="flex max-w-2xl flex-col gap-4">
+      <p className="tabular-nums text-2xl font-semibold text-[var(--ink-primary)]">
+        {describeDifference(session.lines)}
+      </p>
+
+      {different.length > 0 ? (
+        <ul className={list}>
+          {different.map((line) => (
+            <CountedLine key={line.id} line={line} />
+          ))}
+        </ul>
+      ) : null}
+
+      {matching.length > 0 ? (
+        <MoreOptions
+          title={`${matching.length} ${matching.length === 1 ? "insumo cuadró" : "insumos cuadraron"}`}
+          hint="Ver cuáles"
+        >
+          <ul className={list}>
+            {matching.map((line) => (
+              <CountedLine key={line.id} line={line} />
+            ))}
+          </ul>
+        </MoreOptions>
+      ) : null}
 
       {session.state === "REVIEW" ? (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {!canManageInventory ? (
-            <div className="flex items-center gap-2 text-xs text-[var(--ink-secondary)]">
-              <ShieldAlert className="h-4 w-4 text-[var(--status-warning)]" aria-hidden="true" />
-              <span>Un gerente debe revisar y aplicar los ajustes.</span>
-            </div>
-          ) : (
-            <span className="text-xs text-[var(--ink-secondary)]">
-              Revisa las diferencias. Al aplicar, las existencias quedan como se contaron.
-            </span>
-          )}
-          {canManageInventory ? (
+        canManageInventory ? (
+          <div className="flex flex-col items-start gap-2">
             <Button
               type="button"
-              size="sm"
               variant="primary"
               loading={busyAction === "post"}
               onClick={onPostAdjustments}
             >
-              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-              <span>Aplicar ajustes</span>
+              Corregir el inventario
             </Button>
-          ) : null}
-        </div>
+            <p className="text-sm text-[var(--ink-secondary)]">
+              Las cantidades quedan como se contaron.
+            </p>
+          </div>
+        ) : (
+          <p className="text-sm text-[var(--ink-secondary)]">
+            Listo. Un gerente lo revisa y corrige el inventario.
+          </p>
+        )
       ) : null}
-
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead>
-            <tr className="border-b border-[var(--border-subtle)] text-xs text-[var(--ink-secondary)]">
-              <th className="py-2 pr-3 font-medium">Insumo</th>
-              <th className="py-2 px-2 font-medium">Zona</th>
-              <th className="py-2 px-2 text-right font-medium">Esperado</th>
-              <th className="py-2 px-2 text-right font-medium">Contado</th>
-              <th className="py-2 px-2 text-right font-medium">Diferencia</th>
-              <th className="py-2 pl-2 text-right font-medium">Impacto ($)</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[var(--border-subtle)]">
-            {session.lines.map((line) => {
-              const diffDec = toDecimal(line.diffStockQty ?? "0");
-              return (
-                <tr key={line.id}>
-                  <td className="py-2.5 pr-3 font-medium text-[var(--ink-primary)]">
-                    {line.itemName}
-                  </td>
-                  <td className="py-2.5 px-2 text-xs text-[var(--ink-secondary)]">
-                    {line.zoneName}
-                  </td>
-                  <td className="tabular-nums py-2.5 px-2 text-right text-[var(--ink-secondary)]">
-                    {line.theoreticalQty !== null
-                      ? formatStockQty(line.theoreticalQty, line.stockUomSymbol)
-                      : "—"}
-                  </td>
-                  <td className="tabular-nums py-2.5 px-2 text-right text-[var(--ink-primary)]">
-                    {line.countedQty !== null
-                      ? formatStockQty(line.countedQty, line.countUomSymbol)
-                      : "—"}
-                  </td>
-                  <td
-                    className={
-                      diffDec.gt(0)
-                        ? "tabular-nums py-2.5 px-2 text-right font-semibold text-[var(--status-available)]"
-                        : diffDec.lt(0)
-                          ? "tabular-nums py-2.5 px-2 text-right font-semibold text-[var(--status-danger)]"
-                          : "tabular-nums py-2.5 px-2 text-right text-[var(--ink-muted)]"
-                    }
-                  >
-                    {diffDec.gt(0) ? "+" : ""}
-                    {formatStockQty(diffDec.toString(), line.stockUomSymbol)}
-                  </td>
-                  <td className="tabular-nums py-2.5 pl-2 text-right font-semibold text-[var(--ink-primary)]">
-                    {formatCentsToMxn(line.varianceCents ?? 0, { showPlusSign: true })}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </>
+    </div>
   );
 }

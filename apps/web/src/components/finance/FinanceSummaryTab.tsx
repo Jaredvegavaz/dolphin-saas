@@ -1,399 +1,168 @@
 "use client";
 
-import { useState } from "react";
+import { formatCurrency, formatNumber } from "@dolphin/i18n";
 import {
-  ArrowDownRight,
-  ArrowUpRight,
-  Landmark,
-  Receipt,
-  TrendingDown,
-  TrendingUp,
-  Wallet,
-} from "lucide-react";
-import type { LedgerAccountType } from "@dolphin/db";
-import { formatCurrency, formatNumber, formatPercentFromBps } from "@dolphin/i18n";
-import {
-  Badge,
   Button,
-  EmptyState,
   GlassPanel,
-  PillBar,
-  type PillBarItem,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  cn,
 } from "@dolphin/ui";
-import { esMxMessages } from "@/lib/i18n";
+import { MoreOptions } from "@/components/screen/MoreOptions";
 import {
-  FINANCE_DATE_RANGES,
   FINANCE_DATE_RANGE_LABELS,
+  FINANCE_DATE_RANGES,
   type FinanceDateRangeKey,
 } from "@/schemas/finance";
 import type { FinanceOverviewDto } from "./types";
 
-const ACCOUNT_TYPE_LABELS: Record<LedgerAccountType, string> = {
-  ASSET_RECEIVABLE: "Activo circulante",
-  ASSET_CASH: "Activo disponible",
-  ASSET_CURRENT: "Activo circulante",
-  LIABILITY_PAYABLE: "Pasivo por pagar",
-  LIABILITY_CURRENT: "Pasivo circulante",
-  EQUITY: "Capital",
-  INCOME: "Ingresos",
-  INCOME_OTHER: "Otros ingresos",
-  EXPENSE: "Gastos",
-  EXPENSE_COGS: "Costo de venta",
-};
-
 interface FinanceSummaryTabProps {
   overview: FinanceOverviewDto;
   pendingShiftsCount: number;
-  loadingRange: boolean;
+  loading: boolean;
+  posting: boolean;
   onSelectRange: (range: FinanceDateRangeKey) => void;
-  onGoToLedger: () => void;
+  onPostPending: () => void;
 }
 
+/** What came in, what went out and what is left, in that order. */
 export function FinanceSummaryTab({
   overview,
   pendingShiftsCount,
-  loadingRange,
+  loading,
+  posting,
   onSelectRange,
-  onGoToLedger,
+  onPostPending,
 }: FinanceSummaryTabProps) {
-  const [onlyWithMovement, setOnlyWithMovement] = useState(true);
   const { pnl, cashFlow, posSummary } = overview;
-
-  const marginBps =
-    pnl.revenueCents > 0
-      ? Math.round((pnl.netProfitCents * 10_000) / pnl.revenueCents)
-      : 0;
-
-  const rangeItems: PillBarItem[] = FINANCE_DATE_RANGES.map((key) => ({
-    id: key,
-    label: FINANCE_DATE_RANGE_LABELS[key],
-  }));
-
-  const visibleAccounts = onlyWithMovement
-    ? overview.accounts.filter(
-        (acc) => acc.periodDebitCents !== 0 || acc.periodCreditCents !== 0,
-      )
-    : overview.accounts;
+  const inTheRed = pnl.netProfitCents < 0;
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <PillBar
-          items={rangeItems}
-          value={overview.range}
-          onValueChange={(val) => onSelectRange(val as FinanceDateRangeKey)}
-          ariaLabel="Periodo de análisis financiero"
-        />
-
-        <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--ink-secondary)]">
-          <Badge variant="neutral" size="md">
-            <span className="tabular-nums">
-              {overview.startDateStr} al {overview.endDateStr}
-            </span>
-          </Badge>
-          <Badge variant="occupied" size="md">
-            <span className="tabular-nums">
-              {formatNumber(overview.postedMovesCount)} pólizas contabilizadas
-            </span>
-          </Badge>
-        </div>
-      </div>
-
+    <div className="flex flex-col gap-4">
       {pendingShiftsCount > 0 ? (
-        <GlassPanel
-          plane={1}
-          radius="card"
-          className="flex flex-wrap items-center justify-between gap-3 border-[var(--status-warning)]/30 p-4"
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] bg-[var(--status-warning-soft)] px-4 py-3 text-sm text-[var(--ink-primary)]"
         >
-          <div className="flex items-center gap-3 text-sm text-[var(--ink-primary)]">
-            <Receipt
-              className="h-5 w-5 shrink-0 text-[var(--status-warning)]"
-              aria-hidden="true"
-            />
-            <span>
-              Hay{" "}
-              <strong className="tabular-nums">{pendingShiftsCount}</strong>{" "}
-              corte(s) de caja cerrado(s) pendiente(s) de contabilizar en pólizas SAT.
-            </span>
-          </div>
-          <Button variant="brand" size="sm" onClick={onGoToLedger}>
-            Ir a Pólizas SAT
+          <span>
+            {pendingShiftsCount === 1
+              ? "Falta sumar un corte de caja."
+              : `Faltan por sumar ${pendingShiftsCount} cortes de caja.`}
+          </span>
+          <Button type="button" size="sm" variant="brand" loading={posting} onClick={onPostPending}>
+            Sumar ahora
           </Button>
-        </GlassPanel>
+        </div>
       ) : null}
 
-      <div
-        className={`grid gap-3.5 sm:grid-cols-2 xl:grid-cols-5 ${
-          loadingRange ? "opacity-60" : ""
-        }`}
+      <GlassPanel
+        plane={1}
+        radius="card"
+        className={cn("flex max-w-2xl flex-col gap-4 p-5 sm:p-6", loading && "opacity-60")}
       >
-        <GlassPanel plane={1} radius="card" className="flex flex-col gap-2 p-4">
-          <div className="flex items-center justify-between text-xs text-[var(--ink-secondary)]">
-            <span>{esMxMessages.finance.pnl.netRevenue}</span>
-            <TrendingUp
-              className="h-4 w-4 text-[var(--status-available)]"
-              aria-hidden="true"
-            />
-          </div>
-          <p className="tabular-nums text-2xl font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
-            {formatCurrency(pnl.revenueCents)}
-          </p>
-          <p className="tabular-nums text-xs text-[var(--ink-muted)]">
-            Ventas: {formatCurrency(pnl.salesRevenueCents)} · Otros:{" "}
-            {formatCurrency(pnl.otherIncomeCents)}
-          </p>
-        </GlassPanel>
-
-        <GlassPanel plane={1} radius="card" className="flex flex-col gap-2 p-4">
-          <div className="flex items-center justify-between text-xs text-[var(--ink-secondary)]">
-            <span>{esMxMessages.finance.pnl.cogs}</span>
-            <TrendingDown
-              className="h-4 w-4 text-[var(--ink-secondary)]"
-              aria-hidden="true"
-            />
-          </div>
-          <p className="tabular-nums text-2xl font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
-            {formatCurrency(pnl.cogsCents)}
-          </p>
-          <p className="tabular-nums text-xs text-[var(--ink-muted)]">
-            Utilidad bruta: {formatCurrency(pnl.grossProfitCents)}
-          </p>
-        </GlassPanel>
-
-        <GlassPanel plane={1} radius="card" className="flex flex-col gap-2 p-4">
-          <div className="flex items-center justify-between text-xs text-[var(--ink-secondary)]">
-            <span>{esMxMessages.finance.pnl.operatingExpenses}</span>
-            <ArrowDownRight
-              className="h-4 w-4 text-[var(--status-warning)]"
-              aria-hidden="true"
-            />
-          </div>
-          <p className="tabular-nums text-2xl font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
-            {formatCurrency(pnl.opexCents)}
-          </p>
-          <p className="tabular-nums text-xs text-[var(--ink-muted)]">
-            Ded.: {formatCurrency(pnl.deductibleOpexCents)} · No ded.:{" "}
-            {formatCurrency(pnl.nonDeductibleOpexCents)}
-          </p>
-        </GlassPanel>
-
-        <GlassPanel plane={1} radius="card" className="flex flex-col gap-2 p-4">
-          <div className="flex items-center justify-between text-xs text-[var(--ink-secondary)]">
-            <span>{esMxMessages.finance.pnl.netIncome}</span>
-            <Badge
-              variant={pnl.netProfitCents >= 0 ? "available" : "danger"}
-              size="sm"
-            >
-              <span className="tabular-nums">
-                {formatPercentFromBps(marginBps, { decimals: 1 })}
-              </span>
-            </Badge>
-          </div>
-          <p
-            className={`tabular-nums text-2xl font-semibold tracking-[-0.02em] ${
-              pnl.netProfitCents >= 0
-                ? "text-[var(--ink-primary)]"
-                : "text-[var(--status-danger)]"
-            }`}
-          >
-            {formatCurrency(pnl.netProfitCents)}
-          </p>
-          <p className="tabular-nums text-xs text-[var(--ink-muted)]">
-            Operación: {formatCurrency(pnl.operatingProfitCents)}
-          </p>
-        </GlassPanel>
-
-        <GlassPanel plane={1} radius="card" className="flex flex-col gap-2 p-4">
-          <div className="flex items-center justify-between text-xs text-[var(--ink-secondary)]">
-            <span>Flujo neto de efectivo</span>
-            <Wallet
-              className="h-4 w-4 text-[var(--accent-secondary)]"
-              aria-hidden="true"
-            />
-          </div>
-          <p
-            className={`tabular-nums text-2xl font-semibold tracking-[-0.02em] ${
-              cashFlow.netCashFlowCents >= 0
-                ? "text-[var(--ink-primary)]"
-                : "text-[var(--status-danger)]"
-            }`}
-          >
-            {formatCurrency(cashFlow.netCashFlowCents)}
-          </p>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--ink-muted)]">
-            <span className="inline-flex items-center gap-1 tabular-nums">
-              <ArrowUpRight className="h-3.5 w-3.5 text-[var(--status-available)]" />
-              {formatCurrency(cashFlow.totalInflowCents)}
-            </span>
-            <span className="inline-flex items-center gap-1 tabular-nums">
-              <ArrowDownRight className="h-3.5 w-3.5 text-[var(--status-danger)]" />
-              {formatCurrency(cashFlow.totalOutflowCents)}
-            </span>
-          </div>
-        </GlassPanel>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <GlassPanel plane={1} radius="card" className="flex flex-col gap-3 p-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-[var(--ink-primary)]">
-              Resumen de ventas del periodo
-            </h2>
-            <Badge variant="neutral" size="sm">
-              <span className="tabular-nums">
-                {formatNumber(posSummary.ordersCount)} tickets pagados
-              </span>
-            </Badge>
-          </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div>
-              <p className="text-xs text-[var(--ink-secondary)]">Subtotal neto</p>
-              <p className="tabular-nums text-sm font-semibold text-[var(--ink-primary)]">
-                {formatCurrency(posSummary.subtotalExclCents)}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-[var(--ink-secondary)]">IVA de ventas</p>
-              <p className="tabular-nums text-sm font-semibold text-[var(--ink-primary)]">
-                {formatCurrency(posSummary.taxCents)}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-[var(--ink-secondary)]">Propinas</p>
-              <p className="tabular-nums text-sm font-semibold text-[var(--ink-primary)]">
-                {formatCurrency(posSummary.tipCents)}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-[var(--ink-secondary)]">Total cobrado</p>
-              <p className="tabular-nums text-sm font-semibold text-[var(--accent-secondary)]">
-                {formatCurrency(posSummary.totalCents)}
-              </p>
-            </div>
-          </div>
-          {posSummary.refundsCount > 0 ? (
-            <p className="tabular-nums text-xs text-[var(--ink-muted)]">
-              Devoluciones en el periodo: {posSummary.refundsCount} por{" "}
-              {formatCurrency(posSummary.refundsTotalCents)}
-            </p>
-          ) : null}
-        </GlassPanel>
-
-        <GlassPanel plane={1} radius="card" className="flex flex-col gap-3 p-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-[var(--ink-primary)]">
-              Desglose de flujo (Caja y Bancos)
-            </h2>
-            <Landmark
-              className="h-4 w-4 text-[var(--accent-secondary)]"
-              aria-hidden="true"
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="flex flex-col gap-1">
-              <p className="text-xs font-medium text-[var(--ink-secondary)]">
-                101 · Caja y efectivo
-              </p>
-              <p className="tabular-nums text-sm font-semibold text-[var(--ink-primary)]">
-                {formatCurrency(cashFlow.cashNetCents)}
-              </p>
-              <p className="tabular-nums text-xs text-[var(--ink-muted)]">
-                +{formatCurrency(cashFlow.cashInflowCents)} / -
-                {formatCurrency(cashFlow.cashOutflowCents)}
-              </p>
-            </div>
-            <div className="flex flex-col gap-1">
-              <p className="text-xs font-medium text-[var(--ink-secondary)]">
-                102 · Bancos nacionales
-              </p>
-              <p className="tabular-nums text-sm font-semibold text-[var(--ink-primary)]">
-                {formatCurrency(cashFlow.bankNetCents)}
-              </p>
-              <p className="tabular-nums text-xs text-[var(--ink-muted)]">
-                +{formatCurrency(cashFlow.bankInflowCents)} / -
-                {formatCurrency(cashFlow.bankOutflowCents)}
-              </p>
-            </div>
-          </div>
-        </GlassPanel>
-      </div>
-
-      <GlassPanel plane={1} radius="card" className="flex flex-col gap-3 p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-[var(--ink-primary)]">
-              {esMxMessages.finance.accounts.title}
-            </h2>
-            <p className="text-xs text-[var(--ink-secondary)]">
-              Movimientos contables del periodo por cuenta agrupadora del SAT.
+            <p className="text-sm text-[var(--ink-secondary)]">
+              {inTheRed ? "Gastaste de más" : "Te quedó"}
+            </p>
+            <p
+              className={cn(
+                "tabular-nums text-4xl font-semibold tracking-[-0.02em]",
+                inTheRed ? "text-[var(--status-danger)]" : "text-[var(--ink-primary)]",
+              )}
+            >
+              {formatCurrency(Math.abs(pnl.netProfitCents))}
             </p>
           </div>
-          <Button
-            variant="glass"
-            size="sm"
-            onClick={() => setOnlyWithMovement((prev) => !prev)}
+          <Select
+            value={overview.range}
+            onValueChange={(value) => onSelectRange(value as FinanceDateRangeKey)}
           >
-            {onlyWithMovement
-              ? "Ver todas las cuentas"
-              : "Solo con movimiento"}
-          </Button>
+            <SelectTrigger aria-label="Fechas" className="w-auto shrink-0 gap-2">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {FINANCE_DATE_RANGES.map((key) => (
+                <SelectItem key={key} value={key}>
+                  {FINANCE_DATE_RANGE_LABELS[key]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
-
-        {visibleAccounts.length === 0 ? (
-          <EmptyState
-            icon={<Landmark className="h-6 w-6" />}
-            title="Sin movimientos en este periodo"
-            description="Contabiliza un corte de caja o registra un gasto para reflejar saldos en las cuentas SAT."
-          />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-[var(--border-subtle)] text-xs text-[var(--ink-secondary)]">
-                  <th className="py-2.5 pr-4 font-medium">
-                    {esMxMessages.finance.accounts.code}
-                  </th>
-                  <th className="py-2.5 pr-4 font-medium">
-                    {esMxMessages.finance.accounts.name}
-                  </th>
-                  <th className="py-2.5 pr-4 font-medium">
-                    {esMxMessages.finance.accounts.type}
-                  </th>
-                  <th className="py-2.5 pr-4 text-right font-medium">
-                    {esMxMessages.finance.journal.debit}
-                  </th>
-                  <th className="py-2.5 pr-4 text-right font-medium">
-                    {esMxMessages.finance.journal.credit}
-                  </th>
-                  <th className="py-2.5 text-right font-medium">Saldo neto</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border-subtle)]">
-                {visibleAccounts.map((acc) => (
-                  <tr key={acc.id} className="text-[var(--ink-primary)]">
-                    <td className="py-2.5 pr-4 font-mono text-xs font-medium text-[var(--accent-secondary)] tabular-nums">
-                      {acc.code}
-                    </td>
-                    <td className="py-2.5 pr-4 font-medium">{acc.name}</td>
-                    <td className="py-2.5 pr-4 text-xs text-[var(--ink-secondary)]">
-                      {ACCOUNT_TYPE_LABELS[acc.accountType]}
-                    </td>
-                    <td className="py-2.5 pr-4 text-right tabular-nums">
-                      {formatCurrency(acc.periodDebitCents)}
-                    </td>
-                    <td className="py-2.5 pr-4 text-right tabular-nums">
-                      {formatCurrency(acc.periodCreditCents)}
-                    </td>
-                    <td className="py-2.5 text-right font-medium tabular-nums">
-                      {formatCurrency(acc.periodNetCents)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <Lines>
+          <Line label="Vendiste (sin IVA)" cents={pnl.salesRevenueCents} />
+          <Line label="Otros ingresos" cents={pnl.otherIncomeCents} hideIfZero />
+          <Line label="Costo de lo que vendiste" cents={-pnl.cogsCents} hideIfZero />
+          <Line label="Gastos" cents={-pnl.opexCents} />
+          <Line label="Comisiones e intereses" cents={-pnl.financialExpensesCents} hideIfZero />
+        </Lines>
+        <p className="text-sm text-[var(--ink-secondary)]">
+          Las ventas se suman al cerrar la caja.
+          {pnl.cogsCents === 0 ? " Todavía no descuenta lo que te costaron los ingredientes." : ""}
+        </p>
       </GlassPanel>
+
+      <div className="flex max-w-2xl flex-col gap-3">
+        <MoreOptions title="Lo que cobraste" hint="Cuentas, IVA y propinas">
+          <Lines>
+            <Line label="Cuentas cobradas" text={formatNumber(posSummary.ordersCount)} />
+            <Line label="Consumo sin IVA" cents={posSummary.subtotalExclCents} />
+            <Line label="IVA" cents={posSummary.taxCents} />
+            <Line label="Propinas" cents={posSummary.tipCents} />
+            <Line label="Total" cents={posSummary.totalCents} strong />
+            <Line
+              label={`Devoluciones (${posSummary.refundsCount})`}
+              cents={-posSummary.refundsTotalCents}
+              hideIfZero
+            />
+          </Lines>
+        </MoreOptions>
+        <MoreOptions title="Dónde está el dinero" hint="Entradas y salidas de efectivo y banco">
+          <Lines>
+            <Line label="Entró en efectivo" cents={cashFlow.cashInflowCents} />
+            <Line label="Salió en efectivo" cents={-cashFlow.cashOutflowCents} />
+            <Line label="Entró al banco" cents={cashFlow.bankInflowCents} />
+            <Line label="Salió del banco" cents={-cashFlow.bankOutflowCents} />
+            <Line label="Diferencia" cents={cashFlow.netCashFlowCents} strong />
+          </Lines>
+        </MoreOptions>
+      </div>
+    </div>
+  );
+}
+
+function Lines({ children }: { children: React.ReactNode }) {
+  return <dl className="divide-y divide-[var(--border-subtle)]">{children}</dl>;
+}
+
+function Line({
+  label,
+  cents = 0,
+  text,
+  strong,
+  hideIfZero,
+}: {
+  label: string;
+  cents?: number;
+  text?: string;
+  strong?: boolean;
+  hideIfZero?: boolean;
+}) {
+  if (hideIfZero && cents === 0) return null;
+  return (
+    <div
+      className={cn(
+        "flex justify-between gap-4 py-2.5 text-base text-[var(--ink-primary)]",
+        strong && "font-semibold",
+      )}
+    >
+      <dt className={cn(!strong && "text-[var(--ink-secondary)]")}>{label}</dt>
+      {/* Without this, "-0" would read as "-$0.00". */}
+      <dd className="tabular-nums">{text ?? formatCurrency(cents === 0 ? 0 : cents)}</dd>
     </div>
   );
 }

@@ -15,6 +15,8 @@ import {
   toast,
 } from "@dolphin/ui";
 import { createBranchAction } from "@/actions/branch";
+import { MoreOptions } from "@/components/screen/MoreOptions";
+import { TaxZoneField } from "@/components/settings/TaxZoneField";
 import { esMxMessages } from "@/lib/i18n";
 import { createBranchSchema } from "@/schemas/branch";
 
@@ -95,7 +97,7 @@ export function CreateBranchDialog({
         <DialogHeader>
           <DialogTitle>{esMxMessages.branchSwitcher.addBranch}</DialogTitle>
           <DialogDescription>
-            Configura una nueva ubicación con su propia zona fiscal y horario.
+            Cada sucursal tiene su propia caja, sus mesas y su inventario.
           </DialogDescription>
         </DialogHeader>
 
@@ -125,53 +127,7 @@ export function CreateBranchDialog({
             </FormField>
           </div>
 
-          <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-[var(--ink-primary)]">
-              Zona fiscal (IVA)
-            </span>
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => setTaxZone("GENERAL_16")}
-                className={`spatial-focus-ring flex min-h-11 cursor-pointer flex-col items-start rounded-[var(--radius-control)] border px-3 py-2 text-left transition-colors duration-150 ${
-                  taxZone === "GENERAL_16"
-                    ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)]"
-                    : "border-[var(--border-subtle)] bg-[var(--surface-input)]"
-                }`}
-              >
-                <span className="text-xs font-semibold text-[var(--ink-primary)]">
-                  General 16%
-                </span>
-                <span className="text-[11px] text-[var(--ink-secondary)]">
-                  CDMX / Interior
-                </span>
-              </button>
-
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => setTaxZone("BORDER_8")}
-                className={`spatial-focus-ring flex min-h-11 cursor-pointer flex-col items-start rounded-[var(--radius-control)] border px-3 py-2 text-left transition-colors duration-150 ${
-                  taxZone === "BORDER_8"
-                    ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)]"
-                    : "border-[var(--border-subtle)] bg-[var(--surface-input)]"
-                }`}
-              >
-                <span className="text-xs font-semibold text-[var(--ink-primary)]">
-                  Frontera 8%
-                </span>
-                <span className="text-[11px] text-[var(--ink-secondary)]">
-                  Región fronteriza
-                </span>
-              </button>
-            </div>
-          </div>
-
-          <FormField
-            label={`Dirección (${esMxMessages.common.optional})`}
-            error={errors.address}
-          >
+          <FormField label="Dirección" error={errors.address}>
             <Input
               placeholder="Calle, número, colonia y ciudad"
               value={address}
@@ -180,22 +136,22 @@ export function CreateBranchDialog({
             />
           </FormField>
 
-          <FormField
-            label={`Teléfono (${esMxMessages.common.optional})`}
-            error={errors.phone}
-          >
-            <Input
-              placeholder="+52 55 0000 0000"
-              value={phone}
-              onChange={(event) => setPhone(event.target.value)}
-              disabled={submitting}
-            />
-          </FormField>
+          <MoreOptions hint="Teléfono e IVA" hasErrors={Boolean(errors.phone)}>
+            <FormField label="Teléfono" error={errors.phone}>
+              <Input
+                type="tel"
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                disabled={submitting}
+              />
+            </FormField>
+            <TaxZoneField value={taxZone} disabled={submitting} onChange={setTaxZone} />
+          </MoreOptions>
 
           <DialogFooter className="mt-2">
             <Button
               type="button"
-              variant="glass"
+              variant="ghost"
               disabled={submitting}
               onClick={() => onOpenChange(false)}
             >

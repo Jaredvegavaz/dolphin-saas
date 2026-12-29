@@ -22,7 +22,7 @@ export function MarketingFooter() {
             <DolphinLogo size="sm" />
           </Link>
           <p className="text-sm text-[var(--ink-secondary)]">
-            Operación espacial para restaurantes en México
+            Sistema para restaurantes en México
           </p>
         </div>
 

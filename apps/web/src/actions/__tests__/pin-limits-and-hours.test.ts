@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => {
 
 vi.mock("@/lib/session", () => ({ requireTenantContext: async () => mocks.ctx }));
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
+vi.mock("next/server", () => ({ after: () => undefined }));
 vi.mock("next/headers", () => ({
   headers: async () => new Headers(),
   cookies: async () => ({ set: () => undefined, get: () => undefined, delete: () => undefined }),

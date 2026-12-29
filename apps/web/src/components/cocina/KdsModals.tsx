@@ -303,7 +303,7 @@ export function KdsPinSwitchDialog({
     >
       <DialogContent data-theme="spatial-dark" className="max-w-sm">
         <DialogHeader className="text-center">
-          <DialogTitle>Cambio de operador en cocina</DialogTitle>
+          <DialogTitle>¿Quién está en la cocina?</DialogTitle>
           <DialogDescription>
             {locationName}
             {activeOperator ? ` · Actual: ${activeOperator.fullName}` : ""}
@@ -336,7 +336,7 @@ export function KdsPinSwitchDialog({
               className="w-full"
             >
               <Lock className="h-4 w-4" aria-hidden="true" />
-              <span>Bloquear operador actual</span>
+              <span>Bloquear</span>
             </Button>
           ) : null}
         </div>

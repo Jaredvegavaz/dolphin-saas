@@ -49,16 +49,15 @@ describe("@dolphin/ui components SSR & accessibility invariants", () => {
     const fullMarkup = renderToStaticMarkup(
       <DolphinLogo variant="full" size="md" />,
     );
-    expect(fullMarkup).toContain('rx="24%"');
-    expect(fullMarkup).toContain("var(--accent-secondary)");
-    expect(fullMarkup).toContain("var(--accent-primary)");
+    expect(fullMarkup).toContain('src="/marca/dolphin.webp"');
+    expect(fullMarkup).toContain("var(--brand-deep)");
     expect(fullMarkup).toContain("dolphin");
     expect(fullMarkup).not.toMatch(/#[0-9a-fA-F]{3,8}/);
 
     const markMarkup = renderToStaticMarkup(
       <DolphinLogo variant="markOnly" size="lg" label="Dolphin POS" />,
     );
-    expect(markMarkup).toContain('aria-label="Dolphin POS"');
+    expect(markMarkup).toContain('alt="Dolphin POS"');
     expect(markMarkup).not.toContain(">dolphin<");
   });
 
@@ -72,7 +71,7 @@ describe("@dolphin/ui components SSR & accessibility invariants", () => {
     );
     expect(darkCanvas).toContain('data-theme="spatial-dark"');
     expect(darkCanvas).toContain("var(--glass-plane-3)");
-    expect(darkCanvas).toContain("var(--glass-rim-specular)");
+    expect(darkCanvas).toContain("var(--surface-line)");
     expect(darkCanvas).toContain("--radius-sheet");
     expect(darkCanvas).toContain("Cocina KDS");
   });
@@ -104,7 +103,7 @@ describe("@dolphin/ui components SSR & accessibility invariants", () => {
     expect(pillMarkup).toContain('aria-selected="true"');
     expect(pillMarkup).toContain("tabular-nums");
     expect(pillMarkup).toContain("no-scrollbar");
-    expect(pillMarkup).toContain("rounded-[8px]");
+    expect(pillMarkup).toContain("rounded-[var(--radius-tag)]");
     expect(pillMarkup).toContain("whitespace-nowrap");
 
     const wrappedPillMarkup = renderToStaticMarkup(

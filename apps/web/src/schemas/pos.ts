@@ -20,7 +20,8 @@ export const createFloorSchema = z.object({
 });
 
 export const createTableSchema = z.object({
-  floorId: nonEmptyId("Salón requerido"),
+  /** Null for the first table of a branch: its room is created with it. */
+  floorId: nonEmptyId("Salón requerido").nullable(),
   name: z
     .string()
     .trim()
@@ -62,57 +63,34 @@ export const unmergeTableSchema = z.object({
   tableId: nonEmptyId("Mesa requerida"),
 });
 
-export const transferTableOrderSchema = z.object({
-  orderId: nonEmptyId("Falta el pedido"),
-  targetTableId: nonEmptyId("Mesa destino requerida"),
-});
-
 // 2. Order & Line schemas
 
 export const posServiceTypeSchema = z.enum(["DINE_IN", "TAKEOUT", "DELIVERY"], {
   message: "Tipo de servicio inválido",
 });
 
-export const openOrCreateOrderSchema = z
-  .object({
-    serviceType: posServiceTypeSchema,
-    tableId: z.string().trim().nullable().optional(),
-    guestCount: z.number().int().min(1).max(100).default(1),
-    pricelistId: nonEmptyId("Lista de precios inválida").nullable().optional(),
-    customerName: z.string().trim().max(100).nullable().optional(),
-    customerPhone: z.string().trim().max(30).nullable().optional(),
-    clientUuid: nonEmptyId("UUID de cliente inválido").optional(),
-  })
-  .refine(
-    (v) => v.serviceType !== "DINE_IN" || (typeof v.tableId === "string" && v.tableId.length > 0),
-    {
-      message: "Las órdenes en comedor requieren una mesa asignada",
-      path: ["tableId"],
-    },
-  );
+export const openOrCreateOrderSchema = z.object({
+  serviceType: posServiceTypeSchema,
+  /** Asked for on DINE_IN by the action, unless the restaurant works without tables. */
+  tableId: z.string().trim().min(1, "Selecciona una mesa").nullable().optional(),
+  guestCount: z.number().int().min(1).max(100).default(1),
+  pricelistId: nonEmptyId("Lista de precios inválida").nullable().optional(),
+  customerName: z.string().trim().max(100).nullable().optional(),
+  customerPhone: z.string().trim().max(30).nullable().optional(),
+  clientUuid: nonEmptyId("UUID de cliente inválido").optional(),
+});
 
-export const updateOrderContextSchema = z
-  .object({
-    orderId: nonEmptyId("Falta el pedido"),
-    serviceType: posServiceTypeSchema.optional(),
-    tableId: z.string().trim().nullable().optional(),
-    guestCount: z.number().int().min(1).max(100).optional(),
-    pricelistId: nonEmptyId("Lista de precios inválida").nullable().optional(),
-    customerName: z.string().trim().max(100).nullable().optional(),
-    customerPhone: z.string().trim().max(30).nullable().optional(),
-    kitchenNote: z.string().trim().max(300).nullable().optional(),
-    hasAllergy: z.boolean().optional(),
-  })
-  .refine(
-    (v) =>
-      v.serviceType !== "DINE_IN" ||
-      v.tableId === undefined ||
-      (v.tableId !== null && v.tableId.length > 0),
-    {
-      message: "Las órdenes en comedor no pueden quedar sin mesa",
-      path: ["tableId"],
-    },
-  );
+export const updateOrderContextSchema = z.object({
+  orderId: nonEmptyId("Falta el pedido"),
+  serviceType: posServiceTypeSchema.optional(),
+  tableId: z.string().trim().min(1, "Selecciona una mesa").nullable().optional(),
+  guestCount: z.number().int().min(1).max(100).optional(),
+  pricelistId: nonEmptyId("Lista de precios inválida").nullable().optional(),
+  customerName: z.string().trim().max(100).nullable().optional(),
+  customerPhone: z.string().trim().max(30).nullable().optional(),
+  kitchenNote: z.string().trim().max(300).nullable().optional(),
+  hasAllergy: z.boolean().optional(),
+});
 
 export const modifierSelectionSchema = z.object({
   groupId: nonEmptyId("Grupo de opciones requerido"),
@@ -215,10 +193,20 @@ export const checkoutPaymentEntrySchema = z.object({
   clientPaymentUuid: z.string().trim().min(8).max(80).optional(),
 });
 
+/** What the device that charges can print, so its ticket comes out there and only there. */
+export const receiptDeviceSchema = z.object({
+  deviceId: z.string().trim().max(80).nullable().default(null),
+  /** Printers connected to that device. */
+  printerIds: z.array(nonEmptyId()).max(50),
+  /** Set to print every ticket itself, with whatever printer its system has. */
+  printsReceipts: z.boolean(),
+});
+
 export const settleOrderSchema = z.object({
   orderId: nonEmptyId("Falta el pedido"),
   payments: z.array(checkoutPaymentEntrySchema).min(1),
   allowPartial: z.boolean().default(false),
+  device: receiptDeviceSchema.optional(),
 });
 
 export const refundLineInputSchema = z.object({
@@ -335,7 +323,6 @@ export type CreateTableInput = z.infer<typeof createTableSchema>;
 export type UpdateTableLayoutInput = z.infer<typeof updateTableLayoutSchema>;
 export type MergeTablesInput = z.infer<typeof mergeTablesSchema>;
 export type UnmergeTableInput = z.infer<typeof unmergeTableSchema>;
-export type TransferTableOrderInput = z.infer<typeof transferTableOrderSchema>;
 export type OpenOrCreateOrderInput = z.infer<typeof openOrCreateOrderSchema>;
 export type UpdateOrderContextInput = z.infer<typeof updateOrderContextSchema>;
 export type ModifierSelectionInput = z.infer<typeof modifierSelectionSchema>;
@@ -348,6 +335,7 @@ export type SendKitchenDeltaInput = z.infer<typeof sendKitchenDeltaSchema>;
 export type RequestPreBillInput = z.infer<typeof requestPreBillSchema>;
 export type SplitBillInput = z.infer<typeof splitBillSchema>;
 export type CheckoutPaymentEntryInput = z.infer<typeof checkoutPaymentEntrySchema>;
+export type ReceiptDeviceInput = z.infer<typeof receiptDeviceSchema>;
 export type SettleOrderInput = z.infer<typeof settleOrderSchema>;
 export type RefundLineInput = z.infer<typeof refundLineInputSchema>;
 export type CreateRefundOrderInput = z.infer<typeof createRefundOrderSchema>;

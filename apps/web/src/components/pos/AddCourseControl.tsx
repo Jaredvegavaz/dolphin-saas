@@ -1,20 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { Plus } from "lucide-react";
 import { Button, Input, toast } from "@dolphin/ui";
 import { createOrderCourseAction } from "@/actions/pos-courses";
 import type { PosOrderDetailDto } from "./types";
 
-/** Adds a course ("tiempo") to the account; the field only shows when asked for. */
+/** Adds a course ("tiempo") to the account. */
 export function AddCourseControl({
   orderId,
+  onClose,
   onOrderUpdated,
 }: {
   orderId: string;
+  onClose: () => void;
   onOrderUpdated: (nextOrder: PosOrderDetailDto) => void;
 }) {
-  const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -29,27 +29,11 @@ export function AddCourseControl({
         return;
       }
       toast.success(`Tiempo "${name.trim()}" agregado`);
-      setName("");
-      setOpen(false);
+      onClose();
       onOrderUpdated(res.data.order);
     } finally {
       setSaving(false);
     }
-  }
-
-  if (!open) {
-    return (
-      <Button
-        type="button"
-        size="sm"
-        variant="ghost"
-        className="shrink-0 self-start px-2"
-        onClick={() => setOpen(true)}
-      >
-        <Plus className="h-4 w-4" aria-hidden="true" />
-        Agregar tiempo
-      </Button>
-    );
   }
 
   return (
@@ -61,7 +45,7 @@ export function AddCourseControl({
         placeholder="Ej. Bebidas"
         aria-label="Nombre del tiempo"
       />
-      <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>
+      <Button type="button" size="sm" variant="ghost" onClick={onClose}>
         Cancelar
       </Button>
       <Button type="submit" size="sm" variant="glass" disabled={!name.trim()} loading={saving}>

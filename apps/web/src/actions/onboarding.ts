@@ -2,7 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { createId, EmployeePosRole, prisma } from "@dolphin/db";
+import { setUpNewBranch } from "@/lib/branch-setup";
+import { isPrismaUniqueError } from "./catalog-shared";
 import { hashEmployeePin, setOperatorCookie } from "@/lib/operator-pin";
+import { hiddenFeaturesForNewRestaurant } from "@/lib/restaurant-features";
 import { getServerSession } from "@/lib/session";
 import { computePinLookupHash } from "@/lib/staff-session";
 import {
@@ -14,6 +17,19 @@ import {
 export type OnboardingActionResult =
   | { ok: true; redirectTo: string }
   | { ok: false; error: string };
+
+/** The link of the online store; it can be changed later in its settings. */
+async function findFreeSlug(restaurantName: string): Promise<string> {
+  const base = slugifyRestaurant(restaurantName).slice(0, 55) || "restaurante";
+  const taken = await prisma.organization.findMany({
+    where: { slug: { startsWith: base } },
+    select: { slug: true },
+  });
+  const slugs = new Set(taken.map((organization) => organization.slug));
+  let candidate = base;
+  for (let suffix = 2; slugs.has(candidate); suffix += 1) candidate = `${base}-${suffix}`;
+  return candidate;
+}
 
 export async function completeOnboardingAction(
   rawInput: OnboardingInput,
@@ -36,7 +52,7 @@ export async function completeOnboardingAction(
 
   const {
     restaurantName,
-    slug,
+    serviceStyles,
     locationName,
     postalCode,
     taxZone,
@@ -44,25 +60,14 @@ export async function completeOnboardingAction(
     managerPin,
   } = parsed.data;
 
-  const existingOrg = await prisma.organization.findUnique({
-    where: { slug },
-    select: { id: true },
-  });
-  if (existingOrg) {
-    return {
-      ok: false,
-      error:
-        "Ese identificador ya está en uso. Elige otro enlace para tu restaurante.",
-    };
-  }
-
   const timezone =
     taxZone === "BORDER_8" ? "America/Tijuana" : "America/Mexico_City";
   const locationSlug = slugifyRestaurant(locationName) || "matriz";
   const pinHash = await hashEmployeePin(managerPin);
 
-  try {
-    const created = await prisma.$transaction(async (tx) => {
+  const createRestaurant = async () => {
+    const slug = await findFreeSlug(restaurantName);
+    return prisma.$transaction(async (tx) => {
       const organization = await tx.organization.create({
         data: {
           id: createId(),
@@ -71,6 +76,7 @@ export async function completeOnboardingAction(
           currencyCode: "MXN",
           timezone,
           onboardingCompleted: true,
+          hiddenFeatures: hiddenFeaturesForNewRestaurant(serviceStyles),
         },
         select: { id: true },
       });
@@ -105,6 +111,12 @@ export async function completeOnboardingAction(
 
       await tx.$executeRaw`SELECT set_config('app.current_location_id', ${location.id}, true)`;
 
+      await setUpNewBranch(tx, {
+        organizationId: organization.id,
+        locationId: location.id,
+        taxZone,
+      });
+
       const pinLookupHash = computePinLookupHash(organization.id, managerPin);
       const employee = await tx.employee.create({
         data: {
@@ -135,6 +147,7 @@ export async function completeOnboardingAction(
           entityId: organization.id,
           metadata: {
             slug,
+            serviceStyles,
             taxZone,
             postalCode,
           },
@@ -154,6 +167,14 @@ export async function completeOnboardingAction(
         locationId: location.id,
         employeeId: employee.id,
       };
+    });
+  };
+
+  try {
+    // Someone else may take the same link in the instant between looking and saving.
+    const created = await createRestaurant().catch((error: unknown) => {
+      if (!isPrismaUniqueError(error)) throw error;
+      return createRestaurant();
     });
 
     await setOperatorCookie({

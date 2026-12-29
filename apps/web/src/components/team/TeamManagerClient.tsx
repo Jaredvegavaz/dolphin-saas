@@ -1,37 +1,28 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
-import {
-  Check,
-  Copy,
-  KeyRound,
-  Link2,
-  Plus,
-  ShieldAlert,
-  UserCheck,
-  UserX,
-  Users,
-} from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Copy, Plus, Users } from "lucide-react";
 import {
   Avatar,
   AvatarFallback,
-  Badge,
   Button,
   EmptyState,
   GlassPanel,
   StatusPill,
   toast,
 } from "@dolphin/ui";
+import { ListToolbar } from "@/components/screen/ListToolbar";
+import { RowButton, RowList } from "@/components/screen/RowList";
+import { ScreenHeader } from "@/components/screen/ScreenHeader";
 import { esMxMessages, getInitials, POS_ROLE_LABELS } from "@/lib/i18n";
 import type { LocationSummary } from "@/lib/session";
 import { CreateEmployeeDialog } from "./CreateEmployeeDialog";
 import {
+  EmployeeDialog,
   ResetPinDialog,
   ToggleEmployeeDialog,
   type EmployeeRow,
 } from "./EmployeeDialogs";
-
-const subscribeNoop = () => () => {};
 
 export interface TeamManagerClientProps {
   organizationSlug: string;
@@ -39,6 +30,7 @@ export interface TeamManagerClientProps {
   locations: LocationSummary[];
   activeLocationId: string;
   canManageTeam: boolean;
+  sectionTabs: ReactNode;
 }
 
 export function TeamManagerClient({
@@ -47,279 +39,147 @@ export function TeamManagerClient({
   locations,
   activeLocationId,
   canManageTeam,
+  sectionTabs,
 }: TeamManagerClientProps) {
-  const [branchFilter, setBranchFilter] = useState<string>("all");
-  const [createOpen, setCreateOpen] = useState(false);
+  const [showsAllBranches, setShowsAllBranches] = useState(false);
+  const [search, setSearch] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [openEmployee, setOpenEmployee] = useState<EmployeeRow | null>(null);
   const [pinTarget, setPinTarget] = useState<EmployeeRow | null>(null);
   const [toggleTarget, setToggleTarget] = useState<EmployeeRow | null>(null);
-  const [copied, setCopied] = useState(false);
-  const origin = useSyncExternalStore(
-    subscribeNoop,
-    () => window.location.origin,
-    () => "",
+
+  // The branch is already chosen in the menu: the list follows it.
+  const isHere = (employee: EmployeeRow) => employee.locationId === activeLocationId;
+  const elsewhere = employees.filter((employee) => !isHere(employee)).length;
+  const inScope = showsAllBranches ? employees : employees.filter(isHere);
+  const visible = inScope.filter((employee) =>
+    employee.fullName.toLowerCase().includes(search.trim().toLowerCase()),
   );
 
-  const staffRelativePath = `/acceso/${organizationSlug}`;
-  const fullStaffUrl = origin ? `${origin}${staffRelativePath}` : staffRelativePath;
-
-  async function handleCopyStaffLink() {
-    const urlToCopy =
-      typeof window !== "undefined"
-        ? `${window.location.origin}${staffRelativePath}`
-        : staffRelativePath;
+  async function copyStaffLink() {
+    const url = `${window.location.origin}/acceso/${organizationSlug}`;
     try {
-      await navigator.clipboard.writeText(urlToCopy);
-      setCopied(true);
-      toast.success("Enlace copiado para empleados");
-      setTimeout(() => setCopied(false), 2000);
+      await navigator.clipboard.writeText(url);
+      toast.success("Enlace copiado. Tu equipo entra ahí con su PIN.");
     } catch {
-      toast.error("No se pudo copiar automáticamente. Copia la ruta mostrada.");
+      toast.error(`No pudimos copiarlo. El enlace es ${url}`);
     }
   }
 
-  const filteredEmployees = useMemo(() => {
-    if (branchFilter === "all") return employees;
-    return employees.filter((emp) => emp.locationId === branchFilter);
-  }, [branchFilter, employees]);
-
   return (
-    <div className="flex flex-col gap-5">
-      <GlassPanel
-        plane={1}
-        radius="card"
-        className="flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center sm:p-5"
-      >
-        <div className="flex min-w-0 items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-[var(--accent-secondary-soft)] text-[var(--accent-secondary)]">
-            <Link2 className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <div className="flex min-w-0 flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-semibold text-[var(--ink-primary)]">
-                Enlace directo para empleados
-              </span>
-              <Badge variant="occupied" size="sm">
-                Código: {organizationSlug}
-              </Badge>
-            </div>
-            <p className="text-xs text-[var(--ink-secondary)]">
-              Tu equipo entra con este enlace y su PIN, sin correos ni contraseñas.
-            </p>
-            <code className="truncate font-mono text-xs text-[var(--accent-secondary)]">
-              {fullStaffUrl}
-            </code>
-          </div>
-        </div>
+    <GlassPanel plane={2} radius="window" className="flex flex-col gap-4 p-4 sm:p-6">
+      <ScreenHeader
+        title="Personal"
+        actions={[
+          {
+            id: "staff-link",
+            label: "Copiar enlace para entrar",
+            icon: <Copy className="h-4 w-4" aria-hidden="true" />,
+            onSelect: () => void copyStaffLink(),
+          },
+        ]}
+        primary={
+          canManageTeam
+            ? {
+                label: "Agregar",
+                icon: <Plus className="h-4 w-4" aria-hidden="true" />,
+                onSelect: () => setCreating(true),
+              }
+            : null
+        }
+      />
 
+      {sectionTabs}
+
+      <ListToolbar
+        itemCount={inScope.length}
+        search={{ value: search, label: "Buscar por nombre", onChange: setSearch }}
+      />
+
+      {visible.length === 0 ? (
+        <EmptyState
+          icon={<Users className="h-6 w-6" aria-hidden="true" />}
+          title={
+            inScope.length === 0 ? esMxMessages.emptyStates.staff.title : "Nadie se llama así"
+          }
+          description={
+            inScope.length === 0
+              ? esMxMessages.emptyStates.staff.description
+              : "Revisa el nombre que escribiste."
+          }
+        />
+      ) : (
+        <RowList label="Equipo">
+          {visible.map((employee) => (
+            <RowButton
+              key={employee.id}
+              gridClassName="md:grid-cols-[minmax(0,1fr)_auto_1rem]"
+              title={employee.fullName}
+              subtitle={[POS_ROLE_LABELS[employee.posRole], showsAllBranches ? employee.locationName : ""]
+                .filter(Boolean)
+                .join(" · ")}
+              leading={
+                <Avatar className="h-10 w-10 shrink-0">
+                  <AvatarFallback>{getInitials(employee.fullName)}</AvatarFallback>
+                </Avatar>
+              }
+              onOpen={() => setOpenEmployee(employee)}
+            >
+              <span>
+                {!employee.isActive ? (
+                  <StatusPill variant="neutral">Ya no entra</StatusPill>
+                ) : !employee.hasPin ? (
+                  <StatusPill variant="warning">Sin PIN</StatusPill>
+                ) : null}
+              </span>
+            </RowButton>
+          ))}
+        </RowList>
+      )}
+
+      {elsewhere > 0 ? (
         <Button
           type="button"
-          variant="glass"
-          size="md"
-          shape="control"
-          onClick={handleCopyStaffLink}
-          className="shrink-0"
+          variant="ghost"
+          className="-ml-3 self-start"
+          onClick={() => setShowsAllBranches((shown) => !shown)}
         >
-          {copied ? (
-            <Check className="h-4 w-4 text-[var(--status-available)]" aria-hidden="true" />
-          ) : (
-            <Copy className="h-4 w-4" aria-hidden="true" />
-          )}
-          <span>{copied ? "Enlace copiado" : "Copiar enlace para empleados"}</span>
+          {showsAllBranches ? "Ver solo esta sucursal" : "Ver también las otras sucursales"}
         </Button>
-      </GlassPanel>
+      ) : null}
+      {canManageTeam ? null : (
+        <p className="text-sm text-[var(--ink-secondary)]">
+          Solo el dueño puede agregar personas o cambiar su PIN.
+        </p>
+      )}
 
-      <GlassPanel
-        plane={2}
-        radius="window"
-        className="flex flex-col gap-5 p-5 sm:p-6"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
-              Equipo
-            </h1>
-            <p className="text-sm text-[var(--ink-secondary)]">
-              Empleados, su puesto y su PIN en cada sucursal.
-            </p>
-          </div>
-
-          {canManageTeam ? (
-            <Button
-              type="button"
-              variant="primary"
-              size="md"
-              onClick={() => setCreateOpen(true)}
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>Agregar empleado</span>
-            </Button>
-          ) : null}
-        </div>
-
-        {!canManageTeam ? (
-          <GlassPanel
-            plane={1}
-            radius="card"
-            className="flex items-center gap-3 p-3.5 text-sm text-[var(--ink-secondary)]"
-          >
-            <ShieldAlert
-              className="h-5 w-5 shrink-0 text-[var(--status-warning)]"
-              aria-hidden="true"
-            />
-            <span>
-              Vista de solo lectura. Solo propietarios o administradores pueden
-              crear personal o restablecer PINs.
-            </span>
-          </GlassPanel>
-        ) : null}
-
-        <div
-          role="tablist"
-          aria-label="Filtrar equipo por sucursal"
-          className="flex flex-wrap items-center gap-2"
-        >
-          <Button
-            type="button"
-            variant={branchFilter === "all" ? "brand" : "glass"}
-            size="sm"
-            onClick={() => setBranchFilter("all")}
-          >
-            Todas ({employees.length})
-          </Button>
-          {locations.map((loc) => {
-            const count = employees.filter((e) => e.locationId === loc.id).length;
-            return (
-              <Button
-                key={loc.id}
-                type="button"
-                variant={branchFilter === loc.id ? "brand" : "glass"}
-                size="sm"
-                onClick={() => setBranchFilter(loc.id)}
-              >
-                {loc.name} ({count})
-              </Button>
-            );
-          })}
-        </div>
-
-        {filteredEmployees.length === 0 ? (
-          <EmptyState
-            icon={<Users className="h-6 w-6" aria-hidden="true" />}
-            title={esMxMessages.emptyStates.staff.title}
-            description={esMxMessages.emptyStates.staff.description}
-            action={
-              canManageTeam ? (
-                <Button
-                  type="button"
-                  variant="primary"
-                  onClick={() => setCreateOpen(true)}
-                >
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                  <span>Agregar empleado</span>
-                </Button>
-              ) : undefined
-            }
-          />
-        ) : (
-          <div className="grid gap-3 md:grid-cols-2">
-            {filteredEmployees.map((emp) => (
-              <GlassPanel
-                key={emp.id}
-                plane={1}
-                radius="card"
-                className="flex flex-col justify-between gap-4 p-4"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <Avatar size="md">
-                      <AvatarFallback>{getInitials(emp.fullName)}</AvatarFallback>
-                    </Avatar>
-                    <div className="flex min-w-0 flex-col gap-0.5">
-                      <span className="truncate text-sm font-semibold text-[var(--ink-primary)]">
-                        {emp.fullName}
-                      </span>
-                      <span className="truncate text-xs text-[var(--ink-secondary)]">
-                        {emp.locationName}
-                        {emp.badgeCode ? ` · ${emp.badgeCode}` : ""}
-                      </span>
-                    </div>
-                  </div>
-
-                  <StatusPill variant={emp.isActive ? "available" : "neutral"}>
-                    {emp.isActive
-                      ? esMxMessages.common.active
-                      : esMxMessages.common.inactive}
-                  </StatusPill>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <Badge variant="occupied" size="sm">
-                      {POS_ROLE_LABELS[emp.posRole]}
-                    </Badge>
-                    <Badge variant={emp.hasPin ? "available" : "warning"} size="sm">
-                      {emp.hasPin ? "PIN configurado" : "Sin PIN"}
-                    </Badge>
-                  </div>
-
-                  {canManageTeam ? (
-                    <div className="flex items-center gap-2">
-                      <Button
-                        type="button"
-                        variant="glass"
-                        size="sm"
-                        shape="control"
-                        onClick={() => setPinTarget(emp)}
-                      >
-                        <KeyRound className="h-4 w-4" aria-hidden="true" />
-                        <span>PIN</span>
-                      </Button>
-
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        shape="control"
-                        onClick={() => setToggleTarget(emp)}
-                        aria-label={
-                          emp.isActive
-                            ? `Desactivar a ${emp.fullName}`
-                            : `Reactivar a ${emp.fullName}`
-                        }
-                      >
-                        {emp.isActive ? (
-                          <UserX className="h-4 w-4" aria-hidden="true" />
-                        ) : (
-                          <UserCheck className="h-4 w-4" aria-hidden="true" />
-                        )}
-                      </Button>
-                    </div>
-                  ) : null}
-                </div>
-              </GlassPanel>
-            ))}
-          </div>
-        )}
-      </GlassPanel>
+      <EmployeeDialog
+        employee={openEmployee}
+        canManageTeam={canManageTeam}
+        showBranch={elsewhere > 0}
+        onClose={() => setOpenEmployee(null)}
+        onChangePin={(employee) => {
+          setOpenEmployee(null);
+          setPinTarget(employee);
+        }}
+        onToggle={(employee) => {
+          setOpenEmployee(null);
+          setToggleTarget(employee);
+        }}
+      />
 
       {canManageTeam ? (
         <>
           <CreateEmployeeDialog
-            open={createOpen}
-            onOpenChange={setCreateOpen}
+            open={creating}
+            onOpenChange={setCreating}
             locations={locations}
             defaultLocationId={activeLocationId}
           />
-          <ResetPinDialog
-            employee={pinTarget}
-            onClose={() => setPinTarget(null)}
-          />
-          <ToggleEmployeeDialog
-            employee={toggleTarget}
-            onClose={() => setToggleTarget(null)}
-          />
+          <ResetPinDialog employee={pinTarget} onClose={() => setPinTarget(null)} />
+          <ToggleEmployeeDialog employee={toggleTarget} onClose={() => setToggleTarget(null)} />
         </>
       ) : null}
-    </div>
+    </GlassPanel>
   );
 }

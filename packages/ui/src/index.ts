@@ -6,8 +6,9 @@ export {
   SPATIAL_SPRING,
   useSpatialReducedMotion,
 } from "./lib/motion";
+export { useRevealSelected } from "./lib/use-reveal-selected";
 
-export { DolphinLogo, type DolphinLogoProps } from "./brand/DolphinLogo";
+export { DolphinLogo, type DolphinApp, type DolphinLogoProps } from "./brand/DolphinLogo";
 
 export {
   SpatialCanvas,
@@ -175,3 +176,4 @@ export {
   type QuantityStepperProps,
 } from "./components/pos/QuantityStepper";
 export { DishCard, type DishCardProps } from "./components/pos/DishCard";
+export { DishTile, type DishTileProps } from "./components/pos/DishTile";

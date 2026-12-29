@@ -1,155 +1,107 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Minus, Plus } from "lucide-react";
 import { formatNumber } from "@dolphin/i18n";
-import {
-  Button,
-  FormField,
-  GlassPanel,
-  Input,
-  toast,
-} from "@dolphin/ui";
+import { Button, FormField, Input, PillBar, toast } from "@dolphin/ui";
 import { adjustCustomerPointsAction } from "@/actions/crm-customers";
+import { FormError } from "@/components/screen/FormError";
 import { esMxMessages } from "@/lib/i18n";
 import type { LoyaltyLedgerEntryDto } from "./types";
+
+const copy = esMxMessages.loyalty.pointsAdjustment;
 
 interface CustomerPointsPanelProps {
   customerId: string;
   currentBalance: number;
-  onAdjusted: (result: {
-    pointsBalance: number;
-    entry: LoyaltyLedgerEntryDto;
-  }) => void;
+  onAdjusted: (result: { pointsBalance: number; entry: LoyaltyLedgerEntryDto }) => void;
 }
 
+/** Gives or takes points by hand, always with a reason. */
 export function CustomerPointsPanel({
   customerId,
   currentBalance,
   onAdjusted,
 }: CustomerPointsPanelProps) {
   const [direction, setDirection] = useState<"ADD" | "DEDUCT">("ADD");
-  const [pointsRaw, setPointsRaw] = useState("50");
+  const [points, setPoints] = useState("");
   const [reason, setReason] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
-  const parsedPoints = Number.parseInt(pointsRaw, 10);
-  const validPoints = Number.isInteger(parsedPoints) && parsedPoints > 0;
-  const projectedBalance = validPoints
-    ? direction === "ADD"
-      ? currentBalance + parsedPoints
-      : currentBalance - parsedPoints
-    : currentBalance;
+  const amount = Number.parseInt(points, 10) || 0;
+  const nextBalance = currentBalance + (direction === "ADD" ? amount : -amount);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!validPoints) {
-      toast.error("Ingresa una cantidad entera de puntos mayor a cero");
+    if (amount <= 0) {
+      setError("Escribe cuántos puntos.");
       return;
     }
-
-    setSubmitting(true);
+    if (nextBalance < 0) {
+      setError(`Solo tiene ${formatNumber(currentBalance)} puntos.`);
+      return;
+    }
+    setError(null);
+    setSaving(true);
     try {
-      const res = await adjustCustomerPointsAction({
+      const result = await adjustCustomerPointsAction({
         customerId,
         direction,
-        points: parsedPoints,
+        points: amount,
         reason,
       });
-      if (!res.ok) {
-        toast.error(res.error);
+      if (!result.ok) {
+        setError(result.error);
         return;
       }
-
-      toast.success(esMxMessages.loyalty.pointsAdjustment.success);
+      toast.success(copy.success);
+      setPoints("");
       setReason("");
-      onAdjusted({
-        pointsBalance: res.data.pointsBalance,
-        entry: res.data.entry,
-      });
+      onAdjusted(result.data);
+    } catch {
+      setError("No pudimos guardar. Revisa tu conexión.");
     } finally {
-      setSubmitting(false);
+      setSaving(false);
     }
   }
 
   return (
-    <GlassPanel plane={1} radius="card" className="flex flex-col gap-3 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
-          {esMxMessages.loyalty.pointsAdjustment.title}
-        </h3>
-        <span className="tabular-nums text-xs text-[var(--ink-secondary)]">
-          Saldo actual: {formatNumber(currentBalance)} pts
-        </span>
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3">
+      <PillBar
+        ariaLabel="Sumar o quitar puntos"
+        className="self-start"
+        value={direction}
+        onValueChange={(value) => setDirection(value as "ADD" | "DEDUCT")}
+        items={[
+          { id: "ADD", label: copy.typeAdd },
+          { id: "DEDUCT", label: copy.typeDeduct },
+        ]}
+      />
+      <div className="grid gap-3 sm:grid-cols-[7rem_1fr]">
+        <FormField label={copy.amount} htmlFor="points-amount" required>
+          <Input
+            id="points-amount"
+            inputMode="numeric"
+            value={points}
+            onChange={(event) => setPoints(event.target.value.replace(/\D/g, ""))}
+            className="tabular-nums"
+          />
+        </FormField>
+        <FormField label={copy.reason} htmlFor="points-reason" required>
+          <Input
+            id="points-reason"
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            placeholder={copy.reasonPlaceholder}
+          />
+        </FormField>
       </div>
-
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-        <div className="grid grid-cols-2 gap-2">
-          <Button
-            type="button"
-            variant={direction === "ADD" ? "brand" : "glass"}
-            className="min-h-11 justify-center"
-            onClick={() => setDirection("ADD")}
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>{esMxMessages.loyalty.pointsAdjustment.typeAdd}</span>
-          </Button>
-          <Button
-            type="button"
-            variant={direction === "DEDUCT" ? "danger" : "glass"}
-            className="min-h-11 justify-center"
-            onClick={() => setDirection("DEDUCT")}
-          >
-            <Minus className="h-4 w-4" aria-hidden="true" />
-            <span>{esMxMessages.loyalty.pointsAdjustment.typeDeduct}</span>
-          </Button>
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-[140px_1fr]">
-          <FormField label={esMxMessages.loyalty.pointsAdjustment.amount} required>
-            <Input
-              type="number"
-              min={1}
-              max={1000000}
-              step={1}
-              value={pointsRaw}
-              onChange={(e) => setPointsRaw(e.target.value)}
-              className="tabular-nums"
-              required
-            />
-          </FormField>
-
-          <FormField label={esMxMessages.loyalty.pointsAdjustment.reason} required>
-            <Input
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder={esMxMessages.loyalty.pointsAdjustment.reasonPlaceholder}
-              required
-            />
-          </FormField>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <span
-            className={`tabular-nums text-xs font-medium ${
-              projectedBalance < 0
-                ? "text-[var(--status-danger)]"
-                : "text-[var(--ink-secondary)]"
-            }`}
-          >
-            Nuevo saldo proyectado: {formatNumber(projectedBalance)} pts
-          </span>
-
-          <Button
-            type="submit"
-            variant="primary"
-            disabled={submitting || projectedBalance < 0 || !validPoints}
-            className="min-h-11"
-          >
-            {submitting ? "Aplicando..." : esMxMessages.loyalty.pointsAdjustment.submit}
-          </Button>
-        </div>
-      </form>
-    </GlassPanel>
+      <FormError message={error} />
+      <Button type="submit" variant="brand" className="self-start" loading={saving}>
+        {amount > 0 && nextBalance >= 0
+          ? `Guardar, quedará con ${formatNumber(nextBalance)}`
+          : esMxMessages.common.save}
+      </Button>
+    </form>
   );
 }

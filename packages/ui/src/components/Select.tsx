@@ -42,7 +42,7 @@ export const SelectTrigger = React.forwardRef<
         aria-describedby={ariaDescribedBy ?? field?.describedBy}
         className={cn(
           "flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius-control)]",
-          "border border-[var(--border-subtle)] bg-[var(--surface-input)] px-3.5 py-2 text-left text-sm text-[var(--ink-primary)]",
+          "border border-[var(--border-control)] bg-[var(--surface-input)] px-3.5 py-2 text-left text-[length:var(--field-font-size)] text-[var(--ink-primary)]",
           "shadow-[var(--glass-rim-specular)] data-[placeholder]:text-[var(--ink-muted)]",
           "transition-[transform,border-color,box-shadow,background-color] duration-150 ease-[var(--ease-out)]",
           "motion-reduce:transition-none motion-reduce:active:scale-100",
@@ -117,7 +117,7 @@ export const SelectContent = React.forwardRef<
         className={cn(
           "relative z-50 max-h-80 min-w-[8rem] overflow-hidden rounded-[var(--radius-card)]",
           "border border-[var(--border-subtle)] bg-[var(--glass-plane-3)] text-[var(--ink-primary)]",
-          "[backdrop-filter:var(--glass-blur-3)] shadow-[var(--elevation-3),var(--glass-rim-specular)]",
+          " shadow-[var(--elevation-3),var(--glass-rim-specular)]",
           "origin-[var(--radix-select-content-transform-origin)]",
           "transition-[transform,opacity] duration-150 ease-[var(--ease-out)]",
           "starting:opacity-0",

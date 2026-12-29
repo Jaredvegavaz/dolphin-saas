@@ -1,4 +1,4 @@
-const SHELL_CACHE_NAME = "dolphin-shell-v1";
+const SHELL_CACHE_NAME = "dolphin-shell-v2";
 const SHELL_ROUTES = ["/pos", "/cocina", "/meseros"];
 
 function isShellRoute(pathname) {
@@ -8,7 +8,7 @@ function isShellRoute(pathname) {
 }
 
 function isCacheableStaticAsset(pathname) {
-  return pathname.startsWith("/_next/static/") || pathname === "/manifest.json";
+  return pathname.startsWith("/_next/static/") || /^\/manifest(-[a-z]+)?\.json$/.test(pathname);
 }
 
 self.addEventListener("install", (event) => {

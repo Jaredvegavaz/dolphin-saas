@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { Plus, TriangleAlert } from "lucide-react";
 import { applyOrderCashRounding, calculateCashChange } from "@dolphin/domain";
 import {
-  Badge,
   Button,
   Dialog,
   DialogContent,
@@ -13,11 +12,13 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  GlassPanel,
   Input,
+  cn,
   toast,
 } from "@dolphin/ui";
 import { settleOrderAction } from "@/actions/pos-checkout";
+import type { ReceiptRoute } from "@/actions/pos-printing-helpers";
+import { readPrintDevice } from "@/components/printing/print-device";
 import { createClientUuid } from "@/lib/client-uuid";
 import { MoreOptions } from "@/components/screen/MoreOptions";
 import { CheckoutMethodPicker, CheckoutTipPicker } from "./CheckoutOptions";
@@ -32,6 +33,14 @@ import {
   type PosTerminalSummaryDto,
 } from "./types";
 
+/** What the register shows once an account is paid. */
+export interface SettledSale {
+  receiptText: string | null;
+  receiptRoute: ReceiptRoute | null;
+  totalCents: number;
+  changeCents: number;
+}
+
 const CHECKOUT_TOAST_ID = "checkout-result";
 
 export function CheckoutDialog({
@@ -42,6 +51,7 @@ export function CheckoutDialog({
   terminal,
   activeSession,
   presetAmountCents,
+  onPartialPayment,
   onSettled,
 }: {
   open: boolean;
@@ -51,7 +61,8 @@ export function CheckoutDialog({
   terminal: PosTerminalSummaryDto | null;
   activeSession: PosSessionSummaryDto | null;
   presetAmountCents?: number | null;
-  onSettled: (nextOrder: PosOrderDetailDto, settled: boolean, receiptText: string | null) => void;
+  onPartialPayment: (order: PosOrderDetailDto) => void;
+  onSettled: (sale: SettledSale) => void;
 }) {
   const router = useRouter();
   const [selectedMethodId, setSelectedMethodId] = useState(paymentMethods[0]?.id ?? "");
@@ -189,27 +200,39 @@ export function CheckoutDialog({
 
     setSubmitting(true);
     try {
+      const { deviceId, printerIds, printsReceipts } = readPrintDevice();
       const res = await settleOrderAction({
         orderId: order.id,
         allowPartial,
         payments: payments.map((p, i) => ({ ...p, clientPaymentUuid: uuids[i] })),
+        device: { deviceId, printerIds, printsReceipts },
       });
       if (!res.ok) {
         toast.error(res.error);
         return;
       }
-      toast.success(
-        res.data.settled
-          ? `Cuenta cobrada · Ticket ${res.data.order.ticketCode}`
-          : "Pago parcial registrado",
-        // Replaces the pending warning; Sonner would otherwise keep its description.
-        { id: CHECKOUT_TOAST_ID, description: null, duration: 4_000 },
-      );
+      // A paid account has its own notice; the pending warning, if any, no longer applies.
+      toast.dismiss(CHECKOUT_TOAST_ID);
+      if (!res.data.settled) toast.success("Pago registrado, falta el resto");
       attemptRef.current = null;
       setTenders([]);
       resetFields();
       onOpenChange(false);
-      onSettled(res.data.order, res.data.settled, res.data.receiptText);
+      if (res.data.settled) {
+        const changeCents = finalPayments.reduce(
+          (sum, p) =>
+            sum + Math.max(0, (p.tenderedCents ?? 0) - p.amountCents - p.tipCents),
+          0,
+        );
+        onSettled({
+          receiptText: res.data.receiptText,
+          receiptRoute: res.data.receiptRoute,
+          totalCents: res.data.order.totalCents,
+          changeCents,
+        });
+      } else {
+        onPartialPayment(res.data.order);
+      }
       router.refresh();
     } catch {
       toast.error("No pudimos confirmar el cobro", {
@@ -239,31 +262,29 @@ export function CheckoutDialog({
         onOpenChange(o);
       }}
     >
-      <DialogContent className="max-w-2xl">
+      <DialogContent className={isCash ? "max-w-2xl" : "max-w-md"}>
         <DialogHeader>
           <DialogTitle>Cobrar {getOrderTitleWithFolio(order)}</DialogTitle>
-          <DialogDescription>
+          <DialogDescription className={presetAmountCents ? undefined : "sr-only"}>
             {presetAmountCents
               ? "Cobro de una parte de la cuenta"
               : "Elige cómo paga y confirma el cobro"}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="mt-3 grid gap-4 md:grid-cols-[1.15fr_0.85fr]">
-          <div className="flex flex-col gap-3">
-            <GlassPanel plane={1} radius="card" className="flex items-center justify-between p-3">
-              <div>
-                <span className="text-xs text-[var(--ink-secondary)]">Por cobrar</span>
-                <p className="tabular-nums text-2xl font-semibold text-[var(--ink-primary)]">
-                  {formatMxn(remainingTargetCents)}
-                </p>
-              </div>
-              {roundedResult.roundingDiffCents !== 0 ? (
-                <Badge variant="neutral">
-                  Redondeo {formatMxn(roundedResult.roundingDiffCents)}
-                </Badge>
-              ) : null}
-            </GlassPanel>
+        <div className={cn("mt-3 grid gap-5", isCash && "md:grid-cols-[1.15fr_0.85fr]")}>
+          <div className="flex flex-col gap-5">
+            <p className="flex items-baseline justify-between gap-3">
+              <span className="text-sm text-[var(--ink-secondary)]">Por cobrar</span>
+              <span className="text-3xl font-semibold tracking-[-0.03em] tabular-nums text-[var(--ink-primary)]">
+                {formatMxn(remainingTargetCents)}
+              </span>
+            </p>
+            {roundedResult.roundingDiffCents !== 0 ? (
+              <p className="-mt-4 text-right text-sm text-[var(--ink-secondary)]">
+                Redondeo {formatMxn(roundedResult.roundingDiffCents)}
+              </p>
+            ) : null}
 
             <CheckoutMethodPicker
               methods={paymentMethods}
@@ -272,7 +293,7 @@ export function CheckoutDialog({
             />
 
             {noShift ? (
-              <div className="flex flex-col gap-2 rounded-[var(--radius-control)] bg-[var(--status-danger-soft)] p-2.5 text-xs text-[var(--ink-primary)]">
+              <div className="flex flex-col gap-2 rounded-[var(--radius-control)] bg-[var(--status-danger-soft)] p-3 text-sm text-[var(--ink-primary)]">
                 <div className="flex items-center gap-2">
                   <TriangleAlert className="h-4 w-4 shrink-0 text-[var(--status-danger)]" aria-hidden="true" />
                   <span>
@@ -300,7 +321,7 @@ export function CheckoutDialog({
 
             <MoreOptions hint="Pagar con dos o más formas">
               <div className="flex items-end gap-2">
-                <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-[var(--ink-secondary)]">
+                <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-[var(--ink-secondary)]">
                   Cuánto paga con {currentMethod?.name ?? "esta forma"}
                   <Input
                     value={partialAmountRaw}
@@ -328,17 +349,15 @@ export function CheckoutDialog({
             />
           </div>
 
-          <CheckoutCashPane
-            isCash={Boolean(isCash)}
-            currentMethod={currentMethod}
-            currentAmountCents={currentAmountCents}
-            currentTipCents={currentTipCents}
-            tenderedCents={tenderedCents}
-            changeCents={cashChange.changeCents}
-            isChangeValid={cashChange.isValid}
-            cashTenderRaw={cashTenderRaw}
-            onCashTenderChange={setCashTenderRaw}
-          />
+          {isCash ? (
+            <CheckoutCashPane
+              tenderedCents={tenderedCents}
+              changeCents={cashChange.changeCents}
+              isChangeValid={cashChange.isValid}
+              cashTenderRaw={cashTenderRaw}
+              onCashTenderChange={setCashTenderRaw}
+            />
+          ) : null}
         </div>
 
         <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 bg-[var(--canvas-base)] px-6 py-4">

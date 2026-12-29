@@ -125,7 +125,7 @@ export function StaffPinLoginForm({
         submitLabel="Entrar con PIN"
         clearLabel={esMxMessages.pinPad.clear}
         backspaceLabel={esMxMessages.pinPad.backspace}
-        className="max-w-none"
+        plain
       />
     );
   }
@@ -173,7 +173,7 @@ export function StaffPinLoginForm({
         submitLabel="Entrar con PIN"
         clearLabel={esMxMessages.pinPad.clear}
         backspaceLabel={esMxMessages.pinPad.backspace}
-        className="max-w-none p-0 bg-transparent! shadow-none! [backdrop-filter:none]! [-webkit-backdrop-filter:none]! rounded-none!"
+        plain
       />
 
       {staffDemoPresets.length > 0 ? (

@@ -67,7 +67,10 @@ export function OwnerDayClient({
       className={cn("flex flex-col gap-5 transition-opacity", isLoading && "opacity-60")}
     >
       <GlassPanel plane={2} radius="window" className="flex flex-col gap-5 p-4 sm:p-6">
-        <ScreenHeader title="Mi día" />
+        <ScreenHeader
+          title="Mi día"
+          onBack={{ label: "Volver al resumen", onSelect: () => router.push("/app") }}
+        />
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
@@ -136,14 +139,20 @@ export function OwnerDayClient({
           </div>
           {totals.refundsCents > 0 ? (
             <p className="text-sm text-[var(--ink-secondary)]">
-              Ya se restaron {formatPesos(totals.refundsCents)} de devoluciones.
+              Se cobraron {formatPesos(totals.salesCents + totals.refundsCents)} y ya se restaron{" "}
+              {formatPesos(totals.refundsCents)} de devoluciones.
             </p>
           ) : null}
         </div>
 
         <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {figures.map((figure) => (
-            <GlassPanel key={figure.label} plane={1} radius="card" className="flex flex-col gap-1 p-4">
+            <GlassPanel
+              key={figure.label}
+              plane={1}
+              radius="card"
+              className="flex flex-col gap-1 p-4"
+            >
               <dt className="text-sm text-[var(--ink-secondary)]">{figure.label}</dt>
               <dd className="text-xl font-semibold text-[var(--ink-primary)]">{figure.value}</dd>
               {figure.detail ? (

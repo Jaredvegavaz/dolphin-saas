@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getPublicStorefrontBySlug } from "@/actions/storefront-public-queries";
 import { StorefrontClient } from "@/components/storefront/StorefrontClient";
+import { buildStorefrontMetadata } from "@/lib/storefront/page-metadata";
 
 export const dynamic = "force-dynamic";
 
@@ -15,12 +16,11 @@ export async function generateMetadata({
   if (!data) {
     return { title: "Tienda no encontrada" };
   }
-  return {
-    title: `${data.storefront.organizationName} · ${data.storefront.branchName}`,
-    description:
-      data.storefront.tagline ??
-      "Ordena directo desde nuestra cocina sin comisiones extra.",
-  };
+  const { organizationName, tagline } = data.storefront;
+  return buildStorefrontMetadata(data.storefront, {
+    title: organizationName,
+    description: tagline ?? `Mira el menú de ${organizationName} y pide desde aquí.`,
+  });
 }
 
 export default async function PublicStorefrontPage({
@@ -33,6 +33,8 @@ export default async function PublicStorefrontPage({
   if (!bootstrap) {
     notFound();
   }
+  // Someone arrived with the link the restaurant had before.
+  if (bootstrap.storefront.slug !== slug) redirect(`/r/${bootstrap.storefront.slug}`);
 
   return <StorefrontClient bootstrap={bootstrap} />;
 }

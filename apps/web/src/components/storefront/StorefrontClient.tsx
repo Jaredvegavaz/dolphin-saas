@@ -9,7 +9,6 @@ import {
   EmptyState,
   GlassPanel,
   Input,
-  SpatialCanvas,
   toast,
 } from "@dolphin/ui";
 import { checkStorefrontDeliveryZoneAction } from "@/actions/storefront-public-actions";
@@ -28,6 +27,7 @@ import {
   StorefrontMenuFilters,
   type MenuCategoryFilterItem,
 } from "./StorefrontMenuFilters";
+import { StorefrontFooter, StorefrontPage } from "./StorefrontPage";
 import type { PublicMenuItemDto, PublicStorefrontBootstrapDto } from "./types";
 
 function makeClientUuid(): string {
@@ -181,7 +181,7 @@ export function StorefrontClient({
       : deliveryCheck;
 
   return (
-    <SpatialCanvas as="main" className="pb-28">
+    <StorefrontPage brandColor={storefront.brandColor} className="pb-28">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-5 sm:px-6 sm:py-7">
         <StorefrontHeader
           storefront={storefront}
@@ -285,6 +285,7 @@ export function StorefrontClient({
             ))}
           </div>
         )}
+        <StorefrontFooter storefront={storefront} />
       </div>
 
       {itemsCount > 0 ? (
@@ -341,6 +342,6 @@ export function StorefrontClient({
         }
         onOrderSuccess={() => setCart([])}
       />
-    </SpatialCanvas>
+    </StorefrontPage>
   );
 }

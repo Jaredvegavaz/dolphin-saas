@@ -1,19 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  AlertTriangle,
-  Eye,
-  EyeOff,
-  Lock,
-  Printer,
-  ShieldCheck,
-} from "lucide-react";
+import { Printer } from "lucide-react";
 import { formatCentsToMxn } from "@dolphin/domain";
 import {
-  Badge,
   Button,
   Dialog,
   DialogContent,
@@ -22,371 +14,207 @@ import {
   DialogHeader,
   DialogTitle,
   FormField,
-  GlassPanel,
   Input,
-  StatusPill,
   Textarea,
-  toast,
 } from "@dolphin/ui";
 import { closeCashSessionAction } from "@/actions/cash";
-import { esMxMessages } from "@/lib/i18n";
-import {
-  createEmptyDenominationCounts,
-  type DenominationCounts,
-} from "@/schemas/cash";
 import { getOrderTitleWithFolio } from "@/components/pos/order-title";
-import { DenominationCounter } from "./DenominationCounter";
-import type {
-  ActiveCashSessionItem,
-  ClosedSessionReportPayload,
-  DraftOrderBlocker,
-} from "./types";
+import { FormError } from "@/components/screen/FormError";
+import { MoreOptions } from "@/components/screen/MoreOptions";
+import { esMxMessages } from "@/lib/i18n";
+import { CashAmountField, type CashAmount } from "./CashAmountField";
+import { ShiftReport } from "./ShiftReport";
+import { useReprintShift } from "./useReprintShift";
+import type { ActiveCashSessionItem, ClosedSessionReportPayload, DraftOrderBlocker } from "./types";
 
-export interface BlindCloseDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+const { session: copy } = esMxMessages.cash;
+
+interface BlindCloseDialogProps {
   session: ActiveCashSessionItem;
-  maxClosingDiffCents: number;
   isManager: boolean;
+  onClose: () => void;
 }
 
-export function BlindCloseDialog({
-  open,
-  onOpenChange,
-  session,
-  maxClosingDiffCents,
-  isManager,
-}: BlindCloseDialogProps) {
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  const [countedCents, setCountedCents] = useState(0);
-  const [counts, setCounts] = useState<DenominationCounts>(() =>
-    createEmptyDenominationCounts(),
-  );
-  const [closingNotes, setClosingNotes] = useState("");
-  const [showExpectedManager, setShowExpectedManager] = useState(false);
-  const [needsManagerPin, setNeedsManagerPin] = useState(false);
-  const [managerPin, setManagerPin] = useState("");
-  const [draftBlockers, setDraftBlockers] = useState<DraftOrderBlocker[]>([]);
-  const [error, setError] = useState<string | null>(null);
+/** Count first, see the result after: the person counting is not told what there should be. */
+export function BlindCloseDialog({ session, isManager, onClose }: BlindCloseDialogProps) {
   const [report, setReport] = useState<ClosedSessionReportPayload | null>(null);
-
-  function handleOpenChange(nextOpen: boolean) {
-    if (!nextOpen) {
-      setCountedCents(0);
-      setCounts(createEmptyDenominationCounts());
-      setClosingNotes("");
-      setShowExpectedManager(false);
-      setNeedsManagerPin(false);
-      setManagerPin("");
-      setDraftBlockers([]);
-      setError(null);
-      setReport(null);
-    }
-    onOpenChange(nextOpen);
-  }
-
-  function handleSubmit() {
-    setError(null);
-    setDraftBlockers([]);
-
-    startTransition(async () => {
-      const hasAnyCount = Object.values(counts).some((q) => q > 0);
-      const res = await closeCashSessionAction({
-        sessionId: session.id,
-        closingCashCents: countedCents,
-        closingNotes: closingNotes.trim(),
-        denominationCounts: hasAnyCount ? counts : undefined,
-        managerPin: managerPin.trim() || undefined,
-      });
-
-      if (!res.ok) {
-        if (res.code === "DRAFT_ORDERS_OPEN" && res.draftOrders) {
-          setDraftBlockers(res.draftOrders);
-        }
-        if (res.code === "MANAGER_PIN_REQUIRED") {
-          setNeedsManagerPin(true);
-        }
-        setError(res.error);
-        return;
-      }
-
-      setReport(res.data);
-      toast.success(`Corte de caja ${res.data.code} cerrado correctamente`);
-      router.refresh();
-    });
-  }
-
-  const liveManagerSummary = session.managerLiveSummary;
+  const { isPrinting, reprint } = useReprintShift();
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-3xl">
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>
-            {report
-              ? `Corte de caja ${report.code} completado`
-              : esMxMessages.cash.session.blindCount}
-          </DialogTitle>
+          <DialogTitle>{report ? "Caja cerrada" : copy.closeShift}</DialogTitle>
           <DialogDescription>
-            {session.terminalName} · Diferencia permitida: {formatCentsToMxn(maxClosingDiffCents)}
+            {report
+              ? session.terminalName
+              : "Cuenta el efectivo que hay. Al cerrar te decimos si cuadra."}
           </DialogDescription>
         </DialogHeader>
-
         {report ? (
-          <div className="mt-4 flex flex-col gap-4">
-            <div className="grid gap-3 sm:grid-cols-3">
-              <GlassPanel plane={1} radius="card" className="p-3.5">
-                <p className="text-xs text-[var(--ink-secondary)]">
-                  {esMxMessages.cash.reconciliation.expectedCash}
-                </p>
-                <p className="tabular-nums mt-1 text-lg font-semibold text-[var(--ink-primary)]">
-                  {formatCentsToMxn(report.summary.expectedCashCents)}
-                </p>
-              </GlassPanel>
-              <GlassPanel plane={1} radius="card" className="p-3.5">
-                <p className="text-xs text-[var(--ink-secondary)]">
-                  {esMxMessages.cash.reconciliation.countedCash}
-                </p>
-                <p className="tabular-nums mt-1 text-lg font-semibold text-[var(--ink-primary)]">
-                  {formatCentsToMxn(report.closingCashCents)}
-                </p>
-              </GlassPanel>
-              <GlassPanel plane={1} radius="card" className="p-3.5">
-                <p className="text-xs text-[var(--ink-secondary)]">
-                  {esMxMessages.cash.variance.difference}
-                </p>
-                <div className="mt-1 flex items-center gap-2">
-                  <StatusPill
-                    variant={
-                      report.differenceCents === 0
-                        ? "available"
-                        : report.differenceCents > 0
-                          ? "occupied"
-                          : "danger"
-                    }
-                  >
-                    {formatCentsToMxn(report.differenceCents, {
-                      showPlusSign: true,
-                    })}{" "}
-                    ({report.discrepancyLabel})
-                  </StatusPill>
-                </div>
-              </GlassPanel>
-            </div>
-
-            <div className="grid gap-2 sm:grid-cols-3">
-              {[
-                { label: "Efectivo", val: report.summary.cashCents },
-                { label: "Tarjeta", val: report.summary.cardCents },
-                { label: "Transferencia", val: report.summary.transferCents },
-                { label: "Mercado Pago", val: report.summary.walletMpCents },
-                {
-                  label: "Apps prepago",
-                  val: report.summary.deliveryPlatformPrepaidCents,
-                },
-                {
-                  label: "Apps efectivo",
-                  val: report.summary.deliveryPlatformCashCents,
-                },
-              ].map((b) => (
-                <div
-                  key={b.label}
-                  className="flex items-center justify-between rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--glass-plane-1)] px-3 py-2 text-xs"
-                >
-                  <span className="text-[var(--ink-secondary)]">{b.label}</span>
-                  <span className="tabular-nums font-semibold text-[var(--ink-primary)]">
-                    {formatCentsToMxn(b.val)}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            <pre className="max-h-60 overflow-auto rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--glass-plane-1)] p-4 font-mono text-xs leading-relaxed text-[var(--ink-primary)]">
-              {report.ticketText}
-            </pre>
-
-            <DialogFooter>
-              <Button asChild variant="glass">
-                <Link href="/app/impresoras">
-                  <Printer className="h-4 w-4" aria-hidden="true" />
-                  <span>Impresiones</span>
-                </Link>
-              </Button>
-              <Button
-                type="button"
-                variant="primary"
-                onClick={() => handleOpenChange(false)}
-              >
-                <span>{esMxMessages.common.close}</span>
-              </Button>
-            </DialogFooter>
-          </div>
-        ) : (
-          <div className="mt-4 flex flex-col gap-4">
-            {isManager && liveManagerSummary ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--glass-plane-1)] px-3.5 py-2.5">
-                <div className="flex items-center gap-2 text-xs text-[var(--ink-secondary)]">
-                  <ShieldCheck
-                    className="h-4 w-4 text-[var(--accent-secondary)]"
-                    aria-hidden="true"
-                  />
-                                    {showExpectedManager ? (
-                    <Badge variant="occupied" size="sm">
-                      Esperado: {formatCentsToMxn(liveManagerSummary.expectedCashCents)}
-                    </Badge>
-                  ) : (
-                    <span>Cuenta el efectivo antes de ver el esperado</span>
-                  )}
-                </div>
-                <Button
-                  type="button"
-                  variant="glass"
-                  size="sm"
-                  onClick={() => setShowExpectedManager((v) => !v)}
-                >
-                  {showExpectedManager ? (
-                    <>
-                      <EyeOff className="h-4 w-4" aria-hidden="true" />
-                      <span>Ocultar esperado</span>
-                    </>
-                  ) : (
-                    <>
-                      <Eye className="h-4 w-4" aria-hidden="true" />
-                      <span>Mostrar esperado</span>
-                    </>
-                  )}
-                </Button>
-              </div>
-            ) : (
-              <GlassPanel plane={1} radius="card" className="px-3.5 py-2.5 text-xs text-[var(--ink-secondary)]">
-                Cuenta primero el efectivo físico en caja. El esperado y la diferencia se revelan al cerrar la caja.
-              </GlassPanel>
-            )}
-
-            <DenominationCounter
-              valueCents={countedCents}
-              counts={counts}
-              disabled={isPending}
-              label={esMxMessages.cash.reconciliation.countedCash}
-              onChange={({ totalCents, counts: nextCounts }) => {
-                setCountedCents(totalCents);
-                setCounts(nextCounts);
-                if (error) setError(null);
-              }}
+          <div className="mt-4">
+            <ShiftReport
+              expectedCashCents={report.summary.expectedCashCents}
+              countedCashCents={report.closingCashCents}
+              differenceCents={report.differenceCents}
+              summary={report.summary}
+              ticketText={report.ticketText}
             />
-
-            <FormField
-              label={esMxMessages.cash.variance.explanation}
-              htmlFor="closing-notes"
-            >
-              <Textarea
-                id="closing-notes"
-                rows={2}
-                value={closingNotes}
-                disabled={isPending}
-                onChange={(e) => setClosingNotes(e.target.value)}
-                placeholder={esMxMessages.cash.variance.explanationPlaceholder}
-              />
-            </FormField>
-
-            {needsManagerPin && !isManager ? (
-              <GlassPanel
-                plane={1}
-                radius="card"
-                className="flex flex-col gap-2 border-[var(--status-warning)] bg-[var(--status-warning-soft)] p-3.5"
-              >
-                <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink-primary)]">
-                  <Lock className="h-4 w-4 text-[var(--status-warning)]" aria-hidden="true" />
-                  <span>Autorización de gerente requerida</span>
-                </div>
-                <FormField
-                  label="PIN de gerente (4–6 dígitos)"
-                  htmlFor="manager-override-pin"
-                  required
-                >
-                  <Input
-                    id="manager-override-pin"
-                    type="password"
-                    inputMode="numeric"
-                    maxLength={6}
-                    value={managerPin}
-                    disabled={isPending}
-                    onChange={(e) =>
-                      setManagerPin(e.target.value.replace(/\D/g, ""))
-                    }
-                    placeholder="••••"
-                  />
-                </FormField>
-              </GlassPanel>
-            ) : null}
-
-            {draftBlockers.length > 0 ? (
-              <GlassPanel
-                plane={1}
-                radius="card"
-                className="flex flex-col gap-2 bg-[var(--status-warning-soft)] p-3.5"
-              >
-                <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ink-primary)]">
-                  <AlertTriangle
-                    className="h-4 w-4 text-[var(--status-warning)]"
-                    aria-hidden="true"
-                  />
-                  <span>Cobra estas cuentas antes de cerrar la caja</span>
-                </div>
-                <ul className="flex flex-col gap-1 text-xs text-[var(--ink-secondary)]">
-                  {draftBlockers.map((ord) => (
-                    <li
-                      key={ord.id}
-                      className="flex items-center justify-between"
-                    >
-                      <span>
-                        {getOrderTitleWithFolio(ord)}
-                      </span>
-                      <span className="tabular-nums font-semibold text-[var(--ink-primary)]">
-                        {formatCentsToMxn(ord.totalCents)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                <div className="pt-1">
-                  <Button asChild variant="glass" size="sm">
-                    <Link href="/pos">Ir a Vender</Link>
-                  </Button>
-                </div>
-              </GlassPanel>
-            ) : null}
-
-            {error ? (
-              <p
-                role="alert"
-                className="rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--status-danger-soft)] px-3 py-2 text-sm font-medium text-[var(--ink-primary)]"
-              >
-                {error}
-              </p>
-            ) : null}
-
             <DialogFooter>
               <Button
                 type="button"
                 variant="glass"
-                disabled={isPending}
-                onClick={() => handleOpenChange(false)}
+                loading={isPrinting}
+                onClick={() => reprint(report.sessionId)}
               >
-                {esMxMessages.common.cancel}
+                <Printer className="h-4 w-4" aria-hidden="true" />
+                <span>{esMxMessages.common.print}</span>
               </Button>
-              <Button
-                type="button"
-                variant="primary"
-                loading={isPending}
-                onClick={handleSubmit}
-              >
-                <span>{esMxMessages.cash.session.confirmClose}</span>
+              <Button type="button" variant="primary" onClick={onClose}>
+                Listo
               </Button>
             </DialogFooter>
           </div>
+        ) : (
+          <CloseForm
+            session={session}
+            isManager={isManager}
+            onCancel={onClose}
+            onClosed={setReport}
+          />
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function CloseForm({
+  session,
+  isManager,
+  onCancel,
+  onClosed,
+}: {
+  session: ActiveCashSessionItem;
+  isManager: boolean;
+  onCancel: () => void;
+  onClosed: (report: ClosedSessionReportPayload) => void;
+}) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [amount, setAmount] = useState<CashAmount>({ totalCents: null, counts: null });
+  const [notes, setNotes] = useState("");
+  const [showsExpected, setShowsExpected] = useState(false);
+  const [needsManagerPin, setNeedsManagerPin] = useState(false);
+  const [managerPin, setManagerPin] = useState("");
+  const [unpaid, setUnpaid] = useState<DraftOrderBlocker[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    const { totalCents, counts } = amount;
+    if (totalCents === null) {
+      setError("Escribe cuánto dinero contaste. Si no hay nada, pon 0.");
+      return;
+    }
+    setError(null);
+    setUnpaid([]);
+    startTransition(async () => {
+      const result = await closeCashSessionAction({
+        sessionId: session.id,
+        closingCashCents: totalCents,
+        closingNotes: notes.trim(),
+        denominationCounts: counts ?? undefined,
+        managerPin: managerPin.trim() || undefined,
+      });
+      if (!result.ok) {
+        setUnpaid(result.draftOrders ?? []);
+        if (result.code === "MANAGER_PIN_REQUIRED") setNeedsManagerPin(true);
+        setError(result.error);
+        return;
+      }
+      onClosed(result.data);
+      router.refresh();
+    });
+  }
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="mt-4 flex flex-col gap-4">
+      <CashAmountField
+        label="¿Cuánto efectivo hay en la caja?"
+        value={amount}
+        disabled={isPending}
+        onChange={(next) => {
+          setAmount(next);
+          setError(null);
+        }}
+      />
+
+      {isManager && session.managerLiveSummary ? (
+        <Button
+          type="button"
+          variant="ghost"
+          className="tabular-nums -mt-3 -ml-3 self-start"
+          onClick={() => setShowsExpected((shown) => !shown)}
+        >
+          {showsExpected
+            ? `Debe haber ${formatCentsToMxn(session.managerLiveSummary.expectedCashCents)}`
+            : "Ver cuánto debe haber"}
+        </Button>
+      ) : null}
+
+      {needsManagerPin && !isManager ? (
+        <FormField label="PIN de gerente" htmlFor="manager-override-pin" required>
+          <Input
+            id="manager-override-pin"
+            type="password"
+            inputMode="numeric"
+            maxLength={6}
+            value={managerPin}
+            disabled={isPending}
+            onChange={(event) => setManagerPin(event.target.value.replace(/\D/g, ""))}
+          />
+        </FormField>
+      ) : null}
+
+      <MoreOptions title="Agregar una nota" hint="Por ejemplo, por qué falta o sobra dinero">
+        <FormField label="Nota del corte" htmlFor="closing-notes">
+          <Textarea
+            id="closing-notes"
+            rows={2}
+            value={notes}
+            disabled={isPending}
+            onChange={(event) => setNotes(event.target.value)}
+          />
+        </FormField>
+      </MoreOptions>
+
+      <FormError message={error} />
+      {unpaid.length > 0 ? (
+        <div className="flex flex-col gap-2">
+          <ul className="divide-y divide-[var(--border-subtle)] text-sm text-[var(--ink-primary)]">
+            {unpaid.map((order) => (
+              <li key={order.id} className="flex justify-between gap-4 py-2">
+                <span>{getOrderTitleWithFolio(order)}</span>
+                <span className="tabular-nums font-medium">
+                  {formatCentsToMxn(order.totalCents)}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <Button asChild variant="brand" className="self-start">
+            <Link href="/app/pedidos">Ir a cobrarlas</Link>
+          </Button>
+        </div>
+      ) : null}
+
+      <DialogFooter>
+        <Button type="button" variant="ghost" disabled={isPending} onClick={onCancel}>
+          {esMxMessages.common.cancel}
+        </Button>
+        <Button type="submit" variant="primary" loading={isPending}>
+          {copy.closeShift}
+        </Button>
+      </DialogFooter>
+    </form>
   );
 }

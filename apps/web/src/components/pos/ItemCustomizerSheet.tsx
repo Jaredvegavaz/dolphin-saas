@@ -18,6 +18,7 @@ import {
 } from "@dolphin/ui";
 import { ComboGroupPicker } from "@/components/shared/ComboGroupPicker";
 import { ModifierGroupPicker } from "@/components/shared/ModifierGroupPicker";
+import { MoreOptions } from "@/components/screen/MoreOptions";
 import { useDishPicks } from "@/components/shared/useDishPicks";
 import type { AddOrderItemInput } from "@/schemas/pos";
 import { formatMxn, type PosCatalogItemDto, type PosOrderCourseDto } from "./types";
@@ -112,12 +113,12 @@ export function ItemCustomizerSheet({
         <SheetHeader>
           <SheetTitle>{item.name}</SheetTitle>
           <SheetDescription>
-            {item.description || item.effectiveTaxRateLabel}
+            {item.description || "Elige cómo lo quiere"}
           </SheetDescription>
         </SheetHeader>
 
         {item.hasMedicalAllergyWarning || item.allergenTags.length > 0 ? (
-          <div className="flex items-center gap-2 rounded-[var(--radius-control)] bg-[var(--status-warning-soft)] px-3 py-2 text-xs text-[var(--ink-primary)]">
+          <div className="flex items-center gap-2 rounded-[var(--radius-control)] bg-[var(--status-warning-soft)] px-3 py-2 text-sm text-[var(--ink-primary)]">
             <TriangleAlert className="h-4 w-4 shrink-0 text-[var(--status-warning)]" aria-hidden="true" />
             <span>
               Alérgenos: {item.allergenTags.join(", ") || "Revisar con el comensal"}
@@ -127,8 +128,8 @@ export function ItemCustomizerSheet({
 
         {item.variants.length > 0 ? (
           <div className="flex flex-col gap-2">
-            <span className="text-xs font-semibold text-[var(--ink-secondary)]">
-              Tamaño / variante
+            <span className="text-sm font-semibold text-[var(--ink-primary)]">
+              Tamaño
             </span>
             <div className="grid grid-cols-2 gap-2">
               {item.variants.map((v) => {
@@ -163,29 +164,6 @@ export function ItemCustomizerSheet({
 
         <ComboGroupPicker groups={item.comboGroups} picks={picks} groupClassName={GROUP_PANEL} />
 
-        {courses.length > 0 ? (
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-semibold text-[var(--ink-secondary)]">Tiempo</span>
-            <div className="flex flex-wrap gap-2">
-              {courses.map((crs) => (
-                <button
-                  key={crs.id}
-                  type="button"
-                  onClick={() => setCourseId(crs.id)}
-                  className={cn(
-                    "spatial-focus-ring inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-pill)] border px-3 text-xs font-medium",
-                    courseId === crs.id
-                      ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)] text-[var(--ink-primary)]"
-                      : "border-[var(--border-subtle)] bg-[var(--glass-plane-2)] text-[var(--ink-secondary)]",
-                  )}
-                >
-                  {crs.name}
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : null}
-
         <FormField label="Nota para cocina o alergia">
           <Input
             value={kitchenNote}
@@ -194,22 +172,49 @@ export function ItemCustomizerSheet({
           />
         </FormField>
 
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <FormField label="Cantidad">
-            <QuantityStepper value={qty} min={1} max={99} onValueChange={setQty} />
-          </FormField>
-          {canApplyDiscount ? (
-            <FormField label="Descuento (%)" className="w-28">
-              <Input
-                type="number"
-                min={0}
-                max={100}
-                value={discountPct}
-                onChange={(e) => setDiscountPct(e.target.value)}
-              />
-            </FormField>
-          ) : null}
-        </div>
+        <FormField label="Cantidad">
+          <QuantityStepper value={qty} min={1} max={99} onValueChange={setQty} />
+        </FormField>
+
+        {courses.length > 0 || canApplyDiscount ? (
+          <MoreOptions
+            hint={canApplyDiscount ? "Tiempo en que sale y descuento" : "Tiempo en que sale"}
+          >
+            {courses.length > 0 ? (
+              <div className="flex flex-col gap-1.5">
+                <span className="text-sm font-semibold text-[var(--ink-primary)]">Tiempo</span>
+                <div className="flex flex-wrap gap-2">
+                  {courses.map((crs) => (
+                    <button
+                      key={crs.id}
+                      type="button"
+                      onClick={() => setCourseId(crs.id)}
+                      className={cn(
+                        "spatial-focus-ring inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-control)] border px-3 text-sm font-medium",
+                        courseId === crs.id
+                          ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)] text-[var(--ink-primary)]"
+                          : "border-[var(--border-subtle)] bg-[var(--glass-plane-2)] text-[var(--ink-secondary)]",
+                      )}
+                    >
+                      {crs.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+            {canApplyDiscount ? (
+              <FormField label="Descuento (%)" className="w-32">
+                <Input
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={discountPct}
+                  onChange={(e) => setDiscountPct(e.target.value)}
+                />
+              </FormField>
+            ) : null}
+          </MoreOptions>
+        ) : null}
 
         <SheetFooter>
           <Button
@@ -223,7 +228,7 @@ export function ItemCustomizerSheet({
             Cancelar
           </Button>
           <Button type="button" variant="primary" loading={submitting} onClick={handleConfirm}>
-            Agregar · <span className="tabular-nums">{formatMxn(estimatedTotalCents)}</span>
+            Agregar <span className="tabular-nums">{formatMxn(estimatedTotalCents)}</span>
           </Button>
         </SheetFooter>
       </SheetContent>

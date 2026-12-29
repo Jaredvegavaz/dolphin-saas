@@ -4,7 +4,6 @@ import { useState } from "react";
 import { TriangleAlert } from "lucide-react";
 import {
   Button,
-  FormField,
   Input,
   QuantityStepper,
   Sheet,
@@ -21,17 +20,21 @@ import {
   type PosCatalogItemDto,
   type PosOrderCourseDto,
 } from "@/components/pos/types";
+import { MoreOptions } from "@/components/screen/MoreOptions";
 import { ComboGroupPicker } from "@/components/shared/ComboGroupPicker";
 import { ModifierGroupPicker } from "@/components/shared/ModifierGroupPicker";
 import { useDishPicks } from "@/components/shared/useDishPicks";
 import type { ComboSelectionInput, ModifierSelectionInput } from "@/schemas/pos";
 
-const QUICK_ALLERGY_CHIPS = [
+const QUICK_NOTES = [
   "Sin cebolla",
   "Sin picante",
   "Alergia a mariscos",
   "Alergia a nueces",
 ] as const;
+
+const CHIP =
+  "spatial-focus-ring inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-control)] border px-3 text-sm font-medium text-[var(--ink-primary)]";
 
 /** Each group of options sits in its own card. */
 const GROUP_PANEL =
@@ -53,17 +56,16 @@ export interface WaiterDraftSelection {
 export function WaiterItemSheet({
   item,
   courses,
-  defaultCourseId,
   onClose,
   onConfirm,
 }: {
   item: PosCatalogItemDto | null;
   courses: PosOrderCourseDto[];
-  defaultCourseId: string | null;
   onClose: () => void;
   onConfirm: (selection: WaiterDraftSelection) => void;
 }) {
   const [variantId, setVariantId] = useState("");
+  /** Empty: the course of the dish's category. */
   const [courseId, setCourseId] = useState("");
   const [qty, setQty] = useState(1);
   const [kitchenNote, setKitchenNote] = useState("");
@@ -83,7 +85,6 @@ export function WaiterItemSheet({
 
   const resolvedVariantId = variantId || item.variants[0]?.id || "";
   const activeVariant = item.variants.find((v) => v.id === resolvedVariantId) ?? null;
-  const resolvedCourseId = courseId || defaultCourseId || courses[0]?.id || "";
 
   const summary = picks.summarize(item);
   const baseUnitCents = activeVariant ? activeVariant.priceCents : item.basePriceCents;
@@ -100,7 +101,7 @@ export function WaiterItemSheet({
       menuItem: item,
       variantId: activeVariant?.id ?? null,
       variantName: activeVariant?.name ?? null,
-      orderCourseId: resolvedCourseId || null,
+      orderCourseId: courseId || null,
       qty,
       selectedModifiers: summary.selectedModifiers,
       comboSelections: summary.comboSelections,
@@ -125,7 +126,9 @@ export function WaiterItemSheet({
       <SheetContent side="bottom" className="mx-auto max-h-[88dvh] max-w-lg gap-4 pb-8">
         <SheetHeader>
           <SheetTitle>{item.name}</SheetTitle>
-          <SheetDescription>{item.description || item.effectiveTaxRateLabel}</SheetDescription>
+          <SheetDescription className={item.description ? undefined : "sr-only"}>
+            {item.description || "Elige cómo lo quieren"}
+          </SheetDescription>
         </SheetHeader>
 
         {item.hasMedicalAllergyWarning || item.allergenTags.length > 0 ? (
@@ -137,7 +140,7 @@ export function WaiterItemSheet({
 
         {item.variants.length > 0 ? (
           <div className="flex flex-col gap-2">
-            <span className="text-xs font-semibold text-[var(--ink-secondary)]">Tamaño / variante</span>
+            <span className="text-sm font-medium text-[var(--ink-primary)]">Tamaño</span>
             <div className="grid grid-cols-2 gap-2">
               {item.variants.map((v) => (
                 <button
@@ -168,52 +171,54 @@ export function WaiterItemSheet({
 
         <ComboGroupPicker groups={item.comboGroups} picks={picks} groupClassName={GROUP_PANEL} />
 
-        {courses.length > 0 ? (
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-semibold text-[var(--ink-secondary)]">Tiempo de servicio</span>
-            <div className="flex flex-wrap gap-2">
-              {courses.map((crs) => (
-                <button
-                  key={crs.id}
-                  type="button"
-                  onClick={() => setCourseId(crs.id)}
-                  className={cn(
-                    "spatial-focus-ring inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-pill)] border px-3 text-xs font-medium",
-                    resolvedCourseId === crs.id
-                      ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)] text-[var(--ink-primary)]"
-                      : "border-[var(--border-subtle)] bg-[var(--glass-plane-2)] text-[var(--ink-secondary)]",
-                  )}
-                >
-                  {crs.name}
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : null}
-
-        <div className="flex flex-col gap-2">
+        <MoreOptions
+          title="Nota para la cocina"
+          hint={kitchenNote || "Sin cebolla, una alergia o cuándo sale"}
+        >
+          <Input
+            value={kitchenNote}
+            onChange={(e) => setKitchenNote(e.target.value)}
+            placeholder="Ej. Sin cebolla, alergia a mariscos"
+            aria-label="Nota para la cocina"
+          />
           <div className="flex flex-wrap gap-1.5">
-            {QUICK_ALLERGY_CHIPS.map((chip) => (
+            {QUICK_NOTES.map((quickNote) => (
               <button
-                key={chip}
+                key={quickNote}
                 type="button"
                 onClick={() =>
-                  setKitchenNote((prev) => (prev ? `${prev}, ${chip}` : chip))
+                  setKitchenNote((prev) => (prev ? `${prev}, ${quickNote}` : quickNote))
                 }
-                className="spatial-focus-ring inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-3 text-xs font-medium text-[var(--ink-primary)]"
+                className={cn(CHIP, "border-[var(--border-subtle)] bg-[var(--surface-subtle)]")}
               >
-                + {chip}
+                {quickNote}
               </button>
             ))}
           </div>
-          <FormField label="Nota para cocina o alergia">
-            <Input
-              value={kitchenNote}
-              onChange={(e) => setKitchenNote(e.target.value)}
-              placeholder="Ej. Sin cebolla, alergia a mariscos..."
-            />
-          </FormField>
-        </div>
+          {courses.length > 1 ? (
+            <div role="group" aria-label="¿Cuándo sale?" className="flex flex-col gap-2">
+              <span className="text-sm font-medium text-[var(--ink-primary)]">¿Cuándo sale?</span>
+              <div className="flex flex-wrap gap-1.5">
+                {[{ id: "", name: "Como siempre" }, ...courses].map((course) => (
+                  <button
+                    key={course.id}
+                    type="button"
+                    aria-pressed={courseId === course.id}
+                    onClick={() => setCourseId(course.id)}
+                    className={cn(
+                      CHIP,
+                      courseId === course.id
+                        ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)]"
+                        : "border-[var(--border-subtle)] bg-[var(--glass-plane-2)]",
+                    )}
+                  >
+                    {course.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </MoreOptions>
 
         <div className="flex items-center justify-between gap-3">
           <span className="text-sm font-medium text-[var(--ink-secondary)]">Cantidad</span>
@@ -221,7 +226,7 @@ export function WaiterItemSheet({
         </div>
 
         <SheetFooter className="flex-row gap-2 pt-1">
-          <Button type="button" variant="glass" onClick={onClose} className="min-h-12 flex-1">
+          <Button type="button" variant="ghost" onClick={onClose} className="min-h-12 flex-1">
             Cancelar
           </Button>
           <Button
@@ -230,7 +235,7 @@ export function WaiterItemSheet({
             onClick={handleConfirm}
             className="min-h-12 flex-[2]"
           >
-            Agregar · <span className="tabular-nums">{formatMxn(unitEstimatedCents * qty)}</span>
+            Agregar <span className="tabular-nums">{formatMxn(unitEstimatedCents * qty)}</span>
           </Button>
         </SheetFooter>
       </SheetContent>

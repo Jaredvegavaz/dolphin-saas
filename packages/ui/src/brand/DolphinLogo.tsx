@@ -1,117 +1,58 @@
-import type { SVGProps } from "react";
 import { cn } from "../lib/cn";
 
+/** The four installable faces of Dolphin; every one is the same software. */
+export type DolphinApp = "dolphin" | "caja" | "meseros" | "cocina";
+
 export interface DolphinLogoProps {
+  /** Which icon to show. Defaults to the main one. */
+  app?: DolphinApp;
   variant?: "markOnly" | "full";
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "xl";
   className?: string;
   label?: string;
 }
 
 const SIZE_CONFIG = {
-  sm: {
-    mark: "h-7 w-7",
-    wordmark: "text-base",
-    gap: "gap-2",
-  },
-  md: {
-    mark: "h-9 w-9",
-    wordmark: "text-xl",
-    gap: "gap-2.5",
-  },
-  lg: {
-    mark: "h-12 w-12",
-    wordmark: "text-2xl",
-    gap: "gap-3",
-  },
+  sm: { px: 32, mark: "h-8 w-8", wordmark: "text-lg", gap: "gap-2.5" },
+  md: { px: 40, mark: "h-10 w-10", wordmark: "text-xl", gap: "gap-3" },
+  lg: { px: 48, mark: "h-12 w-12", wordmark: "text-2xl", gap: "gap-3" },
+  xl: { px: 76, mark: "h-19 w-19", wordmark: "text-3xl", gap: "gap-4" },
 } as const;
 
-interface DolphinMarkProps extends SVGProps<SVGSVGElement> {
-  label?: string;
-  decorative?: boolean;
-}
-
-function DolphinMark({ label = "dolphin", decorative = false, className, ...props }: DolphinMarkProps) {
-  return (
-    <svg
-      viewBox="0 0 48 48"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      role={decorative ? undefined : "img"}
-      aria-label={decorative ? undefined : label}
-      aria-hidden={decorative ? true : undefined}
-      className={cn("shrink-0 rounded-[24%] shadow-[var(--elevation-1)]", className)}
-      {...props}
-    >
-      {/* Pearl frosted-glass squircle with subtle edge border */}
-      <rect
-        x="1"
-        y="1"
-        width="46"
-        height="46"
-        rx="24%"
-        fill="var(--glass-plane-3)"
-        stroke="var(--border-subtle)"
-        strokeWidth="1"
-      />
-      {/* 1px specular white inner highlight */}
-      <rect
-        x="2"
-        y="2"
-        width="44"
-        height="44"
-        rx="22%"
-        fill="none"
-        stroke="var(--glass-specular-edge)"
-        strokeWidth="1"
-      />
-      {/* Lagoon Teal dorsal jumping dolphin arc */}
-      <path
-        d="M10.5 32.5C12.5 16 25 11 36.5 21.5C37.2 22.1 36.7 23.1 35.7 23.2C27.5 20.5 19.5 23.5 14.5 33.5C13.4 34.4 11.2 33.9 10.5 32.5Z"
-        fill="var(--accent-secondary)"
-        fillOpacity="0.88"
-      />
-      {/* Luminous Coral overlapping belly and wave arc */}
-      <path
-        d="M12 34.5C18.5 19.5 30 20 37.5 30.8C31.2 27.3 21.5 27.8 15.5 35.4C13.8 36.7 11.6 35.8 12 34.5Z"
-        fill="var(--accent-primary)"
-        fillOpacity="0.84"
-      />
-    </svg>
-  );
-}
-
-/** Minimalist Dolphin logomark and optional lowercase geometric wordmark. */
+/** App icon of the jade dolphin and optional lowercase wordmark. */
 export function DolphinLogo({
+  app = "dolphin",
   variant = "full",
   size = "md",
   className,
   label = "dolphin",
 }: DolphinLogoProps) {
   const tokens = SIZE_CONFIG[size];
-
-  if (variant === "markOnly") {
-    return (
-      <span className={cn("inline-flex items-center justify-center", className)}>
-        <DolphinMark label={label} className={tokens.mark} />
-      </span>
-    );
-  }
+  const isMarkOnly = variant === "markOnly";
 
   return (
     <span
       className={cn("inline-flex items-center select-none", tokens.gap, className)}
-      aria-label={label !== "dolphin" ? label : undefined}
+      aria-label={!isMarkOnly && label !== "dolphin" ? label : undefined}
     >
-      <DolphinMark decorative className={tokens.mark} />
-      <span
-        className={cn(
-          "font-sans font-semibold leading-none tracking-[-0.02em] text-[var(--ink-primary)]",
-          tokens.wordmark,
-        )}
-      >
-        dolphin
-      </span>
+      <img
+        src={`/marca/${app}.webp`}
+        width={tokens.px}
+        height={tokens.px}
+        alt={isMarkOnly ? label : ""}
+        decoding="async"
+        className={cn("shrink-0 rounded-[22.5%] bg-[var(--brand-deep)]", tokens.mark)}
+      />
+      {isMarkOnly ? null : (
+        <span
+          className={cn(
+            "font-sans font-semibold leading-none tracking-[-0.02em] text-[var(--ink-primary)]",
+            tokens.wordmark,
+          )}
+        >
+          dolphin
+        </span>
+      )}
     </span>
   );
 }

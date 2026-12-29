@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { hasMemberPermission } from "@dolphin/db";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/shell/AppShell";
+import { readDeviceMemory } from "@/lib/device-cookie";
 import { isPlatformAdminEmail } from "@/lib/platform-admin";
 import { enforceAppRoleGuard, requireTenantContext } from "@/lib/session";
 
@@ -15,12 +16,17 @@ export default async function AppAreaLayout({
   const ctx = await requireTenantContext();
   const requestHeaders = await headers();
   enforceAppRoleGuard(ctx.memberRole, requestHeaders.get("x-dolphin-pathname"));
+  const device = await readDeviceMemory();
   const canManageBranches = hasMemberPermission(ctx.memberRole, "canManageTeam");
 
   return (
     <AppShell
       organization={ctx.organization}
-      memberRole={ctx.memberRole}
+      access={{
+        memberRole: ctx.memberRole,
+        hiddenFeatures: ctx.organization.hiddenFeatures,
+      }}
+      isRegisterDevice={device?.use === "caja"}
       canManageBranches={canManageBranches}
       isPlatformAdmin={!ctx.isStaffSession && isPlatformAdminEmail(ctx.user.email)}
       location={ctx.location}

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { executeCloseCashSession } from "@/components/cash/cash-close-service";
 import {
   executeOpenCashSession,
@@ -22,6 +23,7 @@ import {
   type OpenCashSessionInput,
   type ReprintShiftZInput,
 } from "@/schemas/cash";
+import { postClosedShifts } from "./finance-shift-ledger";
 
 export async function openCashSessionAction(
   rawInput: OpenCashSessionInput,
@@ -82,6 +84,8 @@ export async function closeCashSessionAction(
     revalidatePath("/app/caja");
     revalidatePath("/app/impresoras");
     revalidatePath("/app");
+    // Finanzas adds up by itself. If it fails, the shift stays closed and waits there with a button.
+    after(() => postClosedShifts(ctx));
   }
   return result;
 }

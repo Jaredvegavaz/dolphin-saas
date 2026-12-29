@@ -11,7 +11,6 @@ import {
   bodyPath,
   createEdge,
   edgeAt,
-  linePath,
   pushEdge,
   stepEdge,
   surfacePath,
@@ -19,15 +18,14 @@ import {
   type TideEdge,
 } from "./tide";
 
-export const EDGE_AMPLITUDE = 64;
-export const BAND_AMPLITUDE = 60;
-export const BAND_LEVEL = 860;
-export const PANEL_SURFACE = 855;
-export const BAND_SURFACE = 660;
-export const FOAM_GAP = 26;
-export const CURRENTS = [0.16, 0.32, 0.5, 0.68, 0.84] as const;
+export const EDGE_AMPLITUDE = 14;
+export const BAND_AMPLITUDE = 26;
+export const BAND_LEVEL = 930;
+export const PANEL_SURFACE = 850;
+export const BAND_SURFACE = 740;
+export const FOAM_GAP = 9;
 
-const CONTENT_WIDTH = 440;
+const CONTENT_WIDTH = 540;
 const DESKTOP_QUERY = "(min-width: 64rem)";
 const LEAD_STIFFNESS = 62;
 const TRAIL_STIFFNESS = 30;
@@ -35,13 +33,6 @@ const TRAIL_STIFFNESS = 30;
 /** Horizontal place of the panel content, as a share of its own width. */
 export function contentShift(center: number): string {
   return `${(((center - CONTENT_WIDTH / 2) / CONTENT_WIDTH) * 100).toFixed(2)}%`;
-}
-
-export function currentNodes(start: TideEdge, end: TideEdge, share: number): number[] {
-  return start.position.map((x, index) => {
-    const width = (end.position[index] ?? x) - x;
-    return x + width * share;
-  });
 }
 
 interface Drop {
@@ -60,7 +51,6 @@ function collect(root: HTMLElement) {
   return {
     body: all<SVGPathElement>("body"),
     foam: all<SVGPathElement>("foam"),
-    currents: all<SVGPathElement>("current"),
     band: all<SVGPathElement>("band"),
     bandFoam: all<SVGPathElement>("band-foam"),
     surface: all<SVGPathElement>("surface"),
@@ -101,10 +91,6 @@ export function useTide(rootRef: RefObject<HTMLElement | null>, side: PanelSide)
       if (desktop.matches) {
         draw(parts.body, bodyPath(start.position, end.position));
         draw(parts.foam, bodyPath(shifted(start, -FOAM_GAP), shifted(end, FOAM_GAP)));
-        parts.currents.forEach((element, index) => {
-          const share = CURRENTS[index] ?? 0.5;
-          element.setAttribute("d", linePath(currentNodes(start, end, share), "vertical"));
-        });
         draw(parts.surface, surfacePath(PANEL_SURFACE, time, 9));
         root.style.setProperty("--panel-shift", contentShift(center));
       } else {
@@ -204,7 +190,6 @@ export function useTide(rootRef: RefObject<HTMLElement | null>, side: PanelSide)
     let frame = 0;
     let previous = performance.now();
     let pending = 0;
-    let nextDrop = 1.2;
     const tick = (now: number) => {
       const delta = Math.min(0.05, (now - previous) / 1000);
       previous = now;
@@ -215,7 +200,7 @@ export function useTide(rootRef: RefObject<HTMLElement | null>, side: PanelSide)
         lastSideRef.current = sideRef.current;
         pushEdge(band, goingRight ? 0.8 : 0.2, 900);
         // While crossing, the drops fly ahead of the edge that leads.
-        splash(14, 1.9, !goingRight);
+        splash(8, 1.6, !goingRight);
       }
       while (pending >= TIDE_STEP) {
         pending -= TIDE_STEP;
@@ -225,10 +210,6 @@ export function useTide(rootRef: RefObject<HTMLElement | null>, side: PanelSide)
         stepEdge(band, BAND_LEVEL, time, BAND_AMPLITUDE, 40);
         centerVelocity += (44 * (target.center - center) - 12.5 * centerVelocity) * TIDE_STEP;
         center += centerVelocity * TIDE_STEP;
-      }
-      if (time > nextDrop) {
-        nextDrop = time + 0.9 + Math.random() * 1.2;
-        splash(1 + Math.round(Math.random()), 1, goingRight);
       }
       moveDrops(delta);
       render();

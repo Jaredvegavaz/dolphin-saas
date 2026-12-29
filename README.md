@@ -124,11 +124,11 @@ Usa un Postgres 16 administrado (Neon, Supabase o RDS), **en la misma región qu
 | `NEXT_PUBLIC_APP_URL` | igual que `BETTER_AUTH_URL` (se fija en el build: redeploy si cambia) |
 | `ENABLE_EXPERIMENTAL_COREPACK` | `1` (para que Vercel use `pnpm@12.26.0` de `packageManager`) |
 
-> Los deployments de **Preview** tienen otra URL: si quieres usarlos, define ahí `BETTER_AUTH_URL`/`NEXT_PUBLIC_APP_URL` con tu dominio de preview y, de preferencia, una base de datos aparte.
+> **Versiones de prueba (Preview):** toman su dirección de Vercel, así que no definas ahí `BETTER_AUTH_URL` ni `NEXT_PUBLIC_APP_URL`. Dales una base de datos aparte con `DATABASE_URL`, `DIRECT_URL`, `BETTER_AUTH_SECRET` y `DEMO_DATABASE=1`, solo en *Preview*: cada build aplica las migraciones, carga Casa Marea Demo si la base está vacía y muestra los accesos de ejemplo. Nunca pongas `DEMO_DATABASE` junto a la base real. Mantén activa la protección de Vercel: las contraseñas de ejemplo son públicas.
 
 ### 5.3 Migraciones
 
-Se aplican **solas en cada deploy de producción** (`VERCEL_ENV=production`) con `prisma migrate deploy` sobre `DIRECT_URL`; los previews nunca migran. Para correrlas a mano:
+Se aplican **solas en cada deploy de producción** (`VERCEL_ENV=production`) con `prisma migrate deploy` sobre `DIRECT_URL`; los previews solo migran una base marcada con `DEMO_DATABASE=1`. Para correrlas a mano:
 
 ```bash
 DATABASE_URL="<url-directa>" pnpm --filter @dolphin/db exec prisma migrate deploy

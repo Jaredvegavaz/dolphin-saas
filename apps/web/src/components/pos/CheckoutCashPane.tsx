@@ -1,7 +1,7 @@
 "use client";
 
-import { CheckCircle2, Trash2 } from "lucide-react";
-import { GlassPanel, NumericKeypad, cn } from "@dolphin/ui";
+import { Trash2 } from "lucide-react";
+import { Button, NumericKeypad, cn } from "@dolphin/ui";
 import { formatMxn, type PosPaymentMethodDto } from "./types";
 
 export interface PendingTender {
@@ -23,100 +23,68 @@ export function CheckoutTenderList({
 }) {
   if (tenders.length === 0) return null;
   return (
-    <div className="flex flex-col gap-1.5 rounded-[var(--radius-control)] border border-[var(--border-subtle)] p-2.5">
-      <span className="text-xs font-semibold text-[var(--ink-secondary)]">
-        Pagos en esta operación
-      </span>
+    <ul aria-label="Pagos agregados" className="flex flex-col">
       {tenders.map((t) => (
-        <div key={t.key} className="flex items-center justify-between text-xs">
+        <li key={t.key} className="flex items-center justify-between gap-2 text-sm">
           <span>
             {t.methodName}
-            {t.tipCents > 0 ? ` (+propina ${formatMxn(t.tipCents)})` : ""}
+            {t.tipCents > 0 ? ` (propina ${formatMxn(t.tipCents)})` : ""}
           </span>
-          <div className="flex items-center gap-2">
-            <span className="tabular-nums font-semibold">
+          <span className="flex items-center gap-1">
+            <span className="font-semibold tabular-nums">
               {formatMxn(t.amountCents + t.tipCents)}
             </span>
-            <button
+            <Button
               type="button"
-              aria-label="Eliminar abono"
+              variant="ghost"
+              size="icon"
+              aria-label={`Quitar el pago con ${t.methodName}`}
               onClick={() => onRemove(t.key)}
-              className="cursor-pointer text-[var(--status-danger)]"
             >
-              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </span>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 
+/** What the customer hands over in cash and what goes back. */
 export function CheckoutCashPane({
-  isCash,
-  currentMethod,
-  currentAmountCents,
-  currentTipCents,
   tenderedCents,
   changeCents,
   isChangeValid,
   cashTenderRaw,
   onCashTenderChange,
 }: {
-  isCash: boolean;
-  currentMethod: PosPaymentMethodDto | null;
-  currentAmountCents: number;
-  currentTipCents: number;
   tenderedCents: number;
   changeCents: number;
   isChangeValid: boolean;
   cashTenderRaw: string;
   onCashTenderChange: (val: string) => void;
 }) {
-  if (!isCash) {
-    return (
-      <GlassPanel
-        plane={1}
-        radius="card"
-        className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center"
-      >
-        <CheckCircle2 className="h-8 w-8 text-[var(--accent-secondary)]" aria-hidden="true" />
-        <p className="text-sm font-semibold text-[var(--ink-primary)]">
-          {currentMethod?.name ?? "Pago electrónico"}
-        </p>
-        <p className="tabular-nums text-xl font-semibold text-[var(--ink-primary)]">
-          {formatMxn(currentAmountCents + currentTipCents)}
-        </p>
-        {currentTipCents > 0 ? (
-          <p className="tabular-nums text-xs text-[var(--ink-secondary)]">
-            Incluye {formatMxn(currentTipCents)} de propina
-          </p>
-        ) : null}
-      </GlassPanel>
-    );
-  }
-
   return (
     <div className="flex flex-col gap-3">
-      <GlassPanel plane={1} radius="card" className="flex flex-col gap-1 p-3">
-        <div className="flex justify-between text-xs text-[var(--ink-secondary)]">
-          <span>Recibido</span>
-          <span className="tabular-nums font-semibold text-[var(--ink-primary)]">
+      <dl className="flex flex-col gap-1">
+        <div className="flex items-baseline justify-between text-sm text-[var(--ink-secondary)]">
+          <dt>Recibes</dt>
+          <dd className="text-lg font-semibold tabular-nums text-[var(--ink-primary)]">
             {formatMxn(tenderedCents)}
-          </span>
+          </dd>
         </div>
-        <div className="flex justify-between text-sm font-semibold">
-          <span>Cambio a entregar</span>
-          <span
+        <div className="flex items-baseline justify-between text-sm text-[var(--ink-secondary)]">
+          <dt>Cambio</dt>
+          <dd
             className={cn(
-              "tabular-nums",
-              isChangeValid ? "text-[var(--status-available)]" : "text-[var(--status-danger)]",
+              "text-lg font-semibold tabular-nums",
+              isChangeValid ? "text-[var(--ink-primary)]" : "text-[var(--status-danger)]",
             )}
           >
-            {formatMxn(changeCents)}
-          </span>
+            {isChangeValid ? formatMxn(changeCents) : "Falta dinero"}
+          </dd>
         </div>
-      </GlassPanel>
+      </dl>
       <NumericKeypad
         value={cashTenderRaw}
         onValueChange={onCashTenderChange}

@@ -212,7 +212,7 @@ export async function requestWaiterBillAction(
       const dto = await loadOrderDetailDto(tx, ctx, order.id);
       if (!dto) return { error: "No pudimos cargar el pedido" as const };
 
-      const receiptText = await enqueueOrderReceiptPrintJob(tx, ctx, dto, "PRE_BILL", {
+      const { text: receiptText } = await enqueueOrderReceiptPrintJob(tx, ctx, dto, "PRE_BILL", {
         tipPresetBps: terminal?.tipPresetBps,
       });
 

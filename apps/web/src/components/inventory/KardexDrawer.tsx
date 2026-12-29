@@ -58,14 +58,15 @@ export function KardexDrawer({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="max-w-2xl">
         <SheetHeader>
-          <SheetTitle>{item ? `Movimientos · ${item.name}` : "Movimientos"}</SheetTitle>
+          <SheetTitle>{item ? `Movimientos de ${item.name}` : "Movimientos"}</SheetTitle>
           <SheetDescription>
-            Lo más reciente que entró, salió o se ajustó en el inventario.
+            Lo último que entró y salió.
           </SheetDescription>
         </SheetHeader>
 
         <div className="mt-4 flex flex-col gap-4">
           <ListToolbar
+            itemCount={moves.length}
             filters={[
               {
                 id: "kind",

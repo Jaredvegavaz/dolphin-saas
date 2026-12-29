@@ -336,7 +336,10 @@ export async function loadFinanceWorkspaceData(
     },
     overview,
     moves: moves.map(serializeAccountMove),
-    pendingShifts,
+    // An empty shift has nothing to add up, so it is never pending.
+    pendingShifts: pendingShifts.filter(
+      (shift) => shift.ordersCount > 0 || shift.closingDiffCents !== 0,
+    ),
     expenses: expenses.map(serializeExpenseClaim),
     employees,
     fiscalConfig: fiscalConfig ? serializeFiscalConfig(fiscalConfig) : null,

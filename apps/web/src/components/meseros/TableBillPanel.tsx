@@ -1,7 +1,7 @@
 "use client";
 
 import { Flame, Lock, Receipt, Trash2, WifiOff } from "lucide-react";
-import { Badge, Button, EmptyState, GlassPanel } from "@dolphin/ui";
+import { Button, EmptyState, GlassPanel, cn } from "@dolphin/ui";
 import { esMxMessages } from "@dolphin/i18n";
 import type { WaiterPermissionsDto } from "@/components/meseros/types";
 import {
@@ -12,19 +12,14 @@ import {
 } from "@/components/pos/types";
 import type { WaiterOfflineRoundLineSummary } from "@/schemas/waiter";
 
-const KDS_STATUS_LABELS: Record<
-  KdsItemStatusDto,
-  {
-    label: string;
-    variant: "neutral" | "occupied" | "available" | "warning" | "danger";
-  }
-> = {
-  PENDING: { label: "Pendiente", variant: "neutral" },
-  IN_PREP: { label: "En cocina", variant: "warning" },
-  READY: { label: "Listo", variant: "available" },
-  DELIVERED: { label: "Entregado", variant: "occupied" },
-  CANCELLED: { label: "Cancelado", variant: "danger" },
+const LINE_STATUS: Record<KdsItemStatusDto, { label: string; className: string }> = {
+  PENDING: { label: "En cocina, sin empezar", className: "text-[var(--ink-muted)]" },
+  IN_PREP: { label: "En cocina", className: "text-[var(--ink-muted)]" },
+  READY: { label: "Listo para recoger", className: "font-medium text-[var(--accent-primary)]" },
+  DELIVERED: { label: "Entregado", className: "text-[var(--ink-muted)]" },
+  CANCELLED: { label: "Cancelado", className: "text-[var(--status-danger)]" },
 };
+const NOT_SENT = { label: "Sin enviar", className: "font-medium text-[var(--status-warning)]" };
 
 export interface PendingOfflineLineView extends WaiterOfflineRoundLineSummary {
   roundUuid: string;
@@ -56,131 +51,74 @@ export function TableBillPanel({
   onRequestBill,
   onOpenVoidAccount,
 }: TableBillPanelProps) {
+  const usedCourses = order.courses.filter((course) =>
+    visibleLines.some((line) => line.orderCourseId === course.id),
+  );
+  // With a single course there is nothing to hold back.
+  const heldCourses = usedCourses.filter(
+    (course) => usedCourses.length > 1 && !course.fired,
+  );
+
   return (
     <div className="flex flex-col gap-3">
       {pendingOfflineLines.length > 0 ? (
-        <GlassPanel
-          plane={2}
-          radius="card"
-          className="flex flex-col gap-2 border border-[var(--status-warning)] bg-[var(--status-warning-soft)] p-3"
-        >
-          <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink-primary)]">
-            <WifiOff className="h-4 w-4 text-[var(--status-warning)]" aria-hidden="true" />
-            <span>Pendiente de sincronizar ({pendingOfflineLines.length})</span>
-          </div>
-          {pendingOfflineLines.map((pl, idx) => (
-            <div
-              key={`${pl.roundUuid}-${idx}`}
-              className="flex items-center justify-between text-xs text-[var(--ink-primary)]"
-            >
+        <div className="flex flex-col gap-1.5 rounded-[var(--radius-card)] bg-[var(--status-warning-soft)] px-4 py-3 text-sm text-[var(--ink-primary)]">
+          <p className="flex items-center gap-2 font-medium text-[var(--status-warning)]">
+            <WifiOff className="h-5 w-5" aria-hidden="true" />
+            Se envía a cocina cuando vuelva la red
+          </p>
+          {pendingOfflineLines.map((line, index) => (
+            <p key={`${line.roundUuid}-${index}`} className="flex justify-between gap-3">
               <span>
-                {pl.qty}× {pl.name}
+                {line.qty} {line.name}
               </span>
-              <span className="tabular-nums font-medium">{formatMxn(pl.subtotalCents)}</span>
-            </div>
+              <span className="tabular-nums">{formatMxn(line.subtotalCents)}</span>
+            </p>
           ))}
-        </GlassPanel>
+        </div>
       ) : null}
 
-      {order.courses.length > 0 ? (
+      {heldCourses.length > 0 ? (
         <div className="flex flex-wrap gap-2">
-          {order.courses.map((course) => {
-            const hasItems = visibleLines.some((l) => l.orderCourseId === course.id);
-            if (!hasItems) return null;
-            return (
-              <Button
-                key={course.id}
-                type="button"
-                variant={course.fired ? "glass" : "brand"}
-                size="sm"
-                disabled={course.fired}
-                loading={firingCourseId === course.id}
-                onClick={() => onFireCourse(course.id)}
-              >
-                <Flame className="h-4 w-4" aria-hidden="true" />
-                <span>
-                  {course.fired ? `${course.name} marchado` : `Marchar ${course.name}`}
-                </span>
-              </Button>
-            );
-          })}
+          {heldCourses.map((course) => (
+            <Button
+              key={course.id}
+              type="button"
+              variant="glass"
+              className="flex-1"
+              loading={firingCourseId === course.id}
+              onClick={() => onFireCourse(course.id)}
+            >
+              <Flame className="h-5 w-5" aria-hidden="true" />
+              Marchar {course.name}
+            </Button>
+          ))}
         </div>
       ) : null}
 
       {visibleLines.length === 0 ? (
         <GlassPanel plane={2} radius="card">
           <EmptyState
-            title="Mesa sin platillos enviados"
-            description="Cambia a 'Agregar ronda' para capturar el primer pedido."
+            title="Todavía no piden nada"
+            description="Regresa al menú para tomar el primer pedido."
           />
         </GlassPanel>
       ) : (
-        <div className="flex flex-col gap-2">
-          {visibleLines.map((line) => {
-            const isSent = line.sentQty >= 0.0001;
-            const statusInfo = KDS_STATUS_LABELS[line.kdsItemStatus];
-            const canDeleteLine = !isSent || permissions.canVoidOrDiscount;
-
-            return (
-              <GlassPanel
+        <GlassPanel asChild plane={2} radius="card" className="overflow-hidden">
+          <ul className="divide-y divide-[var(--border-subtle)]">
+            {visibleLines.map((line) => (
+              <BillLine
                 key={line.id}
-                plane={2}
-                radius="card"
-                className="flex items-center justify-between gap-3 border border-[var(--border-subtle)] p-3"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="tabular-nums text-sm font-semibold text-[var(--accent-secondary)]">
-                      {line.qty}×
-                    </span>
-                    <span className="truncate text-sm font-semibold text-[var(--ink-primary)]">
-                      {line.productNameSnapshot}
-                    </span>
-                    <Badge variant={statusInfo.variant}>{statusInfo.label}</Badge>
-                  </div>
-                  {line.modifiers.length > 0 || line.kitchenNote ? (
-                    <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
-                      {[line.modifiers.map((m) => m.name).join(", "), line.kitchenNote]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </p>
-                  ) : null}
-                  <span className="tabular-nums mt-1 inline-block text-xs font-medium text-[var(--ink-primary)]">
-                    {formatMxn(line.subtotalInclCents)}
-                  </span>
-                </div>
-
-                {canDeleteLine ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Cancelar ${line.productNameSnapshot}`}
-                    onClick={() => onVoidLineSelect(line)}
-                    className="text-[var(--status-danger)]"
-                  >
-                    <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                ) : (
-                  <span
-                    title="Solo caja o gerente puede cancelar platillos ya enviados"
-                    className="inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2.5 text-[11px] font-medium text-[var(--ink-muted)]"
-                  >
-                    <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Enviado</span>
-                  </span>
-                )}
-              </GlassPanel>
-            );
-          })}
-        </div>
+                line={line}
+                canVoidSent={permissions.canVoidOrDiscount}
+                onVoid={() => onVoidLineSelect(line)}
+              />
+            ))}
+          </ul>
+        </GlassPanel>
       )}
 
-      <GlassPanel
-        plane={3}
-        radius="card"
-        className="flex flex-col gap-3 border border-[var(--border-subtle)] p-4"
-      >
+      <GlassPanel plane={2} radius="card" className="flex flex-col gap-3 p-4">
         <div className="flex items-center justify-between text-sm">
           <span className="text-[var(--ink-secondary)]">Subtotal</span>
           <span className="tabular-nums font-medium">{formatMxn(order.subtotalExclCents)}</span>
@@ -189,9 +127,9 @@ export function TableBillPanel({
           <span className="text-[var(--ink-secondary)]">Impuestos</span>
           <span className="tabular-nums font-medium">{formatMxn(order.taxCents)}</span>
         </div>
-        <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-2 text-base font-semibold">
-          <span>Total de la mesa</span>
-          <span className="tabular-nums">{formatMxn(order.totalCents)}</span>
+        <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-3 text-base font-semibold">
+          <span>Total</span>
+          <span className="text-2xl tracking-[-0.02em] tabular-nums">{formatMxn(order.totalCents)}</span>
         </div>
 
         <Button
@@ -201,9 +139,9 @@ export function TableBillPanel({
           disabled={order.totalCents <= 0}
           loading={requestingBill}
           onClick={onRequestBill}
-          className="min-h-12 w-full"
+          className="w-full"
         >
-          <Receipt className="h-4 w-4" aria-hidden="true" />
+          <Receipt className="h-5 w-5" aria-hidden="true" />
           <span>
             {order.billRequested
               ? "Reimprimir pre-cuenta"
@@ -214,8 +152,7 @@ export function TableBillPanel({
         {permissions.canVoidOrDiscount ? (
           <Button
             type="button"
-            variant="glass"
-            size="sm"
+            variant="ghost"
             onClick={onOpenVoidAccount}
             className="w-full text-[var(--status-danger)]"
           >
@@ -224,5 +161,51 @@ export function TableBillPanel({
         ) : null}
       </GlassPanel>
     </div>
+  );
+}
+
+function BillLine({
+  line,
+  canVoidSent,
+  onVoid,
+}: {
+  line: PosOrderLineDto;
+  canVoidSent: boolean;
+  onVoid: () => void;
+}) {
+  const isSent = line.sentQty >= 0.0001;
+  const status = isSent ? LINE_STATUS[line.kdsItemStatus] : NOT_SENT;
+  const extras = [...line.modifiers.map((modifier) => modifier.name), line.kitchenNote]
+    .filter(Boolean)
+    .join(", ");
+  return (
+    <li className="flex min-h-18 items-center gap-3 px-4 py-2.5">
+      <span className="min-w-6 self-start text-base font-semibold tabular-nums">{line.qty}</span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-base font-medium leading-snug text-[var(--ink-primary)]">
+          {line.productNameSnapshot}
+        </span>
+        {extras ? <span className="text-sm text-[var(--ink-muted)]">{extras}</span> : null}
+        <span className={cn("text-sm", status.className)}>{status.label}</span>
+      </span>
+      <span className="text-base font-medium tabular-nums">{formatMxn(line.subtotalInclCents)}</span>
+      {!isSent || canVoidSent ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={`Cancelar ${line.productNameSnapshot}`}
+          onClick={onVoid}
+          className="-mr-2"
+        >
+          <Trash2 className="h-5 w-5" aria-hidden="true" />
+        </Button>
+      ) : (
+        <Lock
+          className="h-4 w-4 text-[var(--ink-muted)]"
+          aria-label="Solo caja o gerente puede cancelarlo"
+        />
+      )}
+    </li>
   );
 }

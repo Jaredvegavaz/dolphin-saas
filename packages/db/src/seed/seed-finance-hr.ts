@@ -281,7 +281,12 @@ export async function seedFinanceAndHrData(
     const employeeId = requireId(employeeIds, att.employeeBadge, "employee");
     const scheduleId = requireId(shiftScheduleIds, att.scheduleName, "shift schedule");
     const existing = await client.attendanceRecord.findFirst({
-      where: { organizationId, employeeId, notes: att.notes },
+      // Older demos kept the key inside the note.
+      where: {
+        organizationId,
+        employeeId,
+        OR: [{ notes: att.notes }, { notes: { startsWith: `seed:${att.key} ` } }],
+      },
       select: { id: true },
     });
     if (existing) {

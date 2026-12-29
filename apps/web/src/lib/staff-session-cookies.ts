@@ -5,6 +5,7 @@ import {
   type TenantContext,
 } from "@dolphin/db";
 import { clearOperatorCookie } from "./operator-pin";
+import { parseHiddenFeatures } from "./restaurant-features";
 import type { LocationSummary, TenantSessionContext } from "./session";
 import {
   mapPosRoleToMemberRole,
@@ -21,6 +22,9 @@ export const TENANT_LOCATION_SELECT = {
   slug: true,
   postalCode: true,
   address: true,
+  phone: true,
+  ticketHeader: true,
+  ticketFooter: true,
   timezone: true,
   taxZone: true,
   isOpen: true,
@@ -149,6 +153,7 @@ export async function resolveStaffSessionContext(): Promise<TenantSessionContext
       rfc: org.rfc,
       legalName: org.legalName,
       regimenFiscal: org.regimenFiscal,
+      hiddenFeatures: parseHiddenFeatures(org.hiddenFeatures),
     },
     memberRole,
     location: resolvedLocation,

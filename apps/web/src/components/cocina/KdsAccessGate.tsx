@@ -11,13 +11,11 @@ import { esMxMessages, POS_ROLE_LABELS } from "@/lib/i18n";
 export interface KdsAccessGateProps {
   locationId: string;
   locationName: string;
-  currentRoleLabel: string;
 }
 
 export function KdsAccessGate({
   locationId,
   locationName,
-  currentRoleLabel,
 }: KdsAccessGateProps) {
   const router = useRouter();
   const [pin, setPin] = useState("");
@@ -44,7 +42,7 @@ export function KdsAccessGate({
         result.operator.posRole !== "MANAGER"
       ) {
         setError(
-          `El operador ${result.operator.fullName} (${POS_ROLE_LABELS[result.operator.posRole]}) no tiene acceso a Cocina.`,
+          `${result.operator.fullName} (${POS_ROLE_LABELS[result.operator.posRole]}) no trabaja en cocina.`,
         );
         setPin("");
         return;
@@ -66,17 +64,16 @@ export function KdsAccessGate({
         radius="sheet"
         className="flex w-full max-w-md flex-col items-center gap-5 p-6 text-center"
       >
-        <div className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-pill)] bg-[var(--status-warning-soft)] text-[var(--status-warning)]">
+        <div className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-control)] bg-[var(--status-warning-soft)] text-[var(--status-warning)]">
           <ShieldAlert className="h-6 w-6" aria-hidden="true" />
         </div>
 
         <div className="flex flex-col gap-1">
           <h1 className="text-xl font-semibold text-[var(--ink-primary)]">
-            Acceso exclusivo de cocina
+            Entra a la cocina
           </h1>
           <p className="text-sm text-[var(--ink-secondary)]">
-            {locationName} · Perfil actual: {currentRoleLabel}. Ingresa el PIN de
-            cocina o gerencia para operar la pantalla de cocina.
+            {locationName}. Escribe tu PIN de cocina o el de un gerente.
           </p>
         </div>
 
@@ -97,7 +94,7 @@ export function KdsAccessGate({
         <Button asChild variant="glass" size="sm" className="w-full">
           <Link href="/app">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span>Volver al panel principal</span>
+            <span>Volver</span>
           </Link>
         </Button>
       </GlassPanel>

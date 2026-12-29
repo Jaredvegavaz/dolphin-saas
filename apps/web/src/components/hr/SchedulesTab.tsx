@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { CalendarClock, Plus } from "lucide-react";
+import { useState } from "react";
+import { CalendarClock } from "lucide-react";
 import {
   Button,
   Dialog,
@@ -11,27 +11,26 @@ import {
   DialogHeader,
   DialogTitle,
   EmptyState,
+  StatusPill,
   toast,
 } from "@dolphin/ui";
 import {
   deleteShiftAssignmentAction,
   updateShiftAssignmentStatusAction,
 } from "@/actions/hr-assignments";
-import {
-  deleteShiftScheduleAction,
-  toggleShiftScheduleAction,
-} from "@/actions/hr-schedules";
+import { deleteShiftScheduleAction } from "@/actions/hr-schedules";
+import { RowButton, RowList } from "@/components/screen/RowList";
 import type { LocationSummary } from "@/lib/session";
 import type { ShiftAssignmentStatusValue } from "@/schemas/hr";
 import { AssignShiftDialog } from "./AssignShiftDialog";
+import { describeDays, formatClock, formatHour, formatWorkDay } from "./format";
 import { ScheduleFormDialog } from "./ScheduleFormDialog";
-import { ScheduleTemplateCard } from "./ScheduleTemplateCard";
-import { ShiftAssignmentsSection } from "./ShiftAssignmentsSection";
-import type {
-  HrAdminEmployeeDto,
-  ShiftAssignmentDto,
-  ShiftScheduleDto,
-} from "./types";
+import { SHIFT_STATUS_LABELS, ShiftDialog } from "./ShiftDialog";
+import type { HrAdminEmployeeDto, ShiftAssignmentDto, ShiftScheduleDto } from "./types";
+
+const ROW_GRID = "md:grid-cols-[minmax(0,1fr)_auto_1rem]";
+
+type DeleteTarget = { kind: "schedule" | "shift"; id: string; label: string };
 
 export function SchedulesTab({
   schedules,
@@ -43,6 +42,8 @@ export function SchedulesTab({
   activeLocation,
   todayStr,
   canManageTeam,
+  creating,
+  onCreatingChange,
 }: {
   schedules: ShiftScheduleDto[];
   onSchedulesChange: (next: ShiftScheduleDto[]) => void;
@@ -53,231 +54,177 @@ export function SchedulesTab({
   activeLocation: LocationSummary;
   todayStr: string;
   canManageTeam: boolean;
+  creating: "shift" | "schedule" | null;
+  onCreatingChange: (creating: "shift" | "schedule" | null) => void;
 }) {
-  const [branchFilter, setBranchFilter] = useState("ALL");
-  const [scheduleOpen, setScheduleOpen] = useState(false);
-  const [editingSchedule, setEditingSchedule] =
-    useState<ShiftScheduleDto | null>(null);
-  const [assignOpen, setAssignOpen] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<
-    | { kind: "schedule"; id: string; label: string }
-    | { kind: "assignment"; id: string; label: string }
-    | null
-  >(null);
-  const [deleting, setDeleting] = useState(false);
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [showsAllBranches, setShowsAllBranches] = useState(false);
+  const [editing, setEditing] = useState<ShiftScheduleDto | null>(null);
+  const [openShift, setOpenShift] = useState<ShiftAssignmentDto | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const visibleSchedules = useMemo(
-    () =>
-      branchFilter === "ALL"
-        ? schedules
-        : schedules.filter((s) => s.locationId === branchFilter),
-    [branchFilter, schedules],
-  );
+  // The branch is already chosen in the menu: the lists follow it.
+  const inScope = (row: { locationId: string }) =>
+    showsAllBranches || row.locationId === activeLocation.id;
+  const visibleSchedules = schedules.filter(inScope);
+  const visibleShifts = assignments.filter(inScope);
+  const hiddenRows =
+    schedules.length + assignments.length - visibleSchedules.length - visibleShifts.length;
 
-  const visibleAssignments = useMemo(
-    () =>
-      branchFilter === "ALL"
-        ? assignments
-        : assignments.filter((a) => a.locationId === branchFilter),
-    [assignments, branchFilter],
-  );
-
-  function upsertLocalSchedule(saved: ShiftScheduleDto) {
-    const exists = schedules.some((s) => s.id === saved.id);
+  function saveLocally(saved: ShiftScheduleDto) {
+    const exists = schedules.some((schedule) => schedule.id === saved.id);
     onSchedulesChange(
       exists
-        ? schedules.map((s) => (s.id === saved.id ? saved : s))
+        ? schedules.map((schedule) => (schedule.id === saved.id ? saved : schedule))
         : [...schedules, saved],
     );
   }
 
-  async function handleToggleSchedule(sched: ShiftScheduleDto) {
-    setBusyId(sched.id);
+  async function changeStatus(shift: ShiftAssignmentDto, status: ShiftAssignmentStatusValue) {
+    setBusy(true);
     try {
-      const res = await toggleShiftScheduleAction({
-        scheduleId: sched.id,
-        isActive: !sched.isActive,
-      });
-      if (!res.ok) {
-        toast.error(res.error);
-        return;
-      }
-      upsertLocalSchedule(res.data);
-      toast.success(res.data.isActive ? "Horario activado" : "Horario pausado");
-    } finally {
-      setBusyId(null);
-    }
-  }
-
-  async function handleStatusChange(
-    assignment: ShiftAssignmentDto,
-    status: ShiftAssignmentStatusValue,
-  ) {
-    setBusyId(assignment.id);
-    try {
-      const res = await updateShiftAssignmentStatusAction({
-        assignmentId: assignment.id,
-        status,
-      });
-      if (!res.ok) {
-        toast.error(res.error);
+      const result = await updateShiftAssignmentStatusAction({ assignmentId: shift.id, status });
+      if (!result.ok) {
+        toast.error(result.error);
         return;
       }
       onAssignmentsChange(
-        assignments.map((a) => (a.id === res.data.id ? res.data : a)),
+        assignments.map((item) => (item.id === result.data.id ? result.data : item)),
       );
-      toast.success("Estado de turno actualizado");
+      setOpenShift(result.data);
     } finally {
-      setBusyId(null);
+      setBusy(false);
     }
   }
 
-  async function confirmDelete() {
-    if (!deleteTarget) return;
-    setDeleting(true);
+  async function confirmDelete(target: DeleteTarget) {
+    setBusy(true);
     try {
-      if (deleteTarget.kind === "schedule") {
-        const res = await deleteShiftScheduleAction({
-          scheduleId: deleteTarget.id,
-        });
-        if (!res.ok) {
-          toast.error(res.error);
-          return;
-        }
-        onSchedulesChange(schedules.filter((s) => s.id !== deleteTarget.id));
-        toast.success("Horario eliminado");
-      } else {
-        const res = await deleteShiftAssignmentAction({
-          assignmentId: deleteTarget.id,
-        });
-        if (!res.ok) {
-          toast.error(res.error);
-          return;
-        }
-        onAssignmentsChange(
-          assignments.filter((a) => a.id !== deleteTarget.id),
-        );
-        toast.success("Turno eliminado");
+      const result =
+        target.kind === "schedule"
+          ? await deleteShiftScheduleAction({ scheduleId: target.id })
+          : await deleteShiftAssignmentAction({ assignmentId: target.id });
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
       }
+      if (target.kind === "schedule") {
+        onSchedulesChange(schedules.filter((schedule) => schedule.id !== target.id));
+      } else {
+        onAssignmentsChange(assignments.filter((shift) => shift.id !== target.id));
+      }
+      toast.success(target.kind === "schedule" ? "Horario eliminado" : "Turno eliminado");
       setDeleteTarget(null);
     } finally {
-      setDeleting(false);
+      setBusy(false);
     }
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      {locations.length > 1 ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant={branchFilter === "ALL" ? "brand" : "glass"}
-            onClick={() => setBranchFilter("ALL")}
-          >
-            Todas las sucursales
-          </Button>
-          {locations.map((loc) => (
-            <Button
-              key={loc.id}
-              type="button"
-              size="sm"
-              variant={branchFilter === loc.id ? "brand" : "glass"}
-              onClick={() => setBranchFilter(loc.id)}
-            >
-              {loc.name}
-            </Button>
-          ))}
-        </div>
-      ) : null}
-
-      <section className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-semibold text-[var(--ink-primary)]">
-              Plantillas de horario
-            </h2>
-            <p className="text-xs text-[var(--ink-secondary)]">
-              Turnos base por sucursal con descanso no pagado y días de operación.
-            </p>
-          </div>
-          {canManageTeam ? (
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              onClick={() => {
-                setEditingSchedule(null);
-                setScheduleOpen(true);
-              }}
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>Nuevo horario</span>
-            </Button>
-          ) : null}
-        </div>
-
-        {visibleSchedules.length === 0 ? (
+    <div className="flex flex-col gap-5">
+      <section className="flex flex-col gap-2" aria-labelledby="shifts-title">
+        <h2 id="shifts-title" className="text-base font-semibold text-[var(--ink-primary)]">
+          Quién trabaja
+        </h2>
+        {visibleShifts.length === 0 ? (
           <EmptyState
             icon={<CalendarClock className="h-6 w-6" aria-hidden="true" />}
-            title="Sin plantillas de horario"
-            description="Crea horarios como Matutino o Vespertino para asignarlos al equipo."
+            title="Nadie tiene turno asignado"
+            description="Asigna un turno a cada persona para saber a qué hora le toca."
           />
         ) : (
-          <div className="grid gap-3 md:grid-cols-2">
-            {visibleSchedules.map((sched) => (
-              <ScheduleTemplateCard
-                key={sched.id}
-                schedule={sched}
-                canManageTeam={canManageTeam}
-                isBusy={busyId === sched.id}
-                onEdit={(target) => {
-                  setEditingSchedule(target);
-                  setScheduleOpen(true);
-                }}
-                onToggle={handleToggleSchedule}
-                onDelete={(target) =>
-                  setDeleteTarget({
-                    kind: "schedule",
-                    id: target.id,
-                    label: target.name,
-                  })
+          <RowList label="Turnos asignados">
+            {visibleShifts.map((shift) => (
+              <RowButton
+                key={shift.id}
+                gridClassName={ROW_GRID}
+                title={shift.employeeName}
+                subtitle={
+                  <span className="tabular-nums">
+                    {formatWorkDay(shift.shiftDateIso)} ·{" "}
+                    {formatClock(shift.startsAtIso, activeLocation.timezone)} a{" "}
+                    {formatClock(shift.endsAtIso, activeLocation.timezone)}
+                    {showsAllBranches ? ` · ${shift.locationName}` : ""}
+                  </span>
                 }
-              />
+                onOpen={() => setOpenShift(shift)}
+              >
+                <span>
+                  {shift.status === "SCHEDULED" ? null : (
+                    <StatusPill variant={shift.status === "NO_SHOW" ? "danger" : "neutral"}>
+                      {SHIFT_STATUS_LABELS[shift.status]}
+                    </StatusPill>
+                  )}
+                </span>
+              </RowButton>
             ))}
-          </div>
+          </RowList>
         )}
       </section>
 
-      <ShiftAssignmentsSection
-        assignments={visibleAssignments}
-        timezone={activeLocation.timezone}
-        canManageTeam={canManageTeam}
-        busyId={busyId}
-        onOpenAssign={() => setAssignOpen(true)}
-        onStatusChange={handleStatusChange}
-        onRequestDelete={(item) =>
-          setDeleteTarget({
-            kind: "assignment",
-            id: item.id,
-            label: `${item.employeeName} (${item.shiftDateIso.slice(0, 10)})`,
-          })
-        }
-      />
+      <section className="flex flex-col gap-2" aria-labelledby="schedules-title">
+        <h2 id="schedules-title" className="text-base font-semibold text-[var(--ink-primary)]">
+          Tus horarios
+        </h2>
+        {visibleSchedules.length === 0 ? (
+          <p className="text-sm text-[var(--ink-secondary)]">
+            Guarda los que más usas, como Mañana o Tarde, y asígnalos con un toque.
+          </p>
+        ) : (
+          <RowList label="Horarios guardados">
+            {visibleSchedules.map((schedule) => (
+              <RowButton
+                key={schedule.id}
+                gridClassName={ROW_GRID}
+                title={schedule.name}
+                subtitle={
+                  <span className="tabular-nums">
+                    {formatHour(schedule.startTimeHHMM)} a {formatHour(schedule.endTimeHHMM)} ·{" "}
+                    {describeDays(schedule.daysOfWeek)}
+                    {showsAllBranches ? ` · ${schedule.locationName}` : ""}
+                  </span>
+                }
+                onOpen={() => canManageTeam && setEditing(schedule)}
+              >
+                <span>
+                  {schedule.isActive ? null : <StatusPill variant="neutral">Pausado</StatusPill>}
+                </span>
+              </RowButton>
+            ))}
+          </RowList>
+        )}
+      </section>
+
+      {hiddenRows > 0 || showsAllBranches ? (
+        <Button
+          type="button"
+          variant="ghost"
+          className="-ml-3 self-start"
+          onClick={() => setShowsAllBranches((shown) => !shown)}
+        >
+          {showsAllBranches ? "Ver solo esta sucursal" : "Ver también las otras sucursales"}
+        </Button>
+      ) : null}
 
       <ScheduleFormDialog
-        open={scheduleOpen}
-        onOpenChange={setScheduleOpen}
-        editing={editingSchedule}
+        open={creating === "schedule" || editing !== null}
+        onOpenChange={(open) => {
+          if (open) return;
+          setEditing(null);
+          onCreatingChange(null);
+        }}
+        editing={editing}
         locations={locations}
         defaultLocationId={activeLocation.id}
-        onSaved={upsertLocalSchedule}
+        onSaved={saveLocally}
+        onDelete={(schedule) => {
+          setEditing(null);
+          setDeleteTarget({ kind: "schedule", id: schedule.id, label: schedule.name });
+        }}
       />
-
       <AssignShiftDialog
-        open={assignOpen}
-        onOpenChange={setAssignOpen}
+        open={creating === "shift"}
+        onOpenChange={(open) => !open && onCreatingChange(null)}
         locations={locations}
         defaultLocationId={activeLocation.id}
         defaultDate={todayStr}
@@ -285,36 +232,41 @@ export function SchedulesTab({
         schedules={schedules}
         onCreated={(created) => onAssignmentsChange([created, ...assignments])}
       />
+      <ShiftDialog
+        shift={openShift}
+        timezone={activeLocation.timezone}
+        canManageTeam={canManageTeam}
+        busy={busy}
+        onClose={() => setOpenShift(null)}
+        onStatusChange={(shift, status) => void changeStatus(shift, status)}
+        onDelete={(shift) => {
+          setOpenShift(null);
+          setDeleteTarget({
+            kind: "shift",
+            id: shift.id,
+            label: `el turno de ${shift.employeeName}`,
+          });
+        }}
+      />
 
       <Dialog
-        open={Boolean(deleteTarget)}
+        open={deleteTarget !== null}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
       >
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>Confirmar eliminación</DialogTitle>
-            <DialogDescription>
-              ¿Deseas eliminar{" "}
-              <strong className="text-[var(--ink-primary)]">
-                {deleteTarget?.label}
-              </strong>
-              ? Las asistencias históricas conservarán sus marcas de tiempo.
-            </DialogDescription>
+            <DialogTitle>¿Eliminar {deleteTarget?.label}?</DialogTitle>
+            <DialogDescription>Las asistencias ya registradas se conservan.</DialogDescription>
           </DialogHeader>
           <DialogFooter className="mt-4">
-            <Button
-              type="button"
-              variant="glass"
-              onClick={() => setDeleteTarget(null)}
-              disabled={deleting}
-            >
+            <Button type="button" variant="ghost" onClick={() => setDeleteTarget(null)}>
               Cancelar
             </Button>
             <Button
               type="button"
               variant="danger"
-              loading={deleting}
-              onClick={confirmDelete}
+              loading={busy}
+              onClick={() => deleteTarget && void confirmDelete(deleteTarget)}
             >
               Eliminar
             </Button>

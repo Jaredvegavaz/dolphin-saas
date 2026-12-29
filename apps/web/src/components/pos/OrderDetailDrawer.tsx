@@ -33,6 +33,7 @@ import {
   type PosPaymentMethodDto,
   type PosPermissionsDto,
 } from "./types";
+import { TicketPaper } from "@/components/screen/TicketPaper";
 
 const PRINT_STATUS_LABELS: Record<string, string> = {
   PENDING: "Sin imprimir",
@@ -229,7 +230,7 @@ export function OrderDetailDrawer({
                 <Link
                   href={
                     order.tableId && !order.splitParentOrderId
-                      ? `/app/mesas/${order.tableId}`
+                      ? `/pos?tableId=${order.tableId}`
                       : `/pos?orderId=${order.id}`
                   }
                 >
@@ -331,9 +332,7 @@ export function OrderDetailDrawer({
                   <Badge variant="neutral">{PRINT_STATUS_LABELS[order.printJobs[0].status] ?? order.printJobs[0].status}</Badge>
                 ) : null}
               </div>
-              <pre className="max-h-60 overflow-auto rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3 font-mono text-xs leading-relaxed text-[var(--ink-primary)]">
-                {detail.receiptText}
-              </pre>
+              <TicketPaper text={detail.receiptText} />
             </div>
           </>
         ) : null}

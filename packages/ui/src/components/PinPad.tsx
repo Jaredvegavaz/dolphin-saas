@@ -22,6 +22,8 @@ export interface PinPadProps {
   submitLabel?: string;
   clearLabel?: string;
   backspaceLabel?: string;
+  /** Without the surrounding card, for screens that only ask for the PIN. */
+  plain?: boolean;
   className?: string;
 }
 
@@ -31,7 +33,7 @@ function sanitizePin(raw: string, maxLength: number): string {
   return raw.replace(/\D/g, "").slice(0, maxLength);
 }
 
-/** Tactile >=56px glass numeric keypad for employee PIN login and terminal unlock. */
+/** Numeric keypad with >=64px keys for employee PIN login and terminal unlock. */
 export function PinPad({
   value,
   defaultValue = "",
@@ -47,6 +49,7 @@ export function PinPad({
   submitLabel = "Confirmar",
   clearLabel = "Limpiar",
   backspaceLabel = "Borrar",
+  plain = false,
   className,
 }: PinPadProps) {
   const safeMaxLength = Math.max(1, maxLength);
@@ -135,7 +138,7 @@ export function PinPad({
   };
 
   const keyButtonClass = cn(
-    "spatial-focus-ring inline-flex min-h-14 min-w-14 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--glass-plane-2)] text-xl font-semibold text-[var(--ink-primary)] shadow-[var(--elevation-1)] select-none tabular-nums",
+    "spatial-focus-ring inline-flex min-h-16 min-w-14 items-center justify-center rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--glass-plane-2)] text-2xl font-medium text-[var(--ink-primary)] select-none tabular-nums",
     "transition-[transform,background-color,border-color] duration-150 ease-[var(--ease-out)]",
     !isBlocked && "spatial-hover-glass cursor-pointer",
     !isBlocked && !reducedMotion && "active:scale-[0.97]",
@@ -143,7 +146,7 @@ export function PinPad({
   );
 
   const utilityButtonClass = cn(
-    "spatial-focus-ring inline-flex min-h-14 min-w-14 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-subtle)] text-sm font-medium text-[var(--ink-secondary)] select-none",
+    "spatial-focus-ring inline-flex min-h-16 min-w-14 items-center justify-center rounded-[var(--radius-card)] text-sm font-medium text-[var(--ink-secondary)] select-none",
     "transition-[transform,background-color,color] duration-150 ease-[var(--ease-out)]",
     !isBlocked && "spatial-hover-surface cursor-pointer",
     !isBlocked && !reducedMotion && "active:scale-[0.97]",
@@ -160,7 +163,8 @@ export function PinPad({
       aria-describedby={error ? errorId : undefined}
       onKeyDown={handleKeyDown}
       className={cn(
-        "spatial-focus-ring flex w-full flex-col items-stretch gap-5 p-6",
+        "spatial-focus-ring flex w-full flex-col items-stretch gap-5",
+        plain ? "bg-transparent! shadow-none!" : "p-6",
         className,
       )}
     >
@@ -195,7 +199,7 @@ export function PinPad({
             : { duration: 0.28, ease: [0.23, 1, 0.32, 1] }
         }
         className={cn(
-          "flex w-full items-center justify-center gap-3 rounded-[var(--radius-control)] py-2",
+          "flex w-full items-center justify-center gap-4.5 rounded-[var(--radius-control)] py-2",
           error && "bg-[var(--status-danger-soft)]",
         )}
       >
@@ -206,12 +210,12 @@ export function PinPad({
               key={index}
               aria-hidden="true"
               className={cn(
-                "h-3 w-3 rounded-[var(--radius-pill)] transition-[background-color] duration-150 ease-[var(--ease-out)]",
+                "h-4 w-4 rounded-[var(--radius-pill)] border-[1.5px] transition-[background-color] duration-150 ease-[var(--ease-out)]",
                 isFilled
                   ? error
-                    ? "bg-[var(--status-danger)]"
-                    : "bg-[var(--accent-secondary)]"
-                  : "bg-[var(--surface-muted)]",
+                    ? "border-[var(--status-danger)] bg-[var(--status-danger)]"
+                    : "border-[var(--accent-primary)] bg-[var(--accent-primary)]"
+                  : "border-[var(--border-control)]",
               )}
             />
           );
@@ -251,7 +255,7 @@ export function PinPad({
         >
           <RotateCcw
             aria-hidden="true"
-            className="h-4 w-4 text-[var(--ink-muted)]"
+            className="h-6 w-6 text-[var(--ink-secondary)]"
             strokeWidth={1.5}
           />
         </button>
@@ -275,7 +279,7 @@ export function PinPad({
         >
           <Delete
             aria-hidden="true"
-            className="h-4 w-4 text-[var(--ink-muted)]"
+            className="h-6 w-6 text-[var(--ink-secondary)]"
             strokeWidth={1.5}
           />
         </button>

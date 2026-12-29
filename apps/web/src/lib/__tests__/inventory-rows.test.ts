@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getFoodCostStatus } from "@/components/inventory/recipe-rows";
-import { buildStockRows, formatStockQty } from "@/components/inventory/stock-rows";
+import { buildStockRows } from "@/components/inventory/stock-rows";
 import type { InventoryItemDto } from "@/components/inventory/types";
 
 function item(name: string, patch: Partial<InventoryItemDto> = {}): InventoryItemDto {
@@ -81,12 +81,6 @@ describe("inventory list rows", () => {
     expect(names({ ...NO_FILTERS, zoneId: "cold" })).toEqual(["Salsa", "Tomate"]);
     expect(names({ ...NO_FILTERS, status: "prep" })).toEqual(["Salsa"]);
     expect(names({ ...NO_FILTERS, search: "ing-tom" })).toEqual(["Tomate"]);
-  });
-
-  it("formats quantities with thousands", () => {
-    expect(formatStockQty("11906.67", "g")).toBe("11,906.67 g");
-    expect(formatStockQty("-1200", "ml")).toBe("-1,200 ml");
-    expect(formatStockQty("72.0000", "pieza")).toBe("72 pieza");
   });
 
   it("classifies food cost against the target", () => {

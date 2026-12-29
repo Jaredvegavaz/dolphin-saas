@@ -1,6 +1,6 @@
 import { toDecimal } from "@dolphin/domain";
 import { computeLiveStockValuationCents } from "@/schemas/inventory";
-import { formatQty } from "./inventory-utils";
+
 import type { InventoryItemDto, ReorderRuleDto } from "./types";
 
 export type StockStatus = "negative" | "low" | "ok" | "unset";
@@ -12,7 +12,7 @@ export const STOCK_STATUS_META: Record<
   StockStatus,
   { label: string; variant: "danger" | "warning" | "available" | "neutral" }
 > = {
-  negative: { label: "Negativo", variant: "danger" },
+  negative: { label: "Revisar conteo", variant: "danger" },
   low: { label: "Por acabarse", variant: "warning" },
   ok: { label: "Suficiente", variant: "available" },
   unset: { label: "Sin mínimo", variant: "neutral" },
@@ -27,13 +27,6 @@ export interface StockRow {
 }
 
 const STATUS_ORDER: Record<StockStatus, number> = { negative: 0, low: 1, ok: 2, unset: 2 };
-
-/** "11906.67" → "11,906.67 g" */
-export function formatStockQty(value: string, symbol: string): string {
-  const [whole = "0", decimals] = formatQty(value, 2).split(".");
-  const grouped = whole.replace(/\B(?=(\d{3})+$)/g, ",");
-  return `${grouped}${decimals ? `.${decimals}` : ""} ${symbol}`;
-}
 
 export function toStockRow(item: InventoryItemDto, zoneId: string = ALL_ZONES): StockRow {
   const inZone = zoneId !== ALL_ZONES;

@@ -12,12 +12,13 @@ import { PIN_LIMIT, takeAttempt } from "@/lib/attempt-limit";
 import { auth } from "@/lib/auth";
 import { extractClientIp } from "@/lib/client-ip";
 import { ensureDemoStaffPins } from "@/lib/demo-auth";
+import { routeAfterPin } from "@/lib/device";
+import { readDeviceMemory, rememberDevice } from "@/lib/device-cookie";
 import { openKitchenOfTheDay } from "@/lib/kitchen-of-the-day";
 import { setOperatorCookie, verifyEmployeePin } from "@/lib/operator-pin";
 import { getServerSession } from "@/lib/session";
 import {
   computePinLookupHash,
-  getDefaultRouteForPosRole,
   mapPosRoleToMemberRole,
 } from "@/lib/staff-session";
 import { setStaffSessionCookie } from "@/lib/staff-session-cookies";
@@ -155,9 +156,14 @@ export async function loginWithEmployeePinAction(
     },
   );
 
+  // Another restaurant's PIN on this device means it is no longer set up for the previous one.
+  const device = await readDeviceMemory();
+  const use = device?.slug === organization.slug ? device.use : null;
+  await rememberDevice({ slug: organization.slug, use });
+
   return {
     ok: true,
-    redirectTo: getDefaultRouteForPosRole(employee.posRole),
+    redirectTo: routeAfterPin(employee.posRole, use),
     employeeName: employee.fullName,
   };
 }

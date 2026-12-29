@@ -21,17 +21,21 @@ import type { PosOrderDetailDto } from "./types";
 const FIELD_ID = "order-allergy";
 const MAX_ALLERGY_LENGTH = 120;
 
+/** The warning stays in sight once declared; declaring it starts in the account options. */
 export function AllergyControl({
   order,
+  open,
+  onOpenChange,
   onOrderUpdated,
 }: {
   order: PosOrderDetailDto;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   onOrderUpdated: (nextOrder: PosOrderDetailDto) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState("");
   const [saving, setSaving] = useState(false);
   const declared = readDeclaredAllergy(order.kitchenNote);
+  const [draft, setDraft] = useState(declared);
 
   async function save(allergy: string) {
     setSaving(true);
@@ -46,7 +50,7 @@ export function AllergyControl({
         return;
       }
       onOrderUpdated(res.data.order);
-      setOpen(false);
+      onOpenChange(false);
       toast.success(allergy ? "Alergia avisada a cocina" : "Aviso de alergia quitado");
     } catch {
       toast.error("No pudimos guardar la alergia. Avisa a cocina en persona.");
@@ -57,33 +61,24 @@ export function AllergyControl({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => {
-          setDraft(declared);
-          setOpen(true);
-        }}
-        className={
-          order.hasAllergy
-            ? "spatial-focus-ring flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-[var(--radius-control)] bg-[var(--status-warning-soft)] px-3 py-2 text-left text-sm font-semibold text-[var(--ink-primary)]"
-            : "spatial-focus-ring flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--surface-input)] px-3 py-2 text-left text-sm text-[var(--ink-secondary)]"
-        }
-      >
-        <TriangleAlert
-          className="h-4 w-4 shrink-0 text-[var(--status-warning)]"
-          aria-hidden="true"
-        />
-        <span className="min-w-0 flex-1 break-words">
-          {order.hasAllergy
-            ? `Alergia: ${declared || "revisar notas del pedido"}`
-            : "¿Alguien tiene alergia?"}
-        </span>
-        <span className="text-xs font-medium text-[var(--ink-secondary)]">
-          {order.hasAllergy ? "Cambiar" : "Avisar"}
-        </span>
-      </button>
+      {order.hasAllergy ? (
+        <button
+          type="button"
+          onClick={() => {
+            setDraft(declared);
+            onOpenChange(true);
+          }}
+          className="spatial-focus-ring flex min-h-11 w-full shrink-0 cursor-pointer items-center gap-2 rounded-[var(--radius-control)] bg-[var(--status-warning-soft)] px-3 py-2 text-left text-sm font-semibold text-[var(--status-warning)]"
+        >
+          <TriangleAlert className="h-5 w-5 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 flex-1 break-words">
+            Alergia: {declared || "revisar notas del pedido"}
+          </span>
+          <span className="font-medium">Cambiar</span>
+        </button>
+      ) : null}
 
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-w-md">
           <form
             className="flex flex-col gap-4"

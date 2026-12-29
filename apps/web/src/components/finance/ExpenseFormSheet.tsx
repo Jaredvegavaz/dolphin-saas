@@ -1,13 +1,11 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { applyBasisPoints, getTodayDateString } from "@dolphin/domain";
+import { getTodayDateString } from "@dolphin/domain";
 import { formatCurrency } from "@dolphin/i18n";
 import {
-  Badge,
   Button,
   FormField,
-  GlassPanel,
   Input,
   Select,
   SelectContent,
@@ -20,265 +18,198 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
-  Switch,
   toast,
 } from "@dolphin/ui";
 import { recordExpenseAction } from "@/actions/finance-expenses";
+import { FormError } from "@/components/screen/FormError";
+import { MoreOptions } from "@/components/screen/MoreOptions";
+import { SettingRow } from "@/components/screen/SettingRow";
 import { esMxMessages } from "@/lib/i18n";
 import {
   EXPENSE_CATEGORIES,
   EXPENSE_CATEGORY_BY_CODE,
   parsePesosToCents,
+  splitExpenseTotal,
   type ExpenseCategoryCode,
   type ExpensePaidByValue,
 } from "@/schemas/finance";
-import type {
-  AccountMoveDto,
-  EmployeeOptionDto,
-  ExpenseClaimDto,
-} from "./types";
+import type { AccountMoveDto, EmployeeOptionDto, ExpenseClaimDto } from "./types";
 
-interface ExpenseFormSheetProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+const copy = esMxMessages.finance.expenses;
+const NOBODY = "__none__";
+
+interface ExpenseFormProps {
   timeZone: string;
   employees: EmployeeOptionDto[];
   onCreated: (expense: ExpenseClaimDto, move: AccountMoveDto) => void;
 }
 
-function ExpenseFormBody({
+export function ExpenseFormSheet({
+  open,
+  onOpenChange,
+  ...form
+}: ExpenseFormProps & { open: boolean; onOpenChange: (open: boolean) => void }) {
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="right" className="overflow-y-auto">
+        <SheetHeader>
+          <SheetTitle>{copy.newExpense}</SheetTitle>
+          <SheetDescription>Qué pagaste y cuánto fue.</SheetDescription>
+        </SheetHeader>
+        {open ? <ExpenseForm {...form} onClose={() => onOpenChange(false)} /> : null}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function ExpenseForm({
   timeZone,
   employees,
   onCreated,
   onClose,
-}: {
-  timeZone: string;
-  employees: EmployeeOptionDto[];
-  onCreated: (expense: ExpenseClaimDto, move: AccountMoveDto) => void;
-  onClose: () => void;
-}) {
-  const [categoryAccountCode, setCategoryAccountCode] =
-    useState<ExpenseCategoryCode>("601.54.01");
+}: ExpenseFormProps & { onClose: () => void }) {
   const [description, setDescription] = useState("");
-  const [expenseDate, setExpenseDate] = useState(() =>
-    getTodayDateString(timeZone),
-  );
-  const [subtotalPesos, setSubtotalPesos] = useState("");
-  const [includeIva16, setIncludeIva16] = useState(true);
-  const [paidBy, setPaidBy] = useState<ExpensePaidByValue>(
-    "COMPANY_CASH_DRAWER",
-  );
-  const [employeeId, setEmployeeId] = useState<string>(
-    employees[0]?.id ?? "__none__",
-  );
+  const [total, setTotal] = useState("");
+  const [categoryCode, setCategoryCode] = useState<ExpenseCategoryCode | null>(null);
+  const [paidBy, setPaidBy] = useState<ExpensePaidByValue>("COMPANY_CASH_DRAWER");
+  const [employeeId, setEmployeeId] = useState(NOBODY);
+  const [hasInvoice, setHasInvoice] = useState(false);
+  const [expenseDate, setExpenseDate] = useState(() => getTodayDateString(timeZone));
   const [supplierName, setSupplierName] = useState("");
   const [supplierRfc, setSupplierRfc] = useState("");
-  const [cfdiUuid, setCfdiUuid] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+  const [invoiceId, setInvoiceId] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const categoryMeta = EXPENSE_CATEGORY_BY_CODE[categoryAccountCode];
-  const parsedSubtotalCents = parsePesosToCents(subtotalPesos) ?? 0;
-  const effectiveIva = categoryMeta.isDeductible && includeIva16;
-  const previewIvaCents = effectiveIva
-    ? applyBasisPoints(parsedSubtotalCents, 1600)
-    : 0;
-  const previewTotalCents = parsedSubtotalCents + previewIvaCents;
-
-  function handleCategoryChange(val: ExpenseCategoryCode) {
-    setCategoryAccountCode(val);
-    if (val === "601.83.01") {
-      setIncludeIva16(false);
-    }
-  }
+  const category = categoryCode ? EXPENSE_CATEGORY_BY_CODE[categoryCode] : null;
+  const totalCents = parsePesosToCents(total) ?? 0;
+  const canHaveInvoice = category?.isDeductible ?? true;
+  const includesIva = canHaveInvoice && hasInvoice;
+  const { ivaCents } = splitExpenseTotal(totalCents, includesIva);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    const subtotalCents = parsePesosToCents(subtotalPesos);
-    if (subtotalCents === null || subtotalCents <= 0) {
-      toast.error("Ingresa un subtotal válido mayor a $0.00 MXN");
+    if (totalCents <= 0) {
+      setError("Escribe cuánto pagaste.");
       return;
     }
-
-    setSubmitting(true);
+    if (!categoryCode) {
+      setError("Elige qué tipo de gasto fue.");
+      return;
+    }
+    setSaving(true);
+    setError(null);
     try {
-      const res = await recordExpenseAction({
-        categoryAccountCode,
+      const result = await recordExpenseAction({
+        categoryAccountCode: categoryCode,
         description,
         expenseDate,
-        subtotalCents,
-        includeIva16: effectiveIva,
+        totalCents,
+        includeIva16: includesIva,
         paidBy,
-        employeeId:
-          paidBy === "EMPLOYEE_REIMBURSE" && employeeId !== "__none__"
-            ? employeeId
-            : null,
+        employeeId: paidBy === "EMPLOYEE_REIMBURSE" && employeeId !== NOBODY ? employeeId : null,
         supplierName: supplierName || null,
         supplierRfc: supplierRfc || null,
-        cfdiUuid: cfdiUuid || null,
+        cfdiUuid: invoiceId || null,
       });
-
-      if (!res.ok) {
-        toast.error(res.error);
+      if (!result.ok) {
+        setError(result.error);
         return;
       }
-
-      toast.success(
-        `${esMxMessages.finance.expenses.saved} (${res.data.move.moveNumber})`,
-      );
-      onCreated(res.data.expense, res.data.move);
+      toast.success(copy.saved);
+      onCreated(result.data.expense, result.data.move);
       onClose();
+    } catch {
+      setError("No pudimos guardar. Revisa tu conexión.");
     } finally {
-      setSubmitting(false);
+      setSaving(false);
     }
   }
 
   return (
     <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4 pb-4">
-      <FormField
-        label={esMxMessages.finance.expenses.category}
-        hint={categoryMeta.hint}
-        required
-      >
+      <FormField label="¿Qué pagaste?" htmlFor="expense-what" required>
+        <Input
+          id="expense-what"
+          value={description}
+          onChange={(event) => setDescription(event.target.value)}
+          placeholder="Ej. Gas, jabón, reparación del refrigerador"
+          maxLength={200}
+          required
+        />
+      </FormField>
+
+      <FormField label="¿Cuánto pagaste en total?" htmlFor="expense-total" required>
+        <Input
+          id="expense-total"
+          inputMode="decimal"
+          value={total}
+          onChange={(event) => {
+            setTotal(event.target.value);
+            setError(null);
+          }}
+          placeholder="0.00"
+          className="tabular-nums"
+          required
+        />
+      </FormField>
+
+      <FormField label={copy.category} htmlFor="expense-category" hint={category?.hint} required>
         <Select
-          value={categoryAccountCode}
-          onValueChange={(v) => handleCategoryChange(v as ExpenseCategoryCode)}
+          value={categoryCode ?? ""}
+          onValueChange={(value) => {
+            setCategoryCode(value as ExpenseCategoryCode);
+            setError(null);
+          }}
         >
-          <SelectTrigger>
-            <SelectValue />
+          <SelectTrigger id="expense-category">
+            <SelectValue placeholder="Elige" />
           </SelectTrigger>
           <SelectContent>
-            {EXPENSE_CATEGORIES.map((cat) => (
-              <SelectItem key={cat.code} value={cat.code}>
-                {cat.label}
+            {EXPENSE_CATEGORIES.map((option) => (
+              <SelectItem key={option.code} value={option.code}>
+                {option.label}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
       </FormField>
 
-      <FormField label={esMxMessages.finance.expenses.description} required>
-        <Input
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          placeholder="Ej. Compra de insumos de limpieza o reparación de cámara"
-          required
-        />
-      </FormField>
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <FormField label="Subtotal (MXN)" required>
-          <Input
-            type="text"
-            inputMode="decimal"
-            value={subtotalPesos}
-            onChange={(e) => setSubtotalPesos(e.target.value)}
-            placeholder="0.00"
-            className="tabular-nums"
-            required
-          />
-        </FormField>
-
-        <FormField label={esMxMessages.finance.expenses.date} required>
-          <Input
-            type="date"
-            value={expenseDate}
-            onChange={(e) => setExpenseDate(e.target.value)}
-            className="tabular-nums"
-            required
-          />
-        </FormField>
-      </div>
-
-      <GlassPanel
-        plane={1}
-        radius="card"
-        className="flex flex-col gap-2.5 p-3.5"
+      <FormField
+        label={copy.paymentSource}
+        htmlFor="expense-paid-by"
+        hint={
+          paidBy === "COMPANY_CASH_DRAWER"
+            ? "Si lo sacaste de la caja abierta, anota también la salida en Caja para que el corte cuadre."
+            : undefined
+        }
       >
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex flex-col">
-            <span className="text-sm font-medium text-[var(--ink-primary)]">
-              Desglosar IVA acreditable (16%)
-            </span>
-            <span className="text-xs text-[var(--ink-secondary)]">
-              {categoryMeta.isDeductible
-                ? "Genera partida en cuenta 119.01.01 IVA pendiente/acreditable."
-                : "Cuenta 601.83.01 absorbe el total como gasto no deducible."}
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Badge
-              variant={categoryMeta.isDeductible ? "available" : "warning"}
-              size="sm"
-            >
-              {categoryMeta.isDeductible
-                ? esMxMessages.finance.expenses.deductible
-                : esMxMessages.finance.expenses.nonDeductible}
-            </Badge>
-            <Switch
-              checked={effectiveIva}
-              disabled={!categoryMeta.isDeductible}
-              onCheckedChange={setIncludeIva16}
-              aria-label="Desglosar IVA 16%"
-            />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-3 gap-2 border-t border-[var(--border-subtle)] pt-2 text-xs">
-          <div>
-            <p className="text-[var(--ink-secondary)]">Subtotal</p>
-            <p className="tabular-nums font-semibold text-[var(--ink-primary)]">
-              {formatCurrency(parsedSubtotalCents)}
-            </p>
-          </div>
-          <div>
-            <p className="text-[var(--ink-secondary)]">IVA 16%</p>
-            <p className="tabular-nums font-semibold text-[var(--ink-primary)]">
-              {formatCurrency(previewIvaCents)}
-            </p>
-          </div>
-          <div>
-            <p className="text-[var(--ink-secondary)]">Total póliza</p>
-            <p className="tabular-nums font-semibold text-[var(--accent-secondary)]">
-              {formatCurrency(previewTotalCents)}
-            </p>
-          </div>
-        </div>
-      </GlassPanel>
-
-      <FormField label={esMxMessages.finance.expenses.paymentSource} required>
         <Select
           value={paidBy}
-          onValueChange={(v) => setPaidBy(v as ExpensePaidByValue)}
+          onValueChange={(value) => setPaidBy(value as ExpensePaidByValue)}
         >
-          <SelectTrigger>
+          <SelectTrigger id="expense-paid-by">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="COMPANY_CASH_DRAWER">
-              {esMxMessages.finance.expenses.sources.cashDrawer}
-            </SelectItem>
-            <SelectItem value="COMPANY_BANK">
-              {esMxMessages.finance.expenses.sources.bank}
-            </SelectItem>
-            <SelectItem value="EMPLOYEE_REIMBURSE">
-              {esMxMessages.finance.expenses.sources.reimburse}
-            </SelectItem>
+            <SelectItem value="COMPANY_CASH_DRAWER">{copy.sources.cashDrawer}</SelectItem>
+            <SelectItem value="COMPANY_BANK">{copy.sources.bank}</SelectItem>
+            <SelectItem value="EMPLOYEE_REIMBURSE">{copy.sources.reimburse}</SelectItem>
           </SelectContent>
         </Select>
       </FormField>
 
       {paidBy === "EMPLOYEE_REIMBURSE" ? (
-        <FormField label="Colaborador por reembolsar">
+        <FormField label="¿A quién le debes?" htmlFor="expense-employee">
           <Select value={employeeId} onValueChange={setEmployeeId}>
-            <SelectTrigger>
-              <SelectValue placeholder="Selecciona colaborador" />
+            <SelectTrigger id="expense-employee">
+              <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="__none__">Sin especificar</SelectItem>
-              {employees.map((emp) => (
-                <SelectItem key={emp.id} value={emp.id}>
-                  {emp.fullName}
-                  {emp.badgeCode ? ` (${emp.badgeCode})` : ""}
+              <SelectItem value={NOBODY}>Sin especificar</SelectItem>
+              {employees.map((employee) => (
+                <SelectItem key={employee.id} value={employee.id}>
+                  {employee.fullName}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -286,74 +217,72 @@ function ExpenseFormBody({
         </FormField>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <FormField label="Proveedor (opcional)">
-          <Input
-            value={supplierName}
-            onChange={(e) => setSupplierName(e.target.value)}
-            placeholder="Ej. Proveedora Limpia MX"
-          />
-        </FormField>
-
-        <FormField label="RFC proveedor (opcional)">
-          <Input
-            value={supplierRfc}
-            onChange={(e) => setSupplierRfc(e.target.value.toUpperCase())}
-            placeholder="PLM180512XY9"
-            className="font-mono uppercase"
-          />
-        </FormField>
-      </div>
-
-      <FormField
-        label="UUID CFDI del proveedor (opcional)"
-        hint="Si adjuntas UUID fiscal se marcará con comprobante CFDI."
-      >
-        <Input
-          value={cfdiUuid}
-          onChange={(e) => setCfdiUuid(e.target.value)}
-          placeholder="8f4b2a10-6c7d-4e9a-b1f2-1234567890ab"
-          className="font-mono text-xs"
+      {canHaveInvoice ? (
+        <SettingRow
+          label="Tengo factura con IVA"
+          description={
+            includesIva && totalCents > 0
+              ? `De lo que pagaste, ${formatCurrency(ivaCents)} son de IVA.`
+              : "Separa el IVA para tu contador."
+          }
+          checked={hasInvoice}
+          disabled={saving}
+          onCheckedChange={setHasInvoice}
         />
-      </FormField>
+      ) : null}
+
+      <MoreOptions
+        hint="Fecha, proveedor y datos de la factura"
+        hasErrors={error !== null && Boolean(supplierRfc || invoiceId)}
+      >
+        <FormField label={copy.date} htmlFor="expense-date" required>
+          <Input
+            id="expense-date"
+            type="date"
+            value={expenseDate}
+            onChange={(event) => setExpenseDate(event.target.value)}
+            className="tabular-nums"
+            required
+          />
+        </FormField>
+        <FormField label="Proveedor" htmlFor="expense-supplier">
+          <Input
+            id="expense-supplier"
+            value={supplierName}
+            onChange={(event) => setSupplierName(event.target.value)}
+          />
+        </FormField>
+        <FormField label="RFC del proveedor" htmlFor="expense-rfc">
+          <Input
+            id="expense-rfc"
+            value={supplierRfc}
+            onChange={(event) => setSupplierRfc(event.target.value.toUpperCase())}
+            className="uppercase"
+          />
+        </FormField>
+        <FormField
+          label="Folio fiscal de la factura"
+          htmlFor="expense-invoice"
+          hint="El código largo que viene en la factura, también llamado UUID."
+        >
+          <Input
+            id="expense-invoice"
+            value={invoiceId}
+            onChange={(event) => setInvoiceId(event.target.value)}
+          />
+        </FormField>
+      </MoreOptions>
+
+      <FormError message={error} />
 
       <SheetFooter className="mt-2">
         <Button type="button" variant="ghost" onClick={onClose}>
-          Cancelar
+          {esMxMessages.common.cancel}
         </Button>
-        <Button type="submit" variant="primary" loading={submitting}>
-          {esMxMessages.finance.expenses.saveExpense}
+        <Button type="submit" variant="primary" loading={saving}>
+          {copy.saveExpense}
         </Button>
       </SheetFooter>
     </form>
-  );
-}
-
-export function ExpenseFormSheet({
-  open,
-  onOpenChange,
-  timeZone,
-  employees,
-  onCreated,
-}: ExpenseFormSheetProps) {
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="overflow-y-auto">
-        <SheetHeader>
-          <SheetTitle>{esMxMessages.finance.expenses.newExpense}</SheetTitle>
-          <SheetDescription>
-            Registra el gasto y genera automáticamente su póliza contable cuadrada en el diario COMP.
-          </SheetDescription>
-        </SheetHeader>
-        {open ? (
-          <ExpenseFormBody
-            timeZone={timeZone}
-            employees={employees}
-            onCreated={onCreated}
-            onClose={() => onOpenChange(false)}
-          />
-        ) : null}
-      </SheetContent>
-    </Sheet>
   );
 }

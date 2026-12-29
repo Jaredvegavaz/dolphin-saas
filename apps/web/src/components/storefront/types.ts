@@ -3,18 +3,31 @@ import type {
   PosModifierGroupDto,
   PosVariantDto,
 } from "@/components/pos/types";
+import type { BrandColorId } from "@/lib/storefront/brand";
 import type { DeliveryZoneRule } from "@/lib/storefront/delivery-zones";
 
 export type StorefrontActionResult<T = undefined> =
   | { ok: true; data: T }
   | { ok: false; error: string };
 
+/** How a restaurant's page looks and what it says about itself. */
+export interface StorefrontBrandDto {
+  tagline: string | null;
+  announcement: string | null;
+  hoursText: string | null;
+  brandColor: BrandColorId;
+  logoUrl: string | null;
+  coverUrl: string | null;
+  instagram: string | null;
+  facebook: string | null;
+  whatsapp: string | null;
+}
+
 /** Safe public restaurant & storefront header DTO (never contains internal tenant secrets). */
-export interface PublicStorefrontHeaderDto {
+export interface PublicStorefrontHeaderDto extends StorefrontBrandDto {
   organizationName: string;
   branchName: string;
   slug: string;
-  tagline: string | null;
   address: string | null;
   phone: string | null;
   timezone: string;
@@ -108,6 +121,8 @@ export interface PublicTrackingLineDto {
 
 export interface PublicOrderTrackingDto {
   slug: string;
+  brandColor: BrandColorId;
+  logoUrl: string | null;
   organizationName: string;
   branchName: string;
   branchAddress: string | null;
@@ -141,11 +156,12 @@ export interface AdminTableQrDto {
   qrIdentifier: string;
 }
 
-export interface AdminStorefrontConfigDto {
+export interface AdminStorefrontConfigDto extends StorefrontBrandDto {
   id: string | null;
   slug: string;
   isPublished: boolean;
-  tagline: string | null;
+  /** Null while the page uses the name of the restaurant. */
+  displayName: string | null;
   pickupEnabled: boolean;
   deliveryEnabled: boolean;
   qrSelfOrderEnabled: boolean;

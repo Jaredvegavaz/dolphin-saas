@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { formatDateInTimezone } from "@dolphin/domain";
 import { ClipboardList, Plus, TriangleAlert } from "lucide-react";
 import {
   Badge,
@@ -26,16 +27,10 @@ import {
   type OrdersBoardRowDto,
 } from "./types";
 
-type BoardTab = "ACTIVE" | "PAID_TODAY" | "REFUNDS_CANCELLED" | "ALL";
+type BoardTab = "ACTIVE" | "PAID_TODAY" | "REFUNDS_CANCELLED";
 type ServiceFilter = "ALL" | OrdersBoardRowDto["serviceType"];
 
-const GRID = "md:grid-cols-[minmax(0,1fr)_7rem_8rem_9rem_1rem]";
-const COLUMNS = [
-  { label: "Pedido" },
-  { label: "Tiempo", align: "right" as const },
-  { label: "Total", align: "right" as const },
-  { label: "Estado" },
-];
+const GRID = "md:grid-cols-[minmax(0,1fr)_9rem_7rem_8rem_1rem]";
 
 function isPaid(row: OrdersBoardRowDto): boolean {
   return row.state === "PAID" || row.state === "POSTED";
@@ -44,8 +39,7 @@ function isPaid(row: OrdersBoardRowDto): boolean {
 function matchesTab(row: OrdersBoardRowDto, tab: BoardTab): boolean {
   if (tab === "ACTIVE") return row.state === "DRAFT";
   if (tab === "PAID_TODAY") return !row.isRefund && isPaid(row);
-  if (tab === "REFUNDS_CANCELLED") return row.isRefund || row.state === "CANCELLED";
-  return true;
+  return row.isRefund || row.state === "CANCELLED";
 }
 
 function matchesQuery(row: OrdersBoardRowDto, query: string): boolean {
@@ -60,12 +54,16 @@ function matchesQuery(row: OrdersBoardRowDto, query: string): boolean {
   );
 }
 
-function getStatus(row: OrdersBoardRowDto): { label: string; variant: BadgeProps["variant"] } {
+/** What sets an order apart. An open or paid account needs no label: its tab already says it. */
+function getStatus(
+  row: OrdersBoardRowDto,
+  isSearching: boolean,
+): { label: string; variant: BadgeProps["variant"] } | null {
   if (row.isRefund) return { label: "Devolución", variant: "danger" };
-  if (isPaid(row)) return { label: "Cobrada", variant: "available" };
   if (row.state === "CANCELLED") return { label: "Cancelada", variant: "neutral" };
+  if (isPaid(row)) return isSearching ? { label: "Cobrada", variant: "available" } : null;
   if (row.billRequested) return { label: "Pidió la cuenta", variant: "warning" };
-  return { label: "Abierta", variant: "occupied" };
+  return isSearching ? { label: "Abierta", variant: "occupied" } : null;
 }
 
 export function OrdersBoardClient({ data }: { data: OrdersBoardBootstrap }) {
@@ -76,14 +74,16 @@ export function OrdersBoardClient({ data }: { data: OrdersBoardBootstrap }) {
   const [drawerDetail, setDrawerDetail] = useState<OrderDetailDrawerDto | null>(null);
   const [loadingOrderId, setLoadingOrderId] = useState<string | null>(null);
 
+  // Whoever types a table or a folio wants that order, wherever it is.
+  const isSearching = query.trim().length > 0;
   const visibleOrders = data.orders.filter(
     (row) =>
-      matchesTab(row, tab) &&
+      (isSearching || matchesTab(row, tab)) &&
       (serviceFilter === "ALL" || row.serviceType === serviceFilter) &&
       matchesQuery(row, query),
   );
   const activeCount = data.orders.filter((row) => matchesTab(row, "ACTIVE")).length;
-  const isFiltered = query.trim().length > 0 || serviceFilter !== "ALL";
+  const isFiltered = isSearching || serviceFilter !== "ALL";
 
   async function openOrder(row: OrdersBoardRowDto) {
     if (loadingOrderId) return;
@@ -115,18 +115,21 @@ export function OrdersBoardClient({ data }: { data: OrdersBoardBootstrap }) {
         <PillBar
           ariaLabel="Estado de los pedidos"
           className="self-start"
-          value={tab}
-          onValueChange={(value) => setTab(value as BoardTab)}
+          value={isSearching ? "" : tab}
+          onValueChange={(value) => {
+            setTab(value as BoardTab);
+            setQuery("");
+          }}
           items={[
             { id: "ACTIVE", label: "Abiertos", count: activeCount || undefined },
             { id: "PAID_TODAY", label: "Cobrados hoy" },
-            { id: "REFUNDS_CANCELLED", label: "Cancelados y devoluciones" },
-            { id: "ALL", label: "Todos" },
+            { id: "REFUNDS_CANCELLED", label: "Cancelados" },
           ]}
         />
 
         <ListToolbar
-          search={{ value: query, label: "Buscar mesa, cliente o folio", onChange: setQuery }}
+          itemCount={data.orders.length}
+          search={{ value: query, label: "Buscar cuenta", onChange: setQuery }}
           filters={[
             {
               id: "service",
@@ -155,10 +158,15 @@ export function OrdersBoardClient({ data }: { data: OrdersBoardBootstrap }) {
             }
           />
         ) : (
-          <RowList label="Pedidos" columns={COLUMNS} gridClassName={GRID}>
+          <RowList label="Pedidos">
             {visibleOrders.map((row) => {
-              const status = getStatus(row);
-              const elapsed = formatElapsedDuration(row.createdAtIso);
+              const status = getStatus(row, isSearching);
+              const moment =
+                row.state === "DRAFT"
+                  ? formatElapsedDuration(row.createdAtIso)
+                  : formatDateInTimezone(row.paidAtIso ?? row.createdAtIso, data.timezone, {
+                      timeStyle: "short",
+                    });
               const details = [
                 row.tableName || row.customerName ? SERVICE_LABELS[row.serviceType] : null,
                 row.tableName ? row.customerName : null,
@@ -176,7 +184,7 @@ export function OrdersBoardClient({ data }: { data: OrdersBoardBootstrap }) {
                       <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
                         <span>{details.join(" · ")}</span>
                         <span className="md:hidden" suppressHydrationWarning>
-                          · {elapsed}
+                          · {moment}
                         </span>
                         {row.hasAllergy ? (
                           <Badge variant="warning">
@@ -189,17 +197,17 @@ export function OrdersBoardClient({ data }: { data: OrdersBoardBootstrap }) {
                   }
                   onOpen={() => void openOrder(row)}
                 >
+                  <span>
+                    {status ? <StatusPill variant={status.variant}>{status.label}</StatusPill> : null}
+                  </span>
                   <span
                     suppressHydrationWarning
                     className="tabular-nums hidden text-right text-sm text-[var(--ink-secondary)] md:block"
                   >
-                    {elapsed}
+                    {moment}
                   </span>
                   <span className="tabular-nums text-right text-sm font-semibold text-[var(--ink-primary)]">
                     {formatMxn(row.totalCents)}
-                  </span>
-                  <span>
-                    <StatusPill variant={status.variant}>{status.label}</StatusPill>
                   </span>
                 </RowButton>
               );

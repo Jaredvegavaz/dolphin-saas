@@ -176,7 +176,39 @@ export function layoutFloor(
   };
 }
 
-/** Top-left pixel of a grid cell inside the canvas of `layout` (used for edit-mode drop targets). */
+/** The visible cell under a point of the canvas, where a dragged table would land. */
+export function cellAtPoint(layout: FloorLayout, x: number, y: number): GridCell {
+  return {
+    col: clamp(
+      layout.minCol + Math.round((x - CANVAS_PAD - TILE_W / 2) / CELL_W),
+      layout.minCol,
+      layout.maxCol,
+    ),
+    row: clamp(
+      layout.minRow + Math.round((y - CANVAS_PAD - TILE_H / 2) / CELL_H),
+      layout.minRow,
+      layout.maxRow,
+    ),
+  };
+}
+
+/** The same arrangement without the empty rows and columns, for narrow screens. */
+export function compactLayout(layout: FloorLayout): { cols: number; byId: Map<string, GridCell> } {
+  const order = (values: number[]) => [...new Set(values)].sort((a, b) => a - b);
+  const cols = order(layout.placed.map((p) => p.col));
+  const rows = order(layout.placed.map((p) => p.row));
+  return {
+    cols: cols.length,
+    byId: new Map(
+      layout.placed.map((p) => [
+        p.tableId,
+        { col: cols.indexOf(p.col), row: rows.indexOf(p.row) },
+      ]),
+    ),
+  };
+}
+
+/** Top-left pixel of a grid cell inside the canvas of `layout` (the free places of the editor). */
 export function cellOrigin(layout: FloorLayout, col: number, row: number): { x: number; y: number } {
   return {
     x: CANVAS_PAD + (col - layout.minCol) * CELL_W,
@@ -184,12 +216,20 @@ export function cellOrigin(layout: FloorLayout, col: number, row: number): { x: 
   };
 }
 
-/** First free cell of a floor, in reading order, for tables created without an explicit position. */
+/** Tables side by side that a phone shows as they are in the room. */
+export const PHONE_COLS = 3;
+
+/**
+ * Where a new table goes: the first free place next to the others, in reading
+ * order. The room only gets wider than it is once every row is full.
+ */
 export function firstFreeCell(tables: readonly LayoutInput[]): GridCell {
-  const { occupied } = layoutFloor(tables);
-  for (let row = 0; row <= MAX_ROW; row += 1) {
-    for (let col = 0; col <= MAX_COL; col += 1) {
-      if (!occupied.has(cellKey(col, row))) return { col, row };
+  const { occupied, maxCol } = layoutFloor(tables);
+  for (const lastCol of [Math.max(maxCol, PHONE_COLS - 1), MAX_COL]) {
+    for (let row = 0; row <= MAX_ROW; row += 1) {
+      for (let col = 0; col <= lastCol; col += 1) {
+        if (!occupied.has(cellKey(col, row))) return { col, row };
+      }
     }
   }
   return { col: MAX_COL, row: MAX_ROW };

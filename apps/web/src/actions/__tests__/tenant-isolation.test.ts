@@ -14,6 +14,7 @@ vi.mock("@/lib/session", () => ({
   resolveRequiredActorUserId: async () => (mocks.ctx as { actorUserId: string }).actorUserId,
 }));
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
+vi.mock("next/server", () => ({ after: () => undefined }));
 
 import { createId, prisma } from "@dolphin/db";
 import type { TenantSessionContext } from "@/lib/session";

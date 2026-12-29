@@ -92,7 +92,7 @@ export function TableVoidDialogs({
             placeholder="Motivo obligatorio (ej. Error de captura)"
           />
           <DialogFooter>
-            <Button type="button" variant="glass" onClick={onCloseAccountVoid}>
+            <Button type="button" variant="ghost" onClick={onCloseAccountVoid}>
               Cancelar
             </Button>
             <Button

@@ -124,6 +124,8 @@ model PosOrder {
   allergyAckByEmployeeId String?
   allergyAckByEmployee   Employee?          @relation("OrderAllergyAck", fields: [allergyAckByEmployeeId], references: [id], onDelete: SetNull)
   kdsStatus              KdsStatus          @default(PENDING)
+  /// Every dish sent so far went to kitchens that only use paper, so no screen waits for it.
+  kitchenOnPaper         Boolean            @default(false)
   claimedByEmployeeId    String?
   claimedByEmployee      Employee?          @relation("OrderClaimedBy", fields: [claimedByEmployeeId], references: [id], onDelete: SetNull)
   claimedAt              DateTime?

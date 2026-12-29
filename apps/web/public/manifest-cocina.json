@@ -1,0 +1,38 @@
+{
+  "id": "/cocina",
+  "name": "Dolphin Cocina",
+  "short_name": "Cocina",
+  "description": "Comandas de la cocina en pantalla.",
+  "lang": "es-MX",
+  "start_url": "/cocina",
+  "scope": "/cocina",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0E1513",
+  "background_color": "#0E1513",
+  "categories": [
+    "business",
+    "food",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "/marca/cocina-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/marca/cocina-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/marca/cocina-mascara-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
