@@ -42,8 +42,8 @@ export default async function TerminosPage() {
         </p>
         <p>
           La plataforma integra módulos de punto de venta, plano de mesas,
-          cocina KDS, meseros con respaldo local sin conexión, inventario,
-          recetas y escandallos, compras, tienda pública en línea, reloj
+          pantalla de cocina, meseros y caja con respaldo local sin conexión,
+          inventario, costeo de recetas, compras, tienda pública en línea, reloj
           checador y contabilidad operativa. El timbrado CFDI 4.0 se ofrecerá
           próximamente y hoy no forma parte del servicio.
         </p>
@@ -87,9 +87,10 @@ export default async function TerminosPage() {
         <p>
           Dolphin está en una etapa inicial y las cuentas se crean por
           invitación. Los restaurantes Socios Fundadores usan la plataforma sin
-          costo durante sus primeros 30 días, sin tarjeta y sin comisiones por
-          pedido en su tienda pública. Después conservan un descuento, expresado
-          en porcentaje, sobre el precio vigente mientras su cuenta siga activa y
+          costo durante 60 días contados desde su primera venta real, sin
+          tarjeta y sin comisiones por pedido en su tienda pública. Después
+          conservan para una sucursal un descuento, expresado en porcentaje,
+          sobre el precio vigente mientras su cuenta siga activa y
           al corriente.
         </p>
         <p>
@@ -158,14 +159,16 @@ export default async function TerminosPage() {
         <p>
           El servidor de dolphin conserva la autoridad definitiva sobre
           precios, impuestos, descuentos autorizados y totales al cierre de
-          cada venta o pedido en línea. Cuando la vista de meseros opere sin
-          conexión, las comandas almacenadas localmente en el dispositivo se
-          sincronizarán al restablecer la red y quedarán sujetas a validación
-          del servidor para evitar duplicidad o inconsistencias.
+          cada venta o pedido en línea. Cuando las vistas de meseros o de caja
+          operen sin conexión, las comandas y los cobros almacenados localmente
+          en el dispositivo se registrarán al restablecer la red y quedarán
+          sujetos a validación del servidor para evitar duplicidad o
+          inconsistencias. Mientras no se registren, borrar los datos del
+          navegador o perder el dispositivo implica perderlos.
         </p>
         <p>
-          La precisión de las existencias en kardex, cálculo de costos en
-          escandallos, mermas y conteos físicos depende de la captura veraz y
+          La precisión de las existencias en kardex, cálculo de costos de
+          recetas, mermas y conteos físicos depende de la captura veraz y
           oportuna realizada por el personal autorizado de cada sucursal.
         </p>
       </section>
@@ -205,10 +208,9 @@ export default async function TerminosPage() {
         <p>
           La organización titular puede dejar de utilizar la plataforma o
           solicitar la cancelación de su cuenta en cualquier momento, previa
-          descarga de sus comprobantes CFDI, pólizas y exportaciones CSV de
-          asistencia. dolphin podrá suspender o restringir accesos ante uso
+          descarga de sus pólizas contables y exportaciones CSV de asistencia. dolphin podrá suspender o restringir accesos ante uso
           ilícito, automatización abusiva contra portales públicos o intentos de
-          eludir el aislamiento entre cuentas.
+          entrar a la información de otras cuentas.
         </p>
         <p>
           Estos términos se rigen por las leyes federales aplicables de los

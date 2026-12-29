@@ -117,6 +117,8 @@ export const closeCashSessionSchema = z.object({
     .optional()
     .or(z.literal("")),
   denominationCounts: denominationCountsSchema.optional(),
+  /** Total of the card terminal's own report, to compare it with what was charged here. */
+  terminalReportCents: z.number().int().min(0).max(1_000_000_000).nullable().optional(),
   managerPin: z
     .string()
     .trim()

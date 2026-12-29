@@ -16,7 +16,7 @@ import { getServerSession } from "@/lib/session";
 
 export const metadata: Metadata = {
   title: "Socios Fundadores",
-  description: `Buscamos ${FOUNDER_PLACES} restaurantes para estrenar Dolphin: primer mes gratis y descuento de por vida a cambio de tus comentarios.`,
+  description: `Buscamos ${FOUNDER_PLACES} restaurantes para estrenar Dolphin: 60 días gratis y descuento de por vida a cambio de tus comentarios.`,
 };
 
 const LINK_CLASS =
@@ -60,7 +60,7 @@ export default async function FoundersPage() {
             Buscamos {FOUNDER_PLACES} restaurantes Socios Fundadores
           </h1>
           <p className="text-base leading-relaxed text-[var(--ink-secondary)] sm:text-lg">
-            Estrena Dolphin gratis el primer mes y conserva un descuento de por vida. A cambio,
+            Estrena Dolphin gratis 60 días y conserva un descuento de por vida. A cambio,
             cuéntanos todo lo que falle, estorbe o haga falta.
           </p>
           <Button asChild variant="primary" size="lg" className="w-fit lg:hidden">

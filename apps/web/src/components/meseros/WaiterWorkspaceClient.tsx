@@ -21,6 +21,7 @@ import {
   type SubmitWaiterRoundInput,
   type WaiterOfflineRoundLineSummary,
 } from "@/schemas/waiter";
+import { useOfflineShell } from "@/lib/offline/use-offline-shell";
 import { useLiveRefresh } from "@/lib/realtime/use-live-refresh";
 import { KitchenMessagesTab } from "./KitchenMessagesTab";
 import { KitchenReadyBanner } from "./KitchenReadyBanner";
@@ -170,6 +171,7 @@ export function WaiterWorkspaceClient({
     };
   }, [syncOfflineQueue]);
 
+  useOfflineShell("/meseros");
   useLiveRefresh("orders", refreshSnapshot);
 
   async function handleSelectTable(table: WaiterTableDto) {

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTenantDb, PosOrderState, PosSessionState } from "@dolphin/db";
 import { getDailyOrderNumberDateRange } from "@dolphin/domain";
 import { buildCashShiftTicket } from "@dolphin/printing";
+import { readStoredCents } from "@/components/cash/closing-summary";
 import { CashDeskClient } from "@/components/cash/CashDeskClient";
 import {
   buildShiftTicketData,
@@ -196,6 +197,7 @@ export default async function CashPage() {
         closingNotes: session.closingNotes,
         summary,
         ordersCount: extractStoredOrdersCount(session.closingSummaryJson),
+        terminalReportCents: readStoredCents(session.closingSummaryJson, "terminalReportCents"),
         ticketText,
       };
     }),

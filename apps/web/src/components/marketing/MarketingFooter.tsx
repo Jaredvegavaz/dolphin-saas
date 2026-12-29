@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DolphinLogo } from "@dolphin/ui";
+import { CompanyContact } from "./CompanyContact";
 
 const FOOTER_LINKS = [
   { href: "/socios-fundadores", label: "Socios Fundadores" },
@@ -24,6 +25,7 @@ export function MarketingFooter() {
           <p className="text-sm text-[var(--ink-secondary)]">
             Sistema para restaurantes en México
           </p>
+          <CompanyContact />
         </div>
 
         <nav

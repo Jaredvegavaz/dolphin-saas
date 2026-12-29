@@ -51,6 +51,7 @@ export function ZTicketModal({
             countedCashCents={session.closingCashCents}
             differenceCents={session.closingDiffCents}
             summary={session.summary}
+            terminalReportCents={session.terminalReportCents}
             ticketText={session.ticketText}
           />
           {session.closingNotes ? (

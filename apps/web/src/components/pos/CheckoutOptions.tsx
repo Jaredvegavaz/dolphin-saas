@@ -1,7 +1,7 @@
 "use client";
 
-import { Banknote, CreditCard } from "lucide-react";
-import { Input, cn } from "@dolphin/ui";
+import { Banknote, CreditCard, TriangleAlert } from "lucide-react";
+import { Button, Input, cn } from "@dolphin/ui";
 import type { PosPaymentMethodDto } from "./types";
 
 const HEADING = "text-sm font-semibold text-[var(--ink-primary)]";
@@ -103,5 +103,46 @@ export function CheckoutTipPicker({
         />
       ) : null}
     </div>
+  );
+}
+
+/** Every charge belongs to a shift, so without one the only thing to do is open it. */
+export function MissingShiftNotice({ onOpenShift }: { onOpenShift: () => void }) {
+  return (
+    <div className="flex flex-col gap-2 rounded-[var(--radius-control)] bg-[var(--status-danger-soft)] p-3 text-sm text-[var(--ink-primary)]">
+      <div className="flex items-center gap-2">
+        <TriangleAlert
+          className="h-4 w-4 shrink-0 text-[var(--status-danger)]"
+          aria-hidden="true"
+        />
+        <span>
+          No hay caja abierta. Ábrela para empezar a cobrar; así el cobro entra en el corte.
+        </span>
+      </div>
+      <Button type="button" variant="glass" className="self-start" onClick={onOpenShift}>
+        Abrir caja
+      </Button>
+    </div>
+  );
+}
+
+/** Lets the shift be compared with the card terminal, charge by charge. */
+export function PaymentReferenceField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className="flex flex-col gap-1 text-sm text-[var(--ink-secondary)]">
+      Últimos 4 de la tarjeta o autorización (opcional)
+      <Input
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        maxLength={40}
+        autoComplete="off"
+      />
+    </label>
   );
 }

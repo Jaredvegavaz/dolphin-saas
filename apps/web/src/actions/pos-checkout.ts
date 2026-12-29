@@ -9,12 +9,7 @@ import { readBillCents } from "@/lib/order-adjustments";
 import { fireCoursesOnPayment } from "@/lib/order-courses";
 import { lockOpenShifts, lockOrder } from "@/lib/order-locks";
 import { requireTenantContext } from "@/lib/session";
-import {
-  requestPreBillSchema,
-  settleOrderSchema,
-  type RequestPreBillInput,
-  type SettleOrderInput,
-} from "@/schemas/pos";
+import { settleOrderSchema, type SettleOrderInput } from "@/schemas/pos";
 import {
   assertEffectivePosPermission,
   resolveTerminalAndSession,
@@ -28,73 +23,19 @@ import {
   type ReceiptRoute,
 } from "./pos-printing-helpers";
 
+/** A sale made without internet keeps its hour, but never lands before the shift that takes it. */
+function resolvePaidAt(takenAtIso: string | undefined, shiftOpenedAt: Date): Date {
+  const now = Date.now();
+  if (!takenAtIso) return new Date(now);
+  return new Date(Math.min(now, Math.max(shiftOpenedAt.getTime(), Date.parse(takenAtIso))));
+}
+
 function revalidateCheckoutPaths(tableId?: string | null): void {
   revalidatePath("/app/mesas");
   revalidatePath("/app/pedidos");
   revalidatePath("/pos");
   revalidatePath("/app/finanzas");
   if (tableId) revalidatePath(`/app/mesas/${tableId}`);
-}
-
-export async function requestPreBillAction(
-  rawInput: RequestPreBillInput,
-): Promise<PosActionResult<{ order: PosOrderDetailDto; receiptText: string }>> {
-  const parsed = requestPreBillSchema.safeParse(rawInput);
-  if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Pedido inválido" };
-  }
-
-  const ctx = await requireTenantContext();
-  try {
-    assertEffectivePosPermission(ctx, "canTakeOrders");
-  } catch (err) {
-    if (err instanceof PermissionDeniedError) {
-      return { ok: false, error: "No tienes permisos para solicitar pre-cuenta" };
-    }
-    throw err;
-  }
-
-  try {
-    const res = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
-      const order = await tx.posOrder.findFirst({
-        where: { id: parsed.data.orderId, locationId: ctx.location.id, state: "DRAFT" },
-        select: { id: true, totalCents: true, tableId: true },
-      });
-      if (!order) return { error: "Cuenta abierta no encontrada" as const };
-      if (order.totalCents <= 0) {
-        return { error: "Agrega al menos un platillo antes de solicitar pre-cuenta" as const };
-      }
-
-      const { terminal } = await resolveTerminalAndSession(tx, ctx);
-      await tx.posOrder.update({
-        where: { id: order.id },
-        data: { billRequested: true },
-      });
-
-      const dto = await loadOrderDetailDto(tx, ctx, order.id);
-      if (!dto) return { error: "No pudimos cargar el pedido" as const };
-
-      const { text: receiptText } = await enqueueOrderReceiptPrintJob(tx, ctx, dto, "PRE_BILL", {
-        tipPresetBps: terminal?.tipPresetBps,
-      });
-
-      await writePosAuditLog(tx, ctx, {
-        action: "order.pre_bill_requested",
-        entityType: "PosOrder",
-        entityId: order.id,
-        metadata: { totalCents: order.totalCents },
-      });
-
-      const refreshed = await loadOrderDetailDto(tx, ctx, order.id);
-      return { order: refreshed ?? dto, receiptText };
-    });
-
-    if ("error" in res && res.error) return { ok: false, error: res.error };
-    revalidateCheckoutPaths(res.order.tableId);
-    return { ok: true, data: res };
-  } catch {
-    return { ok: false, error: "No pudimos generar la pre-cuenta" };
-  }
 }
 
 export async function settleOrderAction(
@@ -212,6 +153,8 @@ export async function settleOrderAction(
         };
       }
 
+      const paidAt = resolvePaidAt(parsed.data.takenAtIso, activeSession.openedAt);
+
       const alreadyPaidBill = order.payments.reduce(
         (acc, p) => acc + (p.amountCents - p.tipCents),
         0,
@@ -282,7 +225,7 @@ export async function settleOrderAction(
             status: "DONE",
             reference: entry.reference ?? null,
             createdByEmployeeId: ctx.operator?.employeeId ?? null,
-            paidAt: new Date(),
+            paidAt,
           },
         });
 
@@ -318,7 +261,7 @@ export async function settleOrderAction(
           paidCents: newPaidCents,
           changeCents: order.changeCents + batchChangeCents,
           ...(isSettled
-            ? { state: "PAID", paidAt: new Date(), billRequested: false }
+            ? { state: "PAID", paidAt, billRequested: false }
             : {}),
         },
       });

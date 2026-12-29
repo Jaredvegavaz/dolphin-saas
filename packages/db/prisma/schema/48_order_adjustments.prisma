@@ -4,9 +4,11 @@ enum OrderAdjustmentKind {
   ACCOUNT_VOID
   DISCOUNT
   REFUND
+  /// Same amount, but it was registered with the wrong way of paying.
+  PAYMENT_METHOD
 }
 
-/// Everything that makes a bill cheaper than what was ordered: how much, who, why and who allowed
+/// Everything that changes the money of a bill after ordering: how much, who, why and who allowed
 /// it. Rows are only added, never changed.
 model OrderAdjustment {
   id                   String              @id @default(cuid(2))

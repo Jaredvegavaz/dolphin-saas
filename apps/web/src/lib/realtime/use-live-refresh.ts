@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { checkConnection } from "@/lib/connection";
 import { createRefreshScheduler } from "./refresh-scheduler";
 
 /** Only in case a notice is lost: the normal refresh comes from the server. */
@@ -62,6 +63,7 @@ export function useLiveRefresh(
       next.addEventListener("change", () => scheduler.request());
       next.onerror = () => {
         if (source !== next) return;
+        void checkConnection();
         disconnect();
         reconnectTimer = setTimeout(connect, RECONNECT_MS);
       };

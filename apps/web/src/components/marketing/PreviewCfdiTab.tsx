@@ -25,7 +25,7 @@ export function PreviewCfdiTab({
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-medium text-[var(--ink-primary)]">
-              Escandallo de receta
+              Costeo de receta
             </span>
             <StatusPill variant="available" size="sm">
               Saludable

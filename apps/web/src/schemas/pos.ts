@@ -207,6 +207,24 @@ export const settleOrderSchema = z.object({
   payments: z.array(checkoutPaymentEntrySchema),
   allowPartial: z.boolean().default(false),
   device: receiptDeviceSchema.optional(),
+  /** Hour of a charge made without internet and registered later. */
+  takenAtIso: z.iso.datetime().optional(),
+});
+
+/** A charge the register saved on the device while there was no internet. */
+export const offlineSaleSchema = z.object({
+  /** Same value on every retry, so the sale is registered once. */
+  id: z.string().trim().min(8).max(80),
+  locationId: nonEmptyId("Falta la sucursal"),
+  /** Null when the account was born without internet, with `items` as its dishes. */
+  orderId: nonEmptyId("Falta el pedido").nullable(),
+  title: z.string().trim().max(120),
+  personName: z.string().trim().max(120),
+  takenAtIso: z.iso.datetime(),
+  /** What the register showed as owed, before the tip. */
+  billCents: z.number().int().min(0),
+  items: z.array(addOrderItemSchema.omit({ orderId: true })).max(200),
+  payments: z.array(checkoutPaymentEntrySchema).min(1),
 });
 
 export const refundLineInputSchema = z.object({
@@ -338,5 +356,6 @@ export type SplitBillInput = z.infer<typeof splitBillSchema>;
 export type CheckoutPaymentEntryInput = z.infer<typeof checkoutPaymentEntrySchema>;
 export type ReceiptDeviceInput = z.infer<typeof receiptDeviceSchema>;
 export type SettleOrderInput = z.infer<typeof settleOrderSchema>;
+export type OfflineSaleInput = z.infer<typeof offlineSaleSchema>;
 export type RefundLineInput = z.infer<typeof refundLineInputSchema>;
 export type CreateRefundOrderInput = z.infer<typeof createRefundOrderSchema>;

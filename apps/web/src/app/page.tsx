@@ -12,7 +12,7 @@ import { getServerSession } from "@/lib/session";
 export const metadata: Metadata = {
   title: "Dolphin: sistema para restaurantes en México",
   description:
-    "Plataforma multi-sucursal para México con punto de venta, cocina KDS, meseros offline, inventario y tienda propia.",
+    "Punto de venta para restaurantes en México: caja, meseros, pantalla de cocina, inventario, costeo de recetas y tienda propia.",
 };
 
 export default async function HomePage() {
@@ -37,8 +37,9 @@ export default async function HomePage() {
             </h1>
 
             <p className="max-w-[44ch] text-base leading-relaxed text-[var(--ink-secondary)] sm:text-lg">
-              Plataforma multi-sucursal para México con meseros offline,
-              escandallos y tienda propia. Facturación CFDI 4.0: próximamente.
+              Para restaurantes en México, con una o varias sucursales. Incluye
+              costeo de recetas y tienda propia. Facturación CFDI 4.0:
+              próximamente.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">

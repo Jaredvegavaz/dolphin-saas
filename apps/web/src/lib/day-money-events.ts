@@ -1,4 +1,5 @@
 import type { getTenantDb } from "@dolphin/db";
+import { readStoredCents } from "@/components/cash/closing-summary";
 import { formatMxn } from "@/components/pos/types";
 import { adjustmentTitle, describeAdjustment } from "./order-timeline";
 
@@ -23,7 +24,7 @@ export async function getDayMoneyEvents(
   { start, end }: { start: Date; end: Date },
 ): Promise<DayMoneyEvents> {
   const createdAt = { gte: start, lte: end };
-  const [adjustments, differences] = await Promise.all([
+  const [adjustments, differences, closings] = await Promise.all([
     db.orderAdjustment.findMany({
       where: { locationId, createdAt },
       select: {
@@ -54,6 +55,15 @@ export async function getDayMoneyEvents(
         amountCents: true,
         employee: { select: { fullName: true } },
         createdByUser: { select: { name: true } },
+      },
+    }),
+    db.posSession.findMany({
+      where: { locationId, closedAt: { gte: start, lte: end } },
+      select: {
+        id: true,
+        closedAt: true,
+        closingSummaryJson: true,
+        closedByUser: { select: { name: true } },
       },
     }),
   ]);
@@ -90,11 +100,26 @@ export async function getDayMoneyEvents(
     };
   });
 
+  const terminalEvents = closings.flatMap((shift) => {
+    const report = readStoredCents(shift.closingSummaryJson, "terminalReportCents");
+    const expected = readStoredCents(shift.closingSummaryJson, "terminalExpectedCents");
+    if (report === null || expected === null || report === expected || !shift.closedAt) return [];
+    const amount = formatMxn(Math.abs(report - expected));
+    return [
+      {
+        id: `terminal-${shift.id}`,
+        atIso: shift.closedAt.toISOString(),
+        title: `La terminal de tarjetas dice ${amount} ${report > expected ? "más" : "menos"} que Dolphin`,
+        detail: shift.closedByUser ? `Cerró ${shift.closedByUser.name}` : "",
+      },
+    ];
+  });
+
   const dishVoids = adjustments.filter((row) => row.kind === "DISH_VOID");
   const total = (rows: readonly { amountCents: number }[]) =>
     rows.reduce((sum, row) => sum + row.amountCents, 0);
   return {
-    events: [...orderEvents, ...cashEvents].sort((a, b) => b.atIso.localeCompare(a.atIso)),
+    events: [...orderEvents, ...cashEvents, ...terminalEvents].sort((a, b) => b.atIso.localeCompare(a.atIso)),
     voidedDishes: { count: dishVoids.length, totalCents: total(dishVoids) },
     discountCents: total(adjustments.filter((row) => row.kind === "DISCOUNT")),
   };

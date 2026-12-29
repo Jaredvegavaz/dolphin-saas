@@ -2,12 +2,15 @@ import { formatCentsToMxn, type ExpectedCashSummary } from "@dolphin/domain";
 import { cn } from "@dolphin/ui";
 import { MoreOptions } from "@/components/screen/MoreOptions";
 import { TicketPaper } from "@/components/screen/TicketPaper";
+import { expectedTerminalCents } from "./closing-summary";
 
 interface ShiftReportProps {
   expectedCashCents: number;
   countedCashCents: number;
   differenceCents: number;
   summary: ExpectedCashSummary;
+  /** Total of the card terminal's own report, when somebody wrote it. */
+  terminalReportCents: number | null;
   ticketText: string | null;
 }
 
@@ -23,6 +26,7 @@ export function ShiftReport({
   countedCashCents,
   differenceCents,
   summary,
+  terminalReportCents,
   ticketText,
 }: ShiftReportProps) {
   const payments = [
@@ -33,6 +37,8 @@ export function ShiftReport({
     { label: "Apps de entrega, ya pagado", cents: summary.deliveryPlatformPrepaidCents },
     { label: "Apps de entrega, en efectivo", cents: summary.deliveryPlatformCashCents },
   ].filter((payment) => payment.cents !== 0);
+  const terminalCents = expectedTerminalCents(summary);
+  const terminalDifference = terminalReportCents === null ? 0 : terminalReportCents - terminalCents;
 
   return (
     <div className="flex flex-col gap-4">
@@ -50,6 +56,30 @@ export function ShiftReport({
           {formatCentsToMxn(countedCashCents)}.
         </p>
       </div>
+
+      {terminalReportCents !== null ? (
+        <div className="rounded-[var(--radius-control)] bg-[var(--surface-subtle)] px-3 py-2.5">
+          <p
+            className={cn(
+              "tabular-nums text-base font-semibold",
+              terminalDifference === 0
+                ? "text-[var(--ink-primary)]"
+                : "text-[var(--status-warning)]",
+            )}
+          >
+            {terminalDifference === 0
+              ? "La terminal de tarjetas cuadró"
+              : `La terminal dice ${formatCentsToMxn(Math.abs(terminalDifference))} ${terminalDifference > 0 ? "más" : "menos"}`}
+          </p>
+          <p className="tabular-nums text-sm text-[var(--ink-secondary)]">
+            Aquí se cobraron {formatCentsToMxn(terminalCents)} con tarjeta, con propinas, y su
+            corte dice {formatCentsToMxn(terminalReportCents)}.
+            {terminalDifference === 0
+              ? ""
+              : " Revisa en Pedidos si un cobro quedó con otra forma de pago."}
+          </p>
+        </div>
+      ) : null}
 
       <dl className="divide-y divide-[var(--border-subtle)] text-base text-[var(--ink-primary)]">
         {payments.map((payment) => (

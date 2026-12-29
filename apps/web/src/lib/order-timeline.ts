@@ -153,6 +153,8 @@ export function adjustmentTitle(adjustment: TimelineAdjustment): string {
       return `${name ? `${name} canceló` : "Se cancelaron"} ${amount} ya enviados a cocina`;
     case "ACCOUNT_VOID":
       return `${name ? `${name} canceló` : "Se canceló"} la cuenta de ${amount}`;
+    case "PAYMENT_METHOD":
+      return `${name ? `${name} corrigió` : "Se corrigió"} cómo se pagaron ${amount}`;
     case "REFUND":
       return `${name ? `${name} devolvió` : "Se devolvieron"} ${amount}`;
     case "DISCOUNT": {

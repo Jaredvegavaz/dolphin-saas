@@ -17,23 +17,23 @@ interface ModuleItem {
 const REAL_MODULES: readonly ModuleItem[] = [
   {
     id: "pos-mesas",
-    title: "POS y plano de mesas",
+    title: "Punto de venta y plano de mesas",
     description:
-      "Zonas por sucursal, marcha de tiempos, división de cuentas, alertas de alergia y corte de caja X y Z.",
+      "Zonas por sucursal, marcha de tiempos, división de cuentas, alertas de alergia y corte de caja con lo que debe haber y lo que hay.",
     icon: Store,
   },
   {
     id: "kds-meseros",
-    title: "Cocina KDS y meseros offline",
+    title: "Pantalla de cocina y meseros",
     description:
-      "Tablero por estación en modo oscuro de cocina y toma de órdenes que funciona sin internet y sincroniza al volver.",
+      "Pedidos por cocina o en papel. Si se va el internet, los meseros siguen tomando pedidos y la caja sigue cobrando; todo se registra al volver la conexión.",
     icon: ChefHat,
   },
   {
     id: "inventario-recetas",
-    title: "Inventario, escandallos y compras",
+    title: "Inventario, recetas y compras",
     description:
-      "Existencias por zona, kardex, mermas, conteos físicos ciegos, costo de platillo y órdenes de compra.",
+      "Existencias por zona, kardex, mermas, conteos físicos, costeo de recetas y órdenes de compra.",
     icon: PackageCheck,
   },
   {
@@ -52,9 +52,9 @@ const REAL_MODULES: readonly ModuleItem[] = [
   },
   {
     id: "reloj-nomina",
-    title: "Reloj checador por PIN y nómina",
+    title: "Reloj checador",
     description:
-      "Acceso rápido con PIN para entradas y salidas, aprobación de jornadas y exportación en CSV.",
+      "Entradas y salidas con PIN, aprobación de jornadas y un archivo con las horas para quien calcula la nómina.",
     icon: Clock3,
   },
 ];

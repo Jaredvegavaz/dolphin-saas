@@ -14,6 +14,7 @@ import {
   StatusPill,
 } from "@dolphin/ui";
 import { OrderTimeline } from "./OrderTimeline";
+import { PaymentsPanel } from "./PaymentsPanel";
 import { RefundPanel } from "./RefundPanel";
 import { getOrderTitleWithFolio } from "./order-title";
 import {
@@ -154,6 +155,18 @@ export function OrderDetailDrawer({
                 <span className="tabular-nums">{formatMxn(order.totalCents)}</span>
               </div>
             </GlassPanel>
+
+            <PaymentsPanel
+              key={order.id}
+              payments={order.payments}
+              paymentMethods={paymentMethods}
+              canChange={permissions.canSettlePayments && order.state === "PAID" && !order.isRefund}
+              canChangeAlone={permissions.allowance.canVoidAlone}
+              onChanged={() => {
+                onClose();
+                onRefundCreated();
+              }}
+            />
 
             <OrderTimeline steps={detail.timeline} timezone={timezone} />
 

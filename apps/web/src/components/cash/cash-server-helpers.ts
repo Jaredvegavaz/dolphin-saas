@@ -16,6 +16,7 @@ import {
   type DenominationCounts,
   type RawOrderPaymentForShift,
 } from "@/schemas/cash";
+import { expectedTerminalCents } from "./closing-summary";
 
 export function resolveCashAuthority(ctx: TenantSessionContext): {
   canOperateCash: boolean;
@@ -199,6 +200,8 @@ export function buildClosingSummaryJson(input: {
   denominationCounts?: DenominationCounts;
   authorizedByEmployeeId: string | null;
   ticketText: string;
+  /** What the card terminal says it charged, when the person wrote it. */
+  terminalReportCents: number | null;
 }): Prisma.InputJsonValue {
   const { summary, discrepancy } = input;
   return {
@@ -214,6 +217,8 @@ export function buildClosingSummaryJson(input: {
     expenseMovementsCents: summary.expenseMovementsCents,
     netMovementsCents: summary.netMovementsCents,
     ordersCount: input.ordersCount,
+    terminalReportCents: input.terminalReportCents,
+    terminalExpectedCents: expectedTerminalCents(summary),
     byBucket: {
       CASH: {
         salesCents: summary.byBucket.CASH.salesCents,

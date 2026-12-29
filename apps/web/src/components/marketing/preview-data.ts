@@ -57,10 +57,10 @@ export const INITIAL_TABLES: readonly SampleTable[] = [
     guests: 4,
     state: "occupied",
     stateLabel: "Ocupada",
-    totalMxn: "$740.00",
+    totalMxn: "$780.00",
     courses: [
       { course: "Entradas", item: "Guacamole clásico", priceMxn: "$185.00" },
-      { course: "Platos fuertes", item: "2x Tacos de ribeye", priceMxn: "$440.00" },
+      { course: "Platos fuertes", item: "2x Tacos de ribeye", priceMxn: "$480.00" },
       { course: "Bebidas", item: "2x Agua de jamaica", priceMxn: "$115.00" },
     ],
   },

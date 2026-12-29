@@ -11,18 +11,19 @@ import {
   cn,
   toast,
 } from "@dolphin/ui";
-import { requestPreBillAction } from "@/actions/pos-checkout";
+import { requestPreBillAction } from "@/actions/pos-prebill";
 import { sendKitchenDeltaAction } from "@/actions/pos-kitchen";
 import { openOrCreateOrderAction, updateOrderContextAction } from "@/actions/pos-orders";
 import { DiscountDialog, type DiscountTarget } from "@/components/orders/DiscountDialog";
 import { VoidDialog, type VoidTarget } from "@/components/orders/VoidDialog";
-import { CheckoutDialog, type SettledSale } from "./CheckoutDialog";
+import type { CheckoutAccount, DeviceCharge, SettledSale } from "./checkout-types";
+import { CheckoutDialog } from "./CheckoutDialog";
 import { PosTicketContextBar, type DraftOrderSettings } from "./PosTicketContextBar";
 import { AddCourseControl } from "./AddCourseControl";
 import { AllergyControl } from "./AllergyControl";
 import { AccountOptions } from "./AccountOptions";
 import { readOrderBalance } from "./order-balance";
-import { describeAccount, getOrderTitle } from "./order-title";
+import { describeAccount, getOrderTitle, getOrderTitleWithFolio } from "./order-title";
 import { PosTicketFooter } from "./PosTicketFooter";
 import { PosTicketLines } from "./PosTicketLines";
 import { SplitBillDialog } from "./SplitBillDialog";
@@ -56,6 +57,7 @@ export function PosTicketPanel({
   onOrderUpdated,
   onOrderSettled,
   onAccountVoided,
+  onSaveOnDevice,
 }: {
   usesTables: boolean;
   /** What each dish contains, shown when its line is opened. */
@@ -73,6 +75,8 @@ export function PosTicketPanel({
   onOrderUpdated: (nextOrder: PosOrderDetailDto | null) => void;
   onOrderSettled: (sale: SettledSale) => void;
   onAccountVoided: () => void;
+  /** Given while there is no internet. */
+  onSaveOnDevice?: (account: CheckoutAccount, charge: DeviceCharge) => void;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [editingService, setEditingService] = useState(false);
@@ -91,7 +95,12 @@ export function PosTicketPanel({
     ? order.lines.filter((l) => !l.comboParentLineId && Math.abs(l.unsentDeltaQty) >= 0.0001)
         .length
     : 0;
-  const hasBill = order !== null && readOrderBalance(order).pendingCents > 0;
+  const pendingCents = order ? readOrderBalance(order).pendingCents : 0;
+  const account: CheckoutAccount | null = order && {
+    orderId: order.id,
+    title: getOrderTitleWithFolio(order),
+    pendingCents,
+  };
 
   const orderId = order?.id;
   const lineCount = order?.lines.length ?? 0;
@@ -220,7 +229,7 @@ export function PosTicketPanel({
           </div>
           {order ? (
             <AccountOptions
-              hasBill={hasBill}
+              hasBill={pendingCents > 0}
               atTable={order.tableId !== null}
               onSplit={() => setSplitOpen(true)}
               busy={requestingPreBill}
@@ -301,9 +310,10 @@ export function PosTicketPanel({
         ) : null}
       </section>
 
-      {order ? (
+      {order && account ? (
         <>
           <SplitBillDialog
+            key={`${order.id}-${order.guestCount}`}
             open={splitOpen}
             onOpenChange={setSplitOpen}
             order={order}
@@ -336,13 +346,14 @@ export function PosTicketPanel({
               if (!o) setPresetCheckoutAmount(null);
               setCheckoutOpen(o);
             }}
-            order={order}
+            account={account}
             paymentMethods={paymentMethods}
             terminal={terminal}
             activeSession={activeSession}
             presetAmountCents={presetCheckoutAmount}
             onPartialPayment={onOrderUpdated}
             onSettled={onOrderSettled}
+            onSaveOnDevice={onSaveOnDevice && ((charge) => onSaveOnDevice(account, charge))}
           />
         </>
       ) : null}

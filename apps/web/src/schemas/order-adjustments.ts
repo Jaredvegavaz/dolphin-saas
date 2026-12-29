@@ -46,6 +46,14 @@ export const applyOrderDiscountSchema = z.object({
   managerPin: managerPinSchema,
 });
 
+export const changePaymentMethodSchema = z.object({
+  paymentId: id("Falta el pago"),
+  paymentMethodId: id("Elige la forma de pago"),
+  reason: reasonSchema,
+  managerPin: managerPinSchema,
+});
+
+export type ChangePaymentMethodInput = z.input<typeof changePaymentMethodSchema>;
 export type VoidOrderLineInput = z.input<typeof voidOrderLineSchema>;
 export type VoidOrderAccountInput = z.input<typeof voidOrderAccountSchema>;
 export type ApplyOrderDiscountInput = z.input<typeof applyOrderDiscountSchema>;

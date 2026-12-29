@@ -14,7 +14,7 @@ import {
 import { ListToolbar } from "@/components/screen/ListToolbar";
 import { joinFacts } from "@/lib/text";
 import { SERVICE_LABELS, getOrderTitleWithFolio } from "./order-title";
-import { formatElapsedDuration, formatMxn, type PosWorkspaceBootstrap } from "./types";
+import { formatElapsedDuration, formatMxn, type OpenAccountDto } from "./types";
 
 /** With fewer accounts than this, the whole list is visible at a glance. */
 const SEARCH_FROM = 6;
@@ -23,10 +23,13 @@ export function OpenAccountsMenu({
   orders,
   activeOrderId,
   onNewAccount,
+  onChargeWithoutInternet,
 }: {
-  orders: PosWorkspaceBootstrap["openOrders"];
+  orders: readonly OpenAccountDto[];
   activeOrderId: string | null;
   onNewAccount: () => void;
+  /** Given while there is no internet: an account cannot be opened, only charged. */
+  onChargeWithoutInternet?: (account: OpenAccountDto) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -78,7 +81,12 @@ export function OpenAccountsMenu({
                     <Link
                       href={`/pos?orderId=${order.id}`}
                       aria-current={order.id === activeOrderId ? "true" : undefined}
-                      onClick={() => setOpen(false)}
+                      onClick={(event) => {
+                        setOpen(false);
+                        if (!onChargeWithoutInternet) return;
+                        event.preventDefault();
+                        onChargeWithoutInternet(order);
+                      }}
                       className={cn(
                         "spatial-focus-ring flex min-h-14 items-center justify-between gap-3 rounded-[var(--radius-control)] border px-3 py-2",
                         order.id === activeOrderId
@@ -100,7 +108,7 @@ export function OpenAccountsMenu({
                         </span>
                       </span>
                       <span className="tabular-nums text-sm font-semibold text-[var(--ink-primary)]">
-                        {formatMxn(order.totalCents)}
+                        {formatMxn(order.pendingCents)}
                       </span>
                     </Link>
                   </li>

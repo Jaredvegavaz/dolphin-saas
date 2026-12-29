@@ -31,15 +31,45 @@ export function toggleModifierPick(
   return { ...picks, [group.id]: [...current, optionId] };
 }
 
+const FILLER = new Set(["de", "del", "la", "el", "los", "las", "mas", "extra"]);
+
+function readIngredient(name: string): { without: boolean; ingredient: string } | null {
+  const words = name
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .split(/\s+/);
+  if (words[0] !== "sin" && words[0] !== "con" && words[0] !== "extra") return null;
+  const ingredient = words.slice(1).find((word) => !FILLER.has(word));
+  return ingredient ? { without: words[0] === "sin", ingredient } : null;
+}
+
+/** "Sin cebolla" and "Con cebolla morada" cannot go together, even if nobody configured it. */
+export function areOppositeOptions(a: string, b: string): boolean {
+  const first = readIngredient(a);
+  const second = readIngredient(b);
+  return (
+    first !== null &&
+    second !== null &&
+    first.ingredient === second.ingredient &&
+    first.without !== second.without
+  );
+}
+
 export function getExcludedOptionIds(
   groups: readonly PickableGroup[],
   picks: ModifierPicks,
 ): Set<string> {
-  const chosen = new Set(Object.values(picks).flat());
+  const options = groups.flatMap((group) => group.options);
+  const chosenIds = new Set(Object.values(picks).flat());
+  const chosen = options.filter((option) => chosenIds.has(option.id));
   return new Set(
-    groups.flatMap((group) =>
-      group.options.filter((opt) => chosen.has(opt.id)).flatMap((opt) => opt.excludedOptionIds),
-    ),
+    chosen.flatMap((option) => [
+      ...option.excludedOptionIds,
+      ...options
+        .filter((other) => areOppositeOptions(option.name, other.name))
+        .map((other) => other.id),
+    ]),
   );
 }
 

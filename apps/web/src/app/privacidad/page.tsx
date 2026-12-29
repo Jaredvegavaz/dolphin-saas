@@ -115,7 +115,7 @@ export default async function PrivacidadPage() {
           </li>
           <li>
             Ejecutar operaciones de punto de venta, plano de mesas, comandas en
-            cocina KDS, inventario, escandallos, compras y caja.
+            cocina, inventario, costeo de recetas, compras y caja.
           </li>
           <li>
             Cuando la función esté disponible, generar, timbrar, consultar y
@@ -128,7 +128,7 @@ export default async function PrivacidadPage() {
           </li>
           <li>
             Registrar asistencias laborales para validación de turnos y
-            exportación de reportes en formato CSV hacia nómina.
+            exportación de las horas trabajadas en formato CSV.
           </li>
         </ul>
         <p className="pt-2 font-medium text-[var(--ink-primary)]">
@@ -173,19 +173,20 @@ export default async function PrivacidadPage() {
           id="priv-seguridad"
           className="text-xl font-semibold tracking-[-0.015em] text-[var(--ink-primary)]"
         >
-          5. Seguridad, aislamiento y almacenamiento local
+          5. Seguridad y almacenamiento local
         </h2>
         <p>
-          Cada organización opera bajo aislamiento lógico multi-inquilino en
-          base de datos mediante políticas de Row Level Security (RLS), control
-          de acceso por roles, cifrado de comunicaciones en tránsito y hashing
-          criptográfico Argon2 para PINs de operadores.
+          La información de cada organización se guarda separada de la de las
+          demás. Se controla el acceso según el puesto de cada persona, las
+          comunicaciones viajan cifradas y los PIN se guardan de forma que nadie
+          puede leerlos.
         </p>
         <p>
           El sitio utiliza cookies técnicas indispensables para mantener la
           sesión autenticada, recordar la preferencia visual de tema claro u
-          oscuro, y almacenamiento local en navegador (IndexedDB) en la vista de
-          meseros para resguardar comandas temporalmente ante pérdida de red. No
+          oscuro, y almacenamiento local en el navegador en las vistas de meseros,
+          caja y cocina para resguardar temporalmente comandas y cobros ante
+          pérdida de red. No
           empleamos cookies publicitarias ni rastreadores de terceros.
         </p>
       </section>

@@ -21,6 +21,7 @@ import {
   toast,
 } from "@dolphin/ui";
 import { splitBillAction } from "@/actions/pos-split";
+import { readOrderBalance } from "./order-balance";
 import { getOrderTitleWithFolio } from "./order-title";
 import {
   formatMxn,
@@ -45,18 +46,12 @@ export function SplitBillDialog({
 }) {
   const router = useRouter();
   const [mode, setMode] = useState<SplitMode>("EQUAL");
-  const [parts, setParts] = useState(2);
+  const [parts, setParts] = useState(Math.min(20, Math.max(2, order.guestCount)));
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [customInputs, setCustomInputs] = useState<string[]>(["", ""]);
   const [submitting, setSubmitting] = useState(false);
 
-  const alreadyPaidBill = order.payments
-    .filter((p) => p.status === "DONE" && !p.isChange)
-    .reduce((sum, p) => sum + (p.amountCents - p.tipCents), 0);
-  const pendingBillCents = Math.max(
-    0,
-    order.totalCents - order.tipCents - order.roundingDiffCents - alreadyPaidBill,
-  );
+  const { pendingCents: pendingBillCents } = readOrderBalance(order);
 
   const equalShares = pendingBillCents > 0 ? splitBillEqual(pendingBillCents, parts) : [];
 

@@ -5,24 +5,35 @@ import { useRouter } from "next/navigation";
 import { SpatialCanvas, cn, toast } from "@dolphin/ui";
 import { addOrderItemAction } from "@/actions/pos-order-items";
 import { openOrCreateOrderAction } from "@/actions/pos-orders";
+import { checkConnection, withTimeout } from "@/lib/connection";
+import { useOfflineShell } from "@/lib/offline/use-offline-shell";
 import { PrintBridge } from "@/components/printing/PrintBridge";
 import type { NavAccess } from "@/components/shell/nav-items";
 import { RegisterBar } from "@/components/shell/RegisterBar";
 import { useTheme } from "@/components/theme/ThemeProvider";
-import type { AddOrderItemInput } from "@/schemas/pos";
-import type { SettledSale } from "./CheckoutDialog";
-import { ItemCustomizerSheet } from "./ItemCustomizerSheet";
+import type { CheckoutAccount, DeviceCharge, SettledSale } from "./checkout-types";
+import { CheckoutDialog } from "./CheckoutDialog";
+import { ItemCustomizerSheet, type ChosenDish, type NewDish } from "./ItemCustomizerSheet";
 import { OpenAccountsMenu } from "./OpenAccountsMenu";
 import { PosMobileAccountBar } from "./PosMobileAccountBar";
 import { PosEmptyMenu } from "./PosEmptyMenu";
 import { PosMenuBrowser } from "./PosMenuBrowser";
 import { PosTicketPanel, type DraftOrderSettings } from "./PosTicketPanel";
+import { OfflineNotice } from "./offline/OfflineNotice";
+import { OfflineTicketPanel } from "./offline/OfflineTicketPanel";
+import { useDeviceAccount } from "./offline/useDeviceAccount";
+import { useRegisterConnection } from "./offline/useRegisterConnection";
+import { getOrderTitleWithFolio } from "./order-title";
 import { announceSettledSale } from "./settled-sale";
+import { useLiveAccounts } from "./useLiveAccounts";
 import {
   type PosCatalogItemDto,
   type PosOrderDetailDto,
   type PosWorkspaceBootstrap,
 } from "./types";
+
+/** Longer than any normal answer, short enough for the person to find out and go on. */
+const ADD_TIMEOUT_MS = 8_000;
 
 function createDraft(
   { activeOrder, terminal }: PosWorkspaceBootstrap,
@@ -63,6 +74,26 @@ export function PosWorkspaceClient({
 
   const [draftSettings, setDraftSettings] = useState(() => createDraft(bootstrap, initialTableId));
 
+  useOfflineShell("/pos");
+  const { accounts, refreshAccounts } = useLiveAccounts({
+    initialAccounts: bootstrap.openAccounts,
+    activeOrder,
+    onOrderChanged: setActiveOrder,
+    onOrderClosed: () => leaveAccount(),
+  });
+  const { isOnline, savedSales, retrySale } = useRegisterConnection(
+    bootstrap.locationId,
+    refreshAccounts,
+  );
+  const device = useDeviceAccount({
+    locationId: bootstrap.locationId,
+    personName: bootstrap.activeOperatorName ?? personName,
+  });
+  // An account started without internet is finished the same way, even if it comes back.
+  const usesDevice = device.dishes.length > 0 || (!isOnline && !activeOrder);
+  const chargedHere = new Set(savedSales.map((sale) => sale.orderId));
+  const openAccounts = accounts.filter((account) => !chargedHere.has(account.id));
+
   const usesTables = !access.hiddenFeatures.includes("tables");
   const allergensByItem = useMemo(
     () => new Map(bootstrap.items.map((item) => [item.id, item.allergenTags])),
@@ -100,16 +131,36 @@ export function PosWorkspaceClient({
     return res.data.order.id;
   }
 
-  async function submitItemToOrder(payload: Omit<AddOrderItemInput, "orderId">): Promise<boolean> {
+  function addToDevice(dish: NewDish, chosen: ChosenDish): boolean {
+    if (!bootstrap.menuPricesApply) {
+      // Its prices are worked out by the server, so the total here could be wrong.
+      toast.warning("Sin internet solo puedes cobrar cuentas ya abiertas", {
+        description: "Esta caja usa una lista de precios especial.",
+      });
+      return false;
+    }
+    device.addDish(dish, chosen);
+    setCustomizingItem(null);
+    return true;
+  }
+
+  async function submitItemToOrder(payload: NewDish, chosen: ChosenDish): Promise<boolean> {
     if (!bootstrap.permissions.canTakeOrders) {
       toast.error("Tu puesto no permite agregar platillos");
       return false;
     }
+    if (usesDevice) return addToDevice(payload, chosen);
+    if (!isOnline) {
+      toast.warning("Sin internet no se agregan platillos a esta cuenta", {
+        description: "Puedes cobrarla como está, o empezar una cuenta nueva para lo demás.",
+      });
+      return false;
+    }
     setAddingItemId(payload.menuItemId);
     try {
-      const orderId = await ensureActiveOrderId();
+      const orderId = await withTimeout(ensureActiveOrderId(), ADD_TIMEOUT_MS);
       if (!orderId) return false;
-      const res = await addOrderItemAction({ ...payload, orderId });
+      const res = await withTimeout(addOrderItemAction({ ...payload, orderId }), ADD_TIMEOUT_MS);
       if (!res.ok) {
         toast.error(res.error);
         return false;
@@ -117,6 +168,14 @@ export function PosWorkspaceClient({
       setActiveOrder(res.data.order);
       setCustomizingItem(null);
       return true;
+    } catch {
+      const answers = await checkConnection();
+      toast.error(`No se agregó ${chosen.name}`, {
+        description: answers
+          ? "Intenta otra vez."
+          : "Se fue el internet. Puedes seguir cobrando; tócalo otra vez.",
+      });
+      return false;
     } finally {
       setAddingItemId(null);
     }
@@ -128,18 +187,23 @@ export function PosWorkspaceClient({
       setCustomizingItem(item);
       return;
     }
-    void submitItemToOrder({
-      menuItemId: item.id,
-      qty: 1,
-      selectedModifiers: [],
-      comboSelections: [],
-    });
+    void submitItemToOrder(
+      { menuItemId: item.id, qty: 1, selectedModifiers: [], comboSelections: [] },
+      { name: item.name, detail: "", unitCents: item.basePriceCents },
+    );
   }
 
   function startNewAccount() {
     setActiveOrder(null);
     setDraftSettings(createDraft(bootstrap, null));
-    router.push("/pos");
+    // Changing pages needs the server; without it only the address is left clean.
+    if (isOnline) router.push("/pos");
+    else window.history.replaceState(null, "", "/pos");
+  }
+
+  function handleSavedOnDevice(account: CheckoutAccount, charge: DeviceCharge) {
+    if (!device.saveCharge(account, charge)) return;
+    if (account.orderId && account.orderId === activeOrder?.id) startNewAccount();
   }
 
   /** A paid account leaves the screen by itself, ready for the next one. */
@@ -167,6 +231,7 @@ export function PosWorkspaceClient({
         personName={bootstrap.activeOperatorName ?? personName}
         shiftMissing={!bootstrap.activeSession}
       />
+      <OfflineNotice isOnline={isOnline} sales={savedSales} onRetry={retrySale} />
       <div className="shrink-0 empty:hidden">
         <PrintBridge />
       </div>
@@ -183,11 +248,21 @@ export function PosWorkspaceClient({
             order={activeOrder}
             addingItemId={addingItemId}
             accounts={
-              bootstrap.openOrders.length > 0 || activeOrder ? (
+              openAccounts.length > 0 || activeOrder ? (
                 <OpenAccountsMenu
-                  orders={bootstrap.openOrders}
+                  orders={openAccounts}
                   activeOrderId={activeOrder?.id ?? null}
                   onNewAccount={startNewAccount}
+                  onChargeWithoutInternet={
+                    isOnline
+                      ? undefined
+                      : (account) =>
+                          device.chargeAccount({
+                            orderId: account.id,
+                            title: getOrderTitleWithFolio(account),
+                            pendingCents: account.pendingCents,
+                          })
+                  }
                 />
               ) : null
             }
@@ -195,23 +270,34 @@ export function PosWorkspaceClient({
           />
 
           <div ref={ticketRef} className="scroll-mt-32 lg:min-h-0">
-            <PosTicketPanel
-              usesTables={usesTables}
-              allergensByItem={allergensByItem}
-              taxZone={bootstrap.taxZone}
-              tables={bootstrap.tables}
-              pricelists={bootstrap.pricelists}
-              paymentMethods={bootstrap.paymentMethods}
-              terminal={bootstrap.terminal}
-              activeSession={bootstrap.activeSession}
-              permissions={bootstrap.permissions}
-              order={activeOrder}
-              draftSettings={draftSettings}
-              onDraftSettingsChange={setDraftSettings}
-              onOrderUpdated={setActiveOrder}
-              onOrderSettled={handleSettled}
-              onAccountVoided={leaveAccount}
-            />
+            {usesDevice ? (
+              <OfflineTicketPanel
+                dishes={device.dishes}
+                canCharge={bootstrap.permissions.canSettlePayments}
+                onQtyChange={device.changeQty}
+                onDiscard={device.discard}
+                onCheckout={device.chargeNewSale}
+              />
+            ) : (
+              <PosTicketPanel
+                usesTables={usesTables}
+                allergensByItem={allergensByItem}
+                taxZone={bootstrap.taxZone}
+                tables={bootstrap.tables}
+                pricelists={bootstrap.pricelists}
+                paymentMethods={bootstrap.paymentMethods}
+                terminal={bootstrap.terminal}
+                activeSession={bootstrap.activeSession}
+                permissions={bootstrap.permissions}
+                order={activeOrder}
+                draftSettings={draftSettings}
+                onDraftSettingsChange={setDraftSettings}
+                onOrderUpdated={setActiveOrder}
+                onOrderSettled={handleSettled}
+                onAccountVoided={leaveAccount}
+                onSaveOnDevice={isOnline ? undefined : handleSavedOnDevice}
+              />
+            )}
           </div>
         </main>
       ) : (
@@ -222,6 +308,21 @@ export function PosWorkspaceClient({
       )}
 
       {activeOrder ? <PosMobileAccountBar order={activeOrder} ticketRef={ticketRef} /> : null}
+
+      {device.charging ? (
+        <CheckoutDialog
+          open
+          onOpenChange={(open) => !open && device.stopCharging()}
+          account={device.charging}
+          paymentMethods={bootstrap.paymentMethods}
+          terminal={bootstrap.terminal}
+          activeSession={bootstrap.activeSession}
+          onSettled={handleSettled}
+          onSaveOnDevice={(charge) => {
+            if (device.charging) handleSavedOnDevice(device.charging, charge);
+          }}
+        />
+      ) : null}
 
       <ItemCustomizerSheet
         item={customizingItem}

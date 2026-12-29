@@ -19,9 +19,11 @@ import {
 } from "@dolphin/ui";
 import { closeCashSessionAction } from "@/actions/cash";
 import { getOrderTitleWithFolio } from "@/components/pos/order-title";
+import { parsePesosInputToCents } from "@/components/pos/types";
 import { FormError } from "@/components/screen/FormError";
 import { MoreOptions } from "@/components/screen/MoreOptions";
 import { esMxMessages } from "@/lib/i18n";
+import { useOfflineSales } from "@/lib/offline/register-sales";
 import { CashAmountField, type CashAmount } from "./CashAmountField";
 import { ShiftReport } from "./ShiftReport";
 import { useReprintShift } from "./useReprintShift";
@@ -58,6 +60,7 @@ export function BlindCloseDialog({ session, isManager, onClose }: BlindCloseDial
               countedCashCents={report.closingCashCents}
               differenceCents={report.differenceCents}
               summary={report.summary}
+              terminalReportCents={report.terminalReportCents}
               ticketText={report.ticketText}
             />
             <DialogFooter>
@@ -103,17 +106,23 @@ function CloseForm({
   const [isPending, startTransition] = useTransition();
   const [amount, setAmount] = useState<CashAmount>({ totalCents: null, counts: null });
   const [notes, setNotes] = useState("");
+  const [terminalRaw, setTerminalRaw] = useState("");
   const [showsExpected, setShowsExpected] = useState(false);
   const [needsManagerPin, setNeedsManagerPin] = useState(false);
   const [managerPin, setManagerPin] = useState("");
   const [unpaid, setUnpaid] = useState<DraftOrderBlocker[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const savedSales = useOfflineSales();
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const { totalCents, counts } = amount;
     if (totalCents === null) {
       setError("Escribe cuánto dinero contaste. Si no hay nada, pon 0.");
+      return;
+    }
+    if (terminalRaw.trim() && !/^\$?[\d,]+(\.\d{1,2})?$/.test(terminalRaw.trim())) {
+      setError("Escribe el total de la terminal solo con números, o déjalo vacío.");
       return;
     }
     setError(null);
@@ -124,6 +133,7 @@ function CloseForm({
         closingCashCents: totalCents,
         closingNotes: notes.trim(),
         denominationCounts: counts ?? undefined,
+        terminalReportCents: terminalRaw.trim() ? parsePesosInputToCents(terminalRaw) : null,
         managerPin: managerPin.trim() || undefined,
       });
       if (!result.ok) {
@@ -176,6 +186,22 @@ function CloseForm({
         </FormField>
       ) : null}
 
+      <FormField
+        label="¿Cuánto dice el corte de tu terminal de tarjetas?"
+        htmlFor="terminal-report"
+        hint="Opcional. Haz el corte en la terminal y Dolphin te dice si cuadra."
+      >
+        <Input
+          id="terminal-report"
+          inputMode="decimal"
+          placeholder="0.00"
+          className="tabular-nums"
+          value={terminalRaw}
+          disabled={isPending}
+          onChange={(event) => setTerminalRaw(event.target.value)}
+        />
+      </FormField>
+
       <MoreOptions title="Agregar una nota" hint="Por ejemplo, por qué falta o sobra dinero">
         <FormField label="Nota del corte" htmlFor="closing-notes">
           <Textarea
@@ -188,6 +214,14 @@ function CloseForm({
         </FormField>
       </MoreOptions>
 
+      {savedSales.length > 0 ? (
+        <p className="rounded-[var(--radius-control)] bg-[var(--status-warning-soft)] px-3 py-2 text-sm text-[var(--ink-primary)]">
+          {savedSales.length === 1
+            ? "Falta registrar 1 cobro hecho sin internet en este equipo."
+            : `Faltan registrar ${savedSales.length} cobros hechos sin internet en este equipo.`}{" "}
+          Abre Vender antes de cerrar; si no, el corte no los cuenta.
+        </p>
+      ) : null}
       <FormError message={error} />
       {unpaid.length > 0 ? (
         <div className="flex flex-col gap-2">

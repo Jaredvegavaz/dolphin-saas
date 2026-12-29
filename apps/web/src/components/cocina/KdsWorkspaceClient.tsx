@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import { ChefHat } from "lucide-react";
 import { computeWhatToCookNow } from "@dolphin/domain";
 import { EmptyState, toast, type PillBarItem } from "@dolphin/ui";
+import { useOfflineShell } from "@/lib/offline/use-offline-shell";
 import {
   kdsDismissMessageAction,
   kdsMarkDeliveredAction,
@@ -78,6 +79,7 @@ export function KdsWorkspaceClient({
     queueOrRun,
   } = useKdsLiveSync(initialData, requestedStationId);
 
+  useOfflineShell("/cocina");
   // The page reloads this right after a PIN; the board only when an order changes.
   const { operator } = initialData;
   // A kitchen can be turned off while its screen is open; the screen then shows all of them.

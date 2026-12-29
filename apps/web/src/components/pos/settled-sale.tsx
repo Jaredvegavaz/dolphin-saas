@@ -2,7 +2,7 @@
 
 import { toast } from "@dolphin/ui";
 import { printTextOnThisDevice } from "@/components/printing/browser-bridge";
-import type { SettledSale } from "./CheckoutDialog";
+import type { SettledSale } from "./checkout-types";
 import { formatMxn } from "./types";
 
 const SETTLED_TOAST_ID = "settled-sale";

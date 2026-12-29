@@ -25,7 +25,7 @@ export function TrialCalloutBand({
             Buscamos 5 restaurantes Socios Fundadores
           </h2>
           <p className="text-base leading-relaxed text-[var(--ink-secondary)]">
-            Primer mes gratis y descuento de por vida, a cambio de que nos
+            60 días gratis y descuento de por vida, a cambio de que nos
             cuentes todo lo que falle o haga falta. Dolphin es nuevo y todavía
             puede fallar.
           </p>

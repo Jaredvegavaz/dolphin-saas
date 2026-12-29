@@ -1,5 +1,10 @@
-const SHELL_CACHE_NAME = "dolphin-shell-v2";
+const SHELL_CACHE_NAME = "dolphin-shell-v3";
 const SHELL_ROUTES = ["/pos", "/cocina", "/meseros"];
+
+/** Reaching one of these means nobody is signed in: the saved screens are no longer theirs. */
+const SIGNED_OUT_ROUTES = ["/login", "/acceso"];
+/** A connected Wi-Fi without internet can hang for minutes. */
+const NAVIGATION_TIMEOUT_MS = 8000;
 
 function isShellRoute(pathname) {
   return SHELL_ROUTES.some(
@@ -11,24 +16,25 @@ function isCacheableStaticAsset(pathname) {
   return pathname.startsWith("/_next/static/") || /^\/manifest(-[a-z]+)?\.json$/.test(pathname);
 }
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches
-      .open(SHELL_CACHE_NAME)
-      .then((cache) =>
-        Promise.allSettled(
-          SHELL_ROUTES.map((route) =>
-            fetch(route, { credentials: "same-origin" }).then((response) => {
-              if (response.ok && response.type === "basic") {
-                return cache.put(route, response);
-              }
-              return undefined;
-            }),
-          ),
-        ),
-      )
-      .finally(() => self.skipWaiting()),
+/** Saves a screen with the files it needs, so that it opens complete without internet. */
+async function saveShell(cache, route, response) {
+  await cache.put(route, response.clone());
+  const html = await response.text();
+  const assets = new Set(html.match(/\/_next\/static\/[^"'\\\s)]+\.(?:js|css|woff2)/g));
+  await Promise.allSettled(
+    [...assets].map(async (asset) => {
+      if (!(await cache.match(asset))) await cache.add(asset);
+    }),
   );
+}
+
+async function forgetShells() {
+  const cache = await caches.open(SHELL_CACHE_NAME);
+  await Promise.all(SHELL_ROUTES.map((route) => cache.delete(route)));
+}
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener("activate", (event) => {
@@ -46,38 +52,56 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+/** The screen was opened before this worker existed, so it asks to be saved. */
+async function saveShellByName(route) {
+  if (!SHELL_ROUTES.includes(route)) return;
+  const response = await fetch(route, { credentials: "same-origin" });
+  if (!response.ok || response.redirected || response.type !== "basic") return;
+  await saveShell(await caches.open(SHELL_CACHE_NAME), route, response);
+}
+
 self.addEventListener("message", (event) => {
-  if (event.data && event.data.type === "SKIP_WAITING") {
-    self.skipWaiting();
+  if (event.data?.type === "SAVE_SHELL") {
+    event.waitUntil(saveShellByName(event.data.route).catch(() => undefined));
   }
 });
 
-async function networkFirst(request, fallbackPathname) {
+async function cacheFirst(request) {
   const cache = await caches.open(SHELL_CACHE_NAME);
+  const cached = await cache.match(request);
+  if (cached) return cached;
+  const response = await fetch(request);
+  if (response.ok && response.type === "basic") await cache.put(request, response.clone());
+  return response;
+}
+
+function fetchWithTimeout(request) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("timeout")), NAVIGATION_TIMEOUT_MS);
+    fetch(request)
+      .then(resolve, reject)
+      .finally(() => clearTimeout(timer));
+  });
+}
+
+async function networkFirst(event, pathname) {
+  const cache = await caches.open(SHELL_CACHE_NAME);
+  const route = SHELL_ROUTES.find(
+    (candidate) => pathname === candidate || pathname.startsWith(`${candidate}/`),
+  );
+  const saved = route ? await cache.match(route) : undefined;
   try {
-    const networkResponse = await fetch(request);
-    if (networkResponse && networkResponse.ok && networkResponse.type === "basic") {
-      await cache.put(request, networkResponse.clone());
+    // With nothing saved, waiting is better than an error.
+    const response = await (saved ? fetchWithTimeout(event.request) : fetch(event.request));
+    // An address with an account in it would open that same account days later.
+    const isPlainShell = pathname === route && !new URL(event.request.url).search;
+    if (isPlainShell && response.ok && response.type === "basic") {
+      event.waitUntil(saveShell(cache, route, response.clone()));
     }
-    return networkResponse;
+    return response;
   } catch {
-    const cachedExact = await cache.match(request);
-    if (cachedExact) {
-      return cachedExact;
-    }
-    if (fallbackPathname) {
-      const matchedRoute = SHELL_ROUTES.find(
-        (route) =>
-          fallbackPathname === route || fallbackPathname.startsWith(`${route}/`),
-      );
-      if (matchedRoute) {
-        const cachedShell = await cache.match(matchedRoute);
-        if (cachedShell) {
-          return cachedShell;
-        }
-      }
-    }
-    return new Response("Sin conexión. Los cambios locales se sincronizarán al reconectar.", {
+    if (saved) return saved;
+    return new Response("Sin internet. Abre esta pantalla otra vez cuando vuelva.", {
       status: 503,
       statusText: "Service Unavailable",
       headers: { "Content-Type": "text/plain; charset=utf-8" },
@@ -107,11 +131,16 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (isCacheableStaticAsset(url.pathname)) {
-    event.respondWith(networkFirst(request, null));
+    event.respondWith(cacheFirst(request));
+    return;
+  }
+
+  if (SIGNED_OUT_ROUTES.some((route) => url.pathname.startsWith(route))) {
+    event.waitUntil(forgetShells());
     return;
   }
 
   if (request.mode === "navigate" && isShellRoute(url.pathname)) {
-    event.respondWith(networkFirst(request, url.pathname));
+    event.respondWith(networkFirst(event, url.pathname));
   }
 });

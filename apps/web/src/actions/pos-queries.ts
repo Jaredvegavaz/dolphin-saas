@@ -6,6 +6,7 @@ import type {
   PosWorkspaceBootstrap,
 } from "@/components/pos/types";
 import { allowanceFromSession } from "@/lib/manager-approval";
+import { loadOpenAccounts } from "@/lib/open-accounts";
 import type { TenantSessionContext } from "@/lib/session";
 import { getPosPermissionsDto } from "./pos-engine";
 import { getFloorPlanBootstrap } from "./pos-floor-query";
@@ -66,7 +67,7 @@ export async function getPosWorkspaceBootstrap(
     courseTemplates,
     terminal,
     activeSession,
-    openOrders,
+    { orders: openOrders, accounts: openAccounts },
   ] = await Promise.all([
     getFloorPlanBootstrap(ctx),
     db.menuCategory.findMany({
@@ -135,6 +136,15 @@ export async function getPosWorkspaceBootstrap(
         OR: [{ locationId: null }, { locationId: ctx.location.id }],
       },
       orderBy: { createdAt: "asc" },
+      include: {
+        _count: {
+          select: {
+            rules: {
+              where: { isActive: true, NOT: { computeType: "PERCENT_DISCOUNT", discountBps: 0 } },
+            },
+          },
+        },
+      },
     }),
     db.paymentMethodConfig.findMany({
       where: { locationId: ctx.location.id, isActive: true },
@@ -152,12 +162,7 @@ export async function getPosWorkspaceBootstrap(
       where: { locationId: ctx.location.id, state: "OPENED" },
       orderBy: { openedAt: "desc" },
     }),
-    db.posOrder.findMany({
-      where: { locationId: ctx.location.id, state: "DRAFT" },
-      orderBy: { createdAt: "desc" },
-      take: 200,
-      include: { table: { select: { name: true } } },
-    }),
+    loadOpenAccounts(ctx),
   ]);
 
   const snoozeByItemId = new Map<string, string | null>();
@@ -295,16 +300,10 @@ export async function getPosWorkspaceBootstrap(
         }
       : null,
     activeOrder,
-    openOrders: openOrders.map((o) => ({
-      id: o.id,
-      orderNumber: o.orderNumber,
-      dailyFolio: o.dailyFolio,
-      createdAtIso: o.createdAt.toISOString(),
-      serviceType: o.serviceType,
-      tableName: o.table?.name ?? null,
-      customerName: o.customerName,
-      totalCents: o.totalCents,
-    })),
+    openAccounts,
+    menuPricesApply: !pricelists.some(
+      (list) => list.id === terminal?.defaultPricelistId && list._count.rules > 0,
+    ),
     permissions: getPosPermissionsDto(ctx, allowanceFromSession(ctx, terminal)),
     activeOperatorName: ctx.operator?.fullName ?? null,
   };

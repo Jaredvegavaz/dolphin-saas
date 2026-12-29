@@ -283,6 +283,18 @@ export interface PosPermissionsDto {
   canManageCatalog: boolean;
   allowance: OrderAllowanceDto;
 }
+export interface OpenAccountDto {
+  id: string;
+  orderNumber: string;
+  dailyFolio: number;
+  createdAtIso: string;
+  serviceType: PosServiceTypeDto;
+  tableName: string | null;
+  customerName: string | null;
+  /** What is left to charge. */
+  pendingCents: number;
+}
+
 export interface PosWorkspaceBootstrap {
   locationId: string;
   locationName: string;
@@ -297,7 +309,9 @@ export interface PosWorkspaceBootstrap {
   terminal: PosTerminalSummaryDto | null;
   activeSession: PosSessionSummaryDto | null;
   activeOrder: PosOrderDetailDto | null;
-  openOrders: Array<{ id: string; orderNumber: string; dailyFolio: number; createdAtIso: string; serviceType: PosServiceTypeDto; tableName: string | null; customerName: string | null; totalCents: number }>;
+  openAccounts: OpenAccountDto[];
+  /** False when a price list changes what the menu says, and only the server can work it out. */
+  menuPricesApply: boolean;
   permissions: PosPermissionsDto;
   activeOperatorName: string | null;
 }

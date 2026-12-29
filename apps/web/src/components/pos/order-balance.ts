@@ -1,9 +1,16 @@
 import type { PosOrderDetailDto } from "./types";
 
-type Balance = Pick<
+interface Balance extends Pick<
   PosOrderDetailDto,
-  "totalCents" | "tipCents" | "roundingDiffCents" | "payments"
->;
+  "totalCents" | "tipCents" | "roundingDiffCents"
+> {
+  payments: readonly {
+    status: string;
+    isChange: boolean;
+    amountCents: number;
+    tipCents: number;
+  }[];
+}
 
 /** What the dishes cost, how much of it is already paid, and what is left to charge. */
 export function readOrderBalance(order: Balance): {

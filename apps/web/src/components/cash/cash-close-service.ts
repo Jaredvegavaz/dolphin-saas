@@ -49,6 +49,7 @@ export async function executeCloseCashSession(
   }
 
   const { sessionId, closingCashCents, closingNotes, denominationCounts, managerPin } = input;
+  const terminalReportCents = input.terminalReportCents ?? null;
 
   try {
     const closedResult = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
@@ -203,6 +204,7 @@ export async function executeCloseCashSession(
             denominationCounts,
             authorizedByEmployeeId: overridingManager?.id ?? null,
             ticketText: ticket.text,
+            terminalReportCents,
           }),
         },
       });
@@ -285,6 +287,7 @@ export async function executeCloseCashSession(
           discrepancyStatus: discrepancy.status,
           discrepancyLabel: discrepancy.label,
           ordersCount,
+          terminalReportCents,
           ticketText: ticket.text,
           printJobId: printJob.id,
         } satisfies ClosedSessionReportPayload,

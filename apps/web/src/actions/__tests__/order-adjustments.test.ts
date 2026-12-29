@@ -19,6 +19,8 @@ import { setUpNewBranch } from "@/lib/branch-setup";
 import { getDayMoneyEvents } from "@/lib/day-money-events";
 import { hashEmployeePin } from "@/lib/operator-pin";
 import { applyOrderDiscountAction } from "../order-discount";
+import { recordOfflineSaleAction } from "../pos-offline-sale";
+import { changePaymentMethodAction } from "../pos-payment-method";
 import { voidOrderAccountAction, voidOrderLineAction } from "../order-void";
 import { settleOrderAction } from "../pos-checkout";
 import { sendKitchenDeltaAction } from "../pos-kitchen";
@@ -264,4 +266,128 @@ it("tells the owner every event of the day with its reason", async () => {
   );
   expect(day.voidedDishes).toEqual({ count: 2, totalCents: 30_000 });
   expect(day.events.some((event) => event.detail.includes("Autorizó Gabi Gerente"))).toBe(true);
+});
+
+describe("charges saved while there was no internet", () => {
+  const payWith = async (amountCents: number) => {
+    const method = await prisma.paymentMethodConfig.findFirstOrThrow({
+      where: { ...branch, bucket: "CASH" },
+    });
+    return [{ paymentMethodId: method.id, amountCents, tipCents: 0, clientPaymentUuid: createId() }];
+  };
+  const newSale = async (billCents: number) => ({
+    id: createId(),
+    locationId: branch.locationId,
+    orderId: null,
+    title: "Para llevar",
+    personName: "Ana",
+    takenAtIso: new Date().toISOString(),
+    billCents,
+    items: [
+      {
+        menuItemId: tacoId,
+        qty: 2,
+        selectedModifiers: [],
+        comboSelections: [],
+        clientUuid: createId(),
+      },
+    ],
+    payments: await payWith(billCents),
+  });
+
+  it("registers a new sale once, however many times it is sent", async () => {
+    mocks.ctx = ownerCtx;
+    const sale = await newSale(20_000);
+    expect(await recordOfflineSaleAction(sale)).toMatchObject({ ok: true });
+    expect(await recordOfflineSaleAction(sale)).toMatchObject({ ok: true });
+    const orders = await prisma.posOrder.findMany({
+      where: { uuid: sale.id },
+      include: { payments: true, lines: true },
+    });
+    expect(orders).toMatchObject([{ state: "PAID", totalCents: 20_000 }]);
+    expect(orders[0]!.payments).toHaveLength(1);
+    expect(orders[0]!.lines).toHaveLength(1);
+  });
+
+  it("leaves the account open for review when the price changed meanwhile", async () => {
+    const sale = await newSale(18_000);
+    const res = await recordOfflineSaleAction(sale);
+    expect(res.ok ? "" : res.error).toContain("Cambió un precio");
+    const order = await prisma.posOrder.findUniqueOrThrow({
+      where: { uuid: sale.id },
+      include: { payments: true },
+    });
+    expect(order).toMatchObject({ state: "DRAFT", payments: [] });
+    const written = await prisma.auditLog.findFirst({
+      where: { entityId: order.id, action: "order.offline_sale_needs_review" },
+    });
+    expect(written).not.toBeNull();
+  });
+
+  it("keeps the rest of an account that grew on another device", async () => {
+    const { orderId } = await openOrder({ qty: 3 });
+    const sale = { ...(await newSale(20_000)), orderId, items: [] };
+    expect(await recordOfflineSaleAction(sale)).toMatchObject({ ok: true });
+    const order = await prisma.posOrder.findUniqueOrThrow({
+      where: { id: orderId },
+      include: { payments: true },
+    });
+    expect(order.state).toBe("DRAFT");
+    expect(order.payments).toHaveLength(1);
+  });
+});
+
+describe("a charge with the wrong way of paying", () => {
+  it("is corrected with a manager, moves the expected cash and stays in writing", async () => {
+    mocks.ctx = ownerCtx;
+    const { orderId } = await openOrder();
+    const methods = await prisma.paymentMethodConfig.findMany({ where: branch });
+    const cash = methods.find((method) => method.bucket === "CASH")!;
+    const card = methods.find((method) => method.bucket === "CARD")!;
+    const paid = await settleOrderAction({
+      orderId,
+      allowPartial: false,
+      payments: [{ paymentMethodId: cash.id, amountCents: 20_000, tipCents: 0 }],
+    });
+    expect(paid.ok).toBe(true);
+    const payment = await prisma.orderPayment.findFirstOrThrow({ where: { orderId } });
+    const readCash = async () =>
+      (await prisma.posSession.findUniqueOrThrow({ where: { id: payment.sessionId! } }))
+        .expectedCashCents;
+    const before = await readCash();
+
+    mocks.ctx = cashierCtx;
+    const input = {
+      paymentId: payment.id,
+      paymentMethodId: card.id,
+      reason: "Se marcó la forma equivocada",
+    };
+    expect((await changePaymentMethodAction(input)).ok).toBe(false);
+    const res = await changePaymentMethodAction({ ...input, managerPin: MANAGER_PIN });
+    expect(res).toMatchObject({ ok: true });
+    expect(before - (await readCash())).toBe(20_000);
+    expect(await adjustmentsOf(orderId)).toMatchObject([
+      { kind: "PAYMENT_METHOD", amountCents: 20_000 },
+    ]);
+  });
+
+  it("cannot be touched once the register was closed", async () => {
+    mocks.ctx = ownerCtx;
+    const payment = await prisma.orderPayment.findFirstOrThrow({
+      where: { ...branch, paymentMethod: { bucket: "CASH" } },
+    });
+    const card = await prisma.paymentMethodConfig.findFirstOrThrow({
+      where: { ...branch, bucket: "CARD" },
+    });
+    const close = (state: "CLOSED" | "OPENED") =>
+      prisma.posSession.update({ where: { id: payment.sessionId! }, data: { state } });
+    await close("CLOSED");
+    const res = await changePaymentMethodAction({
+      paymentId: payment.id,
+      paymentMethodId: card.id,
+      reason: "Se marcó la forma equivocada",
+    });
+    await close("OPENED");
+    expect(res.ok ? "" : res.error).toContain("ya se cerró");
+  });
 });

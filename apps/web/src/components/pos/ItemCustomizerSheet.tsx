@@ -23,6 +23,15 @@ import { useDishPicks } from "@/components/shared/useDishPicks";
 import type { AddOrderItemInput } from "@/schemas/pos";
 import { formatMxn, type PosCatalogItemDto, type PosOrderCourseDto } from "./types";
 
+export type NewDish = Omit<AddOrderItemInput, "orderId">;
+
+/** The dish as the person sees it, for an account that only lives on this device. */
+export interface ChosenDish {
+  name: string;
+  detail: string;
+  unitCents: number;
+}
+
 /** Each group of options sits in its own card. */
 const GROUP_PANEL =
   "rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--glass-plane-1)] p-3";
@@ -36,7 +45,7 @@ export function ItemCustomizerSheet({
   item: PosCatalogItemDto | null;
   courses: PosOrderCourseDto[];
   onClose: () => void;
-  onConfirm: (payload: Omit<AddOrderItemInput, "orderId">) => Promise<boolean>;
+  onConfirm: (payload: NewDish, chosen: ChosenDish) => Promise<boolean>;
 }) {
   const [variantId, setVariantId] = useState<string>("");
   const [courseId, setCourseId] = useState<string>("");
@@ -73,15 +82,22 @@ export function ItemCustomizerSheet({
 
     setSubmitting(true);
     try {
-      const added = await onConfirm({
-        menuItemId: item.id,
-        variantId: activeVariant ? activeVariant.id : null,
-        orderCourseId: courseId || null,
-        qty,
-        selectedModifiers: summary.selectedModifiers,
-        comboSelections: summary.comboSelections,
-        kitchenNote: kitchenNote.trim() || null,
-      });
+      const added = await onConfirm(
+        {
+          menuItemId: item.id,
+          variantId: activeVariant ? activeVariant.id : null,
+          orderCourseId: courseId || null,
+          qty,
+          selectedModifiers: summary.selectedModifiers,
+          comboSelections: summary.comboSelections,
+          kitchenNote: kitchenNote.trim() || null,
+        },
+        {
+          name: activeVariant ? `${item.name} · ${activeVariant.name}` : item.name,
+          detail: [...summary.names, kitchenNote.trim()].filter(Boolean).join(", "),
+          unitCents: baseUnitCents + summary.extraCents,
+        },
+      );
       // What was chosen stays on screen when the dish could not be added.
       if (!added) return;
       resetState();

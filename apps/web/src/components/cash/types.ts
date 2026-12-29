@@ -34,6 +34,8 @@ export interface ClosedSessionReportPayload {
   discrepancyStatus: string;
   discrepancyLabel: string;
   ordersCount: number;
+  /** Null when nobody wrote what the card terminal says. */
+  terminalReportCents: number | null;
   ticketText: string;
   printJobId: string | null;
 }
@@ -91,6 +93,8 @@ export interface ClosedCashSessionItem {
   closingNotes: string | null;
   summary: ExpectedCashSummary;
   ordersCount: number;
+  /** Null when nobody wrote what the card terminal says. */
+  terminalReportCents: number | null;
   ticketText: string | null;
 }
 

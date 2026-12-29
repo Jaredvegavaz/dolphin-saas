@@ -12,6 +12,7 @@ export interface PendingTender {
   amountCents: number;
   tipCents: number;
   tenderedCents: number | null;
+  reference: string | null;
 }
 
 export function CheckoutTenderList({
@@ -29,6 +30,7 @@ export function CheckoutTenderList({
           <span>
             {t.methodName}
             {t.tipCents > 0 ? ` (propina ${formatMxn(t.tipCents)})` : ""}
+            {t.reference ? `, ${t.reference}` : ""}
           </span>
           <span className="flex items-center gap-1">
             <span className="font-semibold tabular-nums">

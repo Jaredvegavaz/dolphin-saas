@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, TriangleAlert } from "lucide-react";
+import { Plus } from "lucide-react";
 import { applyOrderCashRounding, calculateCashChange } from "@dolphin/domain";
 import {
   Button,
@@ -17,13 +17,17 @@ import {
   toast,
 } from "@dolphin/ui";
 import { settleOrderAction } from "@/actions/pos-checkout";
-import type { ReceiptRoute } from "@/actions/pos-printing-helpers";
 import { readPrintDevice } from "@/components/printing/print-device";
 import { createClientUuid } from "@/lib/client-uuid";
+import { checkConnection, withTimeout } from "@/lib/connection";
 import { MoreOptions } from "@/components/screen/MoreOptions";
-import { readOrderBalance } from "./order-balance";
-import { CheckoutMethodPicker, CheckoutTipPicker } from "./CheckoutOptions";
-import { getOrderTitleWithFolio } from "./order-title";
+import type { CheckoutAccount, DeviceCharge, SettledSale } from "./checkout-types";
+import {
+  CheckoutMethodPicker,
+  CheckoutTipPicker,
+  MissingShiftNotice,
+  PaymentReferenceField,
+} from "./CheckoutOptions";
 import { CheckoutCashPane, CheckoutTenderList, type PendingTender } from "./CheckoutCashPane";
 import {
   formatMxn,
@@ -34,36 +38,33 @@ import {
   type PosTerminalSummaryDto,
 } from "./types";
 
-/** What the register shows once an account is paid. */
-export interface SettledSale {
-  receiptText: string | null;
-  receiptRoute: ReceiptRoute | null;
-  totalCents: number;
-  changeCents: number;
-}
-
 const CHECKOUT_TOAST_ID = "checkout-result";
+/** Long enough for a slow network; after that the charge can be repeated without risk. */
+const SETTLE_TIMEOUT_MS = 15_000;
 
 export function CheckoutDialog({
   open,
   onOpenChange,
-  order,
+  account,
   paymentMethods,
   terminal,
   activeSession,
   presetAmountCents,
   onPartialPayment,
   onSettled,
+  onSaveOnDevice,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  order: PosOrderDetailDto;
+  account: CheckoutAccount;
   paymentMethods: PosPaymentMethodDto[];
   terminal: PosTerminalSummaryDto | null;
   activeSession: PosSessionSummaryDto | null;
   presetAmountCents?: number | null;
-  onPartialPayment: (order: PosOrderDetailDto) => void;
+  onPartialPayment?: (order: PosOrderDetailDto) => void;
   onSettled: (sale: SettledSale) => void;
+  /** Given while there is no internet: the charge stays on the device until it returns. */
+  onSaveOnDevice?: (charge: DeviceCharge) => void;
 }) {
   const router = useRouter();
   const [selectedMethodId, setSelectedMethodId] = useState(paymentMethods[0]?.id ?? "");
@@ -71,11 +72,12 @@ export function CheckoutDialog({
   const [customTipRaw, setCustomTipRaw] = useState("");
   const [partialAmountRaw, setPartialAmountRaw] = useState("");
   const [cashTenderRaw, setCashTenderRaw] = useState("");
+  const [reference, setReference] = useState("");
   const [tenders, setTenders] = useState<PendingTender[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const attemptRef = useRef<{ content: string; uuids: string[] } | null>(null);
 
-  const { pendingCents: totalOrderPendingCents } = readOrderBalance(order);
+  const totalOrderPendingCents = account.pendingCents;
   // A courtesy closes without money, but still in a shift and with a ticket.
   const isFree = totalOrderPendingCents === 0;
   const targetDueCents =
@@ -131,8 +133,22 @@ export function CheckoutDialog({
   function resetFields() {
     setPartialAmountRaw("");
     setCashTenderRaw("");
+    setReference("");
     setCustomTipRaw("");
     setTipBps(0);
+  }
+
+  function currentTender(method: PosPaymentMethodDto): PendingTender {
+    return {
+      key: createClientUuid(),
+      paymentMethodId: method.id,
+      methodName: method.name,
+      bucket: method.bucket,
+      amountCents: currentAmountCents,
+      tipCents: currentTipCents,
+      tenderedCents: isCash ? tenderedCents : null,
+      reference: isCash ? null : reference.trim() || null,
+    };
   }
 
   function handleAddTender() {
@@ -145,33 +161,14 @@ export function CheckoutDialog({
       toast.error(cashChange.error ?? "Efectivo insuficiente");
       return;
     }
-    setTenders((prev) => [
-      ...prev,
-      {
-        key: `${currentMethod.id}-${Date.now()}`,
-        paymentMethodId: currentMethod.id,
-        methodName: currentMethod.name,
-        bucket: currentMethod.bucket,
-        amountCents: currentAmountCents,
-        tipCents: currentTipCents,
-        tenderedCents: isCash ? tenderedCents : null,
-      },
-    ]);
+    setTenders((prev) => [...prev, currentTender(currentMethod)]);
     resetFields();
   }
 
   async function handleConfirmCheckout() {
     const finalPayments: PendingTender[] = [...tenders];
     if (remainingTargetCents > 0 && currentMethod && currentAmountCents > 0) {
-      finalPayments.push({
-        key: "final",
-        paymentMethodId: currentMethod.id,
-        methodName: currentMethod.name,
-        bucket: currentMethod.bucket,
-        amountCents: currentAmountCents,
-        tipCents: currentTipCents,
-        tenderedCents: isCash ? tenderedCents : null,
-      });
+      finalPayments.push(currentTender(currentMethod));
     }
     if (finalPayments.length === 0 && !isFree) {
       toast.error("Agrega al menos una forma de pago");
@@ -187,23 +184,55 @@ export function CheckoutDialog({
       amountCents: p.amountCents,
       tipCents: p.tipCents,
       tenderedCents: p.tenderedCents,
+      reference: p.reference,
     }));
     // Retrying the same charge keeps its identifiers, so the server registers it once.
-    const content = JSON.stringify([order.id, payments]);
+    const content = JSON.stringify([account.orderId, payments]);
     if (attemptRef.current?.content !== content) {
       attemptRef.current = { content, uuids: payments.map(() => createClientUuid()) };
     }
     const { uuids } = attemptRef.current;
+    const entries = payments.map((p, i) => ({ ...p, clientPaymentUuid: uuids[i] }));
+    const changeCents = finalPayments.reduce(
+      (sum, p) => sum + Math.max(0, (p.tenderedCents ?? 0) - p.amountCents - p.tipCents),
+      0,
+    );
+
+    if (onSaveOnDevice || !account.orderId) {
+      const billCents = payments.reduce((sum, p) => sum + p.amountCents, 0);
+      if (isFree || billCents < targetDueCents) {
+        toast.error(
+          isFree
+            ? "Cerrar una cuenta sin cobro necesita internet"
+            : `Faltan ${formatMxn(targetDueCents - billCents)} por cobrar`,
+        );
+        return;
+      }
+      onSaveOnDevice?.({
+        payments: entries,
+        billCents,
+        totalCents: billCents + payments.reduce((sum, p) => sum + p.tipCents, 0),
+        changeCents,
+      });
+      attemptRef.current = null;
+      setTenders([]);
+      resetFields();
+      onOpenChange(false);
+      return;
+    }
 
     setSubmitting(true);
     try {
       const { deviceId, printerIds, printsReceipts } = readPrintDevice();
-      const res = await settleOrderAction({
-        orderId: order.id,
-        allowPartial,
-        payments: payments.map((p, i) => ({ ...p, clientPaymentUuid: uuids[i] })),
-        device: { deviceId, printerIds, printsReceipts },
-      });
+      const res = await withTimeout(
+        settleOrderAction({
+          orderId: account.orderId,
+          allowPartial,
+          payments: entries,
+          device: { deviceId, printerIds, printsReceipts },
+        }),
+        SETTLE_TIMEOUT_MS,
+      );
       if (!res.ok) {
         toast.error(res.error);
         return;
@@ -216,11 +245,6 @@ export function CheckoutDialog({
       resetFields();
       onOpenChange(false);
       if (res.data.settled) {
-        const changeCents = finalPayments.reduce(
-          (sum, p) =>
-            sum + Math.max(0, (p.tenderedCents ?? 0) - p.amountCents - p.tipCents),
-          0,
-        );
         onSettled({
           receiptText: res.data.receiptText,
           receiptRoute: res.data.receiptRoute,
@@ -228,12 +252,15 @@ export function CheckoutDialog({
           changeCents,
         });
       } else {
-        onPartialPayment(res.data.order);
+        onPartialPayment?.(res.data.order);
       }
       router.refresh();
     } catch {
-      toast.error("No pudimos confirmar el cobro", {
-        description: "Toca Cobrar otra vez, sin volver a pasar la tarjeta. Se registra una sola vez.",
+      const isOnline = await checkConnection();
+      toast.error(isOnline ? "No pudimos confirmar el cobro" : "Se fue el internet", {
+        description: isOnline
+          ? "Toca Cobrar otra vez, sin volver a pasar la tarjeta. Se registra una sola vez."
+          : "Toca Cobrar otra vez, sin volver a pasar la tarjeta. Se guarda en este equipo.",
         id: CHECKOUT_TOAST_ID,
         duration: 12_000,
       });
@@ -262,7 +289,7 @@ export function CheckoutDialog({
       <DialogContent className={isCash ? "max-w-2xl" : "max-w-md"}>
         <DialogHeader>
           <DialogTitle>
-            {isFree ? "Cerrar sin cobro" : "Cobrar"} {getOrderTitleWithFolio(order)}
+            {isFree ? "Cerrar sin cobro" : "Cobrar"} {account.title}
           </DialogTitle>
           <DialogDescription className={presetAmountCents ? undefined : "sr-only"}>
             {presetAmountCents
@@ -293,24 +320,7 @@ export function CheckoutDialog({
               />
             )}
 
-            {noShift ? (
-              <div className="flex flex-col gap-2 rounded-[var(--radius-control)] bg-[var(--status-danger-soft)] p-3 text-sm text-[var(--ink-primary)]">
-                <div className="flex items-center gap-2">
-                  <TriangleAlert className="h-4 w-4 shrink-0 text-[var(--status-danger)]" aria-hidden="true" />
-                  <span>
-                    No hay caja abierta. Ábrela para empezar a cobrar; así el cobro entra en el corte.
-                  </span>
-                </div>
-                <Button
-                  type="button"
-                  variant="glass"
-                  className="self-start"
-                  onClick={() => router.push("/app/caja")}
-                >
-                  Abrir caja
-                </Button>
-              </div>
-            ) : null}
+            {noShift ? <MissingShiftNotice onOpenShift={() => router.push("/app/caja")} /> : null}
 
             {isFree ? null : (
               <>
@@ -321,6 +331,8 @@ export function CheckoutDialog({
                   onChange={setTipBps}
                   onCustomChange={setCustomTipRaw}
                 />
+
+                {isCash ? null : <PaymentReferenceField value={reference} onChange={setReference} />}
 
                 <MoreOptions hint="Pagar con dos o más formas">
                   <div className="flex items-end gap-2">
