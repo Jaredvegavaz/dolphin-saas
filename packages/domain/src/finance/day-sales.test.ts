@@ -9,14 +9,14 @@ const sale = (iso: string, totalCents: number, tipCents = 0) => ({
 });
 
 describe("computeDaySales", () => {
-  it("keeps tips and refunds out of the sales", () => {
+  it("keeps tips out of the sales and takes refunds off", () => {
     const totals = computeDaySales([
       sale("2026-03-10T19:00:00Z", 11_500, 1_500),
       sale("2026-03-10T20:00:00Z", 20_001),
       { soldAt: new Date("2026-03-10T21:00:00Z"), isRefund: true, totalCents: -5_000, tipCents: 0 },
     ]);
     expect(totals).toEqual({
-      salesCents: 30_001,
+      salesCents: 25_001,
       tipCents: 1_500,
       billsCount: 2,
       averageCents: 15_001,

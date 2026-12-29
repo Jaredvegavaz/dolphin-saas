@@ -162,23 +162,31 @@ export async function updateRegisterSettingsAction(
   const auth = await authorizeCatalogAction("manage", DENIED);
   if (!auth.ok) return auth;
   const { ctx } = auth;
-  const { registerId, name, maxClosingDiffCents } = parsed.data;
+  const { registerId, name, maxClosingDiffCents, voidNeedsManager } = parsed.data;
+  const maxSoloDiscountBps = parsed.data.maxSoloDiscountPercent * 100;
   const tipPresetBps = [...new Set(parsed.data.tipPercents)]
     .sort((a, b) => a - b)
     .map((percent) => percent * 100);
+  const data = {
+    name,
+    tipPresetBps,
+    maxClosingDiffCents,
+    voidNeedsManager,
+    maxSoloDiscountBps,
+  };
 
   try {
     const updated = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
       const { count } = await tx.posTerminalConfig.updateMany({
         where: { id: registerId, locationId: ctx.location.id },
-        data: { name, tipPresetBps, maxClosingDiffCents },
+        data,
       });
       if (count === 0) return false;
       await writeCatalogAuditLog(tx, ctx, {
         action: "pos_terminal.updated",
         entityType: "PosTerminalConfig",
         entityId: registerId,
-        metadata: { name, tipPresetBps, maxClosingDiffCents },
+        metadata: data,
       });
       return true;
     });

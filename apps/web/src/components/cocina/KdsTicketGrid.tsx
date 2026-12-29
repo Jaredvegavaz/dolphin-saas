@@ -64,11 +64,11 @@ export function KdsTicketGrid({
   // One's own dishes first, then what anybody can take. What others have stays visible at the end
   // in case somebody needs help.
   const rankOf = (view: KdsStationTicket) => {
-    const pending = view.lines.filter((line) => !isKitchenLineDone(line));
+    const pending = view.askedLines.filter((line) => !isKitchenLineDone(line));
     if (pending.some((line) => line.takenByEmployeeId !== null && holderOf(line) === "mine")) {
       return 0;
     }
-    return getTicketTasks(view.lines, view.targetLineIds, holderOf).isOthersWork ? 2 : 1;
+    return getTicketTasks(view.askedLines, view.targetLineIds, holderOf).isOthersWork ? 2 : 1;
   };
   const ordered = [...views].sort((a, b) => rankOf(a) - rankOf(b));
 
@@ -137,8 +137,8 @@ export function KdsTicketGrid({
             }
             onStartPrep={(orderId) => {
               const { finishLineIds: lineIds } = getTicketTasks(
-                view.lines,
-                view.lines.map((line) => line.id),
+                view.askedLines,
+                view.askedLines.map((line) => line.id),
                 holderOf,
               );
               const scope = { orderId, stationId, lineIds };

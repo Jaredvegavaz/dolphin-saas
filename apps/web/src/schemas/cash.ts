@@ -78,6 +78,8 @@ export const openCashSessionSchema = z.object({
     .optional()
     .or(z.literal("")),
   denominationCounts: denominationCountsSchema.optional(),
+  /** Whether somebody knows why the drawer does not have what the last close counted. */
+  differenceIsKnown: z.boolean().optional(),
 });
 
 export type OpenCashSessionInput = z.infer<typeof openCashSessionSchema>;

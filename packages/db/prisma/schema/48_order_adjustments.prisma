@@ -1,0 +1,48 @@
+enum OrderAdjustmentKind {
+  /// Dishes the kitchen already had, taken off the bill.
+  DISH_VOID
+  ACCOUNT_VOID
+  DISCOUNT
+  REFUND
+}
+
+/// Everything that makes a bill cheaper than what was ordered: how much, who, why and who allowed
+/// it. Rows are only added, never changed.
+model OrderAdjustment {
+  id                   String              @id @default(cuid(2))
+  organizationId       String
+  organization         Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId           String
+  location             Location            @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  orderId              String
+  order                PosOrder            @relation("OrderAdjustments", fields: [orderId], references: [id], onDelete: Cascade)
+  /// Null when it covers the whole bill.
+  orderLineId          String?
+  orderLine            PosOrderLine?       @relation(fields: [orderLineId], references: [id], onDelete: SetNull)
+  refundOrderId        String?             @unique
+  refundOrder          PosOrder?           @relation("AdjustmentRefund", fields: [refundOrderId], references: [id], onDelete: SetNull)
+  kind                 OrderAdjustmentKind
+  /// What it was, in words: "2x Tostadas".
+  description          String?
+  /// What the bill stopped charging, with taxes. Negative when a discount was taken back.
+  amountCents          Int
+  discountBps          Int?
+  /// The dish was already cooked, so its ingredients left the stock as waste.
+  wasCooked            Boolean             @default(false)
+  reason               String?
+  employeeId           String?
+  employee             Employee?           @relation("AdjustmentEmployee", fields: [employeeId], references: [id], onDelete: SetNull)
+  userId               String?
+  user                 User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// Manager whose PIN allowed it. Null when the person could do it alone.
+  approvedByEmployeeId String?
+  approvedByEmployee   Employee?           @relation("AdjustmentApprover", fields: [approvedByEmployeeId], references: [id], onDelete: SetNull)
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+
+  @@index([organizationId])
+  @@index([locationId, createdAt])
+  @@index([orderId])
+  @@index([orderLineId])
+  @@index([employeeId])
+}

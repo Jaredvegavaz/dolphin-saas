@@ -21,11 +21,26 @@ export interface PosSaleBackflushResult {
   skippedReason?: string;
 }
 
-async function resolveBackflushZones(
+/** Why the dishes leave the stock: sold to somebody, or cooked and then thrown away. */
+interface DishExit {
+  kind: "POS_BACKFLUSH" | "WASTE";
+  originType: string;
+  originId: string;
+  notes: string;
+}
+
+const EXIT_ZONES = {
+  POS_BACKFLUSH: { usage: StorageZoneUsage.CUSTOMER, name: "Clientes" },
+  WASTE: { usage: StorageZoneUsage.WASTE_MERMA, name: "Merma" },
+} as const;
+
+async function resolveExitZones(
   tx: TenantTxClient,
   organizationId: string,
   locationId: string,
-): Promise<{ defaultZoneId: string; customerZoneId: string } | null> {
+  kind: DishExit["kind"],
+): Promise<{ defaultZoneId: string; exitZoneId: string } | null> {
+  const exit = EXIT_ZONES[kind];
   const zones = await tx.storageZone.findMany({
     where: { locationId, isActive: true },
     orderBy: [{ isDefaultStock: "desc" }, { createdAt: "asc" }],
@@ -36,13 +51,13 @@ async function resolveBackflushZones(
     zones.find((z) => z.usage === StorageZoneUsage.INTERNAL);
   if (!defaultInternal) return null;
 
-  let customerZoneId = zones.find((z) => z.usage === StorageZoneUsage.CUSTOMER)?.id;
-  if (!customerZoneId) {
+  let exitZoneId = zones.find((z) => z.usage === exit.usage)?.id;
+  if (!exitZoneId) {
     const existing = await tx.storageZone.findFirst({
-      where: { locationId, name: "Clientes" },
+      where: { locationId, name: exit.name },
       select: { id: true },
     });
-    customerZoneId =
+    exitZoneId =
       existing?.id ??
       (
         await tx.storageZone.create({
@@ -50,8 +65,8 @@ async function resolveBackflushZones(
             id: createId(),
             organizationId,
             locationId,
-            name: "Clientes",
-            usage: StorageZoneUsage.CUSTOMER,
+            name: exit.name,
+            usage: exit.usage,
             isDefaultStock: false,
             isActive: true,
           },
@@ -60,7 +75,7 @@ async function resolveBackflushZones(
       ).id;
   }
 
-  return { defaultZoneId: defaultInternal.id, customerZoneId };
+  return { defaultZoneId: defaultInternal.id, exitZoneId };
 }
 
 async function executeBackflushTx(
@@ -94,7 +109,23 @@ async function executeBackflushTx(
     return { ok: true, processedLines: 0, createdMoves: 0, skippedReason: "ORDER_NOT_FOUND_OR_EMPTY" };
   }
 
-  const zones = await resolveBackflushZones(tx, ctx.organizationId, locationId);
+  return takeDishesFromStock(tx, ctx, locationId, order.lines, {
+    kind: "POS_BACKFLUSH",
+    originType: "PosOrder",
+    originId: order.id,
+    notes: `Venta ${order.orderNumber}`,
+  });
+}
+
+/** Takes out the ingredients of the recipes, or the item itself when it is sold as it comes. */
+async function takeDishesFromStock(
+  tx: TenantTxClient,
+  ctx: TenantContext,
+  locationId: string,
+  dishes: readonly { menuItemId: string; qty: { toString(): string } }[],
+  exit: DishExit,
+): Promise<PosSaleBackflushResult> {
+  const zones = await resolveExitZones(tx, ctx.organizationId, locationId, exit.kind);
   if (!zones) {
     return { ok: true, processedLines: 0, createdMoves: 0, skippedReason: "NO_INTERNAL_ZONE" };
   }
@@ -183,7 +214,7 @@ async function executeBackflushTx(
   };
 
   let processedLines = 0;
-  for (const line of order.lines) {
+  for (const line of dishes) {
     const qtyStr = line.qty.toString();
     const menuKey = `menu:${line.menuItemId}`;
     if (recipesByKey.has(menuKey)) {
@@ -235,20 +266,20 @@ async function executeBackflushTx(
         id: createId(),
         organizationId: ctx.organizationId,
         locationId,
-        kind: "POS_BACKFLUSH",
+        kind: exit.kind,
         state: "DONE",
         itemId: item.id,
         srcZoneId: zones.defaultZoneId,
-        destZoneId: zones.customerZoneId,
+        destZoneId: zones.exitZoneId,
         uomId: item.stockUomId,
         requestedQty: qtyStr,
         doneQty: qtyStr,
         stockUomDoneQty: qtyStr,
         unitCostCents: avgUnitCostCents,
         totalValueCents,
-        originType: "PosOrder",
-        originId: order.id,
-        notes: `Venta ${order.orderNumber}`,
+        originType: exit.originType,
+        originId: exit.originId,
+        notes: exit.notes,
         doneAt: now,
         createdByUserId: ctx.userId ?? null,
       },
@@ -320,5 +351,32 @@ export async function runPosSaleBackflush(
   } catch (error) {
     console.error("[inventory.backflush] non-blocking failure:", error);
     return { ok: false, processedLines: 0, createdMoves: 0, skippedReason: "BACKFLUSH_ERROR" };
+  }
+}
+
+/** Dishes that were cooked and then cancelled: nobody paid them, but their ingredients are gone. */
+export async function recordCookedDishWaste(
+  ctx: TenantContext,
+  input: {
+    orderId: string;
+    dishes: readonly { menuItemId: string; qty: number }[];
+    notes: string;
+  },
+): Promise<void> {
+  const locationId = ctx.locationId?.trim();
+  const dishes = input.dishes.filter((dish) => dish.qty > 0);
+  if (!locationId || dishes.length === 0) return;
+  try {
+    await withTenantTransaction(ctx, (tx) =>
+      takeDishesFromStock(tx, ctx, locationId, dishes, {
+        kind: "WASTE",
+        originType: "PosOrderVoid",
+        originId: input.orderId,
+        notes: input.notes,
+      }),
+    );
+  } catch (error) {
+    // The cancellation is already saved; a stock problem must not undo it.
+    console.error("[inventory.backflush] waste of cancelled dishes failed:", error);
   }
 }

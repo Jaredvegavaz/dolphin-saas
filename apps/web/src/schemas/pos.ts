@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { managerPinSchema } from "./order-adjustments";
 
 const nonEmptyId = (label = "ID requerido") => z.string().trim().min(1, label);
 
@@ -115,7 +116,6 @@ export const addOrderItemSchema = z.object({
   comboSelections: z.array(comboSelectionSchema).default([]),
   kitchenNote: z.string().trim().max(240).nullable().optional(),
   customerNote: z.string().trim().max(240).nullable().optional(),
-  discountBps: z.number().int().min(0).max(10000).default(0),
   clientUuid: nonEmptyId("UUID de línea inválido").optional(),
 });
 
@@ -124,7 +124,6 @@ export const updateOrderLineSchema = z.object({
   lineId: nonEmptyId("Línea requerida"),
   qty: z.number().finite().min(0).max(999).optional(),
   kitchenNote: z.string().trim().max(240).nullable().optional(),
-  discountBps: z.number().int().min(0).max(10000).optional(),
   orderCourseId: nonEmptyId("Tiempo inválido").nullable().optional(),
 });
 
@@ -204,7 +203,8 @@ export const receiptDeviceSchema = z.object({
 
 export const settleOrderSchema = z.object({
   orderId: nonEmptyId("Falta el pedido"),
-  payments: z.array(checkoutPaymentEntrySchema).min(1),
+  /** Empty only to close a bill that costs nothing, such as a courtesy. */
+  payments: z.array(checkoutPaymentEntrySchema),
   allowPartial: z.boolean().default(false),
   device: receiptDeviceSchema.optional(),
 });
@@ -222,6 +222,7 @@ export const createRefundOrderSchema = z.object({
     .trim()
     .min(3, "Indica el motivo del reembolso")
     .max(240, "El motivo no debe exceder 240 caracteres"),
+  managerPin: managerPinSchema,
   lines: z.array(refundLineInputSchema).min(1),
 });
 

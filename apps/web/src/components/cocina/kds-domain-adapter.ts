@@ -78,7 +78,7 @@ export function toDomainKdsOrder(ticket: KdsTicketDto): KdsRuleOrderInput {
     status: mapPrismaKdsStatusToDomain(ticket.kdsStatus, ticket.state),
     paymentMethod: ticket.source === "DELIVERY_APP" ? ticket.customerNote ?? ticket.source : null,
     allergyAckAt: ticket.allergyAckAtIso,
-    createdAt: ticket.createdAtIso,
+    createdAt: ticket.askedAtIso,
     readyAt: ticket.readyAtIso,
     claimedAt: ticket.claimedAtIso,
     deliveredAt: ticket.deliveredAtIso,

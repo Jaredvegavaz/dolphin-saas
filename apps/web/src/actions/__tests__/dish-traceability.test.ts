@@ -21,6 +21,7 @@ import { kdsRecallOrderAction } from "../kds-dispatch";
 import { kdsTakeDishesAction } from "../kds-take";
 import { sendKitchenDeltaAction } from "../pos-kitchen";
 import { addOrderItemAction, updateOrderLineAction } from "../pos-order-items";
+import { voidOrderLineAction } from "../order-void";
 import { fetchOrderDetailAction } from "../pos-refunds";
 import { claimReadyOrderAction } from "../waiter-service-actions";
 
@@ -67,7 +68,6 @@ async function order(orderId: string, menuItemId: string, qty: number) {
     qty,
     selectedModifiers: [],
     comboSelections: [],
-    discountBps: 0,
   });
   if (!added.ok) throw new Error(added.error);
 }
@@ -300,8 +300,15 @@ describe("dish traceability", () => {
 
     const line = await prisma.posOrderLine.findFirstOrThrow({ where: { orderId } });
     signIn("ana", "MANAGER");
-    await updateOrderLineAction({ orderId, lineId: line.id, qty: 1 });
-    await send(orderId);
+    const lowered = await updateOrderLineAction({ orderId, lineId: line.id, qty: 1 });
+    expect(lowered.ok).toBe(false);
+    const voided = await voidOrderLineAction({
+      orderId,
+      lineId: line.id,
+      keepQty: 1,
+      reason: "Error al capturar",
+    });
+    expect(voided).toMatchObject({ ok: true });
     expect(await events(orderId, "CANCELLED")).toMatchObject([{ qty: 1, employeeId: people.ana }]);
   });
 

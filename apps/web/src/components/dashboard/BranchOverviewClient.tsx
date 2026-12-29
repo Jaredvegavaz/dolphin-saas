@@ -18,7 +18,7 @@ import type { DayOverview } from "@/lib/day-overview";
 import type { FirstStep } from "@/lib/first-steps";
 import type { LocationSummary } from "@/lib/session";
 import { BranchSalesCard } from "./BranchSalesCard";
-import { DayDetail, DayFigures, WaitersTable } from "./DayOverviewPanel";
+import { DayDetail, DayFigures, MoneyEventsList, WaitersTable } from "./DayOverviewPanel";
 import { FirstStepsCard } from "./FirstStepsCard";
 
 export interface BranchOverviewClientProps {
@@ -185,6 +185,7 @@ export function BranchOverviewClient({
       </GlassPanel>
 
       {day ? <DayDetail day={day} weekday={weekday} aside={toReview} /> : toReview}
+      {day ? <MoneyEventsList events={day.money.events} timezone={location.timezone} /> : null}
       {branchSales.length > 1 ? (
         <BranchSalesCard branches={branchSales} activeId={location.id} />
       ) : null}

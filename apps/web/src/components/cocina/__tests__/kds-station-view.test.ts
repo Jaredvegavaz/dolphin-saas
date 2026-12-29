@@ -63,11 +63,35 @@ function ticket(lines: KdsTicketLineDto[], extra: Partial<KdsTicketDto> = {}): K
     readyAtIso: null,
     deliveredAtIso: null,
     createdAtIso: "2026-12-24T18:00:00.000Z",
+    askedAtIso: "2026-12-24T18:00:00.000Z",
     updatedAtIso: "2026-12-24T18:00:00.000Z",
     lines,
     ...extra,
   };
 }
+
+describe("courses nobody has asked for yet", () => {
+  const starter = { ...line("sopa", "hot"), courseName: "Entradas", courseFired: true };
+  const main = { ...line("arrachera", "hot"), courseName: "Fuertes", courseFired: false };
+
+  it("stay on the card but Lista only finishes what was asked for", () => {
+    const view = viewTicketFromStation(ticket([starter, main]), "hot", STATIONS);
+    expect(view.lines).toHaveLength(2);
+    expect(view.askedLines.map(({ id }) => id)).toEqual(["sopa"]);
+    expect(view.targetLineIds).toEqual(["sopa"]);
+  });
+
+  it("do not call a kitchen that only has those", () => {
+    const order = ticket([starter, { ...main, stationId: "cold" }]);
+    expect(viewTicketFromStation(order, "cold", STATIONS).phase).toBe("elsewhere");
+    expect(viewTicketFromStation(order, "hot", STATIONS).waitingFor).toEqual([]);
+  });
+
+  it("are cooked as usual when no course has started", () => {
+    const view = viewTicketFromStation(ticket([main]), "hot", STATIONS);
+    expect(view.targetLineIds).toEqual(["arrachera"]);
+  });
+});
 
 describe("viewTicketFromStation", () => {
   it("shows a kitchen its own dishes and who else is missing", () => {

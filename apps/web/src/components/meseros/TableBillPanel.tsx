@@ -1,9 +1,8 @@
 "use client";
 
-import { Flame, Lock, Receipt, Trash2, WifiOff } from "lucide-react";
+import { Flame, Receipt, Trash2, WifiOff } from "lucide-react";
 import { Button, EmptyState, GlassPanel, cn } from "@dolphin/ui";
 import { esMxMessages } from "@dolphin/i18n";
-import type { WaiterPermissionsDto } from "@/components/meseros/types";
 import {
   formatMxn,
   type KdsItemStatusDto,
@@ -30,7 +29,6 @@ export interface TableBillPanelProps {
   order: PosOrderDetailDto;
   visibleLines: PosOrderLineDto[];
   pendingOfflineLines: PendingOfflineLineView[];
-  permissions: WaiterPermissionsDto;
   firingCourseId: string | null;
   requestingBill: boolean;
   onFireCourse: (courseId: string) => void;
@@ -43,7 +41,6 @@ export function TableBillPanel({
   order,
   visibleLines,
   pendingOfflineLines,
-  permissions,
   firingCourseId,
   requestingBill,
   onFireCourse,
@@ -110,7 +107,6 @@ export function TableBillPanel({
               <BillLine
                 key={line.id}
                 line={line}
-                canVoidSent={permissions.canVoidOrDiscount}
                 onVoid={() => onVoidLineSelect(line)}
               />
             ))}
@@ -149,16 +145,14 @@ export function TableBillPanel({
           </span>
         </Button>
 
-        {permissions.canVoidOrDiscount ? (
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={onOpenVoidAccount}
-            className="w-full text-[var(--status-danger)]"
-          >
-            Anular cuenta completa
-          </Button>
-        ) : null}
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={onOpenVoidAccount}
+          className="w-full text-[var(--status-danger)]"
+        >
+          Cancelar la cuenta
+        </Button>
       </GlassPanel>
     </div>
   );
@@ -166,11 +160,9 @@ export function TableBillPanel({
 
 function BillLine({
   line,
-  canVoidSent,
   onVoid,
 }: {
   line: PosOrderLineDto;
-  canVoidSent: boolean;
   onVoid: () => void;
 }) {
   const isSent = line.sentQty >= 0.0001;
@@ -189,23 +181,16 @@ function BillLine({
         <span className={cn("text-sm", status.className)}>{status.label}</span>
       </span>
       <span className="text-base font-medium tabular-nums">{formatMxn(line.subtotalInclCents)}</span>
-      {!isSent || canVoidSent ? (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label={`Cancelar ${line.productNameSnapshot}`}
-          onClick={onVoid}
-          className="-mr-2"
-        >
-          <Trash2 className="h-5 w-5" aria-hidden="true" />
-        </Button>
-      ) : (
-        <Lock
-          className="h-4 w-4 text-[var(--ink-muted)]"
-          aria-label="Solo caja o gerente puede cancelarlo"
-        />
-      )}
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-label={`Cancelar ${line.productNameSnapshot}`}
+        onClick={onVoid}
+        className="-mr-2"
+      >
+        <Trash2 className="h-5 w-5" aria-hidden="true" />
+      </Button>
     </li>
   );
 }

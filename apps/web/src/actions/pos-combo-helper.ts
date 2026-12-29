@@ -135,7 +135,7 @@ export async function insertComboOrderLines(
     pricedCombo = priceComboSelections({
       comboParentPriceCents: params.comboParentPriceCents,
       qty: params.input.qty,
-      discountBps: params.input.discountBps,
+      discountBps: 0,
       groups: comboGroupSpecs,
       selections: validatedInputs,
     });
@@ -158,7 +158,6 @@ export async function insertComboOrderLines(
       qty: params.input.qty,
       unitPriceCents: 0,
       modifierExtraCents: 0,
-      discountBps: params.input.discountBps,
       subtotalExclCents: 0,
       taxCents: 0,
       subtotalInclCents: 0,
@@ -184,7 +183,6 @@ export async function insertComboOrderLines(
         qty: params.input.qty,
         unitPriceCents: child.allocatedBaseCents + child.extraPriceCents,
         modifierExtraCents: child.modifierExtrasCents,
-        discountBps: params.input.discountBps,
         subtotalExclCents: 0,
         taxCents: 0,
         subtotalInclCents: 0,

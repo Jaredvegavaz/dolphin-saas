@@ -1,31 +1,20 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ExternalLink, Printer, RotateCcw, TriangleAlert } from "lucide-react";
+import { ExternalLink, Printer, TriangleAlert } from "lucide-react";
 import {
   Badge,
   Button,
-  FormField,
   GlassPanel,
-  Input,
-  QuantityStepper,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
   StatusPill,
-  toast,
 } from "@dolphin/ui";
-import { createRefundOrderAction } from "@/actions/pos-refunds";
 import { OrderTimeline } from "./OrderTimeline";
+import { RefundPanel } from "./RefundPanel";
 import { getOrderTitleWithFolio } from "./order-title";
 import {
   formatMxn,
@@ -57,76 +46,19 @@ export function OrderDetailDrawer({
   onClose: () => void;
   onRefundCreated: () => void;
 }) {
-  const router = useRouter();
-  const [refundMode, setRefundMode] = useState(false);
-  const [refundQtys, setRefundQtys] = useState<Record<string, number>>({});
-  const [paymentMethodId, setPaymentMethodId] = useState(paymentMethods[0]?.id ?? "");
-  const [reason, setReason] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-
   const order = detail?.order ?? null;
   const canRefund =
     Boolean(order) &&
-    permissions.canVoidOrDiscount &&
+    permissions.canSettlePayments &&
     !order?.isRefund &&
     (order?.state === "PAID" || order?.state === "POSTED") &&
     (detail?.refundableLines.length ?? 0) > 0;
-
-  const selectedRefundLines = (detail?.refundableLines ?? [])
-    .map((line) => ({
-      line,
-      qty: refundQtys[line.lineId] ?? 0,
-    }))
-    .filter((entry) => entry.qty > 0);
-
-  const estimatedRefundCents = selectedRefundLines.reduce(
-    (sum, entry) => sum + Math.round(entry.line.unitTotalInclCents * entry.qty),
-    0,
-  );
-
-  async function handleSubmitRefund(e: React.FormEvent) {
-    e.preventDefault();
-    if (!order || selectedRefundLines.length === 0) {
-      toast.error("Selecciona al menos un artículo para devolver");
-      return;
-    }
-    setSubmitting(true);
-    try {
-      const res = await createRefundOrderAction({
-        originalOrderId: order.id,
-        paymentMethodId: paymentMethodId || paymentMethods[0]?.id || "",
-        reason,
-        lines: selectedRefundLines.map((s) => ({
-          originalLineId: s.line.lineId,
-          qty: s.qty,
-        })),
-      });
-      if (!res.ok) {
-        toast.error(res.error);
-        return;
-      }
-      toast.success(`Devolución ${res.data.orderNumber} emitida`);
-      setRefundMode(false);
-      setRefundQtys({});
-      setReason("");
-      onClose();
-      onRefundCreated();
-      router.refresh();
-    } finally {
-      setSubmitting(false);
-    }
-  }
 
   return (
     <Sheet
       open={detail !== null}
       onOpenChange={(open) => {
-        if (!open) {
-          setRefundMode(false);
-          setRefundQtys({});
-          setReason("");
-          onClose();
-        }
+        if (!open) onClose();
       }}
     >
       <SheetContent side="right" className="max-w-lg gap-4">
@@ -241,87 +173,17 @@ export function OrderDetailDrawer({
             ) : null}
 
             {canRefund ? (
-              <div className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-[var(--border-subtle)] p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-[var(--ink-primary)]">
-                    Devolver platillos
-                  </span>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={refundMode ? "ghost" : "danger"}
-                    onClick={() => setRefundMode((v) => !v)}
-                  >
-                    <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                    {refundMode ? "Cancelar" : "Hacer devolución"}
-                  </Button>
-                </div>
-
-                {refundMode ? (
-                  <form onSubmit={handleSubmitRefund} className="flex flex-col gap-3">
-                    {detail.refundableLines.map((rl) => (
-                      <div
-                        key={rl.lineId}
-                        className="flex items-center justify-between gap-2 text-xs"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate font-medium text-[var(--ink-primary)]">
-                            {rl.productNameSnapshot}
-                          </p>
-                          <p className="tabular-nums text-[var(--ink-muted)]">
-                            Máx. {rl.remainingQty} · {formatMxn(rl.unitTotalInclCents)} c/u
-                          </p>
-                        </div>
-                        <QuantityStepper
-                          size="sm"
-                          min={0}
-                          max={rl.remainingQty}
-                          value={refundQtys[rl.lineId] ?? 0}
-                          onValueChange={(qty) =>
-                            setRefundQtys((prev) => ({ ...prev, [rl.lineId]: qty }))
-                          }
-                        />
-                      </div>
-                    ))}
-
-                    <FormField label="Cómo se devuelve el dinero" required>
-                      <Select
-                        value={paymentMethodId || paymentMethods[0]?.id || ""}
-                        onValueChange={setPaymentMethodId}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Método de pago" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {paymentMethods.map((pm) => (
-                            <SelectItem key={pm.id} value={pm.id}>
-                              {pm.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </FormField>
-
-                    <FormField label="Motivo" required>
-                      <Input
-                        value={reason}
-                        onChange={(e) => setReason(e.target.value)}
-                        placeholder="Ej. Platillo equivocado o cancelación"
-                        required
-                      />
-                    </FormField>
-
-                    <Button
-                      type="submit"
-                      variant="danger"
-                      loading={submitting}
-                      disabled={selectedRefundLines.length === 0}
-                    >
-                      Emitir devolución ({formatMxn(-estimatedRefundCents)})
-                    </Button>
-                  </form>
-                ) : null}
-              </div>
+              <RefundPanel
+                key={order.id}
+                orderId={order.id}
+                refundableLines={detail.refundableLines}
+                paymentMethods={paymentMethods}
+                canRefundAlone={permissions.allowance.canVoidAlone}
+                onRefunded={() => {
+                  onClose();
+                  onRefundCreated();
+                }}
+              />
             ) : null}
 
             <div className="flex flex-col gap-2">

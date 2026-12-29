@@ -42,7 +42,8 @@ export async function executeOpenCashSession(
     };
   }
 
-  const { terminalConfigId, openingCashCents, openingNotes, denominationCounts } = input;
+  const { terminalConfigId, openingCashCents, openingNotes, denominationCounts, differenceIsKnown } =
+    input;
 
   try {
     const created = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
@@ -75,6 +76,14 @@ export async function executeOpenCashSession(
         throw new Error(`SESSION_EXISTS:${validation.error ?? "Turno ya abierto"}`);
       }
 
+      const priorCloseCents = priorClosed?.closingCashCents ?? openingCashCents;
+      const differenceCents = openingCashCents - priorCloseCents;
+      if (differenceCents !== 0 && differenceIsKnown === undefined) {
+        throw new Error(
+          `NEEDS_ANSWER:El último cierre contó ${formatCentsToMxn(priorCloseCents)}. Di si la diferencia se retiró a propósito`,
+        );
+      }
+
       const baseCode = `POS/${new Date().getFullYear()}/${String(orgSessionCount + 1).padStart(3, "0")}`;
       const conflict = await tx.posSession.findFirst({ where: { code: baseCode }, select: { id: true } });
       const code = conflict ? `${baseCode}-${createId().slice(-4).toUpperCase()}` : baseCode;
@@ -102,8 +111,7 @@ export async function executeOpenCashSession(
         select: { id: true, code: true },
       });
 
-      const priorCloseCents = priorClosed?.closingCashCents;
-      if (typeof priorCloseCents === "number" && openingCashCents !== priorCloseCents) {
+      if (differenceCents !== 0) {
         await tx.cashMovement.create({
           data: {
             id: createId(),
@@ -112,9 +120,11 @@ export async function executeOpenCashSession(
             sessionId: opened.id,
             employeeId: ctx.operator?.employeeId ?? null,
             createdByUserId: ctx.actorUserId,
-            type: CashMovementType.OPENING_DIFF,
-            amountCents: openingCashCents - priorCloseCents,
-            reason: `Diferencia contra cierre previo (${formatCentsToMxn(priorCloseCents)})`,
+            type: differenceIsKnown
+              ? CashMovementType.BETWEEN_SHIFTS
+              : CashMovementType.OPENING_DIFF,
+            amountCents: differenceCents,
+            reason: `El último cierre contó ${formatCentsToMxn(priorCloseCents)}`,
           },
         });
       }
@@ -155,6 +165,9 @@ export async function executeOpenCashSession(
     if (error instanceof Error) {
       if (error.message.startsWith("SESSION_EXISTS:")) {
         return { ok: false, code: "SESSION_EXISTS", statusCode: 409, error: error.message.slice(15) };
+      }
+      if (error.message.startsWith("NEEDS_ANSWER:")) {
+        return { ok: false, code: "VALIDATION", error: error.message.slice(13) };
       }
       if (error.message.startsWith("NOT_FOUND:")) {
         return { ok: false, code: "NOT_FOUND", statusCode: 404, error: error.message.slice(10) };

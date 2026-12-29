@@ -59,7 +59,12 @@ export function ShiftReport({
           </div>
         ))}
         <div className="flex justify-between gap-4 py-2.5 font-semibold">
-          <dt>Total vendido</dt>
+          <dt>
+            Total vendido
+            <span className="block text-sm font-normal text-[var(--ink-muted)]">
+              Sin propinas y ya sin lo que se devolvió
+            </span>
+          </dt>
           <dd className="tabular-nums">{formatCentsToMxn(summary.totalSalesCents)}</dd>
         </div>
       </dl>

@@ -133,7 +133,6 @@ export function PosWorkspaceClient({
       qty: 1,
       selectedModifiers: [],
       comboSelections: [],
-      discountBps: 0,
     });
   }
 
@@ -146,6 +145,10 @@ export function PosWorkspaceClient({
   /** A paid account leaves the screen by itself, ready for the next one. */
   function handleSettled(sale: SettledSale) {
     announceSettledSale(sale);
+    leaveAccount();
+  }
+
+  function leaveAccount() {
     setActiveOrder(null);
     if (initialTableId) router.push("/app/mesas");
     else startNewAccount();
@@ -207,6 +210,7 @@ export function PosWorkspaceClient({
               onDraftSettingsChange={setDraftSettings}
               onOrderUpdated={setActiveOrder}
               onOrderSettled={handleSettled}
+              onAccountVoided={leaveAccount}
             />
           </div>
         </main>
@@ -222,7 +226,6 @@ export function PosWorkspaceClient({
       <ItemCustomizerSheet
         item={customizingItem}
         courses={activeOrder?.courses ?? []}
-        canApplyDiscount={bootstrap.permissions.canVoidOrDiscount}
         onClose={() => setCustomizingItem(null)}
         onConfirm={submitItemToOrder}
       />

@@ -1,5 +1,6 @@
 import type { OrderTimelineStep } from "@/lib/order-timeline";
 import { describeElapsed } from "@/lib/elapsed";
+import type { OrderAllowanceDto } from "@/lib/order-controls";
 
 export type PosActionResult<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -279,8 +280,8 @@ export interface PosCourseTemplateDto { id: string; name: string; sequence: numb
 export interface PosPermissionsDto {
   canTakeOrders: boolean;
   canSettlePayments: boolean;
-  canVoidOrDiscount: boolean;
   canManageCatalog: boolean;
+  allowance: OrderAllowanceDto;
 }
 export interface PosWorkspaceBootstrap {
   locationId: string;

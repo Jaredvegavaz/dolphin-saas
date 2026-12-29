@@ -1,6 +1,15 @@
 "use client";
 
-import { ListPlus, MoreHorizontal, Pencil, Receipt, Split, TriangleAlert } from "lucide-react";
+import {
+  ListPlus,
+  MoreHorizontal,
+  Pencil,
+  Percent,
+  Receipt,
+  Split,
+  Trash2,
+  TriangleAlert,
+} from "lucide-react";
 import {
   Button,
   DropdownMenu,
@@ -20,6 +29,8 @@ export function AccountOptions({
   onEditService,
   onAllergy,
   onAddCourse,
+  onDiscount,
+  onVoid,
 }: {
   hasBill: boolean;
   busy: boolean;
@@ -30,6 +41,8 @@ export function AccountOptions({
   onEditService: () => void;
   onAllergy: () => void;
   onAddCourse: () => void;
+  onDiscount: () => void;
+  onVoid: () => void;
 }) {
   return (
     <DropdownMenu>
@@ -57,6 +70,10 @@ export function AccountOptions({
               <Receipt className="h-4 w-4" aria-hidden="true" />
               Imprimir la cuenta
             </DropdownMenuItem>
+            <DropdownMenuItem onSelect={onDiscount}>
+              <Percent className="h-4 w-4" aria-hidden="true" />
+              Descuento a toda la cuenta
+            </DropdownMenuItem>
           </>
         ) : null}
         <DropdownMenuItem onSelect={onEditService}>
@@ -70,6 +87,10 @@ export function AccountOptions({
         <DropdownMenuItem onSelect={onAddCourse}>
           <ListPlus className="h-4 w-4" aria-hidden="true" />
           Agregar un tiempo
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={onVoid} className="text-[var(--status-danger)]">
+          <Trash2 className="h-4 w-4" aria-hidden="true" />
+          Cancelar la cuenta
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

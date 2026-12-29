@@ -5,6 +5,8 @@ import { createId, PermissionDeniedError, withTenantTransaction } from "@dolphin
 import { applyOrderCashRounding, calculateCashChange } from "@dolphin/domain";
 import type { PosActionResult, PosOrderDetailDto } from "@/components/pos/types";
 import { runPosSaleBackflush } from "@/lib/inventory/backflush";
+import { readBillCents } from "@/lib/order-adjustments";
+import { fireCoursesOnPayment } from "@/lib/order-courses";
 import { lockOpenShifts, lockOrder } from "@/lib/order-locks";
 import { requireTenantContext } from "@/lib/session";
 import {
@@ -162,6 +164,19 @@ export async function settleOrderAction(
       });
       if (!order) return { error: "Esta cuenta ya fue cobrada o cerrada" as const };
 
+      const isFree = parsed.data.payments.length === 0;
+      if (isFree) {
+        // A courtesy: its discount already has a reason and somebody who allowed it.
+        const { billCents, paidCents } = await readBillCents(tx, order.id);
+        const dishes = await tx.posOrderLine.count({
+          where: { orderId: order.id, qty: { gt: 0 } },
+        });
+        if (dishes === 0) {
+          return { error: "Esta cuenta está vacía. Ciérrala con Cancelar la cuenta" as const };
+        }
+        if (billCents > paidCents) return { error: "Agrega al menos una forma de pago" as const };
+      }
+
       const methods = await tx.paymentMethodConfig.findMany({
         where: { locationId: ctx.location.id, isActive: true },
       });
@@ -307,6 +322,8 @@ export async function settleOrderAction(
             : {}),
         },
       });
+
+      if (isSettled) await fireCoursesOnPayment(tx, order.id);
 
       const dto = await loadOrderDetailDto(tx, ctx, order.id);
       if (!dto) return { error: "No pudimos cargar el pedido actualizado" as const };

@@ -5,7 +5,7 @@ import {
   resolveCookId,
   type DishEventAuthor,
 } from "@/lib/dish-events";
-import { isKitchenLineDone, selectKitchenLines } from "@/lib/kitchen-lines";
+import { isHeldLine, isKitchenLineDone, selectKitchenLines } from "@/lib/kitchen-lines";
 import type { TenantSessionContext } from "@/lib/session";
 
 const activeLineWhere = {
@@ -20,6 +20,7 @@ const lineProgressSelect = {
   completedQty: true,
   deliveredQty: true,
   kdsItemStatus: true,
+  orderCourse: { select: { fired: true } },
 } satisfies Prisma.PosOrderLineSelect;
 
 export interface KitchenLineProgress {
@@ -29,6 +30,7 @@ export interface KitchenLineProgress {
   completedQty: number;
   deliveredQty: number;
   kdsItemStatus: KdsItemStatus;
+  courseFired: boolean | null;
 }
 
 /** Who is touching the kitchen screen, so every change leaves its record. */
@@ -64,6 +66,7 @@ async function loadActiveLines(
     qty: Number(row.qty),
     completedQty: Number(row.completedQty),
     deliveredQty: Number(row.deliveredQty),
+    courseFired: row.orderCourse?.fired ?? null,
   }));
 }
 
@@ -112,9 +115,9 @@ export async function startKitchenLines(
 }
 
 /**
- * Finishes the given dishes, or every one when the caller names none. The caller names them so
- * that a dish sent after the cook last saw the order is not marked by accident.
- * Returns whether the whole order is done.
+ * Finishes the given dishes, or every one already asked for when the caller names none. The caller
+ * names them so that a dish sent after the cook last saw the order is not marked by accident.
+ * Returns whether the order is done: a course nobody has asked for yet does not count.
  */
 export async function finishKitchenLines(
   tx: TenantTxClient,
@@ -127,7 +130,7 @@ export async function finishKitchenLines(
   const before = await loadActiveLines(tx, orderId);
   const changed: { orderLineId: string; qty: number }[] = [];
   for (const line of selectKitchenLines(before)) {
-    const isTarget = !named || named.has(line.id);
+    const isTarget = named ? named.has(line.id) : !isHeldLine(line, before);
     if (line.kdsItemStatus === "DELIVERED" || (!isTarget && !isKitchenLineDone(line))) continue;
     await tx.posOrderLine.update({
       where: { id: line.id },
@@ -145,7 +148,9 @@ export async function finishKitchenLines(
   await recordDishEvents(tx, actor.author, status, changed, actor);
   const after = await loadActiveLines(tx, orderId);
   await syncCombos(tx, after);
-  return selectKitchenLines(after).every(isKitchenLineDone);
+  return selectKitchenLines(after)
+    .filter((line) => !isHeldLine(line, after))
+    .every(isKitchenLineDone);
 }
 
 /** Sends the given dishes, or every one when the caller names none, back to preparation. */

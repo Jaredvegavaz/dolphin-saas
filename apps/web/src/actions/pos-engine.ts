@@ -13,6 +13,7 @@ import {
   getDailyOrderNumberDateRange,
 } from "@dolphin/domain";
 import type { PosPermissionsDto } from "@/components/pos/types";
+import type { OrderAllowanceDto } from "@/lib/order-controls";
 import { lockBranchFolios } from "@/lib/order-locks";
 import type { TenantSessionContext } from "@/lib/session";
 
@@ -37,12 +38,15 @@ export function assertEffectivePosPermission(
   assertMemberPermission(ctx.memberRole, permission);
 }
 
-export function getPosPermissionsDto(ctx: TenantSessionContext): PosPermissionsDto {
+export function getPosPermissionsDto(
+  ctx: TenantSessionContext,
+  allowance: OrderAllowanceDto,
+): PosPermissionsDto {
   return {
     canTakeOrders: hasEffectivePosPermission(ctx, "canTakeOrders"),
     canSettlePayments: hasEffectivePosPermission(ctx, "canSettlePayments"),
-    canVoidOrDiscount: hasEffectivePosPermission(ctx, "canVoidOrDiscount"),
     canManageCatalog: hasEffectivePosPermission(ctx, "canManageCatalog"),
+    allowance,
   };
 }
 

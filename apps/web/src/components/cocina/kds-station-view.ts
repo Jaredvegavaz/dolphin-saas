@@ -1,4 +1,4 @@
-import { isKitchenLineDone } from "@/lib/kitchen-lines";
+import { isHeldLine, isKitchenLineDone } from "@/lib/kitchen-lines";
 import { getTicketAllergyState } from "./kds-domain-adapter";
 import type { KdsStationDto, KdsTicketDto, KdsTicketLineDto } from "./types";
 
@@ -16,6 +16,8 @@ export interface KdsStationTicket {
   ticket: KdsTicketDto;
   /** What this kitchen sees: its dishes plus the ones without a kitchen. */
   lines: KdsTicketLineDto[];
+  /** Without the courses the table has not asked for yet: what can be cooked now. */
+  askedLines: KdsTicketLineDto[];
   /** What "Marcar listo" finishes. */
   targetLineIds: string[];
   /** Other kitchens that have not finished. */
@@ -39,13 +41,15 @@ export function viewTicketFromStation(
   const lines = showsAll
     ? ticket.lines
     : ticket.lines.filter((line) => line.stationId === stationId || line.stationId === null);
-  const pending = lines.filter((line) => !isKitchenLineDone(line));
+  const asked = ticket.lines.filter((line) => !isHeldLine(line, ticket.lines));
+  const askedLines = lines.filter((line) => asked.includes(line));
+  const pending = askedLines.filter((line) => !isKitchenLineDone(line));
   const ownPending = pending.filter((line) => showsAll || line.stationId === stationId);
   const waitingFor = stations
     .filter(
       (station) =>
         station.id !== stationId &&
-        ticket.lines.some((line) => line.stationId === station.id && !isKitchenLineDone(line)),
+        asked.some((line) => line.stationId === station.id && !isKitchenLineDone(line)),
     )
     .map((station) => station.name);
 
@@ -53,19 +57,22 @@ export function viewTicketFromStation(
   const needsAttention =
     pending.length > 0 ||
     // Everything was ticked one by one: someone still has to announce the order.
-    ticket.lines.every(isKitchenLineDone) ||
+    asked.every(isKitchenLineDone) ||
     getTicketAllergyState(ticket).blocked;
 
   return {
     ticket,
     lines,
+    askedLines,
     // A dish without a kitchen is on every screen, so it is finished apart from the kitchen's own.
-    targetLineIds: (ownPending.length > 0 ? ownPending : pending.length > 0 ? pending : lines).map(
+    targetLineIds: (
+      ownPending.length > 0 ? ownPending : pending.length > 0 ? pending : askedLines
+    ).map(
       (line) => line.id,
     ),
     waitingFor,
     phase:
-      lines.length === 0 || ticket.kdsStatus === "DELIVERED"
+      askedLines.length === 0 || ticket.kdsStatus === "DELIVERED"
         ? "elsewhere"
         : !isOpen
           ? "ready"

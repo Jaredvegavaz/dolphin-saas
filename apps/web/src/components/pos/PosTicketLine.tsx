@@ -21,22 +21,24 @@ export function PosTicketLine({
   line,
   comboChildren,
   allergens,
-  minQty,
   busy,
   open,
   onToggle,
   onQtyChange,
   onSaveNote,
+  onDiscount,
+  onRemove,
 }: {
   line: PosOrderLineDto;
   comboChildren: readonly PosOrderLineDto[];
   allergens: readonly string[];
-  minQty: number;
   busy: boolean;
   open: boolean;
   onToggle: () => void;
   onQtyChange: (qty: number) => void;
   onSaveNote: (note: string) => void;
+  onDiscount: () => void;
+  onRemove: () => void;
 }) {
   const detailsId = useId();
   const [note, setNote] = useState(line.kitchenNote ?? "");
@@ -93,13 +95,27 @@ export function PosTicketLine({
       <div id={detailsId} hidden={!open} className={cn(open && "flex flex-col gap-2 pb-3")}>
         {open ? (
           <>
-            <QuantityStepper
-              value={line.qty}
-              min={minQty}
-              max={999}
-              disabled={busy}
-              onValueChange={onQtyChange}
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <QuantityStepper
+                value={line.qty}
+                min={0}
+                max={999}
+                disabled={busy}
+                onValueChange={onQtyChange}
+              />
+              <Button type="button" variant="ghost" className="px-3" onClick={onDiscount}>
+                Descuento
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                className="px-3 text-[var(--status-danger)]"
+                disabled={busy}
+                onClick={onRemove}
+              >
+                {line.sentQty > EPSILON ? "Cancelar" : "Quitar"}
+              </Button>
+            </div>
             <form
               className="flex items-center gap-2"
               onSubmit={(event) => {

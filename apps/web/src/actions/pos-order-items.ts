@@ -50,18 +50,9 @@ export async function addOrderItemAction(
   const ctx = await requireTenantContext();
   try {
     assertEffectivePosPermission(ctx, "canTakeOrders");
-    if (parsed.data.discountBps > 0) {
-      assertEffectivePosPermission(ctx, "canVoidOrDiscount");
-    }
   } catch (err) {
     if (err instanceof PermissionDeniedError) {
-      return {
-        ok: false,
-        error:
-          parsed.data.discountBps > 0
-            ? "Se requiere permiso de descuento/gerente para aplicar descuentos"
-            : "No tienes permisos para agregar artículos",
-      };
+      return { ok: false, error: "No tienes permisos para agregar artículos" };
     }
     throw err;
   }
@@ -225,7 +216,6 @@ export async function addOrderItemAction(
             qty: parsed.data.qty,
             unitPriceCents: resolvedUnitPrice,
             modifierExtraCents: modResult.totalExtraCents,
-            discountBps: parsed.data.discountBps,
             subtotalExclCents: 0,
             taxCents: 0,
             subtotalInclCents: 0,
@@ -293,22 +283,9 @@ export async function updateOrderLineAction(
 
       const sentQty = line.prepLines.reduce((acc, p) => acc + Number(p.deltaQty), 0);
 
+      // Taking off what the kitchen has goes through voidOrderLineAction, which leaves it in writing.
       if (parsed.data.qty !== undefined && parsed.data.qty < sentQty - 0.0001) {
-        try {
-          assertEffectivePosPermission(ctx, "canVoidOrDiscount");
-        } catch {
-          return {
-            error: "Se requiere permiso de cajero/gerente para reducir o cancelar platillos ya enviados a cocina" as const,
-          };
-        }
-      }
-
-      if (parsed.data.discountBps !== undefined && parsed.data.discountBps !== line.discountBps) {
-        try {
-          assertEffectivePosPermission(ctx, "canVoidOrDiscount");
-        } catch {
-          return { error: "Se requiere permiso de cajero/gerente para modificar descuentos" as const };
-        }
+        return { error: "Cocina ya lo tiene. Para quitarlo usa Cancelar platillo" as const };
       }
 
       if (parsed.data.qty === 0 && Math.abs(sentQty) < 0.0001) {
@@ -319,12 +296,8 @@ export async function updateOrderLineAction(
           where: { id: line.id },
           data: {
             ...(parsed.data.qty !== undefined ? { qty: nextQty } : {}),
-            ...(parsed.data.qty === 0 ? { kdsItemStatus: "CANCELLED" } : {}),
             ...(parsed.data.kitchenNote !== undefined
               ? { kitchenNote: parsed.data.kitchenNote }
-              : {}),
-            ...(parsed.data.discountBps !== undefined
-              ? { discountBps: parsed.data.discountBps }
               : {}),
             ...(parsed.data.orderCourseId !== undefined
               ? { orderCourseId: parsed.data.orderCourseId }
@@ -335,10 +308,7 @@ export async function updateOrderLineAction(
         if (line.comboChildLines.length > 0 && parsed.data.qty !== undefined) {
           await tx.posOrderLine.updateMany({
             where: { comboParentLineId: line.id },
-            data: {
-              qty: nextQty,
-              ...(nextQty === 0 ? { kdsItemStatus: "CANCELLED" } : {}),
-            },
+            data: { qty: nextQty },
           });
         }
       }

@@ -3,7 +3,7 @@ import type {
   KdsTicketDto,
   KdsTicketLineDto,
 } from "@/components/cocina/types";
-import { selectKitchenLines } from "@/lib/kitchen-lines";
+import { isKitchenLineDone, selectKitchenLines } from "@/lib/kitchen-lines";
 import {
   loadKitchenRouting,
   resolveScreenStationId,
@@ -94,7 +94,7 @@ export const kdsOrderSelect = {
       modifiersSnapshotJson: true,
       customerNote: true,
       kitchenNote: true,
-      orderCourse: { select: { name: true, fired: true } },
+      orderCourse: { select: { name: true, fired: true, firedAt: true } },
       menuItem: {
         select: {
           categoryId: true,
@@ -151,6 +151,16 @@ export function serializeKdsTicket(order: RawKdsOrder, routing: KitchenRouting):
     };
   });
 
+  const firedTimes = active.flatMap((line) =>
+    isKitchenLineDone({
+      qty: Number(line.qty),
+      completedQty: Number(line.completedQty),
+      kdsItemStatus: line.kdsItemStatus,
+    })
+      ? []
+      : (line.orderCourse?.firedAt?.getTime() ?? []),
+  );
+
   return {
     id: order.id,
     orderNumber: order.orderNumber,
@@ -178,6 +188,7 @@ export function serializeKdsTicket(order: RawKdsOrder, routing: KitchenRouting):
     readyAtIso: order.readyAt?.toISOString() ?? null,
     deliveredAtIso: order.deliveredAt?.toISOString() ?? null,
     createdAtIso: order.createdAt.toISOString(),
+    askedAtIso: new Date(Math.max(order.createdAt.getTime(), ...firedTimes)).toISOString(),
     updatedAtIso: order.updatedAt.toISOString(),
     lines,
   };

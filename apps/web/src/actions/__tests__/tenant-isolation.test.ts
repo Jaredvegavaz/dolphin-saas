@@ -158,7 +158,6 @@ const ACTIONS: readonly [string, (target: Restaurant, caller: Restaurant) => Pro
         qty: 1,
         selectedModifiers: [],
         comboSelections: [],
-        discountBps: 0,
       }),
   ],
   [
@@ -170,7 +169,6 @@ const ACTIONS: readonly [string, (target: Restaurant, caller: Restaurant) => Pro
         qty: 1,
         selectedModifiers: [],
         comboSelections: [],
-        discountBps: 0,
       }),
   ],
   [

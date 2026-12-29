@@ -1,4 +1,5 @@
 import type { EmployeePosRole } from "@dolphin/db";
+import type { OrderAllowanceDto } from "@/lib/order-controls";
 import type {
   FloorPlanFloorDto,
   KdsItemStatusDto,
@@ -26,7 +27,7 @@ export interface WaiterOperatorDto {
 export interface WaiterPermissionsDto {
   canTakeOrders: boolean;
   canSettlePayments: boolean;
-  canVoidOrDiscount: boolean;
+  allowance: OrderAllowanceDto;
   canAccessKitchenOnly: boolean;
 }
 

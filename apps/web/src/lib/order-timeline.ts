@@ -1,4 +1,4 @@
-import type { DishEventType, PosOrderSource } from "@dolphin/db";
+import type { DishEventType, OrderAdjustmentKind, PosOrderSource } from "@dolphin/db";
 import { formatMxn } from "@/components/pos/types";
 
 export type OrderTimelineTone = "neutral" | "good" | "warning";
@@ -36,6 +36,18 @@ export interface TimelineNote {
   detail: string | null;
 }
 
+/** Something that made the bill cheaper, with its reason. */
+export interface TimelineAdjustment {
+  at: Date;
+  kind: OrderAdjustmentKind;
+  actorName: string | null;
+  description: string | null;
+  amountCents: number;
+  discountBps: number | null;
+  reason: string | null;
+  approvedByName: string | null;
+}
+
 export interface OrderTimelineInput {
   openedAt: Date;
   openedByName: string | null;
@@ -46,6 +58,7 @@ export interface OrderTimelineInput {
   dishEvents: readonly TimelineDishEvent[];
   payments: readonly TimelinePayment[];
   notes: readonly TimelineNote[];
+  adjustments: readonly TimelineAdjustment[];
 }
 
 const CUSTOMER_OPENED: Partial<Record<PosOrderSource, string>> = {
@@ -132,6 +145,35 @@ function dishSteps(events: readonly TimelineDishEvent[]): OrderTimelineStep[] {
   });
 }
 
+export function adjustmentTitle(adjustment: TimelineAdjustment): string {
+  const { kind, actorName: name, amountCents, discountBps } = adjustment;
+  const amount = formatMxn(Math.abs(amountCents));
+  switch (kind) {
+    case "DISH_VOID":
+      return `${name ? `${name} canceló` : "Se cancelaron"} ${amount} ya enviados a cocina`;
+    case "ACCOUNT_VOID":
+      return `${name ? `${name} canceló` : "Se canceló"} la cuenta de ${amount}`;
+    case "REFUND":
+      return `${name ? `${name} devolvió` : "Se devolvieron"} ${amount}`;
+    case "DISCOUNT": {
+      if (discountBps === 0) return `${name ? `${name} quitó` : "Se quitó"} el descuento`;
+      const percent = (discountBps ?? 0) / 100;
+      return `${name ? `${name} descontó` : "Se descontó"} ${percent}% (${amount})`;
+    }
+  }
+}
+
+export function describeAdjustment(adjustment: TimelineAdjustment): string {
+  return [
+    adjustment.description ??
+      (adjustment.kind === "DISCOUNT" ? "Toda la cuenta" : null),
+    adjustment.reason ? `Motivo: ${adjustment.reason}` : null,
+    adjustment.approvedByName ? `Autorizó ${adjustment.approvedByName}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 export function buildOrderTimeline(input: OrderTimelineInput): OrderTimelineStep[] {
   const steps: OrderTimelineStep[] = [
     { atIso: input.openedAt.toISOString(), title: openedTitle(input), detail: null, tone: "neutral" },
@@ -145,6 +187,12 @@ export function buildOrderTimeline(input: OrderTimelineInput): OrderTimelineStep
         tone: note.kind === "VOID" || note.kind === "REFUND" ? ("warning" as const) : ("neutral" as const),
       };
     }),
+    ...input.adjustments.map((adjustment) => ({
+      atIso: adjustment.at.toISOString(),
+      title: adjustmentTitle(adjustment),
+      detail: describeAdjustment(adjustment) || null,
+      tone: "warning" as const,
+    })),
     ...(input.isRefund ? [] : input.payments).map((payment) => ({
       atIso: payment.at.toISOString(),
       title: payment.employeeName

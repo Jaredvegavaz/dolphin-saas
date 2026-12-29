@@ -17,6 +17,7 @@ import {
   type KitchenPrinterTarget,
   type KitchenRouting,
 } from "./kitchen-routing";
+import { fireCoursesOnSend } from "./order-courses";
 import { lockOrder } from "./order-locks";
 
 export interface KitchenDispatchScope {
@@ -114,6 +115,7 @@ async function groupByStation(
     productNameSnapshot: true,
     modifiersSnapshotJson: true,
     kitchenNote: true,
+    orderCourse: { select: { name: true, fired: true } },
     menuItem: { select: { categoryId: true } },
   } as const;
   const rows = await tx.posOrderLine.findMany({
@@ -145,13 +147,21 @@ async function groupByStation(
     return bucket;
   };
 
+  // A cook who only has the paper has to know what not to start yet.
+  const waitNote = (row: (typeof rows)[number] | undefined, deltaQty: number) =>
+    deltaQty > 0 && row?.orderCourse?.fired === false
+      ? `ESPERA: ${row.orderCourse.name}, no empezar`
+      : null;
+
   const dishes: DispatchPlan["dishes"] = [];
   for (const line of lines) {
     const comboDishes = rows.filter((row) => row.comboParentLineId === line.orderLineId);
     if (comboDishes.length === 0) {
-      const bucket = bucketFor(rows.find((row) => row.id === line.orderLineId));
+      const row = rows.find((candidate) => candidate.id === line.orderLineId);
+      const bucket = bucketFor(row);
       bucket.lines.push(line);
-      bucket.items.push(toTicketItem(line));
+      const note = [waitNote(row, line.deltaQty), line.note].filter(Boolean).join(" · ");
+      bucket.items.push(toTicketItem({ ...line, note: note || null }));
       dishes.push({ orderLineId: line.orderLineId, deltaQty: line.deltaQty });
       continue;
     }
@@ -164,7 +174,9 @@ async function groupByStation(
           name: dish.productNameSnapshot,
           deltaQty: line.deltaQty,
           modifiersText: formatModifiersText(parseModifiersJson(dish.modifiersSnapshotJson)),
-          note: [line.name, line.note, dish.kitchenNote].filter(Boolean).join(" · "),
+          note: [waitNote(dish, line.deltaQty), line.name, line.note, dish.kitchenNote]
+            .filter(Boolean)
+            .join(" · "),
         }),
       );
     }
@@ -180,6 +192,10 @@ export async function dispatchToKitchens(
 ): Promise<void> {
   if (input.lines.length === 0) return;
   await lockOrder(tx, input.orderId);
+  if (input.ticketKind !== "RECALL") {
+    const added = input.lines.filter((line) => line.deltaQty > 0);
+    await fireCoursesOnSend(tx, input.orderId, added.map((line) => line.orderLineId));
+  }
   const { routing, buckets, dishes } = await groupByStation(tx, scope, input.lines);
   let nextPrepUuid = input.prepUuid;
 

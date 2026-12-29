@@ -14,6 +14,8 @@ export interface KdsTicketLineRowProps {
   disabled: boolean;
   /** The order has dishes of several courses, so each one says which. */
   showsCourse: boolean;
+  /** The table has not asked for this course yet. */
+  isHeld: boolean;
   /** Someone at the table declared an allergy, so each dish's allergens matter now. */
   highlightAllergens: boolean;
   /** Null in kitchens where nobody takes dishes. */
@@ -29,6 +31,7 @@ export function KdsTicketLineRow({
   stationLabel,
   disabled,
   showsCourse,
+  isHeld,
   highlightAllergens,
   holder,
   onTake,
@@ -42,7 +45,7 @@ export function KdsTicketLineRow({
   );
   const isDone = isKitchenLineDone(line);
   const nextQty = isDone ? 0 : doneQty + 1;
-  const isFree = holder === "free" && !isDone;
+  const isFree = holder === "free" && !isDone && !isHeld;
   const isMine = holder === "mine" && !isDone && line.takenByEmployeeId !== null;
   const isOthers = holder === "other" && !isDone;
   const canAssign = onAssign !== undefined && holder !== null && !isDone;
@@ -64,7 +67,7 @@ export function KdsTicketLineRow({
     stationLabel,
     line.comboName,
     showsCourse && line.courseName
-      ? line.courseFired === false
+      ? isHeld
         ? `${line.courseName}, espera a que lo pidan`
         : line.courseName
       : null,
@@ -81,7 +84,7 @@ export function KdsTicketLineRow({
         onClick={() => (isFree ? onTake(line.id, "TAKE") : onAdvance(line.id, nextQty))}
         className={cn(
           "spatial-focus-ring flex min-h-12 w-full items-start gap-3 rounded-[var(--radius-control)] py-1.5 text-left",
-          isOthers ? "cursor-default opacity-70" : "cursor-pointer",
+          isOthers || (isHeld && !isDone) ? "opacity-60" : "cursor-pointer",
         )}
       >
         <span

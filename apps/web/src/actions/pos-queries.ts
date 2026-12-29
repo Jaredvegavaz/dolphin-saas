@@ -5,6 +5,7 @@ import type {
   PosModifierGroupDto,
   PosWorkspaceBootstrap,
 } from "@/components/pos/types";
+import { allowanceFromSession } from "@/lib/manager-approval";
 import type { TenantSessionContext } from "@/lib/session";
 import { getPosPermissionsDto } from "./pos-engine";
 import { getFloorPlanBootstrap } from "./pos-floor-query";
@@ -304,7 +305,7 @@ export async function getPosWorkspaceBootstrap(
       customerName: o.customerName,
       totalCents: o.totalCents,
     })),
-    permissions: getPosPermissionsDto(ctx),
+    permissions: getPosPermissionsDto(ctx, allowanceFromSession(ctx, terminal)),
     activeOperatorName: ctx.operator?.fullName ?? null,
   };
 }

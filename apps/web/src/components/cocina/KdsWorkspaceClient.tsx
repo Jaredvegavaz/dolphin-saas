@@ -115,7 +115,9 @@ export function KdsWorkspaceClient({
   const whatToCookNow = useMemo(
     () =>
       computeWhatToCookNow(
-        cooking.map(({ ticket, lines }) => toDomainKdsOrder({ ...ticket, lines })),
+        cooking.map(({ ticket, askedLines }) =>
+          toDomainKdsOrder({ ...ticket, lines: askedLines }),
+        ),
         nowMs,
       ),
     [cooking, nowMs],

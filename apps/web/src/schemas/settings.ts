@@ -60,6 +60,12 @@ export const updateRegisterSettingsSchema = z.object({
     .int()
     .min(0, "La diferencia permitida no puede ser negativa")
     .max(1_000_000, "La diferencia permitida es demasiado alta"),
+  voidNeedsManager: z.boolean(),
+  maxSoloDiscountPercent: z
+    .number({ message: "Escribe hasta qué descuento da la caja sola" })
+    .int("Escribe el descuento sin decimales")
+    .min(0, "El descuento no puede ser negativo")
+    .max(100, "El descuento más alto es 100%"),
 });
 
 export type UpdateRegisterSettingsInput = z.infer<typeof updateRegisterSettingsSchema>;

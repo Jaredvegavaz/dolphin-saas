@@ -10,19 +10,21 @@ import {
   type PosOrderCourseDto,
   type PosOrderDetailDto,
   type PosOrderLineDto,
-  type PosPermissionsDto,
 } from "./types";
 
 export function PosTicketLines({
   order,
-  permissions,
   allergensByItem,
   onOrderUpdated,
+  onVoid,
+  onDiscount,
 }: {
   order: PosOrderDetailDto;
-  permissions: PosPermissionsDto;
   allergensByItem: ReadonlyMap<string, readonly string[]>;
   onOrderUpdated: (nextOrder: PosOrderDetailDto) => void;
+  /** Taking off what the kitchen already has is never done silently. */
+  onVoid: (line: PosOrderLineDto, keepQty: number) => void;
+  onDiscount: (line: PosOrderLineDto) => void;
 }) {
   const [openLineId, setOpenLineId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -40,8 +42,8 @@ export function PosTicketLines({
   }
 
   async function handleQtyChange(line: PosOrderLineDto, nextQty: number) {
-    if (nextQty < line.sentQty - 0.0001 && !permissions.canVoidOrDiscount) {
-      toast.error("Requiere PIN de cajero o gerente para cancelar ítems ya enviados");
+    if (nextQty < line.sentQty - 0.0001) {
+      onVoid(line, nextQty);
       return;
     }
     setBusyId(line.id);
@@ -105,12 +107,13 @@ export function PosTicketLines({
         line={line}
         comboChildren={childrenByParent.get(line.id) ?? []}
         allergens={allergensByItem.get(line.menuItemId) ?? []}
-        minQty={permissions.canVoidOrDiscount ? 0 : Math.ceil(line.sentQty)}
         busy={busyId === line.id}
         open={openLineId === line.id}
         onToggle={() => setOpenLineId(openLineId === line.id ? null : line.id)}
         onQtyChange={(qty) => void handleQtyChange(line, qty)}
         onSaveNote={(note) => void handleSaveNote(line.id, note)}
+        onDiscount={() => onDiscount(line)}
+        onRemove={() => void handleQtyChange(line, 0)}
       />
     );
   }

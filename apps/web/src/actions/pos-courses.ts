@@ -188,7 +188,7 @@ export async function fireCourseAction(
         data: { kdsItemStatus: "IN_PREP" },
       });
 
-      if (order.kdsStatus === "PENDING" || deltaRes.hasDeltas) {
+      if (recalled.length > 0 || deltaRes.hasDeltas) {
         await tx.posOrder.update({
           where: { id: order.id },
           data: { kdsStatus: "IN_PREP" },

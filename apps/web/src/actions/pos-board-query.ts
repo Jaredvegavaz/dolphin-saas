@@ -5,6 +5,7 @@ import type {
   OrdersBoardBootstrap,
   OrdersBoardRowDto,
 } from "@/components/pos/types";
+import { loadOrderAllowance } from "@/lib/manager-approval";
 import type { TenantSessionContext } from "@/lib/session";
 import { computeOrderRefundCaps } from "@/schemas/pos";
 import { getPosPermissionsDto } from "./pos-engine";
@@ -107,7 +108,7 @@ export async function getOrdersBoardBootstrap(
       opensCashDrawer: pm.opensCashDrawer,
       sequence: pm.sequence,
     })),
-    permissions: getPosPermissionsDto(ctx),
+    permissions: getPosPermissionsDto(ctx, await loadOrderAllowance(db, ctx)),
   };
 }
 

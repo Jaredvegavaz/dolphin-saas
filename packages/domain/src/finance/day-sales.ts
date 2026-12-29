@@ -9,10 +9,11 @@ export interface DaySalesOrder {
 }
 
 export interface DaySalesTotals {
-  /** What was sold, without tips. */
+  /** What was sold, without tips and after refunds: the same figure as the shift reports. */
   salesCents: Cents;
   tipCents: Cents;
   billsCount: number;
+  /** Of what each bill was charged, refunds aside. */
   averageCents: Cents;
   refundsCount: number;
   refundsCents: Cents;
@@ -43,7 +44,7 @@ export function computeDaySales(orders: readonly DaySalesOrder[]): DaySalesTotal
   }
 
   return {
-    salesCents,
+    salesCents: salesCents - refundsCents,
     tipCents,
     billsCount,
     averageCents: billsCount === 0 ? 0 : Math.round(salesCents / billsCount),

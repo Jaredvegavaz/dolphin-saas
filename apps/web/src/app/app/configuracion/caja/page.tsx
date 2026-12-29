@@ -19,7 +19,14 @@ export default async function CheckoutSettingsPage() {
     db.posTerminalConfig.findFirst({
       where: { locationId, isActive: true },
       orderBy: { createdAt: "asc" },
-      select: { id: true, name: true, tipPresetBps: true, maxClosingDiffCents: true },
+      select: {
+        id: true,
+        name: true,
+        tipPresetBps: true,
+        maxClosingDiffCents: true,
+        voidNeedsManager: true,
+        maxSoloDiscountBps: true,
+      },
     }),
     db.paymentMethodConfig.findMany({
       where: { locationId },

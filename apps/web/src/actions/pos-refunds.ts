@@ -8,6 +8,8 @@ import {
   withTenantTransaction,
 } from "@dolphin/db";
 import type { OrderDetailDrawerDto, PosActionResult } from "@/components/pos/types";
+import { loadOrderAllowance, requireManagerApproval } from "@/lib/manager-approval";
+import { recordOrderAdjustment } from "@/lib/order-adjustments";
 import { lockOpenShifts, lockOrder } from "@/lib/order-locks";
 import { requireTenantContext } from "@/lib/session";
 import { computeOrderRefundCaps, createRefundOrderSchema, type CreateRefundOrderInput } from "@/schemas/pos";
@@ -52,12 +54,12 @@ export async function createRefundOrderAction(
 
   const ctx = await requireTenantContext();
   try {
-    assertEffectivePosPermission(ctx, "canVoidOrDiscount");
+    assertEffectivePosPermission(ctx, "canSettlePayments");
   } catch (err) {
     if (err instanceof PermissionDeniedError) {
       return {
         ok: false,
-        error: "Se requiere rol de Cajero o Gerente para emitir devoluciones",
+        error: "Tu puesto no permite devolver dinero",
       };
     }
     throw err;
@@ -110,6 +112,12 @@ export async function createRefundOrderAction(
           })),
         ),
       );
+
+      const approval = await requireManagerApproval(tx, ctx, {
+        allowedAlone: (await loadOrderAllowance(tx, ctx)).canVoidAlone,
+        managerPin: parsed.data.managerPin,
+      });
+      if (!approval.ok) return { error: approval.error };
 
       const originalLineById = new Map(original.lines.map((l) => [l.id, l]));
       const seenLineIds = new Set<string>();
@@ -266,6 +274,18 @@ export async function createRefundOrderAction(
         });
       }
 
+      await recordOrderAdjustment(tx, ctx, {
+        orderId: original.id,
+        kind: "REFUND",
+        refundOrderId: refundOrder.id,
+        description: linesToInsert
+          .map((item) => `${-item.refundQty}× ${item.originalLine.productNameSnapshot}`)
+          .join(", "),
+        amountCents: -totalRefundIncl,
+        reason: parsed.data.reason,
+        approvedByEmployeeId: approval.approvedByEmployeeId,
+      });
+
       const refundDto = await loadOrderDetailDto(tx, ctx, refundOrder.id);
       if (refundDto) {
         await enqueueOrderReceiptPrintJob(tx, ctx, refundDto, "CUSTOMER_RECEIPT", {
@@ -288,7 +308,7 @@ export async function createRefundOrderAction(
       return { refundOrderId: refundOrder.id, orderNumber: refundOrder.orderNumber };
     });
 
-    if ("error" in res && res.error) return { ok: false, error: res.error };
+    if (res.error !== undefined) return { ok: false, error: res.error };
     revalidatePath("/app/pedidos");
     revalidatePath("/app/finanzas");
     return { ok: true, data: res };

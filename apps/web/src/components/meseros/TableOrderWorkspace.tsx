@@ -5,25 +5,21 @@ import { ChevronLeft, Receipt, Search, TriangleAlert, X } from "lucide-react";
 import { Button, cn, toast } from "@dolphin/ui";
 import { fireWaiterCourseAction } from "@/actions/waiter-order-actions";
 import { requestWaiterBillAction } from "@/actions/waiter-service-actions";
-import {
-  voidWaiterOrderAccountAction,
-  voidWaiterOrderLineAction,
-} from "@/actions/waiter-void-actions";
 import type { WaiterPermissionsDto } from "@/components/meseros/types";
 import type {
   PosCatalogCategoryDto,
   PosCatalogItemDto,
   PosOrderDetailDto,
-  PosOrderLineDto,
 } from "@/components/pos/types";
 import type {
   SubmitWaiterRoundInput,
   WaiterOfflineRoundLineSummary,
 } from "@/schemas/waiter";
+import { VoidDialog, type VoidTarget } from "@/components/orders/VoidDialog";
 import { getOrderTitle } from "@/components/pos/order-title";
 import { MobileOrderTaker } from "./MobileOrderTaker";
 import { TableBillPanel, type PendingOfflineLineView } from "./TableBillPanel";
-import { TableVoidDialogs } from "./TableVoidDialogs";
+import { PreBillDialog } from "./PreBillDialog";
 
 export type { PendingOfflineLineView };
 
@@ -60,12 +56,7 @@ export function TableOrderWorkspace({
   const [firingCourseId, setFiringCourseId] = useState<string | null>(null);
   const [requestingBill, setRequestingBill] = useState(false);
   const [preBillPreview, setPreBillPreview] = useState<string | null>(null);
-  const [voidTargetLine, setVoidTargetLine] = useState<PosOrderLineDto | null>(null);
-  const [voidReason, setVoidReason] = useState("");
-  const [voidingLine, setVoidingLine] = useState(false);
-  const [voidAccountOpen, setVoidAccountOpen] = useState(false);
-  const [voidAccountReason, setVoidAccountReason] = useState("");
-  const [voidingAccount, setVoidingAccount] = useState(false);
+  const [voidTarget, setVoidTarget] = useState<VoidTarget | null>(null);
 
   const visibleLines = order.lines.filter((l) => !l.comboParentLineId && l.qty > 0);
 
@@ -97,52 +88,6 @@ export function TableOrderWorkspace({
       setPreBillPreview(res.data.receiptText);
     } finally {
       setRequestingBill(false);
-    }
-  }
-
-  async function handleConfirmLineVoid() {
-    if (!voidTargetLine) return;
-    setVoidingLine(true);
-    try {
-      const res = await voidWaiterOrderLineAction({
-        orderId: order.id,
-        lineId: voidTargetLine.id,
-        reason: voidReason.trim() || undefined,
-      });
-      if (!res.ok) {
-        toast.error(res.error);
-        return;
-      }
-      toast.success("Platillo actualizado en la cuenta");
-      setVoidTargetLine(null);
-      setVoidReason("");
-      onOrderUpdated(res.data.order);
-    } finally {
-      setVoidingLine(false);
-    }
-  }
-
-  async function handleConfirmAccountVoid() {
-    if (voidAccountReason.trim().length < 3) {
-      toast.error("Indica el motivo de la cancelación");
-      return;
-    }
-    setVoidingAccount(true);
-    try {
-      const res = await voidWaiterOrderAccountAction({
-        orderId: order.id,
-        reason: voidAccountReason.trim(),
-      });
-      if (!res.ok) {
-        toast.error(res.error);
-        return;
-      }
-      toast.success("Cuenta anulada correctamente");
-      setVoidAccountOpen(false);
-      setVoidAccountReason("");
-      await onOrderVoided();
-    } finally {
-      setVoidingAccount(false);
     }
   }
 
@@ -220,32 +165,24 @@ export function TableOrderWorkspace({
           order={order}
           visibleLines={visibleLines}
           pendingOfflineLines={pendingOfflineLines}
-          permissions={permissions}
           firingCourseId={firingCourseId}
           requestingBill={requestingBill}
           onFireCourse={handleFireCourse}
-          onVoidLineSelect={setVoidTargetLine}
+          onVoidLineSelect={(line) => setVoidTarget({ line, keepQty: 0 })}
           onRequestBill={handleRequestBill}
-          onOpenVoidAccount={() => setVoidAccountOpen(true)}
+          onOpenVoidAccount={() => setVoidTarget("ACCOUNT")}
         />
       ) : null}
 
-      <TableVoidDialogs
-        voidTargetLine={voidTargetLine}
-        voidReason={voidReason}
-        onVoidReasonChange={setVoidReason}
-        voidingLine={voidingLine}
-        onCloseLineVoid={() => setVoidTargetLine(null)}
-        onConfirmLineVoid={handleConfirmLineVoid}
-        voidAccountOpen={voidAccountOpen}
-        voidAccountReason={voidAccountReason}
-        onVoidAccountReasonChange={setVoidAccountReason}
-        voidingAccount={voidingAccount}
-        onCloseAccountVoid={() => setVoidAccountOpen(false)}
-        onConfirmAccountVoid={handleConfirmAccountVoid}
-        preBillPreview={preBillPreview}
-        onClosePreBill={() => setPreBillPreview(null)}
+      <VoidDialog
+        order={order}
+        allowance={permissions.allowance}
+        target={voidTarget}
+        onClose={() => setVoidTarget(null)}
+        onOrderUpdated={onOrderUpdated}
+        onAccountVoided={() => void onOrderVoided()}
       />
+      <PreBillDialog text={preBillPreview} onClose={() => setPreBillPreview(null)} />
     </section>
   );
 }

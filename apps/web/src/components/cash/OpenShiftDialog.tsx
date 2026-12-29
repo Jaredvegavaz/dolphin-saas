@@ -54,17 +54,25 @@ function OpenShiftForm({ terminal, onClose }: { terminal: PosTerminalItem; onClo
     counts: null,
   });
   const [notes, setNotes] = useState("");
+  const [differenceIsKnown, setDifferenceIsKnown] = useState<boolean | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
+  const lastClose = terminal.suggestedFloatCents;
+  const differenceCents = lastClose > 0 ? (amount.totalCents ?? 0) - lastClose : 0;
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
+    if (differenceCents !== 0 && differenceIsKnown === undefined) {
+      setError("Di qué pasó con la diferencia");
+      return;
+    }
     startTransition(async () => {
       const result = await openCashSessionAction({
         terminalConfigId: terminal.id,
         openingCashCents: amount.totalCents ?? 0,
         openingNotes: notes.trim(),
         denominationCounts: amount.counts ?? undefined,
+        differenceIsKnown: differenceCents === 0 ? undefined : differenceIsKnown,
       });
       if (!result.ok) {
         setError(result.error);
@@ -89,6 +97,32 @@ function OpenShiftForm({ terminal, onClose }: { terminal: PosTerminalItem; onClo
         disabled={isPending}
         onChange={setAmount}
       />
+      {differenceCents !== 0 ? (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 text-sm font-medium text-[var(--ink-primary)]">
+            {differenceCents < 0
+              ? `Hay ${formatCentsToMxn(-differenceCents)} menos que al cerrar. ¿Qué pasó?`
+              : `Hay ${formatCentsToMxn(differenceCents)} más que al cerrar. ¿Qué pasó?`}
+          </legend>
+          <div className="grid grid-cols-2 gap-2">
+            {[
+              { isKnown: true, label: differenceCents < 0 ? "Se retiró" : "Se agregó cambio" },
+              { isKnown: false, label: "No se sabe" },
+            ].map(({ isKnown, label }) => (
+              <Button
+                key={label}
+                type="button"
+                variant={differenceIsKnown === isKnown ? "brand" : "glass"}
+                aria-pressed={differenceIsKnown === isKnown}
+                disabled={isPending}
+                onClick={() => setDifferenceIsKnown(isKnown)}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
       <MoreOptions title="Agregar una nota" hint="Opcional">
         <FormField label={copy.notes} htmlFor="opening-notes">
           <Textarea

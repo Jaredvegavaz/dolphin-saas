@@ -25,6 +25,8 @@ enum CashMovementType {
   CASH_IN
   CASH_OUT
   OPENING_DIFF
+  /// Taken out or added after one shift closed and before the next one opened, on purpose.
+  BETWEEN_SHIFTS
   CLOSING_DIFF
 }
 
@@ -106,6 +108,10 @@ model PosTerminalConfig {
   mode                    PosTerminalMode @default(RESTAURANT)
   cashControlEnabled      Boolean         @default(true)
   maxClosingDiffCents     Int             @default(10000)
+  /// Cancelling what the kitchen already has, or giving money back, asks for a manager's PIN.
+  voidNeedsManager        Boolean         @default(true)
+  /// Largest discount a cashier gives alone. Above it, a manager's PIN.
+  maxSoloDiscountBps      Int             @default(1000)
   roundingIncrementCents  Int             @default(0)
   onlyRoundCashMethod     Boolean         @default(true)
   tipPresetBps            Int[]

@@ -20,6 +20,16 @@ export function isKitchenLineDone(line: {
   );
 }
 
+/** Sent already, but its course waits until the table asks for it. */
+export function isHeldLine(
+  line: { courseFired: boolean | null },
+  orderLines: readonly { courseFired: boolean | null }[],
+): boolean {
+  return (
+    line.courseFired === false && orderLines.some((other) => other.courseFired !== false)
+  );
+}
+
 /** Kitchens where every dish belongs to one cook, who works on their own screen. */
 export function cooksHoldDishes(workMode: string | undefined): boolean {
   return workMode === "SELF_ASSIGN" || workMode === "AUTO_ASSIGN";

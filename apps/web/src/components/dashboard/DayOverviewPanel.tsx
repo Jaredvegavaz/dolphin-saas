@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
 import { computeChangeBps } from "@dolphin/domain";
-import { formatCurrency, formatPercentFromBps } from "@dolphin/i18n";
+import { formatCurrency, formatPercentFromBps, formatTime } from "@dolphin/i18n";
 import { cn, GlassPanel } from "@dolphin/ui";
 import type { DayOverview } from "@/lib/day-overview";
 import { SalesByHourChart } from "./SalesByHourChart";
+
+const VISIBLE_EVENTS = 6;
 
 const plural = (count: number, one: string, many: string) =>
   `${count} ${count === 1 ? one : many}`;
@@ -23,9 +25,12 @@ function describeChange(
 }
 
 export function DayFigures({ day, weekday }: { day: DayOverview; weekday: string }) {
-  const { today, cancelled } = day;
+  const { today, cancelled, money } = day;
   const before = day.lastWeek?.untilNow;
   const lost = [
+    money.voidedDishes.count > 0
+      ? plural(money.voidedDishes.count, "platillo cancelado", "platillos cancelados")
+      : null,
     cancelled.count > 0 ? plural(cancelled.count, "cuenta cancelada", "cuentas canceladas") : null,
     today.refundsCount > 0 ? plural(today.refundsCount, "devolución", "devoluciones") : null,
   ].filter((part) => part !== null);
@@ -34,7 +39,7 @@ export function DayFigures({ day, weekday }: { day: DayOverview; weekday: string
     {
       label: "Ventas",
       value: formatCurrency(today.salesCents),
-      detail: describeChange(today.salesCents, before?.salesCents, weekday, "Sin contar propinas"),
+      detail: describeChange(today.salesCents, before?.salesCents, weekday, "Sin propinas ni devoluciones"),
     },
     {
       label: "Cuentas cobradas",
@@ -53,8 +58,18 @@ export function DayFigures({ day, weekday }: { day: DayOverview; weekday: string
     },
     {
       label: "Cancelado y devuelto",
-      value: formatCurrency(cancelled.totalCents + today.refundsCents),
-      detail: lost.length > 0 ? lost.join(" y ") : "Nada por ahora",
+      value: formatCurrency(
+        cancelled.totalCents + money.voidedDishes.totalCents + today.refundsCents,
+      ),
+      detail:
+        [
+          lost.length > 0 ? lost.join(", ") : "Nada por ahora",
+          money.discountCents > 0
+            ? `aparte, ${formatCurrency(money.discountCents)} en descuentos`
+            : null,
+        ]
+          .filter(Boolean)
+          .join("; "),
     },
   ];
 
@@ -79,6 +94,50 @@ export function DayFigures({ day, weekday }: { day: DayOverview; weekday: string
           </div>
         ))}
       </dl>
+    </GlassPanel>
+  );
+}
+
+/** Every peso the owner did not receive today, with its reason, without having to ask. */
+export function MoneyEventsList({
+  events,
+  timezone,
+}: {
+  events: DayOverview["money"]["events"];
+  timezone: string;
+}) {
+  if (events.length === 0) return null;
+  const visible = events.slice(0, VISIBLE_EVENTS);
+  const row = (event: (typeof events)[number]) => (
+    <li key={event.id} className="flex gap-3 px-4 py-3 text-sm sm:px-5">
+      <time
+        dateTime={event.atIso}
+        className="w-[4.75rem] shrink-0 tabular-nums text-[var(--ink-muted)]"
+      >
+        {formatTime(event.atIso, { timeZone: timezone })}
+      </time>
+      <span className="flex min-w-0 flex-col">
+        <span className="font-medium text-[var(--ink-primary)]">{event.title}</span>
+        {event.detail ? <span className="text-[var(--ink-muted)]">{event.detail}</span> : null}
+      </span>
+    </li>
+  );
+  return (
+    <GlassPanel plane={1} radius="card" className="overflow-hidden">
+      <h2 className="px-4 pt-4 pb-2 text-base font-semibold text-[var(--ink-primary)] sm:px-5">
+        Cancelaciones, descuentos y diferencias de hoy
+      </h2>
+      <ul className="divide-y divide-[var(--border-subtle)]">{visible.map(row)}</ul>
+      {events.length > VISIBLE_EVENTS ? (
+        <details className="border-t border-[var(--border-subtle)]">
+          <summary className="spatial-focus-ring flex min-h-11 cursor-pointer items-center px-4 text-sm font-medium text-[var(--ink-primary)] sm:px-5">
+            Ver las otras {events.length - VISIBLE_EVENTS}
+          </summary>
+          <ul className="divide-y divide-[var(--border-subtle)]">
+            {events.slice(VISIBLE_EVENTS).map(row)}
+          </ul>
+        </details>
+      ) : null}
     </GlassPanel>
   );
 }

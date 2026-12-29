@@ -11,6 +11,8 @@ import type {
   WaiterSnapshotDto,
   WaiterTableDto,
 } from "@/components/meseros/types";
+import { loadOrderAllowance } from "@/lib/manager-approval";
+import type { OrderAllowanceDto } from "@/lib/order-controls";
 import { requireTenantContext, type TenantSessionContext } from "@/lib/session";
 import { hasEffectivePosPermission } from "./pos-engine";
 import {
@@ -20,12 +22,15 @@ import {
 } from "./pos-order-serializer";
 import { getPosWorkspaceBootstrap } from "./pos-queries";
 
-function buildWaiterPermissions(ctx: TenantSessionContext): WaiterPermissionsDto {
+function buildWaiterPermissions(
+  ctx: TenantSessionContext,
+  allowance: OrderAllowanceDto,
+): WaiterPermissionsDto {
   return {
     canTakeOrders: hasEffectivePosPermission(ctx, "canTakeOrders"),
     canSettlePayments: hasEffectivePosPermission(ctx, "canSettlePayments"),
-    canVoidOrDiscount: hasEffectivePosPermission(ctx, "canVoidOrDiscount"),
     canAccessKitchenOnly: hasEffectivePosPermission(ctx, "canAccessKitchenOnly"),
+    allowance,
   };
 }
 
@@ -36,8 +41,9 @@ export async function getWaiterSnapshotData(): Promise<WaiterSnapshotDto> {
   const ctx = await requireTenantContext();
   const db = getTenantDb(ctx.tenantCtx);
 
-  const [floors, tables, draftOrders, readyOrdersRaw, kitchenMessagesRaw] =
+  const [allowance, floors, tables, draftOrders, readyOrdersRaw, kitchenMessagesRaw] =
     await Promise.all([
+      loadOrderAllowance(db, ctx),
       db.restaurantFloor.findMany({
         where: { locationId: ctx.location.id, isActive: true },
         orderBy: [{ sequence: "asc" }, { createdAt: "asc" }],
@@ -230,7 +236,7 @@ export async function getWaiterSnapshotData(): Promise<WaiterSnapshotDto> {
         }
       : null,
     userName: ctx.user.name,
-    permissions: buildWaiterPermissions(ctx),
+    permissions: buildWaiterPermissions(ctx, allowance),
     serverTimeIso: new Date().toISOString(),
   };
 }

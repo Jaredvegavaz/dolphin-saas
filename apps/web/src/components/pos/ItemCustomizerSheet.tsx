@@ -30,13 +30,11 @@ const GROUP_PANEL =
 export function ItemCustomizerSheet({
   item,
   courses,
-  canApplyDiscount,
   onClose,
   onConfirm,
 }: {
   item: PosCatalogItemDto | null;
   courses: PosOrderCourseDto[];
-  canApplyDiscount: boolean;
   onClose: () => void;
   onConfirm: (payload: Omit<AddOrderItemInput, "orderId">) => Promise<boolean>;
 }) {
@@ -44,7 +42,6 @@ export function ItemCustomizerSheet({
   const [courseId, setCourseId] = useState<string>("");
   const [qty, setQty] = useState(1);
   const [kitchenNote, setKitchenNote] = useState("");
-  const [discountPct, setDiscountPct] = useState("0");
   const picks = useDishPicks();
   const [submitting, setSubmitting] = useState(false);
 
@@ -53,7 +50,6 @@ export function ItemCustomizerSheet({
     setCourseId("");
     setQty(1);
     setKitchenNote("");
-    setDiscountPct("0");
     picks.reset();
   }
 
@@ -74,10 +70,6 @@ export function ItemCustomizerSheet({
       toast.error(summary.missing);
       return;
     }
-    const parsedDiscPct = Number.parseFloat(discountPct) || 0;
-    const discountBps = canApplyDiscount
-      ? Math.max(0, Math.min(10000, Math.round(parsedDiscPct * 100)))
-      : 0;
 
     setSubmitting(true);
     try {
@@ -89,7 +81,6 @@ export function ItemCustomizerSheet({
         selectedModifiers: summary.selectedModifiers,
         comboSelections: summary.comboSelections,
         kitchenNote: kitchenNote.trim() || null,
-        discountBps,
       });
       // What was chosen stays on screen when the dish could not be added.
       if (!added) return;
@@ -176,43 +167,26 @@ export function ItemCustomizerSheet({
           <QuantityStepper value={qty} min={1} max={99} onValueChange={setQty} />
         </FormField>
 
-        {courses.length > 0 || canApplyDiscount ? (
-          <MoreOptions
-            hint={canApplyDiscount ? "Tiempo en que sale y descuento" : "Tiempo en que sale"}
-          >
-            {courses.length > 0 ? (
-              <div className="flex flex-col gap-1.5">
-                <span className="text-sm font-semibold text-[var(--ink-primary)]">Tiempo</span>
-                <div className="flex flex-wrap gap-2">
-                  {courses.map((crs) => (
-                    <button
-                      key={crs.id}
-                      type="button"
-                      onClick={() => setCourseId(crs.id)}
-                      className={cn(
-                        "spatial-focus-ring inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-control)] border px-3 text-sm font-medium",
-                        courseId === crs.id
-                          ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)] text-[var(--ink-primary)]"
-                          : "border-[var(--border-subtle)] bg-[var(--glass-plane-2)] text-[var(--ink-secondary)]",
-                      )}
-                    >
-                      {crs.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-            {canApplyDiscount ? (
-              <FormField label="Descuento (%)" className="w-32">
-                <Input
-                  type="number"
-                  min={0}
-                  max={100}
-                  value={discountPct}
-                  onChange={(e) => setDiscountPct(e.target.value)}
-                />
-              </FormField>
-            ) : null}
+        {courses.length > 0 ? (
+          <MoreOptions hint="Tiempo en que sale">
+            <div className="flex flex-wrap gap-2">
+              {courses.map((crs) => (
+                <button
+                  key={crs.id}
+                  type="button"
+                  aria-pressed={courseId === crs.id}
+                  onClick={() => setCourseId(crs.id)}
+                  className={cn(
+                    "spatial-focus-ring inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-control)] border px-3 text-sm font-medium",
+                    courseId === crs.id
+                      ? "border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)] text-[var(--ink-primary)]"
+                      : "border-[var(--border-subtle)] bg-[var(--glass-plane-2)] text-[var(--ink-secondary)]",
+                  )}
+                >
+                  {crs.name}
+                </button>
+              ))}
+            </div>
           </MoreOptions>
         ) : null}
 

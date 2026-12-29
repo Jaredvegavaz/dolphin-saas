@@ -138,7 +138,6 @@ export async function insertWaiterRoundLines(
           comboSelections: lineInput.comboSelections,
           kitchenNote: lineInput.kitchenNote,
           customerNote: lineInput.customerNote,
-          discountBps: 0,
           clientUuid: lineInput.clientLineUuid,
         },
         snoozedSet,

@@ -74,7 +74,6 @@ async function sendOrder(menuItemIds: string[], source: "POS" | "STOREFRONT" = "
       qty: 2,
       selectedModifiers: [],
       comboSelections: [],
-      discountBps: 0,
     });
     if (!added.ok) throw new Error(added.error);
   }
@@ -265,7 +264,6 @@ describe("kitchens with screen, paper or both", () => {
       qty: 1,
       selectedModifiers: [],
       comboSelections: [],
-      discountBps: 0,
     });
     await sendKitchenDeltaAction({ orderId });
     expect(await isOnScreen(orderId)).toBe(true);

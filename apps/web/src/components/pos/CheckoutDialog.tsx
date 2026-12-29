@@ -21,6 +21,7 @@ import type { ReceiptRoute } from "@/actions/pos-printing-helpers";
 import { readPrintDevice } from "@/components/printing/print-device";
 import { createClientUuid } from "@/lib/client-uuid";
 import { MoreOptions } from "@/components/screen/MoreOptions";
+import { readOrderBalance } from "./order-balance";
 import { CheckoutMethodPicker, CheckoutTipPicker } from "./CheckoutOptions";
 import { getOrderTitleWithFolio } from "./order-title";
 import { CheckoutCashPane, CheckoutTenderList, type PendingTender } from "./CheckoutCashPane";
@@ -74,13 +75,9 @@ export function CheckoutDialog({
   const [submitting, setSubmitting] = useState(false);
   const attemptRef = useRef<{ content: string; uuids: string[] } | null>(null);
 
-  const alreadyPaidBill = order.payments
-    .filter((p) => p.status === "DONE" && !p.isChange)
-    .reduce((sum, p) => sum + (p.amountCents - p.tipCents), 0);
-  const totalOrderPendingCents = Math.max(
-    0,
-    order.totalCents - order.tipCents - order.roundingDiffCents - alreadyPaidBill,
-  );
+  const { pendingCents: totalOrderPendingCents } = readOrderBalance(order);
+  // A courtesy closes without money, but still in a shift and with a ticket.
+  const isFree = totalOrderPendingCents === 0;
   const targetDueCents =
     presetAmountCents && presetAmountCents > 0
       ? Math.min(presetAmountCents, totalOrderPendingCents)
@@ -106,7 +103,7 @@ export function CheckoutDialog({
       ? parsePesosInputToCents(customTipRaw)
       : Math.round((currentAmountCents * tipBps) / 10000);
 
-  const isCash = currentMethod?.bucket === "CASH";
+  const isCash = !isFree && currentMethod?.bucket === "CASH";
   const roundingRule =
     terminal && terminal.roundingIncrementCents > 1
       ? { incrementCents: terminal.roundingIncrementCents, method: "HALF_UP" as const }
@@ -176,7 +173,7 @@ export function CheckoutDialog({
         tenderedCents: isCash ? tenderedCents : null,
       });
     }
-    if (finalPayments.length === 0) {
+    if (finalPayments.length === 0 && !isFree) {
       toast.error("Agrega al menos una forma de pago");
       return;
     }
@@ -264,7 +261,9 @@ export function CheckoutDialog({
     >
       <DialogContent className={isCash ? "max-w-2xl" : "max-w-md"}>
         <DialogHeader>
-          <DialogTitle>Cobrar {getOrderTitleWithFolio(order)}</DialogTitle>
+          <DialogTitle>
+            {isFree ? "Cerrar sin cobro" : "Cobrar"} {getOrderTitleWithFolio(order)}
+          </DialogTitle>
           <DialogDescription className={presetAmountCents ? undefined : "sr-only"}>
             {presetAmountCents
               ? "Cobro de una parte de la cuenta"
@@ -286,11 +285,13 @@ export function CheckoutDialog({
               </p>
             ) : null}
 
-            <CheckoutMethodPicker
-              methods={paymentMethods}
-              selectedId={currentMethod?.id ?? ""}
-              onSelect={setSelectedMethodId}
-            />
+            {isFree ? null : (
+              <CheckoutMethodPicker
+                methods={paymentMethods}
+                selectedId={currentMethod?.id ?? ""}
+                onSelect={setSelectedMethodId}
+              />
+            )}
 
             {noShift ? (
               <div className="flex flex-col gap-2 rounded-[var(--radius-control)] bg-[var(--status-danger-soft)] p-3 text-sm text-[var(--ink-primary)]">
@@ -311,37 +312,41 @@ export function CheckoutDialog({
               </div>
             ) : null}
 
-            <CheckoutTipPicker
-              presets={tipPresets}
-              value={tipBps}
-              customRaw={customTipRaw}
-              onChange={setTipBps}
-              onCustomChange={setCustomTipRaw}
-            />
+            {isFree ? null : (
+              <>
+                <CheckoutTipPicker
+                  presets={tipPresets}
+                  value={tipBps}
+                  customRaw={customTipRaw}
+                  onChange={setTipBps}
+                  onCustomChange={setCustomTipRaw}
+                />
 
-            <MoreOptions hint="Pagar con dos o más formas">
-              <div className="flex items-end gap-2">
-                <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-[var(--ink-secondary)]">
-                  Cuánto paga con {currentMethod?.name ?? "esta forma"}
-                  <Input
-                    value={partialAmountRaw}
-                    onChange={(e) => setPartialAmountRaw(e.target.value)}
-                    inputMode="decimal"
-                    placeholder={(remainingTargetCents / 100).toFixed(2)}
-                    className="tabular-nums"
-                  />
-                </label>
-                <Button
-                  type="button"
-                  variant="glass"
-                  disabled={remainingTargetCents <= 0 || currentAmountCents <= 0 || noShift}
-                  onClick={handleAddTender}
-                >
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                  Agregar pago
-                </Button>
-              </div>
-            </MoreOptions>
+                <MoreOptions hint="Pagar con dos o más formas">
+                  <div className="flex items-end gap-2">
+                    <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-[var(--ink-secondary)]">
+                      Cuánto paga con {currentMethod?.name ?? "esta forma"}
+                      <Input
+                        value={partialAmountRaw}
+                        onChange={(e) => setPartialAmountRaw(e.target.value)}
+                        inputMode="decimal"
+                        placeholder={(remainingTargetCents / 100).toFixed(2)}
+                        className="tabular-nums"
+                      />
+                    </label>
+                    <Button
+                      type="button"
+                      variant="glass"
+                      disabled={remainingTargetCents <= 0 || currentAmountCents <= 0 || noShift}
+                      onClick={handleAddTender}
+                    >
+                      <Plus className="h-4 w-4" aria-hidden="true" />
+                      Agregar pago
+                    </Button>
+                  </div>
+                </MoreOptions>
+              </>
+            )}
 
             <CheckoutTenderList
               tenders={tenders}
@@ -371,7 +376,7 @@ export function CheckoutDialog({
             disabled={noShift || (isCash && !cashChange.isValid)}
             onClick={handleConfirmCheckout}
           >
-            Cobrar {formatMxn(chargeTotalCents)}
+            {isFree ? "Cerrar sin cobro" : `Cobrar ${formatMxn(chargeTotalCents)}`}
           </Button>
         </DialogFooter>
       </DialogContent>

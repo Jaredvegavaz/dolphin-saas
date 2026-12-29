@@ -43,13 +43,9 @@ export async function openWaiterTableAction(
   }
 
   const ctx = await requireTenantContext();
-  const guard = evaluateWaiterPermission(
-    {
-      canTakeOrders: hasEffectivePosPermission(ctx, "canTakeOrders"),
-      canVoidOrDiscount: hasEffectivePosPermission(ctx, "canVoidOrDiscount"),
-    },
-    "OPEN_TABLE",
-  );
+  const guard = evaluateWaiterPermission({
+    canTakeOrders: hasEffectivePosPermission(ctx, "canTakeOrders"),
+  });
   if (!guard.allowed) {
     return { ok: false, error: guard.reason ?? "Sin permisos para abrir mesas" };
   }
@@ -198,13 +194,9 @@ export async function fireWaiterCourseAction(
   }
 
   const ctx = await requireTenantContext();
-  const guard = evaluateWaiterPermission(
-    {
-      canTakeOrders: hasEffectivePosPermission(ctx, "canTakeOrders"),
-      canVoidOrDiscount: hasEffectivePosPermission(ctx, "canVoidOrDiscount"),
-    },
-    "FIRE_COURSE",
-  );
+  const guard = evaluateWaiterPermission({
+    canTakeOrders: hasEffectivePosPermission(ctx, "canTakeOrders"),
+  });
   if (!guard.allowed) {
     return { ok: false, error: guard.reason ?? "Sin permisos para marchar tiempos" };
   }
@@ -255,6 +247,10 @@ export async function fireWaiterCourseAction(
         where: { orderId: order.id, orderCourseId: course.id, kdsItemStatus: "PENDING", qty: { gt: 0 } },
         data: { kdsItemStatus: "IN_PREP" },
       });
+      // The kitchen may have delivered what came before, so the order goes back on its screen.
+      if (order.lines.some((l) => Number(l.qty) > 0)) {
+        await tx.posOrder.update({ where: { id: order.id }, data: { kdsStatus: "IN_PREP" } });
+      }
 
       await tx.realtimeEvent.create({
         data: {

@@ -83,66 +83,16 @@ export const sendKitchenMessageSchema = z.object({
     .max(200, "El aviso no debe exceder 200 caracteres"),
 });
 
-export const voidWaiterOrderLineSchema = z.object({
-  orderId: nonEmptyId("Falta el pedido"),
-  lineId: nonEmptyId("Línea requerida"),
-  reason: z.string().trim().max(200).optional(),
-});
-
-export const voidWaiterOrderAccountSchema = z.object({
-  orderId: nonEmptyId("Falta el pedido"),
-  reason: z
-    .string()
-    .trim()
-    .min(3, "Indica el motivo de la cancelación")
-    .max(200, "El motivo no debe exceder 200 caracteres"),
-});
-
-export const WAITER_MUTATION_KINDS = [
-  "OPEN_TABLE",
-  "ADD_ROUND",
-  "FIRE_COURSE",
-  "CLAIM_READY",
-  "REQUEST_PRE_BILL",
-  "SEND_KITCHEN_MESSAGE",
-  "CANCEL_UNSENT_LINE",
-  "VOID_SENT_ITEM",
-  "VOID_ORDER",
-  "APPLY_DISCOUNT",
-] as const;
-
-export type WaiterMutationKind = (typeof WAITER_MUTATION_KINDS)[number];
-
-const PRIVILEGED_WAITER_MUTATIONS = new Set<WaiterMutationKind>([
-  "VOID_SENT_ITEM",
-  "VOID_ORDER",
-  "APPLY_DISCOUNT",
-]);
-
-/** Server-authoritative RBAC decision; never trusts client source hints. */
-export function evaluateWaiterPermission(
-  permissions: { canTakeOrders: boolean; canVoidOrDiscount: boolean },
-  kind: WaiterMutationKind,
-): { allowed: boolean; reason?: string } {
-  if (PRIVILEGED_WAITER_MUTATIONS.has(kind)) {
-    if (!permissions.canVoidOrDiscount) {
-      return {
-        allowed: false,
-        reason:
-          "Solo un cajero o gerente autorizado puede cancelar platillos enviados, anular cuentas o aplicar descuentos.",
-      };
-    }
-    return { allowed: true };
-  }
-
-  if (!permissions.canTakeOrders) {
-    return {
-      allowed: false,
-      reason: "Tu rol actual no tiene permisos para operar mesas ni tomar pedidos.",
-    };
-  }
-
-  return { allowed: true };
+/** Whether this person may work with tables at all. The server always decides. */
+export function evaluateWaiterPermission(permissions: { canTakeOrders: boolean }): {
+  allowed: boolean;
+  reason?: string;
+} {
+  if (permissions.canTakeOrders) return { allowed: true };
+  return {
+    allowed: false,
+    reason: "Tu puesto no permite operar mesas ni tomar pedidos.",
+  };
 }
 
 /** Resolves PosOrderSource strictly from server-verified operator/member role. */
@@ -248,5 +198,3 @@ export type FireWaiterCourseInput = z.infer<typeof fireWaiterCourseSchema>;
 export type ClaimReadyOrderInput = z.infer<typeof claimReadyOrderSchema>;
 export type RequestWaiterBillInput = z.infer<typeof requestWaiterBillSchema>;
 export type SendKitchenMessageInput = z.infer<typeof sendKitchenMessageSchema>;
-export type VoidWaiterOrderLineInput = z.infer<typeof voidWaiterOrderLineSchema>;
-export type VoidWaiterOrderAccountInput = z.infer<typeof voidWaiterOrderAccountSchema>;

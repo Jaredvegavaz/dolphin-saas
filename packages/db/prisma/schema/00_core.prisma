@@ -48,6 +48,7 @@ model User {
   createdPosOrders    PosOrder[]
   kdsEvents           OrderKdsEvent[]
   dishEvents          DishEvent[]
+  orderAdjustments    OrderAdjustment[]
   stockMoves          StockMove[]
   createdStockCounts  StockCountSession[] @relation("StockCountCreatedBy")
   approvedStockCounts StockCountSession[] @relation("StockCountApprovedBy")
@@ -162,6 +163,7 @@ model Organization {
   printJobs              PrintJob[]
   orderKdsEvents         OrderKdsEvent[]
   dishEvents             DishEvent[]
+  orderAdjustments       OrderAdjustment[]
   kitchenMessages        KitchenMessage[]
   realtimeEvents         RealtimeEvent[]
   unitsOfMeasure         UnitOfMeasure[]
@@ -283,6 +285,7 @@ model Location {
   printJobs            PrintJob[]
   orderKdsEvents       OrderKdsEvent[]
   dishEvents           DishEvent[]
+  orderAdjustments     OrderAdjustment[]
   kitchenMessages      KitchenMessage[]
   realtimeEvents       RealtimeEvent[]
   branchItemStates     BranchItemState[]
@@ -349,6 +352,8 @@ model Employee {
   kdsEvents                OrderKdsEvent[]
   dishEvents               DishEvent[]        @relation("DishEventEmployee")
   recordedDishEvents       DishEvent[]        @relation("DishEventRecordedBy")
+  orderAdjustments         OrderAdjustment[]  @relation("AdjustmentEmployee")
+  approvedAdjustments      OrderAdjustment[]  @relation("AdjustmentApprover")
   takenDishes              PosOrderLine[]     @relation("DishTaker")
   sentKitchenMessages      KitchenMessage[]   @relation("KitchenMessageSentBy")
   dismissedKitchenMessages KitchenMessage[]   @relation("KitchenMessageDismissedBy")

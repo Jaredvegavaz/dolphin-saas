@@ -148,6 +148,8 @@ model PosOrder {
   cfdiDocuments           CfdiDocument[]
   cfdiGlobalIncludedOrder CfdiGlobalIncludedOrder?
   selfInvoiceToken        SelfInvoiceToken?
+  adjustments             OrderAdjustment[]        @relation("OrderAdjustments")
+  refundAdjustment        OrderAdjustment?         @relation("AdjustmentRefund")
 
   @@unique([organizationId, orderNumber])
   @@index([organizationId])
@@ -222,6 +224,7 @@ model PosOrderLine {
   prepLines             PrepLine[]
   kdsEvents             OrderKdsEvent[]
   dishEvents            DishEvent[]
+  adjustments           OrderAdjustment[]
 
   @@index([organizationId])
   @@index([orderId])

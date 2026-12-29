@@ -108,15 +108,10 @@ describe("POS order & line schemas", () => {
       selectedModifiers: [{ groupId: "mg_1", optionId: "mo_1", customText: "Bien dorado" }],
       comboSelections: [{ groupId: "cg_1", comboItemId: "ci_1", menuItemId: "item_taco" }],
     });
-    expect(parsed.discountBps).toBe(0);
     expect(parsed.comboSelections[0]?.selectedModifiers).toEqual([]);
     expect(addOrderItemSchema.safeParse({ orderId: "ord_1", menuItemId: "item_1", qty: 0 }).success).toBe(
       false,
     );
-    expect(
-      addOrderItemSchema.safeParse({ orderId: "ord_1", menuItemId: "item_1", qty: 1, discountBps: 10001 })
-        .success,
-    ).toBe(false);
   });
 
   it("validates updateOrderLineSchema and course/kitchen/pre-bill schemas", () => {
@@ -161,7 +156,8 @@ describe("POS split, checkout & refund schemas", () => {
     });
     expect(parsed.allowPartial).toBe(false);
     expect(parsed.payments[0]?.tipCents).toBe(0);
-    expect(settleOrderSchema.safeParse({ orderId: "ord_1", payments: [] }).success).toBe(false);
+    // A courtesy closes without payments; the server checks that nothing is owed.
+    expect(settleOrderSchema.safeParse({ orderId: "ord_1", payments: [] }).success).toBe(true);
     expect(
       settleOrderSchema.safeParse({
         orderId: "ord_1",

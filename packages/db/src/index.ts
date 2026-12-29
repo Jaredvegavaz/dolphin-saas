@@ -16,6 +16,7 @@ export {
   CouponDiscountType,
   CustomerVisitSource,
   DishEventType,
+  OrderAdjustmentKind,
   EmployeePosRole,
   ExpenseClaimState,
   ExpensePaidBy,

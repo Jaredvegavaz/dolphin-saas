@@ -17,7 +17,6 @@ export async function getBranchSales(
     const rows = await db.posOrder.groupBy({
       by: ["locationId"],
       where: {
-        isRefund: false,
         state: { in: ["PAID", "POSTED"] },
         OR: ctx.locations.flatMap(({ id, timezone }) => {
           const date = startOf(getTodayDateString(timezone, now));

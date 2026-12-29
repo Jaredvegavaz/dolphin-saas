@@ -24,6 +24,7 @@ const base = {
   dishEvents: [],
   payments: [],
   notes: [],
+  adjustments: [],
 };
 
 describe("buildOrderTimeline", () => {

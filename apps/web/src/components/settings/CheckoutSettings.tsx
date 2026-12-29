@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Button, FormField, GlassPanel, Input } from "@dolphin/ui";
+import { Button, FormField, GlassPanel, Input, Switch } from "@dolphin/ui";
 import { updateRegisterSettingsAction } from "@/actions/settings";
 import { FormError } from "@/components/screen/FormError";
 import { MoreOptions } from "@/components/screen/MoreOptions";
@@ -15,6 +15,8 @@ export interface RegisterSettings {
   name: string;
   tipPresetBps: number[];
   maxClosingDiffCents: number;
+  voidNeedsManager: boolean;
+  maxSoloDiscountBps: number;
 }
 
 const DEFAULT_TIPS = [10, 15, 20];
@@ -29,6 +31,8 @@ function RegisterForm({ register }: { register: RegisterSettings }) {
     }),
   );
   const [maxDiff, setMaxDiff] = useState(String(register.maxClosingDiffCents / 100));
+  const [voidNeedsManager, setVoidNeedsManager] = useState(register.voidNeedsManager);
+  const [soloDiscount, setSoloDiscount] = useState(String(register.maxSoloDiscountBps / 100));
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -40,6 +44,8 @@ function RegisterForm({ register }: { register: RegisterSettings }) {
           // An empty field is not zero: the server asks for the number.
           tipPercents: tips.map((tip) => (tip.trim() ? Number(tip) : Number.NaN)),
           maxClosingDiffCents: maxDiff.trim() ? Math.round(Number(maxDiff) * 100) : Number.NaN,
+          voidNeedsManager,
+          maxSoloDiscountPercent: soloDiscount.trim() ? Number(soloDiscount) : Number.NaN,
         }),
       "Caja guardada",
     );
@@ -86,6 +92,40 @@ function RegisterForm({ register }: { register: RegisterSettings }) {
             </div>
           ))}
         </div>
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-2 text-sm font-medium text-[var(--ink-primary)]">
+          Cuándo hace falta el PIN de un gerente
+        </legend>
+        <label className="flex min-h-11 items-center justify-between gap-3">
+          <span className="flex flex-col">
+            <span className="text-sm text-[var(--ink-primary)]">
+              Para cancelar o devolver dinero
+            </span>
+            <span className="text-sm text-[var(--ink-muted)]">
+              Lo que cocina todavía no ve se quita sin PIN
+            </span>
+          </span>
+          <Switch
+            checked={voidNeedsManager}
+            disabled={saving}
+            onCheckedChange={setVoidNeedsManager}
+          />
+        </label>
+        <FormField
+          label="Para descuentos de más de (%)"
+          required
+          hint="Con 0, todo descuento pide PIN. Con 100, ninguno. El motivo siempre queda escrito."
+        >
+          <Input
+            value={soloDiscount}
+            inputMode="numeric"
+            maxLength={3}
+            disabled={saving}
+            onChange={(event) => setSoloDiscount(event.target.value)}
+          />
+        </FormField>
       </fieldset>
 
       <MoreOptions hint={`Hasta $${maxDiff || "0"} de diferencia al cerrar`}>

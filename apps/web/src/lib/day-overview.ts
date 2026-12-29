@@ -7,6 +7,7 @@ import {
   getZonedHour,
   type DaySalesTotals,
 } from "@dolphin/domain";
+import { getDayMoneyEvents, type DayMoneyEvents } from "@/lib/day-money-events";
 import type { TenantSessionContext } from "@/lib/session";
 import { shiftCalendarDate } from "@/schemas/finance";
 
@@ -30,7 +31,9 @@ export interface DayOverview {
     untilNow: DaySalesTotals;
     byHour: number[];
   } | null;
+  /** Whole bills nobody paid. */
   cancelled: { count: number; totalCents: number };
+  money: DayMoneyEvents;
   waiters: DayWaiter[];
 }
 
@@ -68,7 +71,7 @@ export async function getDayOverview(
     operatorEmployee: { select: { id: true, fullName: true } },
   } as const;
 
-  const [todayRows, lastWeekRows, cancelled, openBills] = await Promise.all([
+  const [todayRows, lastWeekRows, cancelled, openBills, money] = await Promise.all([
     db.posOrder.findMany({
       where: soldBetween(today),
       select: { ...saleFields, ...operatorField },
@@ -88,6 +91,7 @@ export async function getDayOverview(
       where: { locationId, state: "DRAFT", isRefund: false, tableId: { not: null } },
       select: { tableId: true, ...operatorField },
     }),
+    getDayMoneyEvents(db, locationId, today),
   ]);
 
   const withSoldAt = <Row extends { paidAt: Date | null; createdAt: Date }>(row: Row) => ({
@@ -111,6 +115,7 @@ export async function getDayOverview(
         }
       : null,
     cancelled: { count: cancelled._count, totalCents: cancelled._sum.totalCents ?? 0 },
+    money,
     waiters: summarizeWaiters(todayOrders, openBills),
   };
 }

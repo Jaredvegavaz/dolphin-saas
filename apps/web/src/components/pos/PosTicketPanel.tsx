@@ -14,11 +14,14 @@ import {
 import { requestPreBillAction } from "@/actions/pos-checkout";
 import { sendKitchenDeltaAction } from "@/actions/pos-kitchen";
 import { openOrCreateOrderAction, updateOrderContextAction } from "@/actions/pos-orders";
+import { DiscountDialog, type DiscountTarget } from "@/components/orders/DiscountDialog";
+import { VoidDialog, type VoidTarget } from "@/components/orders/VoidDialog";
 import { CheckoutDialog, type SettledSale } from "./CheckoutDialog";
 import { PosTicketContextBar, type DraftOrderSettings } from "./PosTicketContextBar";
 import { AddCourseControl } from "./AddCourseControl";
 import { AllergyControl } from "./AllergyControl";
 import { AccountOptions } from "./AccountOptions";
+import { readOrderBalance } from "./order-balance";
 import { describeAccount, getOrderTitle } from "./order-title";
 import { PosTicketFooter } from "./PosTicketFooter";
 import { PosTicketLines } from "./PosTicketLines";
@@ -52,6 +55,7 @@ export function PosTicketPanel({
   onDraftSettingsChange,
   onOrderUpdated,
   onOrderSettled,
+  onAccountVoided,
 }: {
   usesTables: boolean;
   /** What each dish contains, shown when its line is opened. */
@@ -68,6 +72,7 @@ export function PosTicketPanel({
   onDraftSettingsChange: (next: DraftOrderSettings) => void;
   onOrderUpdated: (nextOrder: PosOrderDetailDto | null) => void;
   onOrderSettled: (sale: SettledSale) => void;
+  onAccountVoided: () => void;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [editingService, setEditingService] = useState(false);
@@ -78,13 +83,15 @@ export function PosTicketPanel({
   const [splitOpen, setSplitOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [presetCheckoutAmount, setPresetCheckoutAmount] = useState<number | null>(null);
+  const [voidTarget, setVoidTarget] = useState<VoidTarget | null>(null);
+  const [discountTarget, setDiscountTarget] = useState<DiscountTarget | null>(null);
   const [receiptModalText, setReceiptModalText] = useState<string | null>(null);
 
   const unsentDeltaCount = order
     ? order.lines.filter((l) => !l.comboParentLineId && Math.abs(l.unsentDeltaQty) >= 0.0001)
         .length
     : 0;
-  const billTotalCents = order ? Math.max(0, order.totalCents - order.tipCents) : 0;
+  const hasBill = order !== null && readOrderBalance(order).pendingCents > 0;
 
   const orderId = order?.id;
   const lineCount = order?.lines.length ?? 0;
@@ -213,7 +220,7 @@ export function PosTicketPanel({
           </div>
           {order ? (
             <AccountOptions
-              hasBill={billTotalCents > 0}
+              hasBill={hasBill}
               atTable={order.tableId !== null}
               onSplit={() => setSplitOpen(true)}
               busy={requestingPreBill}
@@ -222,6 +229,8 @@ export function PosTicketPanel({
               onEditService={() => setEditingService(true)}
               onAllergy={() => setAllergyOpen(true)}
               onAddCourse={() => setAddingCourse(true)}
+              onDiscount={() => setDiscountTarget("ACCOUNT")}
+              onVoid={() => setVoidTarget("ACCOUNT")}
             />
           ) : null}
         </header>
@@ -253,9 +262,10 @@ export function PosTicketPanel({
               />
               <PosTicketLines
                 order={order}
-                permissions={permissions}
                 allergensByItem={allergensByItem}
                 onOrderUpdated={onOrderUpdated}
+                onVoid={(line, keepQty) => setVoidTarget({ line, keepQty })}
+                onDiscount={setDiscountTarget}
               />
               {addingCourse ? (
                 <AddCourseControl
@@ -279,7 +289,6 @@ export function PosTicketPanel({
         {order && lineCount > 0 ? (
           <PosTicketFooter
             order={order}
-            billTotalCents={billTotalCents}
             unsentDeltaCount={unsentDeltaCount}
             canSettlePayments={permissions.canSettlePayments}
             sendingKitchen={sendingKitchen}
@@ -303,6 +312,22 @@ export function PosTicketPanel({
               setPresetCheckoutAmount(amountCents);
               setCheckoutOpen(true);
             }}
+          />
+
+          <VoidDialog
+            order={order}
+            allowance={permissions.allowance}
+            target={voidTarget}
+            onClose={() => setVoidTarget(null)}
+            onOrderUpdated={onOrderUpdated}
+            onAccountVoided={onAccountVoided}
+          />
+          <DiscountDialog
+            order={order}
+            allowance={permissions.allowance}
+            target={discountTarget}
+            onClose={() => setDiscountTarget(null)}
+            onOrderUpdated={onOrderUpdated}
           />
 
           <CheckoutDialog

@@ -25,7 +25,7 @@ export async function loadOrderTimeline(
   db: ReturnType<typeof getTenantDb>,
   orderId: string,
 ): Promise<OrderTimelineStep[]> {
-  const [order, dishEvents, auditLogs] = await Promise.all([
+  const [order, dishEvents, auditLogs, adjustments] = await Promise.all([
     db.posOrder.findFirst({
       where: { id: orderId },
       select: {
@@ -47,6 +47,8 @@ export async function loadOrderTimeline(
           },
         },
         refundOrders: {
+          // The newer ones are told by their adjustment, with the reason and who allowed them.
+          where: { refundAdjustment: null },
           select: {
             createdAt: true,
             totalCents: true,
@@ -64,7 +66,7 @@ export async function loadOrderTimeline(
         createdAt: true,
         qty: true,
         stationName: true,
-        orderLine: { select: { productNameSnapshot: true } },
+        orderLine: { select: { id: true, comboParentLineId: true, productNameSnapshot: true } },
         employee: { select: { fullName: true } },
         recordedByEmployee: { select: { fullName: true } },
         recordedByUser: { select: { name: true } },
@@ -84,6 +86,22 @@ export async function loadOrderTimeline(
         actorUser: { select: { name: true } },
       },
     }),
+    db.orderAdjustment.findMany({
+      where: { OR: [{ orderId }, { refundOrderId: orderId }] },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      select: {
+        kind: true,
+        createdAt: true,
+        orderLineId: true,
+        description: true,
+        amountCents: true,
+        discountBps: true,
+        reason: true,
+        employee: { select: { fullName: true } },
+        user: { select: { name: true } },
+        approvedByEmployee: { select: { fullName: true } },
+      },
+    }),
   ]);
   if (!order) return [];
 
@@ -101,7 +119,17 @@ export async function loadOrderTimeline(
       : [];
   const tableName = (id: string | null) => tables.find((table) => table.id === id)?.name ?? null;
 
-  const notes: TimelineNote[] = auditLogs.map((log) => ({
+  const voidedLineIds = new Set(
+    adjustments.flatMap((row) => (row.kind === "DISH_VOID" ? (row.orderLineId ?? []) : [])),
+  );
+  const isToldByAdjustment = ({ type, orderLine }: (typeof dishEvents)[number]) =>
+    type === "CANCELLED" && voidedLineIds.has(orderLine.comboParentLineId ?? orderLine.id);
+  const accountVoided = adjustments.some((row) => row.kind === "ACCOUNT_VOID");
+  const toldLogs = auditLogs.filter(
+    (log) => !(accountVoided && NOTE_KIND_BY_ACTION[log.action] === "VOID"),
+  );
+
+  const notes: TimelineNote[] = toldLogs.map((log) => ({
     at: log.createdAt,
     kind: NOTE_KIND_BY_ACTION[log.action]!,
     actorName: log.actorEmployee?.fullName ?? log.actorUser?.name ?? null,
@@ -127,7 +155,7 @@ export async function loadOrderTimeline(
     source: order.source,
     isRefund: order.isRefund,
     splitFromOrderNumber: order.splitParentOrder?.orderNumber ?? null,
-    dishEvents: dishEvents.map((event) => ({
+    dishEvents: dishEvents.filter((event) => !isToldByAdjustment(event)).map((event) => ({
       type: event.type,
       at: event.createdAt,
       qty: event.qty,
@@ -142,6 +170,16 @@ export async function loadOrderTimeline(
       stationName: event.stationName,
     })),
     notes,
+    adjustments: adjustments.map((row) => ({
+      at: row.createdAt,
+      kind: row.kind,
+      actorName: row.employee?.fullName ?? row.user?.name ?? null,
+      description: row.description,
+      amountCents: row.amountCents,
+      discountBps: row.discountBps,
+      reason: row.reason,
+      approvedByName: row.approvedByEmployee?.fullName ?? null,
+    })),
     payments: order.payments
       .filter((payment) => !payment.isChange)
       .map((payment) => ({

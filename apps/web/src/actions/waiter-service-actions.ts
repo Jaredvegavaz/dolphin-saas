@@ -46,13 +46,9 @@ export async function claimReadyOrderAction(
   }
 
   const ctx = await requireTenantContext();
-  const guard = evaluateWaiterPermission(
-    {
-      canTakeOrders: hasEffectivePosPermission(ctx, "canTakeOrders"),
-      canVoidOrDiscount: hasEffectivePosPermission(ctx, "canVoidOrDiscount"),
-    },
-    "CLAIM_READY",
-  );
+  const guard = evaluateWaiterPermission({
+    canTakeOrders: hasEffectivePosPermission(ctx, "canTakeOrders"),
+  });
   if (!guard.allowed) {
     return { ok: false, error: guard.reason ?? "Sin permisos para recoger platillos" };
   }
@@ -181,13 +177,9 @@ export async function requestWaiterBillAction(
   }
 
   const ctx = await requireTenantContext();
-  const guard = evaluateWaiterPermission(
-    {
-      canTakeOrders: hasEffectivePosPermission(ctx, "canTakeOrders"),
-      canVoidOrDiscount: hasEffectivePosPermission(ctx, "canVoidOrDiscount"),
-    },
-    "REQUEST_PRE_BILL",
-  );
+  const guard = evaluateWaiterPermission({
+    canTakeOrders: hasEffectivePosPermission(ctx, "canTakeOrders"),
+  });
   if (!guard.allowed) {
     return { ok: false, error: guard.reason ?? "Sin permisos para solicitar cuenta" };
   }
@@ -261,13 +253,9 @@ export async function sendKitchenMessageAction(
   }
 
   const ctx = await requireTenantContext();
-  const guard = evaluateWaiterPermission(
-    {
-      canTakeOrders: hasEffectivePosPermission(ctx, "canTakeOrders"),
-      canVoidOrDiscount: hasEffectivePosPermission(ctx, "canVoidOrDiscount"),
-    },
-    "SEND_KITCHEN_MESSAGE",
-  );
+  const guard = evaluateWaiterPermission({
+    canTakeOrders: hasEffectivePosPermission(ctx, "canTakeOrders"),
+  });
   if (!guard.allowed) {
     return { ok: false, error: guard.reason ?? "Sin permisos para enviar avisos a cocina" };
   }

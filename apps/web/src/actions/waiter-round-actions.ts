@@ -33,13 +33,9 @@ export async function submitWaiterRoundAction(
   }
 
   const ctx = await requireTenantContext();
-  const guard = evaluateWaiterPermission(
-    {
-      canTakeOrders: hasEffectivePosPermission(ctx, "canTakeOrders"),
-      canVoidOrDiscount: hasEffectivePosPermission(ctx, "canVoidOrDiscount"),
-    },
-    "ADD_ROUND",
-  );
+  const guard = evaluateWaiterPermission({
+    canTakeOrders: hasEffectivePosPermission(ctx, "canTakeOrders"),
+  });
   if (!guard.allowed) {
     return { ok: false, error: guard.reason ?? "Sin permisos para enviar rondas" };
   }

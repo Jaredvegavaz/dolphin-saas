@@ -2,12 +2,12 @@
 
 import { Send } from "lucide-react";
 import { Button } from "@dolphin/ui";
+import { readOrderBalance } from "./order-balance";
 import { formatMxn, type PosOrderDetailDto } from "./types";
 
 /** Total and what comes next: send what the kitchen has not seen, then charge. */
 export function PosTicketFooter({
   order,
-  billTotalCents,
   unsentDeltaCount,
   canSettlePayments,
   sendingKitchen,
@@ -15,13 +15,14 @@ export function PosTicketFooter({
   onCheckout,
 }: {
   order: PosOrderDetailDto;
-  billTotalCents: number;
   unsentDeltaCount: number;
   canSettlePayments: boolean;
   sendingKitchen: boolean;
   onSendKitchen: () => void;
   onCheckout: () => void;
 }) {
+  const { billCents, paidCents, pendingCents } = readOrderBalance(order);
+  const isFree = billCents === 0 && order.lines.some((line) => line.qty > 0);
   return (
     <div className="flex shrink-0 flex-col gap-3 border-t border-[var(--border-subtle)] pt-3">
       <dl className="flex flex-col gap-1">
@@ -31,10 +32,22 @@ export function PosTicketFooter({
             <dd className="tabular-nums">{formatMxn(-order.discountCents)}</dd>
           </div>
         ) : null}
+        {paidCents > 0 ? (
+          <>
+            <div className="flex justify-between gap-3 text-sm text-[var(--ink-muted)]">
+              <dt>Total de la cuenta</dt>
+              <dd className="tabular-nums">{formatMxn(billCents)}</dd>
+            </div>
+            <div className="flex justify-between gap-3 text-sm text-[var(--ink-muted)]">
+              <dt>Ya pagaron</dt>
+              <dd className="tabular-nums">{formatMxn(-paidCents)}</dd>
+            </div>
+          </>
+        ) : null}
         <div className="flex items-baseline justify-between gap-3 text-[var(--ink-primary)]">
-          <dt className="text-base font-semibold">Total</dt>
+          <dt className="text-base font-semibold">{paidCents > 0 ? "Falta" : "Total"}</dt>
           <dd className="text-3xl font-semibold tracking-[-0.03em] tabular-nums">
-            {formatMxn(billTotalCents)}
+            {formatMxn(pendingCents)}
           </dd>
         </div>
       </dl>
@@ -57,10 +70,14 @@ export function PosTicketFooter({
         variant="primary"
         size="lg"
         className="min-h-16 w-full text-lg"
-        disabled={billTotalCents <= 0 || !canSettlePayments}
+        disabled={(pendingCents <= 0 && !isFree) || !canSettlePayments}
         onClick={onCheckout}
       >
-        {billTotalCents > 0 ? `Cobrar ${formatMxn(billTotalCents)}` : "Cobrar"}
+        {isFree
+          ? "Cerrar sin cobro"
+          : pendingCents > 0
+            ? `Cobrar ${formatMxn(pendingCents)}`
+            : "Cobrar"}
       </Button>
     </div>
   );

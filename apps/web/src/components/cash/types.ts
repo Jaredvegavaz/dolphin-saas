@@ -108,5 +108,6 @@ export const CASH_MOVEMENT_LABELS: Record<CashMovementType, string> = {
   CASH_IN: "Entró dinero",
   CASH_OUT: "Salió dinero",
   OPENING_DIFF: "Diferencia al abrir",
+  BETWEEN_SHIFTS: "Retiro o cambio entre turnos",
   CLOSING_DIFF: "Diferencia al cerrar",
 };

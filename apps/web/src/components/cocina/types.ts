@@ -71,6 +71,8 @@ export interface KdsTicketDto {
   readyAtIso: string | null;
   deliveredAtIso: string | null;
   createdAtIso: string;
+  /** When the table asked for what is being cooked now: a second course has its own clock. */
+  askedAtIso: string;
   updatedAtIso: string;
   lines: KdsTicketLineDto[];
 }

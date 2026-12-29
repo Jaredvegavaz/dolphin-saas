@@ -13,8 +13,6 @@ import {
   resolveServerOrderSource,
   sendKitchenMessageSchema,
   submitWaiterRoundSchema,
-  voidWaiterOrderAccountSchema,
-  voidWaiterOrderLineSchema,
   type SubmitWaiterRoundInput,
 } from "../waiter";
 
@@ -63,7 +61,7 @@ describe("Waiter Zod schemas", () => {
     ).toBe(false);
   });
 
-  it("validates course fire, ready claim, pre-bill, kitchen messages and void schemas", () => {
+  it("validates course fire, ready claim, pre-bill, and kitchen messages", () => {
     expect(fireWaiterCourseSchema.safeParse({ orderId: "ord_1", courseId: "crs_1" }).success).toBe(true);
     expect(claimReadyOrderSchema.safeParse({ orderId: "ord_1" }).success).toBe(true);
     expect(requestWaiterBillSchema.safeParse({ orderId: "ord_1" }).success).toBe(true);
@@ -75,61 +73,20 @@ describe("Waiter Zod schemas", () => {
     });
     expect(msg.message).toBe("Mesa 4 apura bebidas");
     expect(sendKitchenMessageSchema.safeParse({ message: "a" }).success).toBe(false);
-
-    expect(voidWaiterOrderLineSchema.safeParse({ orderId: "ord_1", lineId: "ln_1" }).success).toBe(true);
-    expect(
-      voidWaiterOrderAccountSchema.safeParse({ orderId: "ord_1", reason: "Cliente se retiró" }).success,
-    ).toBe(true);
-    expect(voidWaiterOrderAccountSchema.safeParse({ orderId: "ord_1", reason: "no" }).success).toBe(false);
   });
 });
 
 describe("Waiter server-side RBAC guards", () => {
-  it("allows SUPERVISED waiters to operate floor & kitchen rounds, while blocking sent voids and discounts", () => {
-    const waiterPerms = {
-      canTakeOrders: hasPosPermission("SUPERVISED", "canTakeOrders"),
-      canVoidOrDiscount: hasPosPermission("SUPERVISED", "canVoidOrDiscount"),
-    };
-
-    expect(evaluateWaiterPermission(waiterPerms, "OPEN_TABLE").allowed).toBe(true);
-    expect(evaluateWaiterPermission(waiterPerms, "ADD_ROUND").allowed).toBe(true);
-    expect(evaluateWaiterPermission(waiterPerms, "FIRE_COURSE").allowed).toBe(true);
-    expect(evaluateWaiterPermission(waiterPerms, "CLAIM_READY").allowed).toBe(true);
-    expect(evaluateWaiterPermission(waiterPerms, "REQUEST_PRE_BILL").allowed).toBe(true);
-    expect(evaluateWaiterPermission(waiterPerms, "SEND_KITCHEN_MESSAGE").allowed).toBe(true);
-    expect(evaluateWaiterPermission(waiterPerms, "CANCEL_UNSENT_LINE").allowed).toBe(true);
-
-    expect(evaluateWaiterPermission(waiterPerms, "VOID_SENT_ITEM").allowed).toBe(false);
-    expect(evaluateWaiterPermission(waiterPerms, "VOID_ORDER").allowed).toBe(false);
-    expect(evaluateWaiterPermission(waiterPerms, "APPLY_DISCOUNT").allowed).toBe(false);
+  it("lets everyone who takes orders work with tables, and keeps the kitchen out", () => {
+    for (const role of ["SUPERVISED", "RESTRICTIVE", "CASHIER", "MANAGER"] as const) {
+      const canTakeOrders = hasPosPermission(role, "canTakeOrders");
+      expect(evaluateWaiterPermission({ canTakeOrders }).allowed).toBe(true);
+    }
+    const canTakeOrders = hasPosPermission("KITCHEN", "canTakeOrders");
+    expect(evaluateWaiterPermission({ canTakeOrders }).allowed).toBe(false);
   });
 
-  it("blocks RESTRICTIVE operators from voiding sent items and blocks KITCHEN from waiter actions", () => {
-    const restrictivePerms = {
-      canTakeOrders: hasPosPermission("RESTRICTIVE", "canTakeOrders"),
-      canVoidOrDiscount: hasPosPermission("RESTRICTIVE", "canVoidOrDiscount"),
-    };
-    expect(evaluateWaiterPermission(restrictivePerms, "ADD_ROUND").allowed).toBe(true);
-    expect(evaluateWaiterPermission(restrictivePerms, "VOID_SENT_ITEM").allowed).toBe(false);
-    expect(evaluateWaiterPermission(restrictivePerms, "VOID_ORDER").allowed).toBe(false);
-
-    const kitchenPerms = {
-      canTakeOrders: hasPosPermission("KITCHEN", "canTakeOrders"),
-      canVoidOrDiscount: hasPosPermission("KITCHEN", "canVoidOrDiscount"),
-    };
-    expect(evaluateWaiterPermission(kitchenPerms, "OPEN_TABLE").allowed).toBe(false);
-    expect(evaluateWaiterPermission(kitchenPerms, "CLAIM_READY").allowed).toBe(false);
-    expect(evaluateWaiterPermission(kitchenPerms, "VOID_SENT_ITEM").allowed).toBe(false);
-  });
-
-  it("allows MANAGER and CASHIER to perform privileged voids and derives server order source safely", () => {
-    const managerPerms = {
-      canTakeOrders: hasPosPermission("MANAGER", "canTakeOrders"),
-      canVoidOrDiscount: hasPosPermission("MANAGER", "canVoidOrDiscount"),
-    };
-    expect(evaluateWaiterPermission(managerPerms, "VOID_SENT_ITEM").allowed).toBe(true);
-    expect(evaluateWaiterPermission(managerPerms, "VOID_ORDER").allowed).toBe(true);
-
+  it("derives server order source safely", () => {
     expect(resolveServerOrderSource("SUPERVISED", "owner")).toBe("WAITER");
     expect(resolveServerOrderSource("MANAGER", "waiter")).toBe("POS");
     expect(resolveServerOrderSource(null, "waiter")).toBe("WAITER");
