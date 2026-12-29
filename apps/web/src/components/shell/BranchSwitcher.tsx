@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ChevronDown, Plus } from "lucide-react";
 import {
@@ -17,6 +17,7 @@ import {
 import { switchBranchAction } from "@/actions/branch";
 import { esMxMessages } from "@/lib/i18n";
 import type { LocationSummary } from "@/lib/session";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { CreateBranchDialog } from "./CreateBranchDialog";
 
 export interface BranchSwitcherProps {
@@ -33,7 +34,7 @@ export function BranchSwitcher({
   className,
 }: BranchSwitcherProps) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useActionTransition();
   const [createOpen, setCreateOpen] = useState(false);
 
   function handleSelectBranch(location: LocationSummary) {

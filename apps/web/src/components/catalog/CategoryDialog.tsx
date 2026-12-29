@@ -32,6 +32,7 @@ import { CATEGORY_COLOR_OPTIONS } from "./catalog-utils";
 import { HourSelect } from "./HourSelect";
 import { KitchenSelect } from "./KitchenSelect";
 import type { CatalogCategoryDto, CatalogCourseTemplateDto, CatalogKitchenDto } from "./types";
+import { reportActionFailure } from "@/lib/action-failure";
 
 const NO_COURSE_SENTINEL = "__no_course__";
 const NO_PARENT_SENTINEL = "__no_parent__";
@@ -127,8 +128,8 @@ function CategoryForm({
       );
       onClose();
       router.refresh();
-    } catch {
-      toast.error("No pudimos guardar la categoría");
+    } catch (error) {
+      reportActionFailure(error);
     } finally {
       setSubmitting(false);
     }

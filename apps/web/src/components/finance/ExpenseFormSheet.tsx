@@ -34,6 +34,7 @@ import {
   type ExpensePaidByValue,
 } from "@/schemas/finance";
 import type { AccountMoveDto, EmployeeOptionDto, ExpenseClaimDto } from "./types";
+import { NO_ANSWER_TEXT } from "@/lib/action-failure";
 
 const copy = esMxMessages.finance.expenses;
 const NOBODY = "__none__";
@@ -120,7 +121,7 @@ function ExpenseForm({
       onCreated(result.data.expense, result.data.move);
       onClose();
     } catch {
-      setError("No pudimos guardar. Revisa tu conexión.");
+      setError(NO_ANSWER_TEXT);
     } finally {
       setSaving(false);
     }

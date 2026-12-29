@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
 import { Send, UtensilsCrossed } from "lucide-react";
 import {
   Badge,
@@ -15,6 +15,7 @@ import {
   submitQrTableOrderAction,
 } from "@/actions/storefront-qr-actions";
 import { formatMxn } from "@/components/pos/types";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { QrActiveOrderBanner } from "./QrActiveOrderBanner";
 import { QrRoundTraySheet } from "./QrRoundTraySheet";
 import { StorefrontHeader } from "./StorefrontHeader";
@@ -57,8 +58,8 @@ export function QrTableOrderClient({
   const [customerName, setCustomerName] = useState("");
   const [orderNote, setOrderNote] = useState("");
   const [waiterCalledRecently, setWaiterCalledRecently] = useState(false);
-  const [isSendingRound, startSendRound] = useTransition();
-  const [isCallingWaiter, startCallWaiter] = useTransition();
+  const [isSendingRound, startSendRound] = useActionTransition();
+  const [isCallingWaiter, startCallWaiter] = useActionTransition();
 
   const categoryCounts = useMemo(() => {
     const map = new Map<string, number>();

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -25,6 +25,7 @@ import {
 } from "@dolphin/ui";
 import { getPublicOrderTrackingStatusAction } from "@/actions/storefront-public-actions";
 import { formatMxn } from "@/components/pos/types";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { StorefrontLogo } from "./StorefrontIdentity";
 import { StorefrontPage } from "./StorefrontPage";
 import type { PublicOrderTrackingDto } from "./types";
@@ -77,7 +78,7 @@ export function OrderTrackingClient({
   trackingToken: string;
 }) {
   const [order, setOrder] = useState<PublicOrderTrackingDto>(initialOrder);
-  const [isRefreshing, startRefresh] = useTransition();
+  const [isRefreshing, startRefresh] = useActionTransition();
 
   const isTerminal =
     order.state === "CANCELLED" || order.kdsStatus === "DELIVERED";
@@ -86,13 +87,13 @@ export function OrderTrackingClient({
     if (isTerminal) return;
     const refresh = () => {
       if (document.visibilityState !== "visible") return;
-      void getPublicOrderTrackingStatusAction(order.slug, trackingToken).then(
-        (res) => {
-          if (res.ok) {
-            setOrder(res.data);
-          }
-        },
-      );
+      void getPublicOrderTrackingStatusAction(order.slug, trackingToken)
+        .then((res) => {
+          if (res.ok) setOrder(res.data);
+        })
+        .catch(() => {
+          // The next turn asks again; the customer did nothing that needs an answer.
+        });
     };
     const timer = setInterval(refresh, 10_000);
     document.addEventListener("visibilitychange", refresh);

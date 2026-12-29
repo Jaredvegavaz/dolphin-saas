@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, useTransition } from "react";
+import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import {
@@ -22,6 +22,7 @@ import {
 import { ScreenHeader } from "@/components/screen/ScreenHeader";
 import { esMxMessages } from "@/lib/i18n";
 import { useLiveRefresh } from "@/lib/realtime/use-live-refresh";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { disconnectPrinterFromDevice, usePrintDevice } from "./print-device";
 import { PrinterFormDialog } from "./PrinterFormDialog";
 import { PrinterList } from "./PrinterList";
@@ -47,7 +48,7 @@ export function PrintHubClient({
 }: PrintHubClientProps) {
   const router = useRouter();
   const device = usePrintDevice();
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useActionTransition();
   const [polledJobs, setPolledJobs] = useState<PrintJobItem[] | null>(null);
   const [editing, setEditing] = useState<KitchenPrinterItem | "new" | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<KitchenPrinterItem | null>(null);

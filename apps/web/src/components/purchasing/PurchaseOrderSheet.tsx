@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatCentsToMxn } from "@dolphin/domain";
 import {
@@ -30,6 +30,7 @@ import { esMxMessages } from "@/lib/i18n";
 import { formatMoment } from "@/lib/moments";
 import { joinFacts } from "@/lib/text";
 import { describeQuantity } from "@/lib/quantities";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { buildOrderMessage, describeArrival, PO_STATE_META } from "./po-state";
 import type { PurchaseOrderDto } from "./types";
 
@@ -52,7 +53,7 @@ export function PurchaseOrderSheet({
   onReceive: (order: PurchaseOrderDto) => void;
 }) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useActionTransition();
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const isOpen = order ? ["DRAFT", "SENT", "CONFIRMED", "PARTIAL"].includes(order.state) : false;
 

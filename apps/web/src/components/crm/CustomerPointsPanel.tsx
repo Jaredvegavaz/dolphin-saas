@@ -7,6 +7,7 @@ import { adjustCustomerPointsAction } from "@/actions/crm-customers";
 import { FormError } from "@/components/screen/FormError";
 import { esMxMessages } from "@/lib/i18n";
 import type { LoyaltyLedgerEntryDto } from "./types";
+import { NO_ANSWER_TEXT } from "@/lib/action-failure";
 
 const copy = esMxMessages.loyalty.pointsAdjustment;
 
@@ -59,7 +60,7 @@ export function CustomerPointsPanel({
       setReason("");
       onAdjusted(result.data);
     } catch {
-      setError("No pudimos guardar. Revisa tu conexión.");
+      setError(NO_ANSWER_TEXT);
     } finally {
       setSaving(false);
     }

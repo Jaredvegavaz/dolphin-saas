@@ -10,6 +10,8 @@ import {
   type ReactNode,
 } from "react";
 import { Toaster, TooltipProvider } from "@dolphin/ui";
+import { ActionFailureNotices } from "@/components/errors/ActionFailureNotices";
+import { NavigationProgress } from "@/components/shell/NavigationProgress";
 
 export type ThemeMode = "light" | "spatial-dark";
 
@@ -72,6 +74,8 @@ export function ThemeProvider({
     <ThemeContext.Provider value={value}>
       <TooltipProvider>
         {children}
+        <ActionFailureNotices />
+        <NavigationProgress />
         {/* At the top: at the bottom it covered Cobrar and the phone menu. */}
         <Toaster theme={theme === "spatial-dark" ? "dark" : "light"} position="top-center" />
       </TooltipProvider>

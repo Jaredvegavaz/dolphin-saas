@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { Printer, UserRound } from "lucide-react";
 import { Button, cn, DolphinLogo, GlassPanel, Switch, toast } from "@dolphin/ui";
 import { clearDeviceUseAction, saveDeviceUseAction } from "@/actions/device";
@@ -8,6 +8,7 @@ import { setPrinterConnected, type ConnectablePrinter } from "@/components/print
 import { usePrintDevice } from "@/components/printing/print-device";
 import { ScreenHeader } from "@/components/screen/ScreenHeader";
 import { DOLPHIN_APPS, type DeviceUse } from "@/lib/apps";
+import { useActionTransition } from "@/lib/use-action-transition";
 
 const CHOICES: readonly { use: DeviceUse; description: string }[] = [
   { use: "caja", description: "Vender, cobrar y hacer el corte" },
@@ -24,7 +25,7 @@ interface DeviceSetupFormProps {
 export function DeviceSetupForm({ placeName, currentUse, printers }: DeviceSetupFormProps) {
   const [use, setUse] = useState<DeviceUse>(currentUse ?? "caja");
   const [signOut, setSignOut] = useState(true);
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useActionTransition();
   const printDevice = usePrintDevice();
   const connectedIds = new Set(printDevice.printerIds);
   const printsHere = printers.some((printer) => connectedIds.has(printer.id));

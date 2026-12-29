@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatCentsToMxn, toDecimal } from "@dolphin/domain";
 import {
@@ -28,6 +28,7 @@ import {
   parsePesosToCents,
 } from "@/schemas/purchasing";
 import { describeQuantity } from "@/lib/quantities";
+import { useActionTransition } from "@/lib/use-action-transition";
 import {
   type PurchaseOrderDto,
   type PurchasingZoneDto,
@@ -50,7 +51,7 @@ export function ReceivePoSheet({
   onClose,
 }: ReceivePoSheetProps) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useActionTransition();
 
   const defaultZoneId = useMemo(
     () =>

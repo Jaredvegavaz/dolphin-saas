@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Button,
@@ -20,6 +20,7 @@ import { MoreOptions } from "@/components/screen/MoreOptions";
 import { SettingRow } from "@/components/screen/SettingRow";
 import { esMxMessages } from "@/lib/i18n";
 import { formatPhone } from "@/lib/phone";
+import { useActionTransition } from "@/lib/use-action-transition";
 import type { SupplierDto } from "./types";
 
 export function SupplierFormDialog({
@@ -32,7 +33,7 @@ export function SupplierFormDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useActionTransition();
   const [name, setName] = useState(supplier?.name ?? "");
   const [taxId, setTaxId] = useState(supplier?.taxId ?? "");
   const [phone, setPhone] = useState(formatPhone(supplier?.phone));

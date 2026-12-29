@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Tag } from "lucide-react";
 import { formatCurrency, formatDate, formatNumber } from "@dolphin/i18n";
@@ -20,6 +20,7 @@ import { deleteLoyaltyCouponAction } from "@/actions/crm-loyalty";
 import { RowButton, RowList } from "@/components/screen/RowList";
 import { esMxMessages } from "@/lib/i18n";
 import { joinFacts } from "@/lib/text";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { CouponFormDialog } from "./CouponFormDialog";
 import type { LoyaltyCouponDto } from "./types";
 
@@ -56,7 +57,7 @@ export function CouponsTab({
   onCouponsChange: (next: LoyaltyCouponDto[]) => void;
 }) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useActionTransition();
   const [editing, setEditing] = useState<LoyaltyCouponDto | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<LoyaltyCouponDto | null>(null);
   const nowMs = useMemo(() => Date.parse(serverNowIso), [serverNowIso]);

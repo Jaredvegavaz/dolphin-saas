@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useMemo, useState, useTransition } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatCentsToMxn, toDecimal } from "@dolphin/domain";
 import { Button, toast } from "@dolphin/ui";
 import { generateReorderPosAction } from "@/actions/purchasing-orders";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { parsePositiveQtyString } from "@/schemas/purchasing";
 import {
   ReorderSupplierCard,
@@ -28,7 +29,7 @@ export function ReorderTab({
   canManagePurchasing,
 }: ReorderTabProps) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useActionTransition();
 
   const allItems = useMemo(() => groups.flatMap((g) => g.items), [groups]);
   const activeSuppliers = useMemo(

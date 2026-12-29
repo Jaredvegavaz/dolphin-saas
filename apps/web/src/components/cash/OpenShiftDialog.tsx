@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { formatCentsToMxn } from "@dolphin/domain";
 import {
@@ -19,6 +19,7 @@ import { openCashSessionAction } from "@/actions/cash";
 import { FormError } from "@/components/screen/FormError";
 import { MoreOptions } from "@/components/screen/MoreOptions";
 import { esMxMessages } from "@/lib/i18n";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { CashAmountField, type CashAmount } from "./CashAmountField";
 import type { PosTerminalItem } from "./types";
 
@@ -48,7 +49,7 @@ export function OpenShiftDialog({ open, onOpenChange, terminal }: OpenShiftDialo
 
 function OpenShiftForm({ terminal, onClose }: { terminal: PosTerminalItem; onClose: () => void }) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useActionTransition();
   const [amount, setAmount] = useState<CashAmount>({
     totalCents: terminal.suggestedFloatCents || null,
     counts: null,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Printer } from "lucide-react";
@@ -24,6 +24,7 @@ import { FormError } from "@/components/screen/FormError";
 import { MoreOptions } from "@/components/screen/MoreOptions";
 import { esMxMessages } from "@/lib/i18n";
 import { useOfflineSales } from "@/lib/offline/register-sales";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { CashAmountField, type CashAmount } from "./CashAmountField";
 import { ShiftReport } from "./ShiftReport";
 import { useReprintShift } from "./useReprintShift";
@@ -103,7 +104,7 @@ function CloseForm({
   onClosed: (report: ClosedSessionReportPayload) => void;
 }) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useActionTransition();
   const [amount, setAmount] = useState<CashAmount>({ totalCents: null, counts: null });
   const [notes, setNotes] = useState("");
   const [terminalRaw, setTerminalRaw] = useState("");

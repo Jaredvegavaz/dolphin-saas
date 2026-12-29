@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Users } from "lucide-react";
 import { EmptyState, GlassPanel, Input, PillBar, toast } from "@dolphin/ui";
@@ -11,6 +11,7 @@ import {
   type LineupActionResult,
 } from "@/actions/lineup";
 import { ScreenHeader } from "@/components/screen/ScreenHeader";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { CustomShiftDialog } from "./CustomShiftDialog";
 import { LineupRow } from "./LineupRow";
 import { worksInKitchen, type LineupData, type LineupPerson, type LineupShift } from "./types";
@@ -24,7 +25,7 @@ export function LineupClient({
 }) {
   const { date, today, tomorrow, people, schedules, kitchens } = data;
   const router = useRouter();
-  const [isRefreshing, startRefresh] = useTransition();
+  const [isRefreshing, startRefresh] = useActionTransition();
   const [savingId, setSavingId] = useState<string | null>(null);
   const [customFor, setCustomFor] = useState<{
     person: LineupPerson;

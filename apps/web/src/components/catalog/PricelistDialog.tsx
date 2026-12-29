@@ -41,6 +41,7 @@ import type {
   CatalogMenuItemDto,
   CatalogPricelistDto,
 } from "./types";
+import { reportActionFailure } from "@/lib/action-failure";
 
 const ALL_BRANCHES_SENTINEL = "__all_branches__";
 
@@ -224,8 +225,8 @@ function PricelistForm({
       );
       onClose();
       router.refresh();
-    } catch {
-      toast.error("No pudimos guardar la lista de precios");
+    } catch (error) {
+      reportActionFailure(error);
     } finally {
       setSubmitting(false);
     }

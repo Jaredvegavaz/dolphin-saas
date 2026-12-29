@@ -43,6 +43,7 @@ import type {
   CatalogModifierGroupDto,
   CatalogTaxDto,
 } from "./types";
+import { reportActionFailure } from "@/lib/action-failure";
 
 function describeChoices(draft: MenuItemFormDraft): string {
   const sizes = draft.variants.length;
@@ -150,8 +151,8 @@ function MenuItemSheetForm({
       );
       onClose();
       router.refresh();
-    } catch {
-      toast.error("No pudimos guardar el platillo");
+    } catch (error) {
+      reportActionFailure(error);
     } finally {
       setSubmitting(false);
     }

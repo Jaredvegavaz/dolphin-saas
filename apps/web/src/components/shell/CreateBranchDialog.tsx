@@ -19,6 +19,7 @@ import { MoreOptions } from "@/components/screen/MoreOptions";
 import { TaxZoneField } from "@/components/settings/TaxZoneField";
 import { esMxMessages } from "@/lib/i18n";
 import { createBranchSchema } from "@/schemas/branch";
+import { reportActionFailure } from "@/lib/action-failure";
 
 export interface CreateBranchDialogProps {
   open: boolean;
@@ -84,8 +85,8 @@ export function CreateBranchDialog({
       resetForm();
       onOpenChange(false);
       router.refresh();
-    } catch {
-      toast.error("No pudimos crear la sucursal. Intenta de nuevo.");
+    } catch (error) {
+      reportActionFailure(error);
     } finally {
       setSubmitting(false);
     }

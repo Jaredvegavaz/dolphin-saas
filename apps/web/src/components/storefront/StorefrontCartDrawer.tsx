@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Button,
@@ -22,6 +22,7 @@ import {
 } from "@/actions/storefront-public-actions";
 import { formatMxn } from "@/components/pos/types";
 import type { DeliveryZoneMatchResult } from "@/lib/storefront/delivery-zones";
+import { useActionTransition } from "@/lib/use-action-transition";
 import {
   StorefrontCartDeliveryCoupon,
   type AppliedCouponState,
@@ -59,9 +60,9 @@ export function StorefrontCartDrawer({
   onOrderSuccess: () => void;
 }) {
   const router = useRouter();
-  const [isCheckingZone, startZoneCheck] = useTransition();
-  const [isValidatingCoupon, startCouponCheck] = useTransition();
-  const [isSubmitting, startSubmit] = useTransition();
+  const [isCheckingZone, startZoneCheck] = useActionTransition();
+  const [isValidatingCoupon, startCouponCheck] = useActionTransition();
+  const [isSubmitting, startSubmit] = useActionTransition();
 
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] =

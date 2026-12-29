@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   SPATIAL_REDUCED_TRANSITION,
@@ -13,6 +13,7 @@ import {
   claimSelfInvoiceAction,
   lookupSelfInvoiceTicketAction,
 } from "@/actions/self-invoice";
+import { useActionTransition } from "@/lib/use-action-transition";
 import {
   claimSelfInvoiceSchema,
   lookupSelfInvoiceSchema,
@@ -76,7 +77,7 @@ export function SelfInvoicePortalClient({
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useActionTransition();
 
   const hasQrPrefill = Boolean(
     initialTicketCode.trim() || initialPinCode.trim(),

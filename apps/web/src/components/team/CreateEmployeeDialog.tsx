@@ -26,6 +26,7 @@ import { MoreOptions } from "@/components/screen/MoreOptions";
 import { esMxMessages, POS_ROLE_LABELS } from "@/lib/i18n";
 import type { LocationSummary } from "@/lib/session";
 import { createEmployeeSchema } from "@/schemas/employee";
+import { reportActionFailure } from "@/lib/action-failure";
 
 const POS_ROLE_OPTIONS: readonly EmployeePosRole[] = [
   "MANAGER",
@@ -103,8 +104,8 @@ export function CreateEmployeeDialog({
       resetForm();
       onOpenChange(false);
       router.refresh();
-    } catch {
-      toast.error("No pudimos registrar al empleado");
+    } catch (error) {
+      reportActionFailure(error);
     } finally {
       setSubmitting(false);
     }

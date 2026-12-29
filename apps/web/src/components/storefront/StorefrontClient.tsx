@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
 import { MapPin, ShoppingBag } from "lucide-react";
 import {
   Badge,
@@ -17,6 +17,7 @@ import {
   matchDeliveryZoneForPostalCode,
   type DeliveryZoneMatchResult,
 } from "@/lib/storefront/delivery-zones";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { StorefrontCartDrawer } from "./StorefrontCartDrawer";
 import { StorefrontHeader, type StorefrontServiceMode } from "./StorefrontHeader";
 import {
@@ -57,7 +58,7 @@ export function StorefrontClient({
   const [postalCode, setPostalCode] = useState("");
   const [deliveryCheck, setDeliveryCheck] =
     useState<DeliveryZoneMatchResult | null>(null);
-  const [isCheckingCp, startCpTransition] = useTransition();
+  const [isCheckingCp, startCpTransition] = useActionTransition();
 
   const categoryCounts = useMemo(() => {
     const map = new Map<string, number>();

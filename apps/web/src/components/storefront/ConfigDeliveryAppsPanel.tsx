@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { Copy } from "lucide-react";
 import {
   Button,
@@ -14,6 +14,7 @@ import {
 } from "@dolphin/ui";
 import { rotateDeliveryWebhookSecretAction } from "@/actions/storefront-admin-actions";
 import { esMxMessages } from "@/lib/i18n";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { useOrigin } from "@/lib/use-origin";
 import type { AdminStorefrontConfigDto } from "./types";
 
@@ -28,7 +29,7 @@ export function ConfigDeliveryAppsPanel({
   const origin = useOrigin();
   const [revealed, setRevealed] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const [isRotating, startRotate] = useTransition();
+  const [isRotating, startRotate] = useActionTransition();
   const secret = config.deliveryWebhookSecret;
 
   function handleRotate() {

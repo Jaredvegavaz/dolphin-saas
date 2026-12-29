@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import {
@@ -35,6 +35,7 @@ import {
 } from "@/schemas/purchasing";
 import { FormError } from "@/components/screen/FormError";
 import { MoreOptions } from "@/components/screen/MoreOptions";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { CreatePoLineRow, type DraftPoLine } from "./CreatePoLineRow";
 import type {
   PurchasingItemOptionDto,
@@ -67,7 +68,7 @@ export function CreatePoSheet({
   uoms,
 }: CreatePoSheetProps) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useActionTransition();
   const activeSuppliers = useMemo(
     () => suppliers.filter((s) => s.isActive),
     [suppliers],

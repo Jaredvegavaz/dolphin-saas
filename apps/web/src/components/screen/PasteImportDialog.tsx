@@ -13,6 +13,7 @@ import {
   Textarea,
 } from "@dolphin/ui";
 import { FormError } from "./FormError";
+import { NO_ANSWER_TEXT } from "@/lib/action-failure";
 
 export interface PastePreview<Payload> {
   rows: { id: string; title: string; detail: string; amount?: string }[];
@@ -69,7 +70,7 @@ function PasteForm<Payload>({
     try {
       setError(await onSave(preview.payload));
     } catch {
-      setError("No hay conexión. Revisa si se guardó antes de repetirlo.");
+      setError(NO_ANSWER_TEXT);
     } finally {
       setSaving(false);
     }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { PrinterDriverType, PrinterPaperSize, PrinterUseType } from "@dolphin/db";
@@ -26,6 +26,7 @@ import { FormError } from "@/components/screen/FormError";
 import { MoreOptions } from "@/components/screen/MoreOptions";
 import { SettingRow } from "@/components/screen/SettingRow";
 import { esMxMessages } from "@/lib/i18n";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { PRINTER_DRIVER_HELP, PRINTER_DRIVER_LABELS, type KitchenPrinterItem } from "./types";
 
 const { stations, config } = esMxMessages.printers;
@@ -64,7 +65,7 @@ function PrinterForm({
   onClose,
 }: Omit<PrinterFormDialogProps, "printer"> & { printer: KitchenPrinterItem | null }) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useActionTransition();
   const [name, setName] = useState(printer?.name ?? "");
   const [useType, setUseType] = useState<PrinterUseType>(printer?.useType ?? "PREPARATION");
   const [driverType, setDriverType] = useState<PrinterDriverType>(printer?.driverType ?? "BROWSER");

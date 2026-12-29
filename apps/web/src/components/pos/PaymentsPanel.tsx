@@ -15,6 +15,7 @@ import { changePaymentMethodAction } from "@/actions/pos-payment-method";
 import { ApprovalFields } from "@/components/orders/ApprovalFields";
 import { FormError } from "@/components/screen/FormError";
 import { formatMxn, type PosOrderPaymentDto, type PosPaymentMethodDto } from "./types";
+import { NO_ANSWER_TEXT } from "@/lib/action-failure";
 
 const REASONS = ["Se marcó la forma equivocada", "El cliente cambió de forma de pago"];
 
@@ -67,7 +68,7 @@ export function PaymentsPanel({
       toast.success("Forma de pago corregida");
       onChanged();
     } catch {
-      setError("No hay conexión. Intenta otra vez.");
+      setError(NO_ANSWER_TEXT);
     } finally {
       setSaving(false);
     }

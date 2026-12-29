@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { formatCentsToMxn } from "@dolphin/domain";
 import {
@@ -20,6 +20,7 @@ import { registerCashMovementAction } from "@/actions/cash";
 import { parsePesosInputToCents } from "@/components/pos/types";
 import { FormError } from "@/components/screen/FormError";
 import { esMxMessages } from "@/lib/i18n";
+import { useActionTransition } from "@/lib/use-action-transition";
 
 type MovementType = "CASH_IN" | "CASH_OUT";
 
@@ -56,7 +57,7 @@ export function CashMovementDialog({
 
 function MovementForm({ sessionId, onClose }: { sessionId: string; onClose: () => void }) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useActionTransition();
   const [type, setType] = useState<MovementType>("CASH_OUT");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");

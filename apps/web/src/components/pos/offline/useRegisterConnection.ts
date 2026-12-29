@@ -12,8 +12,6 @@ import {
   type SavedOfflineSale,
 } from "@/lib/offline/register-sales";
 
-const NO_ANSWER_TOAST_ID = "no-connection";
-
 /** Registers on the server what this device charged without internet, one sale at a time. */
 async function sendSavedSales(locationId: string): Promise<number> {
   let registered = 0;
@@ -69,19 +67,6 @@ export function useRegisterConnection(
       if (retryTimer) clearTimeout(retryTimer);
     };
   }, [attempt, isOnline, locationId, onRegistered, waitingCount]);
-
-  // A button that needs the server must not look as if nothing had been touched.
-  useEffect(() => {
-    const handleRejection = () => {
-      void checkConnection().then((answers) =>
-        toast.error(answers ? "No se pudo hacer. Intenta otra vez" : "Sin internet no se puede", {
-          id: NO_ANSWER_TOAST_ID,
-        }),
-      );
-    };
-    window.addEventListener("unhandledrejection", handleRejection);
-    return () => window.removeEventListener("unhandledrejection", handleRejection);
-  }, []);
 
   const retrySale = useCallback((id: string) => markOfflineSale(id, null), []);
   return { isOnline, savedSales, retrySale };

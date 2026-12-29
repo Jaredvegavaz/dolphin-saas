@@ -90,8 +90,9 @@ export function WaiterWorkspaceClient({
   );
 
   const refreshSnapshot = useCallback(async () => {
-    const res = await fetchWaiterSnapshotAction();
-    if (res.ok) {
+    // Only reads again. Without internet this screen already says so and keeps what it has.
+    const res = await fetchWaiterSnapshotAction().catch(() => null);
+    if (res?.ok) {
       setSnapshot(res.data);
       setNowMs(Date.parse(res.data.serverTimeIso) || Date.now());
     }

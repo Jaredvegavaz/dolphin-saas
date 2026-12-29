@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { formatCentsToMxn } from "@dolphin/domain";
@@ -34,6 +34,7 @@ import {
 } from "@/schemas/purchasing";
 import { formatPhone } from "@/lib/phone";
 import { describeQuantity } from "@/lib/quantities";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { SupplierFormDialog } from "./SupplierFormDialog";
 import {
   type PurchasingItemOptionDto,
@@ -59,7 +60,7 @@ export function SupplierPriceListSheet({
   onClose: () => void;
 }) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useActionTransition();
   const firstItem = items[0];
 
   const [editingEntryId, setEditingEntryId] = useState<string | undefined>();

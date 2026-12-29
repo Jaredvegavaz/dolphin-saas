@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import {
   Button,
   Dialog,
@@ -21,6 +21,7 @@ import { MoreOptions } from "@/components/screen/MoreOptions";
 import { SettingRow } from "@/components/screen/SettingRow";
 import { esMxMessages } from "@/lib/i18n";
 import { normalizePostalCodes, type DeliveryZoneRule } from "@/lib/storefront/delivery-zones";
+import { useActionTransition } from "@/lib/use-action-transition";
 
 const DEFAULT_MINUTES = 40;
 
@@ -67,7 +68,7 @@ function ZoneForm({
   const [isActive, setIsActive] = useState(zone?.isActive ?? true);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useActionTransition();
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();

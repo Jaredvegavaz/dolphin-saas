@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useTransition } from "react";
+import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import {
   Building2,
@@ -17,6 +17,7 @@ import { switchBranchAction } from "@/actions/branch";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import { esMxMessages } from "@/lib/i18n";
 import type { LocationSummary } from "@/lib/session";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { getVisibleAppNavItems, type NavAccess } from "./nav-items";
 
 export interface AppCommandPaletteProps {
@@ -38,7 +39,7 @@ export function AppCommandPalette({
 }: AppCommandPaletteProps) {
   const router = useRouter();
   const { theme, toggleTheme } = useTheme();
-  const [, startTransition] = useTransition();
+  const [, startTransition] = useActionTransition();
 
   const groups = useMemo<CommandPaletteGroup[]>(() => {
     const screensGroup: CommandPaletteGroup = {
@@ -109,6 +110,7 @@ export function AppCommandPalette({
     locations,
     onOpenOperatorModal,
     router,
+    startTransition,
     theme,
     toggleTheme,
   ]);

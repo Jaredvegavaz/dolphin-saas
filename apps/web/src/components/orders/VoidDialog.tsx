@@ -17,6 +17,7 @@ import { formatMxn, type PosOrderDetailDto, type PosOrderLineDto } from "@/compo
 import { FormError } from "@/components/screen/FormError";
 import type { OrderAllowanceDto } from "@/lib/order-controls";
 import { ApprovalFields } from "./ApprovalFields";
+import { NO_ANSWER_TEXT } from "@/lib/action-failure";
 
 const REASONS = ["Error al anotar", "El cliente cambió de idea", "Tardó mucho", "Salió mal"];
 
@@ -107,7 +108,7 @@ function VoidForm({
         onOrderUpdated(res.data.order);
       }
     } catch {
-      setError("No hay conexión. No se canceló nada; intenta otra vez.");
+      setError(NO_ANSWER_TEXT);
     } finally {
       setSaving(false);
     }

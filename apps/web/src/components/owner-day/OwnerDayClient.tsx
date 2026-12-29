@@ -1,12 +1,12 @@
 "use client";
 
-import { useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { Button, GlassPanel, Input, PillBar, cn } from "@dolphin/ui";
 import { ScreenHeader } from "@/components/screen/ScreenHeader";
 import { shiftIsoDate, type OwnerDayReport } from "@/lib/owner-day";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { BestHoursGrid } from "./BestHoursGrid";
 import { BranchComparison } from "./BranchComparison";
 import { ChangeText } from "./ChangeText";
@@ -36,7 +36,7 @@ export function OwnerDayClient({
   updatedAt,
 }: OwnerDayClientProps) {
   const router = useRouter();
-  const [isLoading, startLoading] = useTransition();
+  const [isLoading, startLoading] = useActionTransition();
   const { totals, lastWeek } = report;
   const isToday = day === today;
   const lastWeekLabel = formatDay(shiftIsoDate(day, -7));

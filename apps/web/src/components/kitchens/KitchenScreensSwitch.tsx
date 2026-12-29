@@ -1,16 +1,17 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "@dolphin/ui";
 import { setKitchenScreensAction } from "@/actions/kitchens";
 import { SettingRow } from "@/components/screen/SettingRow";
+import { useActionTransition } from "@/lib/use-action-transition";
 import type { KitchenStationItem } from "./types";
 
 /** For restaurants where every kitchen works from its printer. */
 export function KitchenScreensSwitch({ stations }: { stations: KitchenStationItem[] }) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useActionTransition();
   const [error, setError] = useState<string | null>(null);
   const usesScreens = stations.some((station) => station.usesScreen);
 

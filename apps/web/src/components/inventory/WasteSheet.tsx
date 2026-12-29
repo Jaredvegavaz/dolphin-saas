@@ -33,6 +33,7 @@ import type {
   WasteReasonTagDto,
 } from "./types";
 import { WasteHistoryPanel } from "./WasteHistoryPanel";
+import { NO_ANSWER_TEXT } from "@/lib/action-failure";
 
 interface WasteFormProps {
   items: InventoryItemDto[];
@@ -147,7 +148,7 @@ function WasteForm({
       setNotes("");
       router.refresh();
     } catch {
-      setError("No pudimos guardar la merma. Inténtalo de nuevo.");
+      setError(NO_ANSWER_TEXT);
     } finally {
       setSubmitting(false);
     }

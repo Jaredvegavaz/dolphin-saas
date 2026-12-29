@@ -1,6 +1,6 @@
 "use client";
 
-import { useOptimistic, useTransition } from "react";
+import { useOptimistic } from "react";
 import { GlassPanel, Switch, toast } from "@dolphin/ui";
 import { setRestaurantFeatureAction } from "@/actions/settings";
 import { ScreenHeader } from "@/components/screen/ScreenHeader";
@@ -9,6 +9,7 @@ import {
   type RestaurantFeature,
   type RestaurantFeatureInfo,
 } from "@/lib/restaurant-features";
+import { useActionTransition } from "@/lib/use-action-transition";
 
 /** Which parts of Dolphin this restaurant uses. Turning one off only puts it away. */
 export function FeatureSettings({
@@ -33,7 +34,7 @@ export function FeatureSettings({
 }
 
 function FeatureRow({ info, inUse }: { info: RestaurantFeatureInfo; inUse: boolean }) {
-  const [, startTransition] = useTransition();
+  const [, startTransition] = useActionTransition();
   const [shown, setShown] = useOptimistic(inUse);
 
   function handleChange(next: boolean) {

@@ -36,6 +36,7 @@ import {
 } from "./ModifierOptionCard";
 import { DeleteModifierGroupDialog } from "./DeleteModifierGroupDialog";
 import type { CatalogModifierGroupDto } from "./types";
+import { reportActionFailure } from "@/lib/action-failure";
 
 function createInitialOptions(group: CatalogModifierGroupDto | null): ModifierOptionDraft[] {
   if (!group || group.options.length === 0) {
@@ -200,8 +201,8 @@ function ModifierGroupForm({
       );
       onClose();
       router.refresh();
-    } catch {
-      toast.error("No pudimos guardar el grupo de opciones");
+    } catch (error) {
+      reportActionFailure(error);
     } finally {
       setSubmitting(false);
     }

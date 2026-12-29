@@ -21,6 +21,7 @@ import {
 } from "@dolphin/ui";
 import { openStockCountAction } from "@/actions/inventory-counts";
 import type { StorageZoneDto } from "./types";
+import { reportActionFailure } from "@/lib/action-failure";
 
 const EVERY_ZONE = "__all__";
 
@@ -81,8 +82,8 @@ function NewCountForm({
       toast.success(`Conteo iniciado (${res.data.lineCount} insumos)`);
       onCreated(res.data.sessionId);
       router.refresh();
-    } catch {
-      toast.error("No pudimos iniciar el conteo");
+    } catch (error) {
+      reportActionFailure(error);
     } finally {
       setOpening(false);
     }

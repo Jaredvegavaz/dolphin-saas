@@ -19,6 +19,7 @@ import type { PosOrderDetailDto, PosOrderLineDto } from "@/components/pos/types"
 import { FormError } from "@/components/screen/FormError";
 import { FULL_DISCOUNT_BPS, type OrderAllowanceDto } from "@/lib/order-controls";
 import { ApprovalFields } from "./ApprovalFields";
+import { NO_ANSWER_TEXT } from "@/lib/action-failure";
 
 const REASONS = ["Cortesía de la casa", "Hubo un error", "Promoción", "Empleado"];
 const PRESETS = [10, 15, 20, 50, 100];
@@ -83,7 +84,7 @@ function DiscountForm({
       onClose();
       onOrderUpdated(res.data.order);
     } catch {
-      setError("No hay conexión. No se aplicó nada; intenta otra vez.");
+      setError(NO_ANSWER_TEXT);
     } finally {
       setSaving(false);
     }
