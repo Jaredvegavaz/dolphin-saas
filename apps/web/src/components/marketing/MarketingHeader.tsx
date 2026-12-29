@@ -26,10 +26,10 @@ export function MarketingHeader({
 
         <div className="flex items-center gap-1 sm:gap-2">
           <Link
-            href="/#modulos"
+            href="/#que-hace"
             className="spatial-focus-ring hidden min-h-11 items-center rounded-[var(--radius-control)] px-3 text-sm font-medium whitespace-nowrap text-[var(--ink-secondary)] transition-colors duration-150 ease-[var(--ease-out)] hover:text-[var(--ink-primary)] motion-reduce:transition-none md:inline-flex"
           >
-            Módulos
+            Qué hace
           </Link>
 
           {isAuthenticated ? (
@@ -50,7 +50,7 @@ export function MarketingHeader({
                 size="sm"
                 className="px-3.5 sm:px-4"
               >
-                <Link href="/socios-fundadores">Socios Fundadores</Link>
+                <Link href="/socios-fundadores">Solicitar mi lugar</Link>
               </Button>
             </>
           )}

@@ -2,17 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Button, SpatialCanvas } from "@dolphin/ui";
+import { HowToStart } from "@/components/marketing/HowToStart";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingHeader } from "@/components/marketing/MarketingHeader";
-import { ModulesOverview } from "@/components/marketing/ModulesOverview";
+import { OwnerQuestions } from "@/components/marketing/OwnerQuestions";
 import { SpatialHeroPreview } from "@/components/marketing/SpatialHeroPreview";
 import { TrialCalloutBand } from "@/components/marketing/TrialCalloutBand";
+import { FOUNDER_PLACES } from "@/lib/founder-terms";
 import { getServerSession } from "@/lib/session";
 
 export const metadata: Metadata = {
   title: "Dolphin: sistema para restaurantes en México",
   description:
-    "Punto de venta para restaurantes en México: caja, meseros, pantalla de cocina, inventario, costeo de recetas y tienda propia.",
+    "Punto de venta para restaurantes en México: pedidos, cocina, cobro e inventario, con registro de quién canceló, quién descontó y cuánto debe haber en la caja.",
 };
 
 export default async function HomePage() {
@@ -33,13 +35,13 @@ export default async function HomePage() {
               id="hero-titulo"
               className="min-w-0 break-words font-sans text-4xl font-medium leading-[1.08] tracking-[-0.025em] text-[var(--ink-primary)] text-balance sm:text-5xl"
             >
-              Opera mesas, cocina, inventario y caja
+              Sabe qué pasó en tu restaurante, aunque no hayas estado
             </h1>
 
             <p className="max-w-[44ch] text-base leading-relaxed text-[var(--ink-secondary)] sm:text-lg">
-              Para restaurantes en México, con una o varias sucursales. Incluye
-              costeo de recetas y tienda propia. Facturación CFDI 4.0:
-              próximamente.
+              Dolphin es un punto de venta para restaurantes en México. Toma los
+              pedidos, los manda a cocina, cobra y te deja escrito quién canceló,
+              quién descontó y cuánto debe haber en la caja.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -63,7 +65,7 @@ export default async function HomePage() {
                 <>
                   <Button asChild variant="primary" size="lg">
                     <Link href="/socios-fundadores">
-                      <span>Ser Socio Fundador</span>
+                      <span>Solicitar mi lugar</span>
                       <ArrowRight
                         className="h-4 w-4"
                         strokeWidth={1.5}
@@ -77,6 +79,11 @@ export default async function HomePage() {
                 </>
               )}
             </div>
+            {isAuthenticated ? null : (
+              <p className="text-sm text-[var(--ink-secondary)]">
+                60 días gratis para los primeros {FOUNDER_PLACES} restaurantes. No pedimos tarjeta.
+              </p>
+            )}
           </div>
 
           <div className="min-w-0">
@@ -84,7 +91,9 @@ export default async function HomePage() {
           </div>
         </section>
 
-        <ModulesOverview />
+        <OwnerQuestions />
+
+        <HowToStart />
 
         <TrialCalloutBand isAuthenticated={isAuthenticated} />
       </main>

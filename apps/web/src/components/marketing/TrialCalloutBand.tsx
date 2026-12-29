@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Button, GlassPanel } from "@dolphin/ui";
+import { FOUNDER_PLACES } from "@/lib/founder-terms";
 
 export interface TrialCalloutBandProps {
   isAuthenticated?: boolean;
@@ -22,7 +23,7 @@ export function TrialCalloutBand({
             id="socios-titulo"
             className="min-w-0 break-words font-sans text-2xl font-medium leading-tight tracking-[-0.02em] text-[var(--ink-primary)] text-balance sm:text-3xl"
           >
-            Buscamos 5 restaurantes Socios Fundadores
+            Buscamos {FOUNDER_PLACES} restaurantes Socios Fundadores
           </h2>
           <p className="text-base leading-relaxed text-[var(--ink-secondary)]">
             60 días gratis y descuento de por vida, a cambio de que nos
@@ -35,7 +36,7 @@ export function TrialCalloutBand({
           {isAuthenticated ? (
             <Button asChild variant="primary" size="lg">
               <Link href="/app">
-                <span>Abrir panel operativo</span>
+                <span>Ir a mi restaurante</span>
                 <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
               </Link>
             </Button>

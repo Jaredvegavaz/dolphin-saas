@@ -29,7 +29,7 @@ export const metadata: Metadata = {
     template: "%s · dolphin",
   },
   description:
-    "Plataforma operativa multi-sucursal para restaurantes en México: punto de venta, cocina, inventario y equipo.",
+    "Punto de venta para restaurantes en México: pedidos, cocina, cobro, inventario y equipo.",
   ...appIdentity("dolphin"),
 };
 
