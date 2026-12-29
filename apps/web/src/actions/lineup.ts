@@ -114,7 +114,7 @@ export async function saveLineupShiftAction(
         where: { id: employeeId, isActive: true },
         select: { id: true },
       });
-      if (!employee) throw new LineupError("Colaborador no encontrado o inactivo");
+      if (!employee) throw new LineupError("Esa persona ya no está activa");
       savedId = createId();
       await tx.shiftAssignment.create({
         data: {

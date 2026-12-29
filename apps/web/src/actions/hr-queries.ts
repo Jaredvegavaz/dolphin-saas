@@ -5,6 +5,7 @@ import type {
   KioskBootstrapData,
   KioskEmployeeDto,
 } from "@/components/hr/types";
+import { getOldestOpenEntry } from "@/lib/current-shift";
 import type { TenantSessionContext } from "@/lib/session";
 import {
   buildPayrollPreviewData,
@@ -89,6 +90,7 @@ export async function loadKioskBootstrap(
     }),
   ]);
 
+  const oldestOpenEntry = getOldestOpenEntry(now);
   const openMap = new Map<string, (typeof openAttendances)[number]>();
   for (const open of openAttendances) {
     if (!openMap.has(open.employeeId)) {
@@ -104,7 +106,8 @@ export async function loadKioskBootstrap(
   }
 
   const kioskEmployees: KioskEmployeeDto[] = employees.map((emp) => {
-    const open = openMap.get(emp.id);
+    const latest = openMap.get(emp.id);
+    const open = latest && latest.checkInAt >= oldestOpenEntry ? latest : undefined;
     const todayShift = todayShiftMap.get(emp.id);
 
     return {
@@ -126,6 +129,7 @@ export async function loadKioskBootstrap(
               0,
           }
         : null,
+      missedExitAtIso: latest && !open ? latest.checkInAt.toISOString() : null,
       todayShift: todayShift
         ? {
             id: todayShift.id,

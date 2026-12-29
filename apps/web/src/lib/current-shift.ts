@@ -1,6 +1,14 @@
 /** How far from a shift its PIN still belongs to it: early arrivals and late closings. */
 const TOLERANCE_MS = 4 * 60 * 60 * 1000;
 
+/** Nobody works this long: an entry older than this is somebody who forgot to clock out. */
+const FORGOTTEN_CLOCK_OUT_MS = 16 * 60 * 60 * 1000;
+
+/** Open entries from this moment on are people working; the older ones only lack their exit. */
+export function getOldestOpenEntry(now: Date): Date {
+  return new Date(now.getTime() - FORGOTTEN_CLOCK_OUT_MS);
+}
+
 interface ShiftTimes {
   startsAt: Date;
   endsAt: Date;

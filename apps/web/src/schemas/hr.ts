@@ -48,7 +48,7 @@ const unpaidBreakSchema = z.coerce
   .default(30);
 
 const requiredAttendanceId = z.string().trim().min(1, "Asistencia requerida");
-const requiredEmployeeId = z.string().trim().min(1, "Selecciona un colaborador");
+const requiredEmployeeId = z.string().trim().min(1, "Elige a una persona");
 const requiredLocationId = z.string().trim().min(1, "Selecciona una sucursal");
 
 export const hrPinSchema = z

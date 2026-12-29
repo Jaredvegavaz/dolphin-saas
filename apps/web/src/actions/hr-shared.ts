@@ -91,17 +91,17 @@ export async function verifyKioskEmployeePin(
   });
 
   if (!employee) {
-    return { ok: false, error: "Colaborador no encontrado o inactivo" };
+    return { ok: false, error: "Esa persona ya no está activa" };
   }
   if (!employee.pinHash) {
-    return { ok: false, error: "Este colaborador aún no tiene PIN asignado en Equipo" };
+    return { ok: false, error: "Todavía no tiene PIN. Se lo pone un gerente en Personal" };
   }
 
   const attempt = takeAttempt(PIN_LIMIT, `clock:${employee.id}`);
   if (!attempt.ok) return attempt;
   const pinValid = await verifyEmployeePin(employee.pinHash, params.pin);
   if (!pinValid) {
-    return { ok: false, error: "PIN incorrecto. Verifica e intenta de nuevo." };
+    return { ok: false, error: "PIN incorrecto. Intenta otra vez." };
   }
   attempt.refund();
 

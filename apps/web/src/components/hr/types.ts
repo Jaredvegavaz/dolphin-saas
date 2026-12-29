@@ -33,6 +33,8 @@ export interface KioskEmployeeDto {
   locationId: string;
   hasPin: boolean;
   openAttendance: KioskOpenAttendanceDto | null;
+  /** An entry of another day that never got its exit; the manager writes it in Asistencia. */
+  missedExitAtIso: string | null;
   todayShift: KioskTodayShiftDto | null;
 }
 

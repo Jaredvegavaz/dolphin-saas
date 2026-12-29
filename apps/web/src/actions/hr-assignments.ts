@@ -70,7 +70,7 @@ export async function createShiftAssignmentAction(
         select: { id: true },
       });
       if (!employee) {
-        throw new AssignmentActionError("Colaborador no encontrado o inactivo");
+        throw new AssignmentActionError("Esa persona ya no está activa");
       }
 
       if (scheduleId) {

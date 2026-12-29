@@ -16,6 +16,7 @@ import {
   getTodayDateString,
 } from "@dolphin/domain";
 import type { KioskBootstrapData } from "@/components/hr/types";
+import { getOldestOpenEntry } from "@/lib/current-shift";
 import { handOverDishes } from "@/lib/kitchen-assignment";
 import { requireTenantContext } from "@/lib/session";
 import {
@@ -77,8 +78,14 @@ export async function clockInEmployeeAction(
     const created = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
       await tx.$executeRaw`SELECT id FROM "Employee" WHERE id = ${employee.id} FOR UPDATE`;
 
+      const now = new Date();
+      // A forgotten exit does not stop anybody from starting today; the manager writes it later.
       const existingOpen = await tx.attendanceRecord.findFirst({
-        where: { employeeId: employee.id, checkOutAt: null },
+        where: {
+          employeeId: employee.id,
+          checkOutAt: null,
+          checkInAt: { gte: getOldestOpenEntry(now) },
+        },
         select: {
           id: true,
           checkInAt: true,
@@ -90,14 +97,13 @@ export async function clockInEmployeeAction(
         const formattedTime = formatDateInTimezone(
           existingOpen.checkInAt,
           existingOpen.location.timezone,
-          { hour: "2-digit", minute: "2-digit", hour12: false },
+          { hour: "numeric", minute: "2-digit" },
         );
         throw new KioskActionError(
           `${employee.fullName} ya tiene una entrada abierta en ${existingOpen.location.name} desde las ${formattedTime}`,
         );
       }
 
-      const now = new Date();
       const todayStr = getTodayDateString(targetLocation.timezone, now);
       const workDate = new Date(`${todayStr}T00:00:00.000Z`);
 
@@ -216,8 +222,14 @@ export async function clockOutEmployeeAction(
     const updated = await withTenantTransaction(ctx.tenantCtx, async (tx) => {
       await tx.$executeRaw`SELECT id FROM "Employee" WHERE id = ${employee.id} FOR UPDATE`;
 
+      const now = new Date();
+      // Closing a forgotten entry the next day would pay the whole night as overtime.
       const openRecord = await tx.attendanceRecord.findFirst({
-        where: { employeeId: employee.id, checkOutAt: null },
+        where: {
+          employeeId: employee.id,
+          checkOutAt: null,
+          checkInAt: { gte: getOldestOpenEntry(now) },
+        },
         orderBy: { checkInAt: "desc" },
         include: {
           shiftAssignment: {
@@ -245,7 +257,6 @@ export async function clockOutEmployeeAction(
         );
       }
 
-      const now = new Date();
       const scheduledMinutes = computeScheduledMinutesForRecord(
         openRecord.shiftAssignment,
       );

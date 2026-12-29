@@ -1,13 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Clock, Moon, Sun } from "lucide-react";
+import { ArrowLeft, CircleCheck, Moon, Sun } from "lucide-react";
 import { formatDateInTimezone } from "@dolphin/domain";
 import {
   Button,
-  DolphinLogo,
-  GlassPanel,
   Select,
   SelectContent,
   SelectItem,
@@ -22,291 +20,188 @@ import {
   refreshKioskStateAction,
 } from "@/actions/hr-kiosk";
 import { useTheme } from "@/components/theme/ThemeProvider";
-import { esMxMessages, POS_ROLE_LABELS } from "@/lib/i18n";
-import { formatMinutesAsHours } from "@/schemas/hr";
+import { describeMinutes } from "@/lib/elapsed";
+import { formatClock } from "./format";
 import { KioskEmployeeBoard } from "./KioskEmployeeBoard";
-import { KioskPinPanel } from "./KioskPinPanel";
+import { KioskPinDialog, type KioskPunch } from "./KioskPinDialog";
 import type { KioskBootstrapData, KioskEmployeeDto } from "./types";
 
-export function ClockKioskClient({
-  initialData,
-}: {
-  initialData: KioskBootstrapData;
-}) {
+/** Long enough to read it while walking away from the tablet. */
+const NOTICE_MS = 10_000;
+
+/** Entries and exits with a PIN: touch your name, type it, done. */
+export function ClockKioskClient({ initialData }: { initialData: KioskBootstrapData }) {
   const { theme, toggleTheme } = useTheme();
-  const [data, setData] = useState<KioskBootstrapData>(initialData);
+  const isDark = theme === "spatial-dark";
+  const [data, setData] = useState(initialData);
   const [nowMs, setNowMs] = useState(() => Date.parse(initialData.serverNowIso));
   const [search, setSearch] = useState("");
-  const [selectedId, setSelectedId] = useState<string | null>(
-    () => initialData.employees.find((e) => e.hasPin)?.id ?? null,
-  );
-  const [pin, setPin] = useState("");
-  const [pinError, setPinError] = useState<string | undefined>();
-  const [breakMinutes, setBreakMinutes] = useState("0");
-  const [notes, setNotes] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+  const [selected, setSelected] = useState<KioskEmployeeDto | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [switchingBranch, setSwitchingBranch] = useState(false);
-  const [lastBanner, setLastBanner] = useState<string | null>(null);
+  const { timezone } = data.location;
 
   useEffect(() => {
-    const id = window.setInterval(() => {
-      setNowMs(Date.now());
-    }, 1000);
-    return () => window.clearInterval(id);
+    const timer = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(timer);
   }, []);
 
-  const filteredEmployees = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return data.employees;
-    return data.employees.filter(
-      (emp) =>
-        emp.fullName.toLowerCase().includes(q) ||
-        (emp.badgeCode?.toLowerCase().includes(q) ?? false) ||
-        POS_ROLE_LABELS[emp.posRole].toLowerCase().includes(q),
-    );
-  }, [data.employees, search]);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
-  const onShiftEmployees = useMemo(
-    () => filteredEmployees.filter((emp) => emp.openAttendance !== null),
-    [filteredEmployees],
-  );
+  const closeDialog = useCallback(() => setSelected(null), []);
 
-  const offShiftEmployees = useMemo(
-    () => filteredEmployees.filter((emp) => emp.openAttendance === null),
-    [filteredEmployees],
-  );
-
-  const totalOnShift = useMemo(
-    () => data.employees.filter((emp) => emp.openAttendance !== null).length,
-    [data.employees],
-  );
-
-  const selectedEmployee: KioskEmployeeDto | null = useMemo(
-    () => data.employees.find((emp) => emp.id === selectedId) ?? null,
-    [data.employees, selectedId],
-  );
-
-  function selectEmployee(emp: KioskEmployeeDto) {
-    setSelectedId(emp.id);
-    setPin("");
-    setPinError(undefined);
-    setNotes("");
-    setBreakMinutes("0");
+  function selectEmployee(employee: KioskEmployeeDto) {
+    setNotice(null);
+    setSelected(employee);
   }
 
-  async function handleBranchChange(nextLocationId: string) {
+  async function changeBranch(locationId: string) {
     setSwitchingBranch(true);
     try {
-      const res = await refreshKioskStateAction(nextLocationId);
-      if (res.ok) {
-        setData(res.data);
-        setSelectedId(res.data.employees.find((e) => e.hasPin)?.id ?? null);
-        setPin("");
-        setPinError(undefined);
-        setLastBanner(null);
+      const result = await refreshKioskStateAction(locationId);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
       }
+      setData(result.data);
+      setNotice(null);
     } finally {
       setSwitchingBranch(false);
     }
   }
 
-  async function handlePinSubmit(submittedPin: string) {
-    if (!selectedEmployee) return;
-    setPinError(undefined);
-    setSubmitting(true);
-
+  async function punch(employee: KioskEmployeeDto, input: KioskPunch): Promise<string | null> {
+    const request = {
+      employeeId: employee.id,
+      locationId: data.location.id,
+      pin: input.pin,
+      notes: input.notes,
+    };
     try {
-      if (selectedEmployee.openAttendance === null) {
-        const res = await clockInEmployeeAction({
-          employeeId: selectedEmployee.id,
-          locationId: data.location.id,
-          pin: submittedPin,
-          notes,
+      if (employee.openAttendance) {
+        const result = await clockOutEmployeeAction({
+          ...request,
+          breakMinutes: input.breakMinutes,
         });
-        if (!res.ok) {
-          setPinError(res.error);
-          setPin("");
-          return;
-        }
-        const timeStr = formatDateInTimezone(
-          res.data.checkInAtIso,
-          data.location.timezone,
-          { hour: "2-digit", minute: "2-digit", hour12: false },
+        if (!result.ok) return result.error;
+        const { employeeName, checkOutAtIso, workedMinutes, bootstrap } = result.data;
+        setData(bootstrap);
+        setNotice(
+          `${employeeName}, saliste a las ${formatClock(checkOutAtIso, timezone)} Trabajaste ${describeMinutes(workedMinutes)}.`,
         );
-        const msg = `${res.data.employeeName} · ${esMxMessages.hr.kiosk.clockedInAt.replace("{time}", timeStr)}`;
-        setData(res.data.bootstrap);
-        setLastBanner(msg);
-        toast.success(msg);
-        setPin("");
-        setNotes("");
       } else {
-        const parsedBreak = Number.parseInt(breakMinutes, 10);
-        const safeBreak = Number.isFinite(parsedBreak) ? parsedBreak : 0;
-        const res = await clockOutEmployeeAction({
-          employeeId: selectedEmployee.id,
-          locationId: data.location.id,
-          pin: submittedPin,
-          breakMinutes: safeBreak,
-          notes,
-        });
-        if (!res.ok) {
-          setPinError(res.error);
-          setPin("");
-          return;
-        }
-        const timeStr = formatDateInTimezone(
-          res.data.checkOutAtIso,
-          data.location.timezone,
-          { hour: "2-digit", minute: "2-digit", hour12: false },
-        );
-        const msg = `${res.data.employeeName} · Salida ${timeStr} (${formatMinutesAsHours(res.data.regularMinutes)} reg, ${formatMinutesAsHours(res.data.overtimeMinutes)} extra)`;
-        setData(res.data.bootstrap);
-        setLastBanner(msg);
-        toast.success(msg);
-        setPin("");
-        setNotes("");
-        setBreakMinutes("0");
+        const result = await clockInEmployeeAction(request);
+        if (!result.ok) return result.error;
+        const { employeeName, checkInAtIso, bootstrap } = result.data;
+        setData(bootstrap);
+        setNotice(`${employeeName}, entraste a las ${formatClock(checkInAtIso, timezone)}`);
       }
     } catch {
-      setPinError("Error de conexión. Intenta de nuevo.");
-    } finally {
-      setSubmitting(false);
+      return "No hubo respuesta. Revisa el internet e intenta otra vez.";
     }
+    // Back to the names: staying on the same person made a second touch register the exit.
+    setSelected(null);
+    setSearch("");
+    return null;
   }
 
-  const liveDate = new Date(nowMs);
-  const liveClockStr = formatDateInTimezone(liveDate, data.location.timezone, {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-  });
-  const liveDateStr = formatDateInTimezone(liveDate, data.location.timezone, {
+  const today = formatDateInTimezone(new Date(nowMs), timezone, {
     weekday: "long",
     day: "numeric",
     month: "long",
-    year: "numeric",
   });
 
   return (
-    <SpatialCanvas className="min-h-dvh p-4 sm:p-6">
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-5">
-        <GlassPanel
-          plane={2}
-          radius="window"
-          className="flex flex-wrap items-center justify-between gap-4 p-4 sm:px-6"
-        >
-          <div className="flex items-center gap-3.5">
-            <DolphinLogo variant="markOnly" size="md" />
-            <div>
-              <h1 className="text-lg font-semibold tracking-[-0.02em] text-[var(--ink-primary)] sm:text-xl">
-                {esMxMessages.hr.kiosk.title}
-              </h1>
-              <p className="text-xs capitalize text-[var(--ink-secondary)] sm:text-sm">
-                {data.location.name} · {liveDateStr}
-              </p>
-            </div>
+    <SpatialCanvas theme={theme} className="min-h-dvh px-4 py-5 sm:px-8 sm:py-8">
+      <main className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+        <header className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex flex-col gap-1">
+            <h1 className="text-base font-semibold text-[var(--ink-secondary)]">Reloj checador</h1>
+            <p className="text-5xl font-semibold tracking-[-0.03em] text-[var(--ink-primary)] tabular-nums">
+              {formatClock(new Date(nowMs).toISOString(), timezone)}
+            </p>
+            <p className="text-base text-[var(--ink-secondary)] first-letter:uppercase">{today}</p>
           </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <GlassPanel
-              plane={1}
-              radius="pill"
-              className="flex items-center gap-2.5 px-4 py-2"
-            >
-              <Clock
-                className="h-4 w-4 text-[var(--accent-secondary)]"
-                aria-hidden="true"
-              />
-              <span className="tabular-nums text-xl font-semibold tracking-tight text-[var(--ink-primary)]">
-                {liveClockStr}
-              </span>
-            </GlassPanel>
-
+          <div className="flex items-center gap-2">
             {data.locations.length > 1 ? (
               <Select
                 value={data.location.id}
-                onValueChange={handleBranchChange}
+                onValueChange={(next) => void changeBranch(next)}
                 disabled={switchingBranch}
               >
-                <SelectTrigger
-                  aria-label="Cambiar sucursal del reloj"
-                  className="w-44"
-                >
+                <SelectTrigger aria-label="Sucursal" className="w-auto gap-2">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {data.locations.map((loc) => (
-                    <SelectItem key={loc.id} value={loc.id}>
-                      {loc.name}
+                  {data.locations.map((location) => (
+                    <SelectItem key={location.id} value={location.id}>
+                      {location.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             ) : null}
-
             <Button
               type="button"
-              variant="glass"
+              variant="ghost"
               size="icon"
               onClick={toggleTheme}
-              aria-label={
-                theme === "spatial-dark"
-                  ? "Cambiar a modo claro"
-                  : "Cambiar a modo oscuro"
-              }
+              aria-label={isDark ? "Modo claro" : "Modo oscuro"}
             >
-              {theme === "spatial-dark" ? (
-                <Sun className="h-4 w-4" aria-hidden="true" />
+              {isDark ? (
+                <Sun className="h-5 w-5" aria-hidden="true" />
               ) : (
-                <Moon className="h-4 w-4" aria-hidden="true" />
+                <Moon className="h-5 w-5" aria-hidden="true" />
               )}
             </Button>
-
-            <Button asChild variant="glass" size="sm">
-              <Link href="/app/asistencia">
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                <span>Asistencias</span>
+            <Button asChild variant="ghost" size="icon">
+              <Link href="/app/asistencia" aria-label="Volver a Asistencia">
+                <ArrowLeft className="h-5 w-5" aria-hidden="true" />
               </Link>
             </Button>
           </div>
-        </GlassPanel>
+        </header>
 
-        <div className="grid gap-5 lg:grid-cols-[1.25fr_0.95fr]">
-          <KioskEmployeeBoard
-            totalCount={data.employees.length}
-            totalOnShift={totalOnShift}
-            filteredCount={filteredEmployees.length}
-            onShiftEmployees={onShiftEmployees}
-            offShiftEmployees={offShiftEmployees}
-            selectedId={selectedId}
-            search={search}
-            timezone={data.location.timezone}
-            nowMs={nowMs}
-            onSearchChange={setSearch}
-            onSelect={selectEmployee}
-          />
-
-          <KioskPinPanel
-            selectedEmployee={selectedEmployee}
-            timezone={data.location.timezone}
-            nowMs={nowMs}
-            lastBanner={lastBanner}
-            breakMinutes={breakMinutes}
-            notes={notes}
-            pin={pin}
-            pinError={pinError}
-            submitting={submitting}
-            onBreakMinutesChange={setBreakMinutes}
-            onNotesChange={setNotes}
-            onPinChange={(next) => {
-              setPin(next);
-              if (pinError) setPinError(undefined);
-            }}
-            onPinComplete={handlePinSubmit}
-          />
+        <div role="status">
+          {notice ? (
+            <p className="flex items-center gap-3 rounded-[var(--radius-card)] bg-[var(--status-available-soft)] px-5 py-4 text-lg font-semibold text-[var(--ink-primary)]">
+              <CircleCheck
+                className="h-6 w-6 shrink-0 text-[var(--status-available)]"
+                aria-hidden="true"
+              />
+              {notice}
+            </p>
+          ) : (
+            <p className="text-xl font-semibold text-[var(--ink-primary)]">
+              Toca tu nombre para registrar tu entrada o salida
+            </p>
+          )}
         </div>
-      </div>
+
+        <KioskEmployeeBoard
+          employees={data.employees}
+          search={search}
+          timezone={timezone}
+          nowMs={nowMs}
+          onSearchChange={setSearch}
+          onSelect={selectEmployee}
+        />
+      </main>
+
+      {selected ? (
+        <KioskPinDialog
+          key={selected.id}
+          employee={selected}
+          timezone={timezone}
+          nowMs={nowMs}
+          onSubmit={(input) => punch(selected, input)}
+          onClose={closeDialog}
+        />
+      ) : null}
     </SpatialCanvas>
   );
 }

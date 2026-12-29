@@ -5,7 +5,7 @@ const id = (message: string) => z.string().trim().min(1, message);
 
 export const saveLineupShiftSchema = z
   .object({
-    employeeId: id("Selecciona un colaborador"),
+    employeeId: id("Elige a una persona"),
     shiftDate: isoDateSchema,
     /** Null when the person had no shift that day. */
     assignmentId: id("Turno inválido").nullable(),

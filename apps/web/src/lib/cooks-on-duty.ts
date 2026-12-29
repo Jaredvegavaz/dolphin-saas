@@ -1,8 +1,5 @@
 import type { TenantTxClient } from "@dolphin/db";
-import { getShiftSearchWindow, pickCurrentShift } from "./current-shift";
-
-/** An entry older than this is somebody who forgot to clock out. */
-const FORGOTTEN_CLOCK_OUT_MS = 16 * 60 * 60 * 1000;
+import { getOldestOpenEntry, getShiftSearchWindow, pickCurrentShift } from "./current-shift";
 
 interface DutyShift {
   startsAt: Date;
@@ -59,7 +56,7 @@ export async function loadCooksOnDuty(
         where: {
           locationId,
           checkOutAt: null,
-          checkInAt: { gte: new Date(now.getTime() - FORGOTTEN_CLOCK_OUT_MS) },
+          checkInAt: { gte: getOldestOpenEntry(now) },
         },
         take: 1,
         select: { id: true },
