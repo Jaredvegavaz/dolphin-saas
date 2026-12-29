@@ -6,7 +6,7 @@ import { isCfdiAvailable } from "@/lib/cfdi-availability";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Autofacturación CFDI 4.0 · Dolphin",
+  title: "Autofacturación",
   description:
     "Próximamente: tu factura electrónica CFDI 4.0 a partir de tu ticket de consumo.",
 };

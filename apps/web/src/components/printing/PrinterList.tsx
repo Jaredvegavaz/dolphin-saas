@@ -55,6 +55,9 @@ export function PrinterList({
         {connected.length > 0
           ? "Este equipo está imprimiendo. Déjalo prendido y con Dolphin abierto durante el servicio."
           : "Enciende las que están conectadas a este equipo."}
+        {lateByName.size > 0
+          ? " Hay tickets sin imprimir: revisa que la impresora tenga papel y que su equipo esté prendido."
+          : ""}
       </p>
 
       {sharesDefaultPrinter ? (
@@ -81,7 +84,7 @@ export function PrinterList({
                 </span>
                 {late > 0 ? (
                   <span className="text-xs font-medium text-[var(--status-danger)]">
-                    {late === 1 ? "1 ticket no ha salido" : `${late} tickets no han salido`}
+                    {late === 1 ? "1 ticket sin imprimir" : `${late} tickets sin imprimir`}
                   </span>
                 ) : (
                   <span className="text-xs text-[var(--ink-secondary)]">

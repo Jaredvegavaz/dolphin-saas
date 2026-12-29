@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Printer, TriangleAlert } from "lucide-react";
+import { LayoutDashboard, TriangleAlert } from "lucide-react";
 import { cn, DolphinLogo } from "@dolphin/ui";
-import { countLateTickets, usePrintStatus } from "@/components/printing/print-status";
 import {
   canUseBackOffice,
   getRegisterMenu,
@@ -78,25 +77,8 @@ export function RegisterBar({
             Falta abrir caja
           </Link>
         ) : null}
-        <LateTicketsLink />
         <StationMenu personName={personName} links={links} />
       </div>
     </header>
-  );
-}
-
-/** Printers only take space here when a ticket is stuck. */
-function LateTicketsLink() {
-  const status = usePrintStatus();
-  const lateCount = status ? countLateTickets(status) : 0;
-  if (lateCount === 0) return null;
-  return (
-    <Link
-      href="/app/impresoras"
-      className="spatial-focus-ring hidden min-h-11 items-center gap-2 rounded-[var(--radius-control)] px-2 text-sm font-medium text-[var(--status-warning)] lg:inline-flex"
-    >
-      <Printer className="h-5 w-5" aria-hidden="true" />
-      {lateCount === 1 ? "1 ticket detenido" : `${lateCount} tickets detenidos`}
-    </Link>
   );
 }

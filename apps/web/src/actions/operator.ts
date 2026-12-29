@@ -58,6 +58,7 @@ export async function switchOperatorByPinAction(
       posRole: true,
       locationId: true,
       badgeCode: true,
+      userId: true,
       pinHash: true,
     },
   });
@@ -128,6 +129,7 @@ export async function switchOperatorByPinAction(
       posRole: matched.posRole,
       locationId: matched.locationId,
       badgeCode: matched.badgeCode,
+      userId: matched.userId,
     },
   };
 }

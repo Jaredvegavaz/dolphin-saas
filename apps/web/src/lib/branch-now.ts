@@ -1,7 +1,6 @@
 import { getTenantDb } from "@dolphin/db";
 import { kdsActiveOrderWhere } from "@/actions/kds-queries";
 import type { TenantSessionContext } from "@/lib/session";
-import { unprintedJobsWhere } from "@/schemas/printing";
 
 export interface BranchNowSummary {
   openOrders: number;
@@ -10,7 +9,6 @@ export interface BranchNowSummary {
   kitchenOrders: number;
   shift: { openedAtIso: string } | null;
   lowStockItems: number;
-  unprintedTickets: number;
   attendanceToValidate: number;
 }
 
@@ -29,7 +27,6 @@ export async function getBranchNowSummary(
     kitchenOrders,
     shift,
     stockItems,
-    unprintedTickets,
     attendanceToValidate,
   ] = await Promise.all([
     db.posOrder.count({ where: openOrder }),
@@ -50,7 +47,6 @@ export async function getBranchNowSummary(
         reorderRules: { where: { locationId, isActive: true }, select: { minQty: true } },
       },
     }),
-    db.printJob.count({ where: unprintedJobsWhere(locationId) }),
     db.attendanceRecord.count({ where: { locationId, state: "DRAFT" } }),
   ]);
 
@@ -68,7 +64,6 @@ export async function getBranchNowSummary(
     kitchenOrders,
     shift: shift?.openedAt ? { openedAtIso: shift.openedAt.toISOString() } : null,
     lowStockItems,
-    unprintedTickets,
     attendanceToValidate,
   };
 }

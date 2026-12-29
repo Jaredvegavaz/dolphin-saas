@@ -4,7 +4,7 @@ import { CrmWorkspaceClient } from "@/components/crm/CrmWorkspaceClient";
 import { enforceAppRoleGuard, requireTenantContext } from "@/lib/session";
 
 export const metadata: Metadata = {
-  title: "Clientes y Lealtad",
+  title: "Clientes",
 };
 
 export const dynamic = "force-dynamic";

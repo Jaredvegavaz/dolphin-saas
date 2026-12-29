@@ -48,7 +48,9 @@ export function AccountMenu({
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === "spatial-dark";
   const name = operator?.fullName ?? user.name;
-  const role = operator ? POS_ROLE_LABELS[operator.posRole] : MEMBER_ROLE_LABELS[memberRole];
+  // Owners also have a PIN, as managers. On their own account they are still the owner.
+  const isAccountHolder = !operator || operator.userId === user.id;
+  const role = isAccountHolder ? MEMBER_ROLE_LABELS[memberRole] : POS_ROLE_LABELS[operator.posRole];
 
   return (
     <DropdownMenu>

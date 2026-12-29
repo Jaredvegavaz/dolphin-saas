@@ -32,6 +32,8 @@ export interface ActiveOperator {
   posRole: EmployeePosRole;
   locationId: string;
   badgeCode: string | null;
+  /** The account of this person, when they also have one. */
+  userId?: string | null;
 }
 
 function resolveSigningSecret(explicitSecret?: string): string {
@@ -203,6 +205,7 @@ export async function getVerifiedOperator(
       posRole: true,
       locationId: true,
       badgeCode: true,
+      userId: true,
     },
   });
 
@@ -216,5 +219,6 @@ export async function getVerifiedOperator(
     posRole: employee.posRole,
     locationId: employee.locationId,
     badgeCode: employee.badgeCode,
+    userId: employee.userId,
   };
 }

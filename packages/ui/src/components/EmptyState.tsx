@@ -40,9 +40,9 @@ export function EmptyState({
       ) : null}
 
       <div className="flex max-w-sm flex-col gap-1.5">
-        <h3 className="font-sans text-lg font-semibold leading-snug tracking-[-0.015em] text-[var(--ink-primary)]">
+        <h2 className="font-sans text-lg font-semibold leading-snug tracking-[-0.015em] text-[var(--ink-primary)]">
           {title}
-        </h3>
+        </h2>
         {description ? (
           <p className="text-sm leading-relaxed text-[var(--ink-secondary)]">
             {description}

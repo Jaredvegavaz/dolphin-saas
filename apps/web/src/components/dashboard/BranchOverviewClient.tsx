@@ -1,6 +1,5 @@
 "use client";
 
-import { useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronRight, CircleCheck } from "lucide-react";
@@ -17,6 +16,7 @@ import type { BranchSales } from "@/lib/branch-sales-periods";
 import type { DayOverview } from "@/lib/day-overview";
 import type { FirstStep } from "@/lib/first-steps";
 import type { LocationSummary } from "@/lib/session";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { BranchSalesCard } from "./BranchSalesCard";
 import { DayDetail, DayFigures, MoneyEventsList, WaitersTable } from "./DayOverviewPanel";
 import { FirstStepsCard } from "./FirstStepsCard";
@@ -81,7 +81,7 @@ export function BranchOverviewClient({
   todayIso,
 }: BranchOverviewClientProps) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useActionTransition();
   const visibleItems = new Map(getVisibleAppNavItems(access).map((item) => [item.id, item]));
   const today = new Date(todayIso);
   const formatToday = (options: Intl.DateTimeFormatOptions) =>
@@ -134,7 +134,7 @@ export function BranchOverviewClient({
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           {visibleItems.has("ownerDay") ? (
             <Button asChild variant="glass" size="sm">
-              <Link href="/app/mi-dia">Ganancia y mejores horas</Link>
+              <Link href="/app/mi-dia">Mi día y ganancia</Link>
             </Button>
           ) : null}
           {/* Being open or closed only changes whether the online store takes orders. */}
@@ -205,13 +205,6 @@ function ToReview({
 }) {
   const tasks = (
     [
-      {
-        navId: "printers",
-        href: "/app/impresoras",
-        count: now.unprintedTickets,
-        one: "ticket sin imprimir",
-        many: "tickets sin imprimir",
-      },
       {
         navId: "inventory",
         href: "/app/inventario",

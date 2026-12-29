@@ -53,27 +53,29 @@ export function PrintBridge({
 
   if (!status || status.late.length === 0 || pathname === "/app/impresoras") return null;
   const total = countLateTickets(status);
-  const names = status.late.map((printer) => printer.printerName).join(", ");
+  const [onlyPrinter] = status.late;
+  const where = status.late.length === 1 && onlyPrinter ? ` en ${onlyPrinter.printerName}` : "";
 
   return (
     <div
       role="alert"
       className={cn(
-        "flex flex-wrap items-center gap-x-3 gap-y-1 bg-[var(--status-warning-soft)] px-4 py-2 text-sm font-medium text-[var(--status-warning)] print:hidden",
+        "flex min-h-11 items-center gap-x-3 bg-[var(--status-warning-soft)] px-4 text-sm font-medium text-[var(--status-warning)] print:hidden",
         className,
       )}
     >
       <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
-      <span className="min-w-0 flex-1 basis-56">
-        {total === 1 ? "1 ticket no ha salido" : `${total} tickets no han salido`} en {names}.
-        Revisa que la impresora y su equipo estén encendidos.
+      <span className="min-w-0 flex-1 py-2">
+        {total === 1 ? "1 ticket sin imprimir" : `${total} tickets sin imprimir`}
+        {where}
+        {canOpenPrinters ? null : ". Avisa en caja"}
       </span>
       {canOpenPrinters ? (
         <Link
           href="/app/impresoras"
-          className="spatial-focus-ring inline-flex min-h-11 items-center rounded-[var(--radius-control)] px-2 font-semibold underline underline-offset-4"
+          className="spatial-focus-ring inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius-control)] px-2 font-semibold underline underline-offset-4"
         >
-          Ver impresoras
+          Revisar<span className="sr-only"> las impresoras</span>
         </Link>
       ) : null}
     </div>

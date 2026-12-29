@@ -240,13 +240,12 @@ export function KdsWorkspaceClient({
         onOpenHistory={() => void handleOpenHistory()}
       />
 
-      <KdsBanners
-        messages={board.messages}
-        whatToCookNow={whatToCookNow}
-        onDismissMessage={(messageId) => void handleDismissMessage(messageId)}
-      />
-
-      <main className="flex-1">
+      <main className="flex flex-1 flex-col gap-4">
+        <KdsBanners
+          messages={board.messages}
+          whatToCookNow={whatToCookNow}
+          onDismissMessage={(messageId) => void handleDismissMessage(messageId)}
+        />
         {orderedActiveTickets.length === 0 ? (
           <EmptyState
             icon={<ChefHat className="h-7 w-7" aria-hidden="true" />}
