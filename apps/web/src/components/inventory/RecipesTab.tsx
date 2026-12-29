@@ -19,8 +19,9 @@ import type { InventoryItemDto, MenuItemChoiceDto, RecipeDto, UomDto } from "./t
 const GRID = "md:grid-cols-[minmax(0,1fr)_9rem_10rem_1rem]";
 export const NEW_RECIPE = "new";
 
-function describeCost({ costCents, priceCents, recipe }: RecipeRow): string {
+function describeCost({ costCents, lacksCost, priceCents, recipe }: RecipeRow): string {
   if (costCents === null) return "Abre la receta para revisarla";
+  if (lacksCost) return "Registra la compra de sus ingredientes para saber cuánto cuesta";
   const cost = `Te cuesta ${formatCentsToMxn(costCents)}`;
   if (priceCents !== null) return `${cost}, lo vendes en ${formatCentsToMxn(priceCents)}`;
   return recipe ? `${cost} cada ${recipe.outputUomSymbol}` : cost;
@@ -134,7 +135,7 @@ export function RecipesTab({
                     )}
                   </span>
                   <span className="tabular-nums text-right text-sm font-semibold text-[var(--ink-primary)]">
-                    {row.priceCents !== null && row.costCents !== null
+                    {row.priceCents !== null && row.costCents !== null && !row.lacksCost
                       ? `Te quedan ${formatCentsToMxn(row.priceCents - row.costCents)}`
                       : ""}
                   </span>

@@ -59,7 +59,12 @@ export function assertCanOperateKds(ctx: TenantSessionContext): void {
   }
 }
 
-/** Orders the kitchen board shows: sent to prepare and not yet delivered. */
+const FORGOTTEN_AFTER_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Orders the kitchen board shows: sent to prepare and not yet delivered. One that was paid and
+ * nobody marked as delivered leaves after a day, so it does not hide today's orders.
+ */
 export function kdsActiveOrderWhere(locationId: string) {
   return {
     locationId,
@@ -68,6 +73,14 @@ export function kdsActiveOrderWhere(locationId: string) {
     kdsStatus: { in: ["PENDING", "IN_PREP", "READY"] },
     kitchenOnPaper: false,
     lines: { some: { qty: { gt: 0 } } },
+    AND: [
+      {
+        OR: [
+          { state: "DRAFT" },
+          { createdAt: { gte: new Date(Date.now() - FORGOTTEN_AFTER_MS) } },
+        ],
+      },
+    ],
     OR: [
       { kdsStatus: { in: ["IN_PREP", "READY"] } },
       { prepOrders: { some: {} } },
@@ -93,7 +106,8 @@ export async function getKdsBoardBootstrap(
       loadKitchenRouting(db, ctx.location.id),
       db.posOrder.findMany({
         where: kdsActiveOrderWhere(ctx.location.id),
-        orderBy: [{ createdAt: "asc" }],
+        // The newest ones: past the limit, what must never be missing is what just came in.
+        orderBy: [{ createdAt: "desc" }],
         take: 120,
         select: kdsOrderSelect,
       }),
@@ -145,7 +159,7 @@ export async function getKdsBoardBootstrap(
     ? await loadKitchenCrew(db, ctx.location.id)
     : [];
 
-  const tickets = activeOrders.map((order) => serializeKdsTicket(order, routing));
+  const tickets = activeOrders.toReversed().map((order) => serializeKdsTicket(order, routing));
 
   const shiftSamples: KdsShiftSummarySample[] = completedTodayOrders.map(
     (order) => {

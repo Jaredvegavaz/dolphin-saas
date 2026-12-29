@@ -232,7 +232,7 @@ describe("dish traceability", () => {
       "beto terminó",
     ]);
     // Finished with one tap, so between these two there is no order.
-    expect(titles.slice(3, 5).sort()).toEqual(["Fría terminó", "luis terminó"]);
+    expect(titles.slice(3, 5).sort()).toEqual(["Quedó listo en Fría", "luis terminó"]);
     expect(titles.slice(5)).toEqual(["beto llevó los platillos"]);
     expect(JSON.stringify(detail.data)).not.toContain("unitCostCents");
   });

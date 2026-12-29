@@ -26,6 +26,8 @@ export interface RecipeRow {
   dish: MenuItemChoiceDto | null;
   prepItem: InventoryItemDto | null;
   costCents: number | null;
+  /** Some ingredient has never been bought, so the cost is not the real one yet. */
+  lacksCost: boolean;
   priceCents: number | null;
   foodCostPct: number | null;
   status: { variant: StatusVariant; label: string };
@@ -69,7 +71,12 @@ export function buildRecipeRows(data: {
       recipes: data.recipes,
       uoms: data.uoms,
     });
-    const foodCostPct = costing && priceCents ? costing.foodCostPct.toNumber() : null;
+    const itemById = new Map(activeItems.map((item) => [item.id, item]));
+    const lacksCost = recipe.lines.some((line) => {
+      const item = itemById.get(line.componentItemId);
+      return item !== undefined && !item.isPrepBatch && item.avgUnitCostCents === 0;
+    });
+    const foodCostPct = costing && !lacksCost && priceCents ? costing.foodCostPct.toNumber() : null;
     return {
       key: `recipe:${recipe.id}`,
       title: recipe.menuItemName ?? recipe.outputInventoryItemName ?? recipe.name,
@@ -78,13 +85,16 @@ export function buildRecipeRows(data: {
       dish: null,
       prepItem: null,
       costCents: costing?.totalCostCents ?? null,
+      lacksCost,
       priceCents,
       foodCostPct,
       status: !costing
         ? { variant: "warning", label: "Revisar receta" }
-        : foodCostPct !== null
-          ? getFoodCostStatus(foodCostPct)
-          : { variant: "available", label: "Lista" },
+        : lacksCost
+          ? { variant: "warning", label: "Falta un costo" }
+          : foodCostPct !== null
+            ? getFoodCostStatus(foodCostPct)
+            : { variant: "available", label: "Lista" },
     };
   });
 
@@ -101,6 +111,7 @@ export function buildRecipeRows(data: {
         dish,
         prepItem: null,
         costCents: null,
+        lacksCost: false,
         priceCents: dish.basePriceCents,
         foodCostPct: null,
         status: MISSING_STATUS,
@@ -115,6 +126,7 @@ export function buildRecipeRows(data: {
         dish: null,
         prepItem,
         costCents: null,
+        lacksCost: false,
         priceCents: null,
         foodCostPct: null,
         status: MISSING_STATUS,
