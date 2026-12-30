@@ -22,6 +22,7 @@ import {
   type WaiterOfflineRoundLineSummary,
 } from "@/schemas/waiter";
 import { useOfflineShell } from "@/lib/offline/use-offline-shell";
+import { classifyFailure } from "@/lib/action-failure";
 import { useLiveRefresh } from "@/lib/realtime/use-live-refresh";
 import { KitchenMessagesTab } from "./KitchenMessagesTab";
 import { KitchenReadyBanner } from "./KitchenReadyBanner";
@@ -91,7 +92,10 @@ export function WaiterWorkspaceClient({
 
   const refreshSnapshot = useCallback(async () => {
     // Only reads again. Without internet this screen already says so and keeps what it has.
-    const res = await fetchWaiterSnapshotAction().catch(() => null);
+    const res = await fetchWaiterSnapshotAction().catch((error: unknown) => {
+      if (classifyFailure(error) === "new-version") throw error;
+      return null;
+    });
     if (res?.ok) {
       setSnapshot(res.data);
       setNowMs(Date.parse(res.data.serverTimeIso) || Date.now());

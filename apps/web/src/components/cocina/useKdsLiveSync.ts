@@ -26,6 +26,7 @@ import {
   kdsRecallOrderAction,
 } from "@/actions/kds-dispatch";
 import { pollKdsBoardAction } from "@/actions/kds-feed";
+import { classifyFailure } from "@/lib/action-failure";
 import { useLiveRefresh } from "@/lib/realtime/use-live-refresh";
 import { createBrowserLocalStorageAdapter } from "./kds-domain-adapter";
 import { playKdsNotificationChime, speakEsMxTicketAnnouncement } from "./kds-announcements";
@@ -128,8 +129,9 @@ export function useKdsLiveSync(initialData: KdsBoardBootstrap, stationId: string
         if (ttsEnabledRef.current) speakEsMxTicketAnnouncement(ticket);
       }
       setBoard(res.data);
-    } catch {
-      // Ignore transient network errors during poll.
+    } catch (error) {
+      // Losing the network is temporary; an outdated screen has to be reloaded.
+      if (classifyFailure(error) === "new-version") throw error;
     }
   }, []);
 
@@ -222,7 +224,7 @@ export function useKdsLiveSync(initialData: KdsBoardBootstrap, stationId: string
   }, [drainOfflineQueue]);
 
   // Hidden tabs stay connected so a new order still makes a sound.
-  useLiveRefresh("orders", refreshBoard, { keepInBackground: true });
+  useLiveRefresh("orders", refreshBoard, { keepInBackground: true, reloadWhenOutdated: true });
 
   const toggleWakeLock = useCallback(async () => {
     if (!getWakeLockSupport()) return;

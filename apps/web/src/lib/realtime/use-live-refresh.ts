@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { classifyFailure } from "@/lib/action-failure";
 import { checkConnection } from "@/lib/connection";
+import { handleOutdatedScreen } from "./outdated-screen";
 import { createRefreshScheduler } from "./refresh-scheduler";
 
 /** Only in case a notice is lost: the normal refresh comes from the server. */
@@ -20,10 +22,13 @@ export function useLiveRefresh(
   {
     enabled = true,
     keepInBackground = false,
+    reloadWhenOutdated = false,
   }: {
     enabled?: boolean;
     /** Stays connected in a hidden tab, for screens that make a sound or print. */
     keepInBackground?: boolean;
+    /** For screens nobody is typing in: a new version of Dolphin opens by itself. */
+    reloadWhenOutdated?: boolean;
   } = {},
 ): void {
   const lastRefreshRef = useRef(0);
@@ -37,7 +42,12 @@ export function useLiveRefresh(
     const scheduler = createRefreshScheduler(async () => {
       if (!navigator.onLine) return;
       lastRefreshRef.current = Date.now();
-      await refresh();
+      try {
+        await refresh();
+      } catch (error) {
+        // Anything else is tried again; an old screen would keep failing until it is reloaded.
+        if (classifyFailure(error) === "new-version") handleOutdatedScreen(error, reloadWhenOutdated);
+      }
     });
     lastRefreshRef.current = Date.now();
 
@@ -107,5 +117,5 @@ export function useLiveRefresh(
       document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("online", handleOnline);
     };
-  }, [enabled, keepInBackground, refresh, topic]);
+  }, [enabled, keepInBackground, refresh, reloadWhenOutdated, topic]);
 }
