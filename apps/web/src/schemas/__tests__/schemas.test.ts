@@ -26,6 +26,18 @@ describe("auth schemas", () => {
     });
     expect(res.success).toBe(false);
   });
+
+  it("does not create an account without accepting the terms", () => {
+    const input = {
+      fullName: "Ana García",
+      email: "ana@restaurante.mx",
+      password: "Password123!",
+      confirmPassword: "Password123!",
+      invitationCode: "ABCD-1234",
+    };
+    expect(registerSchema.safeParse({ ...input, acceptsTerms: false }).success).toBe(false);
+    expect(registerSchema.safeParse({ ...input, acceptsTerms: true }).success).toBe(true);
+  });
 });
 
 describe("onboarding schemas", () => {

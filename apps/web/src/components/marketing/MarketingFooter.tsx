@@ -7,6 +7,7 @@ const FOOTER_LINKS = [
   { href: "/login", label: "Iniciar sesión" },
   { href: "/terminos", label: "Términos y condiciones" },
   { href: "/privacidad", label: "Aviso de privacidad" },
+  { href: "/datos-del-restaurante", label: "Acuerdo de datos" },
 ] as const;
 
 /** Clean footer mast with brand mark and required legal and portal routes. */

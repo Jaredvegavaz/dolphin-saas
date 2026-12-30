@@ -296,6 +296,7 @@ export function QrTableOrderClient({
       <QrRoundTraySheet
         open={trayOpen}
         onOpenChange={setTrayOpen}
+        storefront={storefront}
         tableName={table.name}
         roundItems={roundItems}
         roundSubtotalCents={roundSubtotalCents}

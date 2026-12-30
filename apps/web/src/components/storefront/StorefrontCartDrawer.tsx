@@ -28,6 +28,7 @@ import {
   type AppliedCouponState,
 } from "./StorefrontCartDeliveryCoupon";
 import { StorefrontCartLinesList } from "./StorefrontCartLinesList";
+import { StorefrontPrivacyNote } from "./StorefrontPrivacyNote";
 import type { StorefrontServiceMode } from "./StorefrontHeader";
 import type { StorefrontCartDraftItem } from "./StorefrontItemSheet";
 import type { PublicStorefrontHeaderDto } from "./types";
@@ -275,6 +276,14 @@ export function StorefrontCartDrawer({
                   maxLength={200}
                 />
               </FormField>
+              <StorefrontPrivacyNote
+                storefront={storefront}
+                uses={
+                  serviceMode === "DELIVERY"
+                    ? "tu nombre, teléfono, correo y dirección para preparar, cobrar y entregar tu pedido, y guarda tu historial"
+                    : "tu nombre, teléfono y correo para preparar y cobrar tu pedido, y guarda tu historial"
+                }
+              />
             </div>
 
             <Separator />

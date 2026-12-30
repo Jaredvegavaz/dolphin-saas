@@ -38,6 +38,10 @@ export const registerSchema = z
       .trim()
       .min(1, "Ingresa tu código de invitación")
       .max(40, "Revisa tu código de invitación"),
+    // No account exists without it, so its creation date tells which texts were accepted.
+    acceptsTerms: z.literal(true, {
+      message: "Para crear tu cuenta necesitas aceptar los términos",
+    }),
   })
   .refine((data) => data.password === data.confirmPassword, {
     path: ["confirmPassword"],

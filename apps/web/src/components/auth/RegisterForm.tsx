@@ -5,11 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Button,
+  Checkbox,
   FormField,
   Input,
   toast,
 } from "@dolphin/ui";
 import { registerWithEmailAction } from "@/actions/auth";
+import { PrivacyNote } from "@/components/marketing/PrivacyNote";
 import { esMxMessages } from "@/lib/i18n";
 import { registerSchema } from "@/schemas/auth";
 import { AccessTitle } from "./AccessTitle";
@@ -21,10 +23,14 @@ interface RegisterErrors {
   password?: string;
   confirmPassword?: string;
   invitationCode?: string;
+  acceptsTerms?: string;
 }
 
 const LINK_CLASS =
   "spatial-focus-ring inline-flex min-h-11 items-center rounded-[var(--radius-control)] px-1 font-medium text-[var(--accent-secondary)] hover:underline";
+
+const TEXT_LINK_CLASS =
+  "spatial-focus-ring rounded-[var(--radius-control)] font-medium underline underline-offset-4";
 
 export function RegisterForm({
   initialCode,
@@ -39,6 +45,7 @@ export function RegisterForm({
   const [invitationCode, setInvitationCode] = useState(initialCode);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [acceptsTerms, setAcceptsTerms] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<RegisterErrors>({});
   const [submitting, setSubmitting] = useState(false);
 
@@ -50,6 +57,7 @@ export function RegisterForm({
       password,
       confirmPassword,
       invitationCode,
+      acceptsTerms,
     });
 
     if (!parsed.success) {
@@ -61,6 +69,7 @@ export function RegisterForm({
         if (key === "password") nextErrors.password = issue.message;
         if (key === "confirmPassword") nextErrors.confirmPassword = issue.message;
         if (key === "invitationCode") nextErrors.invitationCode = issue.message;
+        if (key === "acceptsTerms") nextErrors.acceptsTerms = issue.message;
       }
       setFieldErrors(nextErrors);
       return;
@@ -171,6 +180,41 @@ export function RegisterForm({
             disabled={submitting}
           />
         </FormField>
+
+        <div className="flex flex-col gap-1">
+          <label className="flex cursor-pointer items-start gap-3 py-2 text-sm leading-relaxed text-[var(--ink-primary)]">
+            <Checkbox
+              name="acceptsTerms"
+              checked={acceptsTerms}
+              onCheckedChange={(checked) => setAcceptsTerms(checked === true)}
+              disabled={submitting}
+              aria-invalid={fieldErrors.acceptsTerms ? true : undefined}
+              aria-describedby={fieldErrors.acceptsTerms ? "acepta-error" : undefined}
+              className="mt-0.5 shrink-0"
+            />
+            <span>
+              Acepto los{" "}
+              <Link href="/terminos" target="_blank" className={TEXT_LINK_CLASS}>
+                términos del servicio
+              </Link>{" "}
+              y el{" "}
+              <Link href="/datos-del-restaurante" target="_blank" className={TEXT_LINK_CLASS}>
+                acuerdo de datos del restaurante
+              </Link>
+              .
+            </span>
+          </label>
+          {fieldErrors.acceptsTerms ? (
+            <p id="acepta-error" role="alert" className="text-xs font-medium text-[var(--status-danger)]">
+              {fieldErrors.acceptsTerms}
+            </p>
+          ) : null}
+        </div>
+
+        <PrivacyNote
+          data="tu nombre, correo y contraseña, y registra la dirección IP y el navegador con que entras,"
+          purpose="crear tu cuenta y proteger tu acceso"
+        />
 
         <Button
           type="submit"

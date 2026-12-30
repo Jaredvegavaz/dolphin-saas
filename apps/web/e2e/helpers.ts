@@ -77,6 +77,7 @@ export async function signUp(page: Page): Promise<{ restaurantName: string }> {
   await page.locator('input[name="email"]').fill(email);
   await page.locator('input[name="password"]').fill("DolphinE2e!2026");
   await page.locator('input[name="confirmPassword"]').fill("DolphinE2e!2026");
+  await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Registrarme" }).click();
   await expect(page).toHaveURL(/\/onboarding$/, { timeout: 15_000 });
 

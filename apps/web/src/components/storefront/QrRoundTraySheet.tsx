@@ -15,10 +15,13 @@ import {
 import { formatMxn } from "@/components/pos/types";
 import { StorefrontCartLinesList } from "./StorefrontCartLinesList";
 import type { StorefrontCartDraftItem } from "./StorefrontItemSheet";
+import { StorefrontPrivacyNote } from "./StorefrontPrivacyNote";
+import type { PublicStorefrontHeaderDto } from "./types";
 
 export function QrRoundTraySheet({
   open,
   onOpenChange,
+  storefront,
   tableName,
   roundItems,
   roundSubtotalCents,
@@ -34,6 +37,7 @@ export function QrRoundTraySheet({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  storefront: PublicStorefrontHeaderDto;
   tableName: string;
   roundItems: StorefrontCartDraftItem[];
   roundSubtotalCents: number;
@@ -85,6 +89,11 @@ export function QrRoundTraySheet({
             maxLength={240}
           />
         </FormField>
+
+        <StorefrontPrivacyNote
+          storefront={storefront}
+          uses="tu nombre, si lo escribes, y tus notas para preparar y cobrar tu pedido"
+        />
 
         <Separator />
 

@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Button, Checkbox, FormField, Input, Textarea } from "@dolphin/ui";
 import { submitFounderApplicationAction } from "@/actions/founders";
+import { PrivacyNote } from "@/components/marketing/PrivacyNote";
 import { founderApplicationSchema } from "@/schemas/founders";
 
 const EMPTY = {
@@ -134,6 +135,11 @@ export function FounderApplicationForm() {
           </p>
         ) : null}
       </div>
+
+      <PrivacyNote
+        data="tu nombre, WhatsApp, correo, ciudad y lo que nos cuentes de tu restaurante"
+        purpose="revisar tu solicitud y contactarte"
+      />
 
       {formError ? (
         <p role="alert" className="text-sm font-medium text-[var(--status-danger)]">

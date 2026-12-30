@@ -1,12 +1,19 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { LegalPageShell } from "@/components/marketing/LegalPageShell";
+import {
+  ContactWays,
+  LegalLink,
+  LegalList,
+  LegalOwner,
+  LegalSection,
+  LegalSubtitle,
+} from "@/components/marketing/LegalSection";
+import { COPY_DAYS, ERASE_DAYS, SERVICE_PROVIDERS } from "@/lib/legal";
 import { getServerSession } from "@/lib/session";
 
 export const metadata: Metadata = {
   title: "Aviso de privacidad",
-  description:
-    "Aviso de Privacidad Integral conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares (LFPDPPP).",
+  description: "Qué datos personales trata Dolphin, para qué, y cómo pedir que se corrijan o borren.",
 };
 
 export default async function PrivacidadPage() {
@@ -14,245 +21,209 @@ export default async function PrivacidadPage() {
 
   return (
     <LegalPageShell
-      title="Aviso de privacidad integral"
-      updatedAt="diciembre de 2026"
-      lead="Este documento describe cómo dolphin trata y resguarda los datos personales recabados a través de su plataforma para restaurantes en México, conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares (LFPDPPP) y su Reglamento."
+      title="Aviso de privacidad"
+      lead="Qué datos personales trata Dolphin, para qué los usa y cómo puedes consultarlos, corregirlos o pedir que se borren. Se basa en la Ley Federal de Protección de Datos Personales en Posesión de los Particulares."
       isAuthenticated={Boolean(session)}
     >
-      <section aria-labelledby="priv-responsable" className="flex flex-col gap-2">
-        <h2
-          id="priv-responsable"
-          className="text-xl font-semibold tracking-[-0.015em] text-[var(--ink-primary)]"
-        >
-          1. Identidad y alcance del responsable
-        </h2>
+      <LegalSection id="quien" title="1. Quién responde por tus datos">
         <p>
-          La plataforma tecnológica dolphin es responsable del tratamiento de
-          los datos personales que recaba directamente de las personas titulares
-          de cuentas administrativas y representantes de establecimientos de
-          alimentos y bebidas en los Estados Unidos Mexicanos.
+          Dolphin es un sistema para restaurantes que ofrece una persona física en México. Es la
+          responsable de los datos descritos en la sección 2 y quien atiende las solicitudes sobre
+          datos personales.
         </p>
+        <LegalOwner />
         <p>
-          Cuando cada restaurante utiliza la plataforma para registrar órdenes,
-          horarios de su personal, pedidos en su tienda pública o comprobantes
-          fiscales para sus comensales, dicho establecimiento actúa como
-          responsable directo frente a sus clientes y colaboradores respecto a
-          las finalidades propias de su operación comercial, mientras que dolphin
-          trata dicha información como encargado y proveedor de infraestructura.
+          <strong className="font-medium text-[var(--ink-primary)]">
+            ¿Trabajas en un restaurante que usa Dolphin, o pediste comida en uno?
+          </strong>{" "}
+          El responsable de esos datos es el restaurante. Dolphin solo los guarda por encargo suyo.
+          Lee la sección 3.
         </p>
-      </section>
+      </LegalSection>
 
-      <section
-        aria-labelledby="priv-datos"
-        className="flex flex-col gap-2 border-t border-[var(--border-subtle)] pt-6"
-      >
-        <h2
-          id="priv-datos"
-          className="text-xl font-semibold tracking-[-0.015em] text-[var(--ink-primary)]"
-        >
-          2. Datos personales que se recaban
-        </h2>
+      <LegalSection id="datos" title="2. Datos que tratamos como responsables">
+        <LegalList>
+          <li>
+            <strong className="font-medium">Si solicitas ser Socio Fundador:</strong> tu nombre,
+            WhatsApp, correo, ciudad, restaurante, número de sucursales y lo que escribas en la
+            solicitud.
+          </li>
+          <li>
+            <strong className="font-medium">Si tienes cuenta para administrar un restaurante:</strong>{" "}
+            tu nombre, correo, contraseña (guardada de forma que no se puede leer) y los restaurantes
+            y sucursales a los que tienes acceso.
+          </li>
+          <li>
+            <strong className="font-medium">Datos del negocio:</strong> nombre, dirección, teléfono y,
+            si los capturas, RFC, razón social y régimen fiscal.
+          </li>
+          <li>
+            <strong className="font-medium">Cuando entras a tu cuenta:</strong> fecha, dirección IP y
+            tipo de navegador, para cuidar tu acceso.
+          </li>
+          <li>
+            <strong className="font-medium">Cuando nos escribes o nos pagas:</strong> tus mensajes y
+            los datos necesarios para registrar el pago y facturarte.
+          </li>
+        </LegalList>
         <p>
-          Según el perfil de uso dentro de la plataforma, pueden recabarse las
-          siguientes categorías de datos:
+          No te pedimos datos sensibles, como los de salud, religión o preferencia sexual. No nos los
+          mandes.
         </p>
-        <ul className="list-disc space-y-1.5 pl-5">
-          <li>
-            Datos de identificación y acceso de administradores: nombre completo,
-            correo electrónico, contraseña cifrada y configuración de
-            organización y sucursales.
-          </li>
-          <li>
-            Datos de quienes solicitan ser Socios Fundadores: nombre, restaurante,
-            ciudad, teléfono, correo electrónico y lo que escriban en su
-            solicitud, usados para revisarla y contactarles.
-          </li>
-          <li>
-            Datos laborales y operativos de colaboradores: nombre, puesto o
-            estación de trabajo, PIN de acceso rápido protegido mediante hash
-            Argon2, y registros de entrada, salida y descansos en el reloj
-            checador.
-          </li>
-          <li>
-            Datos fiscales y de facturación CFDI 4.0: Registro Federal de
-            Contribuyentes (RFC), razón social, código postal fiscal, régimen
-            fiscal, uso de CFDI, certificados de sello digital (CSD) del emisor
-            y correo electrónico para entrega de archivos XML y PDF.
-          </li>
-          <li>
-            Datos de comensales y clientes en tienda pública y portal de
-            autofacturación: nombre, teléfono de contacto, dirección y código
-            postal de entrega cuando se solicita servicio a domicilio, así como
-            historial de consumo o puntos de lealtad cuando el restaurante lo
-            habilita.
-          </li>
-        </ul>
-        <p>
-          dolphin no solicita ni almacena datos personales sensibles de salud o
-          expedientes clínicos; únicamente permite registrar indicaciones
-          operativas de alergias alimentarias asociadas a una comanda con el
-          propósito preventivo de alertar a cocina.
-        </p>
-      </section>
+      </LegalSection>
 
-      <section
-        aria-labelledby="priv-finalidades"
-        className="flex flex-col gap-2 border-t border-[var(--border-subtle)] pt-6"
-      >
-        <h2
-          id="priv-finalidades"
-          className="text-xl font-semibold tracking-[-0.015em] text-[var(--ink-primary)]"
-        >
-          3. Finalidades del tratamiento
-        </h2>
-        <p className="font-medium text-[var(--ink-primary)]">
-          Finalidades primarias (necesarias para prestar el servicio):
-        </p>
-        <ul className="list-disc space-y-1.5 pl-5">
-          <li>
-            Crear y autenticar cuentas de usuario, sesiones de trabajo y cambio
-            de operador en mostrador mediante PIN.
-          </li>
-          <li>
-            Ejecutar operaciones de punto de venta, plano de mesas, comandas en
-            cocina, inventario, costeo de recetas, compras y caja.
-          </li>
-          <li>
-            Cuando la función esté disponible, generar, timbrar, consultar y
-            cancelar comprobantes fiscales digitales por internet (CFDI 4.0) y
-            gestionar el portal público de autofacturación.
-          </li>
-          <li>
-            Procesar pedidos realizados en la tienda en línea del restaurante y
-            calcular zonas de entrega o mesas por código QR.
-          </li>
-          <li>
-            Registrar asistencias laborales para validación de turnos y
-            exportación de las horas trabajadas en formato CSV.
-          </li>
-        </ul>
-        <p className="pt-2 font-medium text-[var(--ink-primary)]">
-          Finalidades secundarias:
-        </p>
+      <LegalSection id="restaurantes" title="3. Datos que guardamos por encargo de cada restaurante">
         <p>
-          De forma adicional, la plataforma podrá utilizar registros técnicos
-          disociados para diagnosticar estabilidad, corregir errores y mejorar
-          flujos de operación, así como enviar avisos informativos sobre
-          cambios relevantes del servicio. Si no deseas que tus datos se traten
-          para finalidades secundarias, puedes manifestar tu negativa mediante
-          el procedimiento de derechos ARCO descrito en este aviso.
+          Cada restaurante decide qué captura y para qué lo usa. En Dolphin puede guardar:
         </p>
-      </section>
+        <LegalList>
+          <li>
+            <strong className="font-medium">De su equipo:</strong> nombre, correo, teléfono, puesto,
+            PIN protegido, pago por hora, turnos, entradas y salidas, y lo que cada persona hace en
+            el sistema, como cobros, cancelaciones y platillos.
+          </li>
+          <li>
+            <strong className="font-medium">De sus clientes:</strong> nombre, teléfono, correo,
+            dirección de entrega, cumpleaños, pedidos, consumo, puntos, notas y, si más adelante se
+            habilita la facturación, sus datos fiscales.
+          </li>
+          <li>
+            <strong className="font-medium">De sus proveedores:</strong> nombre, teléfono, correo y
+            compras.
+          </li>
+          <li>
+            <strong className="font-medium">Alergias:</strong> un pedido puede llevar una alergia para
+            avisar a la cocina. Es un dato de salud y la ley lo considera sensible. Se usa solo para
+            preparar ese pedido con cuidado.
+          </li>
+        </LegalList>
+        <p>
+          Para consultar, corregir o borrar esos datos, acude primero al restaurante. Si nos escribes
+          a nosotros, te decimos cómo dirigirte a él y le ayudamos a atenderte. Las reglas están en el{" "}
+          <LegalLink href="/datos-del-restaurante">acuerdo de datos del restaurante</LegalLink>.
+        </p>
+      </LegalSection>
 
-      <section
-        aria-labelledby="priv-transferencias"
-        className="flex flex-col gap-2 border-t border-[var(--border-subtle)] pt-6"
-      >
-        <h2
-          id="priv-transferencias"
-          className="text-xl font-semibold tracking-[-0.015em] text-[var(--ink-primary)]"
-        >
-          4. Transferencias y encargados de tratamiento
-        </h2>
+      <LegalSection id="para-que" title="4. Para qué usamos tus datos">
+        <LegalSubtitle>Necesario para darte el servicio</LegalSubtitle>
+        <LegalList>
+          <li>Revisar tu solicitud, contactarte y crear tu cuenta.</li>
+          <li>Dejarte entrar, proteger tu acceso y detectar usos indebidos.</li>
+          <li>Hacer funcionar el sistema, darte ayuda y corregir errores.</li>
+          <li>Cobrarte, facturarte y cumplir obligaciones legales.</li>
+          <li>Avisarte de fallas, cambios de precio y cambios en estos textos.</li>
+        </LegalList>
+        <LegalSubtitle>Opcional: necesita tu consentimiento</LegalSubtitle>
+        <LegalList>
+          <li>Contarte novedades de Dolphin.</li>
+          <li>Pedirte tu opinión fuera del programa de Socios Fundadores.</li>
+        </LegalList>
         <p>
-          dolphin no comercializa ni cede bases de datos personales a terceros.
-          Únicamente realiza las transferencias estrictamente indispensables
-          para cumplir obligaciones fiscales o ejecutar el servicio solicitado,
-          incluyendo el envío de información de timbrado y cancelación ante
-          Proveedores Autorizados de Certificación (PAC) y el Servicio de
-          Administración Tributaria (SAT), así como el resguardo en proveedores
-          de infraestructura en la nube sujetos a confidencialidad.
+          Si no quieres los usos opcionales, dilo desde ahora o en cualquier momento: escríbenos{" "}
+          <ContactWays /> con la palabra «No». Eso no afecta tu cuenta ni tu solicitud.
         </p>
-      </section>
+        <p>
+          No vendemos tus datos, no hacemos publicidad con ellos y ningún programa toma por sí solo
+          decisiones sobre ti.
+        </p>
+      </LegalSection>
 
-      <section
-        aria-labelledby="priv-seguridad"
-        className="flex flex-col gap-2 border-t border-[var(--border-subtle)] pt-6"
-      >
-        <h2
-          id="priv-seguridad"
-          className="text-xl font-semibold tracking-[-0.015em] text-[var(--ink-primary)]"
-        >
-          5. Seguridad y almacenamiento local
-        </h2>
+      <LegalSection id="con-quien" title="5. Con quién se comparten">
         <p>
-          La información de cada organización se guarda separada de la de las
-          demás. Se controla el acceso según el puesto de cada persona, las
-          comunicaciones viajan cifradas y los PIN se guardan de forma que nadie
-          puede leerlos.
+          Usamos empresas que trabajan para nosotros y solo pueden tratar los datos para dar su
+          servicio. Pueden tener sus equipos fuera de México, por ejemplo en Estados Unidos:
+        </p>
+        <LegalList>
+          {SERVICE_PROVIDERS.map((provider) => (
+            <li key={provider.name}>
+              {provider.name}: {provider.purpose}.
+            </li>
+          ))}
+        </LegalList>
+        <p>
+          Si hablamos por WhatsApp, la conversación también pasa por ese servicio, con sus propias
+          reglas.
         </p>
         <p>
-          El sitio utiliza cookies técnicas indispensables para mantener la
-          sesión autenticada, recordar la preferencia visual de tema claro u
-          oscuro, y almacenamiento local en el navegador en las vistas de meseros,
-          caja y cocina para resguardar temporalmente comandas y cobros ante
-          pérdida de red. No
-          empleamos cookies publicitarias ni rastreadores de terceros.
+          Fuera de eso, solo entregamos datos a otra persona si tú lo autorizas o en los casos que la
+          ley permite sin consentimiento, como una orden de autoridad. Si algún día hiciera falta una
+          transferencia que sí lo requiera, te lo pediremos antes y podrás negarte.
         </p>
-      </section>
+      </LegalSection>
 
-      <section
-        aria-labelledby="priv-arco"
-        className="flex flex-col gap-2 border-t border-[var(--border-subtle)] pt-6"
-      >
-        <h2
-          id="priv-arco"
-          className="text-xl font-semibold tracking-[-0.015em] text-[var(--ink-primary)]"
-        >
-          6. Derechos ARCO, revocación y conservación
-        </h2>
+      <LegalSection id="cookies" title="6. Cookies y datos en tu equipo">
         <p>
-          Como titular de datos personales, tienes derecho a conocer qué datos
-          tratamos, para qué los utilizamos y las condiciones de uso (Acceso),
-          solicitar la corrección de información inexacta o incompleta
-          (Rectificación), pedir la eliminación cuando consideres que no se
-          trata conforme a la ley (Cancelación) u oponerte a su tratamiento para
-          fines específicos (Oposición), así como revocar tu consentimiento.
+          Solo usamos las necesarias para que el sistema funcione: mantener tu sesión, recordar quién
+          está operando y para qué se usa el equipo, y guardar tu tema claro u oscuro. Si se va el
+          internet, los pedidos y cobros pendientes se quedan en el equipo hasta que vuelve.
         </p>
         <p>
-          Para ejercer derechos ARCO sobre datos vinculados a un consumo o
-          relación laboral con un restaurante específico, debes dirigirte en
-          primera instancia al establecimiento correspondiente como responsable
-          directo. Para cuentas administrativas gestionadas directamente en
-          dolphin, puedes presentar solicitud indicando tu nombre completo,
-          correo asociado a la cuenta, copia de identificación oficial o
-          acreditación de representación legal y la descripción precisa del
-          derecho que deseas ejercer desde los controles de configuración de tu
-          organización o canal de soporte de tu cuenta.
+          No hay publicidad ni rastreadores de otras empresas. Puedes borrar o bloquear las cookies en
+          tu navegador, pero no podrás entrar a tu cuenta, y si borras los datos del sitio pierdes lo
+          que no se haya registrado.
         </p>
-        <p>
-          Conforme a la LFPDPPP, toda solicitud recibirá respuesta en un plazo
-          máximo de veinte días hábiles contados desde su recepción y, de
-          resultar procedente, se hará efectiva dentro de los quince días
-          hábiles siguientes. Los datos fiscales y comprobantes CFDI 4.0 se
-          conservarán durante los plazos legales establecidos por el Código
-          Fiscal de la Federación.
-        </p>
-      </section>
+      </LegalSection>
 
-      <section
-        aria-labelledby="priv-cambios"
-        className="flex flex-col gap-2 border-t border-[var(--border-subtle)] pt-6"
-      >
-        <h2
-          id="priv-cambios"
-          className="text-xl font-semibold tracking-[-0.015em] text-[var(--ink-primary)]"
-        >
-          7. Cambios al aviso de privacidad
-        </h2>
+      <LegalSection id="cuanto" title="7. Cuánto tiempo y cómo los cuidamos">
+        <LegalList>
+          <li>Los datos de tu cuenta se guardan mientras la uses.</li>
+          <li>
+            Si cancelas, tienes {COPY_DAYS} días para pedir tu copia. Borramos los datos a más tardar{" "}
+            {ERASE_DAYS} días después de la cancelación.
+          </li>
+          <li>
+            Una solicitud que no termina en cuenta se borra cuando ya no hace falta para darle
+            seguimiento, o antes si lo pides.
+          </li>
+          <li>
+            Podemos conservar, sin usarlo para nada más, lo que la ley obligue a guardar o haga falta
+            para responder a una reclamación.
+          </li>
+        </LegalList>
         <p>
-          Cualquier modificación normativa o funcional a este Aviso de
-          Privacidad Integral será publicada directamente en esta ruta pública y
-          reflejará su fecha de actualización vigente. Consulta también nuestros{" "}
-          <Link
-            href="/terminos"
-            className="spatial-focus-ring rounded-[var(--radius-control)] underline decoration-[var(--border-subtle)] underline-offset-4 hover:text-[var(--ink-primary)]"
-          >
-            Términos y condiciones de uso
-          </Link>
-          .
+          La conexión va cifrada, cada restaurante ve solo su información, el acceso depende del puesto
+          y las contraseñas y los PIN no se pueden leer. Ningún sistema es infalible: si una falla de
+          seguridad afecta tus derechos de forma importante, te avisamos de inmediato.
         </p>
-      </section>
+      </LegalSection>
+
+      <LegalSection id="derechos" title="8. Tus derechos y cómo usarlos">
+        <p>
+          Puedes pedir una copia de tus datos (acceso), corregirlos (rectificación), que se borren
+          (cancelación) o que dejemos de usarlos para algo (oposición). También puedes retirar tu
+          consentimiento o pedir que limitemos su uso. Es gratis.
+        </p>
+        <p>
+          Escríbenos <ContactWays /> con:
+        </p>
+        <LegalList>
+          <li>Tu nombre y un medio para contestarte.</li>
+          <li>
+            Un documento que acredite tu identidad, o la de quien te representa. Puedes tapar lo que no
+            haga falta.
+          </li>
+          <li>Qué datos son y qué quieres que hagamos. Si es una corrección, cuál es el dato bueno.</li>
+        </LegalList>
+        <p>
+          Te contestamos en un máximo de 20 días hábiles y, si procede, lo hacemos dentro de los 15 días
+          hábiles siguientes. La ley permite ampliar cada plazo una sola vez si hay motivo. Si no
+          procede, te explicamos por qué.
+        </p>
+        <p>
+          Si no te contestamos o no estás de acuerdo, puedes acudir a la Secretaría Anticorrupción y
+          Buen Gobierno. Tienes 15 días hábiles desde que recibes nuestra respuesta.
+        </p>
+      </LegalSection>
+
+      <LegalSection id="cambios" title="9. Cambios a este aviso">
+        <p>
+          Publicamos los cambios en esta página, con su fecha. Si cambia para qué usamos tus datos, te
+          avisamos por correo o WhatsApp y, cuando la ley lo pida, te volvemos a pedir consentimiento.
+        </p>
+        <p>
+          Consulta también los <LegalLink href="/terminos">términos del servicio</LegalLink>.
+        </p>
+      </LegalSection>
     </LegalPageShell>
   );
 }

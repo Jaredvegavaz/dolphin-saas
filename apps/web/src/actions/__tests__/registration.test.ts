@@ -42,6 +42,7 @@ function register(email: string, invitationCode: string) {
     password: PASSWORD,
     confirmPassword: PASSWORD,
     invitationCode,
+    acceptsTerms: true,
   });
 }
 

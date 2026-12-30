@@ -1,12 +1,18 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { LegalPageShell } from "@/components/marketing/LegalPageShell";
+import {
+  ContactWays,
+  LegalLink,
+  LegalList,
+  LegalOwner,
+  LegalSection,
+} from "@/components/marketing/LegalSection";
+import { CHANGE_NOTICE_DAYS, COPY_DAYS, ERASE_DAYS } from "@/lib/legal";
 import { getServerSession } from "@/lib/session";
 
 export const metadata: Metadata = {
-  title: "Términos y condiciones",
-  description:
-    "Términos y Condiciones de Uso de la plataforma SaaS dolphin para operación de restaurantes en México.",
+  title: "Términos del servicio",
+  description: "Las reglas para usar Dolphin: qué incluye, precio, cancelación, fallas y responsabilidades.",
 };
 
 export default async function TerminosPage() {
@@ -14,217 +20,191 @@ export default async function TerminosPage() {
 
   return (
     <LegalPageShell
-      title="Términos y condiciones de uso"
-      updatedAt="diciembre de 2026"
-      lead="El presente instrumento regula el acceso y utilización de la plataforma SaaS dolphin para la gestión operativa de restaurantes en México y su tienda pública por sucursal."
+      title="Términos del servicio"
+      lead="Las reglas entre Dolphin y el restaurante que lo usa: qué incluye, cuánto cuesta, cómo cancelar y qué pasa si algo falla."
       isAuthenticated={Boolean(session)}
     >
-      <section aria-labelledby="term-objeto" className="flex flex-col gap-2">
-        <h2
-          id="term-objeto"
-          className="text-xl font-semibold tracking-[-0.015em] text-[var(--ink-primary)]"
-        >
-          1. Objeto y aceptación del servicio
-        </h2>
+      <LegalSection id="quien" title="1. Quiénes somos y cuándo aplican">
         <p>
-          Al crear una organización en{" "}
-          <Link
-            href="/registro"
-            className="spatial-focus-ring rounded-[var(--radius-control)] underline decoration-[var(--border-subtle)] underline-offset-4 hover:text-[var(--ink-primary)]"
-          >
-            registro de cuenta
-          </Link>
-          , iniciar sesión o utilizar los módulos operativos de dolphin, la
-          persona física o moral usuaria acepta sujetarse íntegramente a estos
-          Términos y Condiciones. Si celebras el registro en representación de
-          una sociedad o grupo restaurantero, declaras contar con facultades
-          suficientes para obligarla.
+          Dolphin es un sistema para restaurantes que ofrece una persona física en México. Estos
+          términos son un contrato entre esa persona («nosotros») y el restaurante («tú»).
         </p>
+        <LegalOwner />
         <p>
-          La plataforma integra módulos de punto de venta, plano de mesas,
-          pantalla de cocina, meseros y caja con respaldo local sin conexión,
-          inventario, costeo de recetas, compras, tienda pública en línea, reloj
-          checador y contabilidad operativa. El timbrado CFDI 4.0 se ofrecerá
-          próximamente y hoy no forma parte del servicio.
+          Los aceptas al crear tu cuenta. Si la creas a nombre de un negocio, declaras que puedes
+          contratar por él.
         </p>
-      </section>
+      </LegalSection>
 
-      <section
-        aria-labelledby="term-cuentas"
-        className="flex flex-col gap-2 border-t border-[var(--border-subtle)] pt-6"
-      >
-        <h2
-          id="term-cuentas"
-          className="text-xl font-semibold tracking-[-0.015em] text-[var(--ink-primary)]"
-        >
-          2. Operación multi-sucursal, roles y credenciales
-        </h2>
+      <LegalSection id="incluye" title="2. Qué incluye y qué no">
         <p>
-          Cada organización administradora puede configurar una o más
-          sucursales con su respectiva zona fiscal aplicable en México,
-          incluyendo tasa general de IVA al 16% o región fronteriza al 8%,
-          horarios, impresoras y permisos de equipo.
+          Incluye mesas y pedidos, caja, pantalla de cocina, meseros, menú, inventario y recetas,
+          compras, clientes, gastos, reloj checador, impresión y una página para que tus clientes pidan
+          en línea.
         </p>
-        <p>
-          El titular de la organización es responsable de asignar
-          adecuadamente los roles administrativos y operativos, proteger sus
-          contraseñas y gestionar la vigencia o rotación de los PINs de acceso
-          rápido empleados por meseros, cajeros y personal de cocina en tabletas
-          compartidas.
-        </p>
-      </section>
+        <p>No incluye:</p>
+        <LegalList>
+          <li>
+            Facturación CFDI. Todavía no está disponible: factura tus ventas por tu cuenta.
+          </li>
+          <li>Tabletas, impresoras, terminal de tarjetas ni internet.</li>
+          <li>Cobro con tarjeta. Dolphin registra el pago, pero no recibe ni mueve tu dinero.</li>
+          <li>Asesoría contable, fiscal, laboral o legal.</li>
+        </LegalList>
+      </LegalSection>
 
-      <section
-        aria-labelledby="term-prueba"
-        className="flex flex-col gap-2 border-t border-[var(--border-subtle)] pt-6"
-      >
-        <h2
-          id="term-prueba"
-          className="text-xl font-semibold tracking-[-0.015em] text-[var(--ink-primary)]"
-        >
-          3. Programa de Socios Fundadores
-        </h2>
+      <LegalSection id="nuevo" title="3. Dolphin es nuevo">
         <p>
-          Dolphin está en una etapa inicial y las cuentas se crean por
-          invitación. Los restaurantes Socios Fundadores usan la plataforma sin
-          costo durante 60 días contados desde su primera venta real, sin
-          tarjeta y sin comisiones por pedido en su tienda pública. Después
-          conservan para una sucursal un descuento, expresado en porcentaje,
-          sobre el precio vigente mientras su cuenta siga activa y
-          al corriente.
+          Puede tener errores o dejar de funcionar por momentos. Ten siempre a la mano otra forma de
+          tomar pedidos y cobrar. Sin internet puedes seguir tomando pedidos y cobrando en el equipo,
+          pero no llegan a la pantalla de cocina ni se imprimen. Se registran cuando vuelve la conexión:
+          hasta entonces, no cierres la pantalla ni borres los datos del navegador.
         </p>
         <p>
-          Durante esta etapa el servicio puede presentar errores o
-          interrupciones, por lo que el restaurante debe mantener un medio
-          alterno para tomar pedidos y cobrar. Antes de cualquier cobro, dolphin
-          comunicará por escrito el precio y el porcentaje de descuento, y cada
-          restaurante decidirá si continúa o solicita una copia de su
-          información. Las condiciones completas están en{" "}
-          <Link
-            href="/socios-fundadores"
-            className="spatial-focus-ring rounded-[var(--radius-control)] underline decoration-[var(--border-subtle)] underline-offset-4 hover:text-[var(--ink-primary)]"
-          >
-            Socios Fundadores
-          </Link>
-          .
+          Si eres Socio Fundador, también aplican las{" "}
+          <LegalLink href="/socios-fundadores">condiciones del programa</LegalLink>. Si algo se
+          contradice, vale lo que más te convenga a ti.
         </p>
-      </section>
+      </LegalSection>
 
-      <section
-        aria-labelledby="term-sat"
-        className="flex flex-col gap-2 border-t border-[var(--border-subtle)] pt-6"
-      >
-        <h2
-          id="term-sat"
-          className="text-xl font-semibold tracking-[-0.015em] text-[var(--ink-primary)]"
-        >
-          4. Responsabilidad fiscal del emisor ante el SAT (CFDI 4.0)
-        </h2>
-        <p>
-          dolphin todavía no emite ni cancela comprobantes fiscales. Mientras
-          esta función no esté disponible, el restaurante debe facturar sus
-          ventas por sus propios medios. Lo siguiente aplicará cuando se
-          habilite.
-        </p>
-        <p>
-          El restaurante o contribuyente dado de alta como emisor fiscal es el
-          único responsable frente al Servicio de Administración Tributaria
-          (SAT) y frente a sus clientes respecto a la veracidad, vigencia y
-          exactitud de su RFC, Razón Social, Régimen Fiscal, Código Postal de
-          expedición y Certificados de Sello Digital (archivos .cer, .key y su
-          contraseña).
-        </p>
-        <p>
-          Asimismo, corresponde exclusivamente al contribuyente emisor verificar
-          la correcta configuración de claves de producto o servicio, tasas de
-          IVA aplicables, emisión de Factura Global bajo RFC genérico
-          XAXX010101000, pólizas contables generadas por el sistema y motivos de
-          cancelación fiscal. dolphin actúa únicamente como herramienta
-          tecnológica de registro y enlace con Proveedores Autorizados de
-          Certificación (PAC), incluidos modos sandbox de prueba, sin prestar
-          asesoría contable, jurídica o fiscal.
-        </p>
-      </section>
+      <LegalSection id="precio" title="4. Precio y pagos">
+        <LegalList>
+          <li>
+            Antes de tu primer pago te damos por escrito el precio, si incluye IVA, qué cubre, cada
+            cuándo se paga y en qué fecha. Tú decides si sigues.
+          </li>
+          <li>
+            Hoy no hay cobros automáticos. Si los ofrecemos, te pediremos permiso expreso y te
+            avisaremos al menos 5 días naturales antes de cada renovación, para que puedas cancelar sin
+            penalización.
+          </li>
+          <li>
+            Si cambia el precio, te avisamos con al menos {CHANGE_NOTICE_DAYS} días. No cambia lo que ya
+            pagaste.
+          </li>
+          <li>Te damos factura de lo que nos pagues.</li>
+          <li>
+            Si se atrasa un pago, te avisamos. Pasados 10 días naturales desde ese aviso podemos
+            suspender el acceso, sin borrar tu información. Se reactiva cuando te pones al corriente.
+          </li>
+        </LegalList>
+      </LegalSection>
 
-      <section
-        aria-labelledby="term-offline"
-        className="flex flex-col gap-2 border-t border-[var(--border-subtle)] pt-6"
-      >
-        <h2
-          id="term-offline"
-          className="text-xl font-semibold tracking-[-0.015em] text-[var(--ink-primary)]"
-        >
-          5. Autoridad de precios, modo sin conexión e inventarios
-        </h2>
+      <LegalSection id="cancelar" title="5. Cómo cancelar">
         <p>
-          El servidor de dolphin conserva la autoridad definitiva sobre
-          precios, impuestos, descuentos autorizados y totales al cierre de
-          cada venta o pedido en línea. Cuando las vistas de meseros o de caja
-          operen sin conexión, las comandas y los cobros almacenados localmente
-          en el dispositivo se registrarán al restablecer la red y quedarán
-          sujetos a validación del servidor para evitar duplicidad o
-          inconsistencias. Mientras no se registren, borrar los datos del
-          navegador o perder el dispositivo implica perderlos.
+          Cancela cuando quieras, sin plazo forzoso, sin penalización y sin dar explicaciones. Escríbenos{" "}
+          <ContactWays /> desde el correo o teléfono de tu cuenta.
         </p>
-        <p>
-          La precisión de las existencias en kardex, cálculo de costos de
-          recetas, mermas y conteos físicos depende de la captura veraz y
-          oportuna realizada por el personal autorizado de cada sucursal.
-        </p>
-      </section>
+        <LegalList>
+          <li>La cancelación vale desde que la pides y ya no se genera ningún cobro nuevo.</li>
+          <li>
+            Si ya pagaste el mes, puedes usar Dolphin hasta que termine. No se devuelven los días que no
+            uses, salvo lo que diga la ley.
+          </li>
+          <li>
+            Si nosotros cerramos el servicio o tu cuenta sin que hayas incumplido, te avisamos con al
+            menos {CHANGE_NOTICE_DAYS} días y te devolvemos lo que pagaste y no usaste.
+          </li>
+          <li>
+            Tienes {COPY_DAYS} días desde la cancelación para pedir una copia de tu información. La
+            borramos a más tardar a los {ERASE_DAYS} días.
+          </li>
+        </LegalList>
+      </LegalSection>
 
-      <section
-        aria-labelledby="term-disponibilidad"
-        className="flex flex-col gap-2 border-t border-[var(--border-subtle)] pt-6"
-      >
-        <h2
-          id="term-disponibilidad"
-          className="text-xl font-semibold tracking-[-0.015em] text-[var(--ink-primary)]"
-        >
-          6. Disponibilidad del servicio y propiedad de los datos
-        </h2>
-        <p>
-          Los menús, catálogos, recetas, registros de venta e información
-          operativa ingresados por cada organización pertenecen exclusivamente a
-          dicha organización. dolphin realiza mantenimientos preventivos y
-          respaldos operativos razonables, sin asumir responsabilidad por
-          interrupciones derivadas de fallas eléctricas o de internet en el
-          establecimiento, mantenimiento de proveedores externos de
-          infraestructura o indisponibilidad temporal de servicios del SAT o
-          de un PAC.
-        </p>
-      </section>
+      <LegalSection id="te-toca" title="6. Lo que te toca a ti">
+        <LegalList>
+          <li>
+            Decidir quién entra, qué puede hacer, y cuidar las contraseñas y los PIN. Da de baja a quien
+            deja de trabajar contigo.
+          </li>
+          <li>Revisar que tu menú, precios, impuestos, recetas y existencias estén bien.</li>
+          <li>
+            Cumplir tus obligaciones fiscales, laborales y sanitarias. El reloj checador y los reportes
+            son una ayuda: revísalos antes de pagar o declarar.
+          </li>
+          <li>
+            Confirmar las alergias directamente con tu cliente y tu cocina. El aviso en pantalla no
+            sustituye esa revisión.
+          </li>
+          <li>
+            Cumplir las reglas de datos personales de tus clientes y tu equipo, como se explica en el{" "}
+            <LegalLink href="/datos-del-restaurante">acuerdo de datos del restaurante</LegalLink>.
+          </li>
+        </LegalList>
+      </LegalSection>
 
-      <section
-        aria-labelledby="term-cancelacion"
-        className="flex flex-col gap-2 border-t border-[var(--border-subtle)] pt-6"
-      >
-        <h2
-          id="term-cancelacion"
-          className="text-xl font-semibold tracking-[-0.015em] text-[var(--ink-primary)]"
-        >
-          7. Cancelación, suspensión y legislación aplicable
-        </h2>
+      <LegalSection id="pedidos" title="7. Tu página de pedidos">
         <p>
-          La organización titular puede dejar de utilizar la plataforma o
-          solicitar la cancelación de su cuenta en cualquier momento, previa
-          descarga de sus pólizas contables y exportaciones CSV de asistencia. dolphin podrá suspender o restringir accesos ante uso
-          ilícito, automatización abusiva contra portales públicos o intentos de
-          entrar a la información de otras cuentas.
+          La venta es entre tú y tu cliente. Tú fijas precios, horarios y zonas de entrega, preparas,
+          entregas, cobras y atiendes reclamaciones. Usa solo fotos, logotipos y textos que tengas
+          derecho a usar; nos permites mostrarlos en Dolphin mientras tengas cuenta.
+        </p>
+      </LegalSection>
+
+      <LegalSection id="uso" title="8. Usos que no se permiten">
+        <p>
+          No uses Dolphin para algo ilegal, para entrar a información de otros, para saturar o dañar el
+          sistema, ni para copiarlo o revenderlo. Si pasa, podemos suspender la cuenta. Te avisamos antes
+          y te damos oportunidad de corregirlo, salvo que esperar ponga en riesgo a otras personas.
+        </p>
+      </LegalSection>
+
+      <LegalSection id="informacion" title="9. Tu información y nuestro sistema">
+        <p>
+          Tu menú, recetas, ventas, clientes y todo lo que captures son tuyos. Los usamos solo para darte
+          el servicio y ayudarte. Puedes pedir una copia cuando quieras.
         </p>
         <p>
-          Estos términos se rigen por las leyes federales aplicables de los
-          Estados Unidos Mexicanos. El tratamiento de datos personales se
-          detalla en nuestro{" "}
-          <Link
-            href="/privacidad"
-            className="spatial-focus-ring rounded-[var(--radius-control)] underline decoration-[var(--border-subtle)] underline-offset-4 hover:text-[var(--ink-primary)]"
-          >
-            Aviso de privacidad integral
-          </Link>
-          .
+          Buscamos conservar copias de respaldo, pero no garantizamos que siempre se pueda recuperar
+          todo. Guarda por tu cuenta los cortes y reportes que necesites para tu contabilidad.
         </p>
-      </section>
+        <p>
+          El sistema, su diseño y la marca Dolphin son nuestros. Si nos propones una mejora, podemos
+          usarla sin pagarte por ella.
+        </p>
+      </LegalSection>
+
+      <LegalSection id="responsabilidad" title="10. Hasta dónde respondemos">
+        <p>
+          Nos comprometemos a trabajar con cuidado, corregir las fallas con razonable rapidez y avisarte
+          de las importantes. No prometemos que el sistema esté disponible todo el tiempo.
+        </p>
+        <LegalList>
+          <li>
+            No respondemos por lo que no depende de nosotros: tu internet, luz o equipo, los datos mal
+            capturados, el mal uso de un PIN o las fallas de otras empresas que no podíamos evitar.
+          </li>
+          <li>
+            Si te causamos un daño, respondemos hasta por el total que nos pagaste en los 12 meses
+            anteriores. No cubrimos ventas o ganancias que dejaste de tener.
+          </li>
+          <li>
+            Estos límites no aplican si actuamos con dolo o mala fe, ni quitan los derechos que la ley no
+            permite limitar.
+          </li>
+        </LegalList>
+      </LegalSection>
+
+      <LegalSection id="cambios" title="11. Cambios a estos términos">
+        <p>
+          Te avisamos por correo o WhatsApp con al menos {CHANGE_NOTICE_DAYS} días. Si no estás de acuerdo,
+          puedes cancelar antes de que entren en vigor y te devolvemos lo que pagaste y no usaste. Un
+          cambio no afecta lo que pasó antes.
+        </p>
+      </LegalSection>
+
+      <LegalSection id="desacuerdos" title="12. Si no estamos de acuerdo">
+        <p>
+          Escríbenos <ContactWays /> y buscamos primero una solución. Aplican las leyes de México. Si no
+          llegamos a un acuerdo, puedes acudir a la Profeco cuando la ley te dé ese derecho, o a los
+          tribunales competentes.
+        </p>
+        <p>
+          Si una parte de estos términos no fuera válida, lo demás sigue vigente. Consulta también el{" "}
+          <LegalLink href="/privacidad">aviso de privacidad</LegalLink>.
+        </p>
+      </LegalSection>
     </LegalPageShell>
   );
 }

@@ -2,12 +2,12 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { GlassPanel, SpatialCanvas } from "@dolphin/ui";
+import { LEGAL_UPDATED } from "@/lib/legal";
 import { MarketingFooter } from "./MarketingFooter";
 import { MarketingHeader } from "./MarketingHeader";
 
 export interface LegalPageShellProps {
   title: string;
-  updatedAt: string;
   lead: string;
   isAuthenticated?: boolean;
   children: ReactNode;
@@ -16,7 +16,6 @@ export interface LegalPageShellProps {
 /** Shared spatial layout wrapper for Mexican legal compliance pages. */
 export function LegalPageShell({
   title,
-  updatedAt,
   lead,
   isAuthenticated = false,
   children,
@@ -49,7 +48,7 @@ export function LegalPageShell({
               {lead}
             </p>
             <p className="text-sm text-[var(--ink-muted)]">
-              Última actualización: <time dateTime="2026-12">{updatedAt}</time>
+              Última actualización: <time dateTime={LEGAL_UPDATED.iso}>{LEGAL_UPDATED.label}</time>
             </p>
           </header>
 

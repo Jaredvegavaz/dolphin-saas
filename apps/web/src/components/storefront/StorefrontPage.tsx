@@ -49,6 +49,13 @@ export function StorefrontFooter({
         <Link href="/" className="spatial-focus-ring font-medium underline">
           Dolphin
         </Link>
+        {" · "}
+        <Link
+          href={`/r/${storefront.slug}/privacidad`}
+          className="spatial-focus-ring font-medium underline"
+        >
+          Aviso de privacidad
+        </Link>
       </p>
     </footer>
   );

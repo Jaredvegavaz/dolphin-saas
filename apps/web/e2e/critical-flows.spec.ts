@@ -29,7 +29,7 @@ test.describe("Public & Security", () => {
     await expect(primaryCta).toBeVisible();
     await expect(primaryCta).toBeInViewport();
 
-    for (const legalPath of ["/terminos", "/privacidad"]) {
+    for (const legalPath of ["/terminos", "/privacidad", "/datos-del-restaurante"]) {
       const legalResponse = await page.goto(legalPath, {
         waitUntil: "domcontentloaded",
       });
