@@ -11,6 +11,7 @@ interface Subscriber {
   locationId: string;
   topics: ReadonlySet<LiveTopic>;
   onChange: (topic: LiveTopic) => void;
+  onListening: (listening: boolean) => void;
 }
 
 export interface LiveListener {
@@ -18,7 +19,19 @@ export interface LiveListener {
     locationId: string;
     topics: readonly LiveTopic[];
     onChange: (topic: LiveTopic) => void;
+    /** Whether changes are really arriving. Until it says true, nothing will be announced. */
+    onListening: (listening: boolean) => void;
   }) => () => void;
+}
+
+/**
+ * `pg` reads `sslmode=require` as "also verify who signed the certificate", unlike PostgreSQL and
+ * Prisma. Supabase signs its own, so listening failed while everything else worked. This gives
+ * `require` its usual meaning: always encrypted. `verify-ca` and `verify-full` stay strict.
+ */
+export function toListenConnectionString(url: string | undefined): string | undefined {
+  if (!url || !/[?&]sslmode=(require|prefer)(&|$)/.test(url)) return url;
+  return url.includes("uselibpqcompat=") ? url : `${url}&uselibpqcompat=true`;
 }
 
 /**
@@ -28,6 +41,8 @@ export interface LiveListener {
 export function createLiveListener(getConnectionString: () => string | undefined): LiveListener {
   const subscribers = new Set<Subscriber>();
   let client: Client | null = null;
+  let listening = false;
+  let failureReported = false;
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
   function dispatch(payload: string | undefined) {
@@ -37,6 +52,20 @@ export function createLiveListener(getConnectionString: () => string | undefined
         subscriber.onChange(topic as LiveTopic);
       }
     }
+  }
+
+  function setListening(next: boolean) {
+    if (listening === next) return;
+    listening = next;
+    for (const subscriber of [...subscribers]) subscriber.onListening(next);
+  }
+
+  /** Once per outage: a silent failure here left every screen waiting for its safety refresh. */
+  function reportFailure(error: unknown) {
+    if (failureReported) return;
+    failureReported = true;
+    const { code, message } = error as { code?: string; message?: string };
+    console.error("Live notices are not arriving:", code ?? "", message ?? "");
   }
 
   function scheduleRetry() {
@@ -50,13 +79,17 @@ export function createLiveListener(getConnectionString: () => string | undefined
   function drop(target: Client) {
     if (client !== target) return;
     client = null;
+    setListening(false);
     target.end().catch(() => undefined);
     scheduleRetry();
   }
 
   async function connect() {
     if (client || subscribers.size === 0) return;
-    const next = new Client({ connectionString: getConnectionString(), keepAlive: true });
+    const next = new Client({
+      connectionString: toListenConnectionString(getConnectionString()),
+      keepAlive: true,
+    });
     client = next;
     next.on("notification", (message) => dispatch(message.payload));
     next.on("error", () => drop(next));
@@ -64,17 +97,20 @@ export function createLiveListener(getConnectionString: () => string | undefined
     try {
       await next.connect();
       await next.query(`LISTEN ${PG_CHANNEL}`);
-      // Whatever happened before listening was missed, so every screen refreshes once.
-      for (const { topics, onChange } of [...subscribers]) topics.forEach((t) => onChange(t));
-    } catch {
+      if (client !== next) return;
+      failureReported = false;
+      setListening(true);
+    } catch (error) {
+      if (subscribers.size > 0) reportFailure(error);
       drop(next);
     }
   }
 
   return {
-    subscribe({ locationId, topics, onChange }) {
-      const subscriber: Subscriber = { locationId, topics: new Set(topics), onChange };
+    subscribe({ locationId, topics, onChange, onListening }) {
+      const subscriber = { locationId, topics: new Set(topics), onChange, onListening };
       subscribers.add(subscriber);
+      if (listening) onListening(true);
       void connect();
       return () => {
         subscribers.delete(subscriber);
@@ -83,6 +119,7 @@ export function createLiveListener(getConnectionString: () => string | undefined
         retryTimer = null;
         const idle = client;
         client = null;
+        listening = false;
         idle?.end().catch(() => undefined);
       };
     },

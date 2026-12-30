@@ -26,10 +26,19 @@ vi.mock("@dolphin/db", async () => {
 
 vi.mock("@dolphin/db/live", async () => {
   const actual = await vi.importActual<typeof import("@dolphin/db/live")>("@dolphin/db/live");
-  return { ...actual, liveListener: { subscribe: () => () => undefined } };
+  return {
+    ...actual,
+    liveListener: {
+      subscribe: ({ onListening }: { onListening: (listening: boolean) => void }) => {
+        onListening(true);
+        return () => undefined;
+      },
+    },
+  };
 });
 
 import { GET as getRealtimeEvents } from "../../app/api/realtime/events/route";
+import { createLiveStream } from "../realtime/live-stream";
 
 function createInMemoryKvDb(): {
   db: OfflineKvDatabaseLike;
@@ -268,14 +277,31 @@ describe("GET /api/realtime/events", () => {
     const reader = res.body?.getReader();
     expect(reader).toBeDefined();
 
-    const firstChunk = await reader!.read();
-    const text = new TextDecoder().decode(firstChunk.value);
+    await reader!.read();
+    const ready = await reader!.read();
+    const text = new TextDecoder().decode(ready.value);
     expect(text).toContain("event: ready");
     expect(text).toContain("data: loc_01");
 
     controller.abort();
     const afterAbort = await reader!.read();
     expect(afterAbort.done).toBe(true);
+  });
+
+  it("asks the screen to reconnect before the host cuts the stream", async () => {
+    vi.useFakeTimers();
+    try {
+      const res = createLiveStream(
+        new Request("http://localhost/api/realtime/events"),
+        "loc_01",
+        ["orders"],
+      );
+      const body = res.text();
+      await vi.advanceTimersByTimeAsync(290_000);
+      expect(await body).toMatch(/event: renew\ndata: loc_01\n\n$/);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

@@ -2,7 +2,7 @@ import { TaxZone, type PrismaClient } from "@prisma/client";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createId, createPrismaClient, withTenantTransaction } from "../index";
-import { createLiveListener } from "../live";
+import { createLiveListener, toListenConnectionString } from "../live";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ?? "postgresql://dolphin:dolphin@localhost:5432/dolphin_test";
@@ -54,11 +54,19 @@ describe("Live notifications", () => {
     const onChange = vi.fn();
     const onOther = vi.fn();
     const onPrint = vi.fn();
+    const onListening = vi.fn();
+    const ignore = () => undefined;
     const stops = [
-      listener.subscribe({ locationId, topics: ["orders"], onChange }),
-      listener.subscribe({ locationId: otherLocationId, topics: ["orders"], onChange: onOther }),
-      listener.subscribe({ locationId, topics: ["print"], onChange: onPrint }),
+      listener.subscribe({ locationId, topics: ["orders"], onChange, onListening }),
+      listener.subscribe({
+        locationId: otherLocationId,
+        topics: ["orders"],
+        onChange: onOther,
+        onListening: ignore,
+      }),
+      listener.subscribe({ locationId, topics: ["print"], onChange: onPrint, onListening: ignore }),
     ];
+    expect(onListening).not.toHaveBeenCalled();
     const admin = new Client({ connectionString: TEST_DB_URL });
     await admin.connect();
     const listening = async () =>
@@ -69,9 +77,11 @@ describe("Live notifications", () => {
       ).rows as Array<{ pid: number }>;
     await vi.waitFor(async () => expect(await listening()).toHaveLength(1), 3_000);
 
-    // Every screen refreshes once when the server starts listening.
-    await vi.waitFor(() => expect(onPrint).toHaveBeenCalledTimes(1), 3_000);
-    for (const spy of [onChange, onOther, onPrint]) spy.mockClear();
+    // Screens are told only when changes really arrive, and a later screen is told at once.
+    await vi.waitFor(() => expect(onListening).toHaveBeenLastCalledWith(true), 3_000);
+    const late = vi.fn();
+    listener.subscribe({ locationId, topics: ["orders"], onChange: ignore, onListening: late })();
+    expect(late).toHaveBeenCalledWith(true);
 
     await createStation("Fría");
     await vi.waitFor(() => expect(onChange).toHaveBeenCalledWith("orders"), 3_000);
@@ -81,9 +91,11 @@ describe("Live notifications", () => {
     onChange.mockClear();
     const [connection] = await listening();
     await admin.query("SELECT pg_terminate_backend($1)", [connection?.pid]);
-    // Reconnecting refreshes everyone, because changes may have been missed.
-    await vi.waitFor(() => expect(onChange).toHaveBeenCalled(), 8_000);
-    onChange.mockClear();
+    // Losing it is announced too, so screens go back to asking until it returns.
+    await vi.waitFor(
+      () => expect(onListening.mock.calls.flat()).toEqual([true, false, true]),
+      8_000,
+    );
     await createStation("Caliente");
     await vi.waitFor(() => expect(onChange).toHaveBeenCalled(), 3_000);
 
@@ -91,4 +103,32 @@ describe("Live notifications", () => {
     await vi.waitFor(async () => expect(await listening()).toHaveLength(0), 3_000);
     await admin.end();
   }, 20_000);
+
+  it("says that nothing is arriving instead of failing in silence", async () => {
+    const report = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const listener = createLiveListener(() => "postgresql://nobody:secret@127.0.0.1:1/none");
+    const onListening = vi.fn();
+    const stop = listener.subscribe({
+      locationId,
+      topics: ["orders"],
+      onChange: vi.fn(),
+      onListening,
+    });
+    await vi.waitFor(() => expect(report).toHaveBeenCalledTimes(1), 3_000);
+    expect(onListening).not.toHaveBeenCalled();
+    expect(JSON.stringify(report.mock.calls)).not.toContain("secret");
+    stop();
+    report.mockRestore();
+  });
+
+  it("listens with the encrypted connection that Supabase accepts", () => {
+    const base = "postgresql://user:pass@host:5432/db";
+    expect(toListenConnectionString(`${base}?sslmode=require`)).toBe(
+      `${base}?sslmode=require&uselibpqcompat=true`,
+    );
+    for (const url of [base, `${base}?sslmode=verify-full`, `${base}?uselibpqcompat=true&sslmode=require`]) {
+      expect(toListenConnectionString(url)).toBe(url);
+    }
+    expect(toListenConnectionString(undefined)).toBeUndefined();
+  });
 });

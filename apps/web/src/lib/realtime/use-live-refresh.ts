@@ -7,7 +7,7 @@ import { createRefreshScheduler } from "./refresh-scheduler";
 /** Only in case a notice is lost: the normal refresh comes from the server. */
 const SAFETY_REFRESH_MS = 60_000;
 /** Without a live connection the screen goes back to asking. */
-const DISCONNECTED_REFRESH_MS = 10_000;
+const DISCONNECTED_REFRESH_MS = 5_000;
 const RECONNECT_MS = 5_000;
 
 /**
@@ -61,6 +61,14 @@ export function useLiveRefresh(
         scheduler.request();
       });
       next.addEventListener("change", () => scheduler.request());
+      next.addEventListener("down", () => {
+        connected = false;
+      });
+      next.addEventListener("renew", () => {
+        if (source !== next) return;
+        disconnect();
+        connect();
+      });
       next.onerror = () => {
         if (source !== next) return;
         void checkConnection();
