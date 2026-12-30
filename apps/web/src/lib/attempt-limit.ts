@@ -27,6 +27,7 @@ export const COUPON_LIMIT = { scope: "coupon", max: 30, windowMs: 10 * MINUTE_MS
 export const DELIVERY_ZONE_LIMIT = { scope: "zone", max: 60, windowMs: 10 * MINUTE_MS } as const;
 /** Per table, not per address: all the guests use the same Wi-Fi. */
 export const QR_ORDER_LIMIT = { scope: "qr-order", max: 20, windowMs: 5 * MINUTE_MS } as const;
+export const TEST_ALERT_LIMIT = { scope: "test-alert", max: 6, windowMs: 5 * MINUTE_MS } as const;
 export const CALL_WAITER_LIMIT = { scope: "call-waiter", max: 5, windowMs: 5 * MINUTE_MS } as const;
 
 interface Counter {

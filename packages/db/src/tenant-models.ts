@@ -39,6 +39,7 @@ export type TenantScopedModel =
   | "KitchenStationRoute"
   | "PrintJob"
   | "DishEvent"
+  | "ReadyAlertDevice"
   | "OrderKdsEvent"
   | "KitchenMessage"
   | "RealtimeEvent"
@@ -127,6 +128,7 @@ export type QueryClientLike = Pick<
   | "kitchenStationRoute"
   | "printJob"
   | "dishEvent"
+  | "readyAlertDevice"
   | "orderKdsEvent"
   | "kitchenMessage"
   | "realtimeEvent"
@@ -215,6 +217,7 @@ export const TENANT_SCOPED_MODELS = new Set<string>([
   "KitchenStationRoute",
   "PrintJob",
   "DishEvent",
+  "ReadyAlertDevice",
   "OrderKdsEvent",
   "KitchenMessage",
   "RealtimeEvent",
@@ -340,6 +343,7 @@ export const SUMMARY_FINDERS: Record<TenantScopedModel, SummaryFinder> = {
   KitchenStationRoute: (c, w) => c.kitchenStationRoute.findFirst({ where: w as Prisma.KitchenStationRouteWhereInput, select: SUMMARY_SELECT }),
   PrintJob: (c, w) => c.printJob.findFirst({ where: w as Prisma.PrintJobWhereInput, select: SUMMARY_SELECT }),
   DishEvent: (c, w) => c.dishEvent.findFirst({ where: w as Prisma.DishEventWhereInput, select: SUMMARY_SELECT }),
+  ReadyAlertDevice: (c, w) => c.readyAlertDevice.findFirst({ where: w as Prisma.ReadyAlertDeviceWhereInput, select: SUMMARY_SELECT }),
   OrderKdsEvent: (c, w) => c.orderKdsEvent.findFirst({ where: w as Prisma.OrderKdsEventWhereInput, select: SUMMARY_SELECT }),
   KitchenMessage: (c, w) => c.kitchenMessage.findFirst({ where: w as Prisma.KitchenMessageWhereInput, select: SUMMARY_SELECT }),
   RealtimeEvent: (c, w) => c.realtimeEvent.findFirst({ where: w as Prisma.RealtimeEventWhereInput, select: SUMMARY_SELECT }),

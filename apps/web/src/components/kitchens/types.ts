@@ -1,4 +1,4 @@
-import type { KitchenWorkMode } from "@dolphin/db";
+import type { KitchenWorkMode, ReadyAlertAudience } from "@dolphin/db";
 
 /** Where a kitchen sees its orders. */
 export type KitchenOutput = "SCREEN" | "PRINTER" | "BOTH";
@@ -25,4 +25,10 @@ export interface KitchenCategoryOption {
 export interface KitchenPrinterOption {
   id: string;
   name: string;
+}
+
+export interface ReadyAlertsSummary {
+  audience: ReadyAlertAudience;
+  /** Who has a phone connected today. */
+  phones: string[];
 }

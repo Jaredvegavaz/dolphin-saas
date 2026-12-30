@@ -3,6 +3,7 @@
 import { KdsEventType, withTenantTransaction } from "@dolphin/db";
 import type { KdsActionResult } from "@/components/cocina/types";
 import { lockOrder } from "@/lib/order-locks";
+import { announceReadyOrder } from "@/lib/ready-alerts/send-ready-alert";
 import { requireTenantContext } from "@/lib/session";
 import {
   kdsAckAllergySchema,
@@ -384,10 +385,11 @@ export async function kdsBumpReadyAction(
 
       const ticket = await loadKdsTicketDto(tx, ctx, order.id);
       if (!ticket) return { error: "No pudimos cargar el pedido" as const };
-      return { ticket };
+      return { ticket, isOrderDone };
     });
 
     if ("error" in res && res.error) return { ok: false, error: res.error };
+    if (res.isOrderDone) announceReadyOrder(ctx, parsed.data.orderId);
     revalidateKdsPaths();
     return { ok: true, data: { ticket: res.ticket } };
   } catch {

@@ -295,6 +295,9 @@ export async function clockOutEmployeeAction(
         },
       });
 
+      // Off the clock, the phone goes quiet until its owner opens Dolphin again.
+      await tx.readyAlertDevice.deleteMany({ where: { employeeId: employee.id } });
+
       if (
         openRecord.shiftAssignment &&
         openRecord.shiftAssignment.status !== ShiftAssignmentStatus.CANCELLED

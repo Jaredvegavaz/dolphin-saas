@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getTenantDb } from "@dolphin/db";
 import { canManageCatalogContext } from "@/actions/catalog-shared";
 import { KitchensClient } from "@/components/kitchens/KitchensClient";
+import { activeAlertDeviceWhere } from "@/lib/ready-alerts/send-ready-alert";
 import { requireTenantContext } from "@/lib/session";
 
 export const metadata: Metadata = {
@@ -17,7 +18,7 @@ export default async function KitchensPage() {
   const db = getTenantDb(ctx.tenantCtx);
   const locationId = ctx.location.id;
 
-  const [stations, categories, printers] = await Promise.all([
+  const [stations, categories, printers, location, devices] = await Promise.all([
     db.kitchenStation.findMany({
       where: { locationId },
       orderBy: [{ isActive: "desc" }, { createdAt: "asc" }],
@@ -42,7 +43,13 @@ export default async function KitchensPage() {
       orderBy: { createdAt: "asc" },
       select: { id: true, name: true },
     }),
+    db.location.findFirst({ where: { id: locationId }, select: { readyAlertAudience: true } }),
+    db.readyAlertDevice.findMany({
+      where: activeAlertDeviceWhere(locationId),
+      select: { employee: { select: { fullName: true } }, user: { select: { name: true } } },
+    }),
   ]);
+  const phones = devices.map(({ employee, user }) => employee?.fullName ?? user?.name ?? "Sin nombre");
 
   return (
     <KitchensClient
@@ -55,6 +62,10 @@ export default async function KitchensPage() {
       }))}
       categories={categories}
       printers={printers}
+      readyAlerts={{
+        audience: location?.readyAlertAudience ?? "TABLE_WAITER",
+        phones: [...new Set(phones)].sort((a, b) => a.localeCompare(b, "es")),
+      }}
     />
   );
 }

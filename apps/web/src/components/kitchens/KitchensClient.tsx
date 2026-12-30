@@ -8,7 +8,13 @@ import { ScreenHeader } from "@/components/screen/ScreenHeader";
 import { esMxMessages } from "@/lib/i18n";
 import { KitchenDialog } from "./KitchenDialog";
 import { KitchenScreensSwitch } from "./KitchenScreensSwitch";
-import type { KitchenCategoryOption, KitchenPrinterOption, KitchenStationItem } from "./types";
+import { ReadyAlertsSetting } from "./ReadyAlertsSetting";
+import type {
+  KitchenCategoryOption,
+  KitchenPrinterOption,
+  KitchenStationItem,
+  ReadyAlertsSummary,
+} from "./types";
 
 const GRID = "md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_5rem_1rem]";
 
@@ -28,10 +34,12 @@ export function KitchensClient({
   stations,
   categories,
   printers,
+  readyAlerts,
 }: {
   stations: KitchenStationItem[];
   categories: KitchenCategoryOption[];
   printers: KitchenPrinterOption[];
+  readyAlerts: ReadyAlertsSummary;
 }) {
   const [editing, setEditing] = useState<KitchenStationItem | "new" | null>(null);
   const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
@@ -105,6 +113,9 @@ export function KitchensClient({
           ))}
         </RowList>
       )}
+
+      {/* Without a screen nobody tells Dolphin that the food is ready. */}
+      {active.some((station) => station.usesScreen) ? <ReadyAlertsSetting {...readyAlerts} /> : null}
 
       <KitchenDialog
         station={editing}

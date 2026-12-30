@@ -47,6 +47,7 @@ model User {
   cashMovements       CashMovement[]
   createdPosOrders    PosOrder[]
   kdsEvents           OrderKdsEvent[]
+  readyAlertDevices   ReadyAlertDevice[]
   dishEvents          DishEvent[]
   orderAdjustments    OrderAdjustment[]
   stockMoves          StockMove[]
@@ -162,6 +163,7 @@ model Organization {
   kitchenStationRoutes   KitchenStationRoute[]
   printJobs              PrintJob[]
   orderKdsEvents         OrderKdsEvent[]
+  readyAlertDevices      ReadyAlertDevice[]
   dishEvents             DishEvent[]
   orderAdjustments       OrderAdjustment[]
   kitchenMessages        KitchenMessage[]
@@ -261,6 +263,7 @@ model Location {
   printerWidth         Int                   @default(80)
   ticketHeader         String?
   ticketFooter         String?
+  readyAlertAudience   ReadyAlertAudience    @default(TABLE_WAITER)
   createdAt            DateTime              @default(now())
   updatedAt            DateTime              @updatedAt
   employees            Employee[]
@@ -287,6 +290,7 @@ model Location {
   dishEvents           DishEvent[]
   orderAdjustments     OrderAdjustment[]
   kitchenMessages      KitchenMessage[]
+  readyAlertDevices    ReadyAlertDevice[]
   realtimeEvents       RealtimeEvent[]
   branchItemStates     BranchItemState[]
   storageZones         StorageZone[]
@@ -360,6 +364,7 @@ model Employee {
   expenseClaims            ExpenseClaim[]
   shiftAssignments         ShiftAssignment[]
   attendanceRecords        AttendanceRecord[]
+  readyAlertDevices        ReadyAlertDevice[]
 
   @@unique([organizationId, badgeCode])
   @@unique([organizationId, pinLookupHash])

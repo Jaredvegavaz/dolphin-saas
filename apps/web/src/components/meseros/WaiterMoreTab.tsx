@@ -13,7 +13,10 @@ import {
 } from "lucide-react";
 import { GlassPanel } from "@dolphin/ui";
 import { signOutAction } from "@/actions/auth";
+import { silenceAlertsBeforeSignOut } from "@/lib/ready-alerts/device-alerts";
+import type { ReadyAlerts } from "@/lib/ready-alerts/use-ready-alerts";
 import { useTheme } from "@/components/theme/ThemeProvider";
+import { ReadyAlertsRow } from "./ReadyAlerts";
 
 const ROW_CLASS =
   "spatial-focus-ring spatial-hover-surface flex min-h-14 w-full cursor-pointer items-center gap-3 px-4 text-left text-base font-medium text-[var(--ink-primary)]";
@@ -34,16 +37,23 @@ export function WaiterMoreTab({
   personRole,
   locationName,
   canOpenMenu,
+  alerts,
   onChangePerson,
 }: {
   personName: string;
   personRole: string | null;
   locationName: string;
   canOpenMenu: boolean;
+  alerts: ReadyAlerts;
   onChangePerson: () => void;
 }) {
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === "spatial-dark";
+
+  async function handleSignOut() {
+    await silenceAlertsBeforeSignOut();
+    await signOutAction();
+  }
 
   return (
     <section aria-label="Más" className="flex flex-col gap-4">
@@ -62,6 +72,7 @@ export function WaiterMoreTab({
               <RowContent icon={KeyRound}>Entrar con otro PIN</RowContent>
             </button>
           </li>
+          <ReadyAlertsRow alerts={alerts} className={ROW_CLASS} />
           <li>
             <button type="button" className={ROW_CLASS} onClick={toggleTheme}>
               <RowContent icon={isDark ? Sun : Moon}>
@@ -77,7 +88,7 @@ export function WaiterMoreTab({
             </li>
           ) : null}
           <li>
-            <button type="button" className={ROW_CLASS} onClick={() => void signOutAction()}>
+            <button type="button" className={ROW_CLASS} onClick={() => void handleSignOut()}>
               <RowContent icon={LogOut}>Cerrar sesión</RowContent>
             </button>
           </li>

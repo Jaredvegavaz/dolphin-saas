@@ -144,3 +144,44 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(networkFirst(event, url.pathname));
   }
 });
+
+/**
+ * The kitchen finished an order. This runs with Dolphin closed and the phone locked. Every message
+ * must show something: iPhone takes the permission away from apps that receive in silence.
+ */
+self.addEventListener("push", (event) => {
+  let alert = {};
+  try {
+    alert = event.data?.json() ?? {};
+  } catch {
+    // A broken message still says that there is something to pick up.
+  }
+  event.waitUntil(
+    self.registration.showNotification(alert.title ?? "Pedido listo", {
+      body: alert.body ?? "Pásalo a recoger a cocina",
+      tag: alert.tag ?? "ready-order",
+      // The same order ready again, with a new round, has to ring again.
+      renotify: true,
+      requireInteraction: true,
+      vibrate: [400, 150, 400, 150, 400],
+      icon: "/marca/meseros-192.png",
+      badge: "/marca/aviso-96.png",
+      lang: "es-MX",
+      data: { url: alert.url ?? "/meseros", shownAt: Date.now() },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = event.notification.data?.url ?? "/meseros";
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const open = windows.find((client) => new URL(client.url).pathname.startsWith("/meseros"));
+      if (!open) return self.clients.openWindow(url);
+      open.postMessage({ type: "OPEN_READY" });
+      return open.focus();
+    })(),
+  );
+});

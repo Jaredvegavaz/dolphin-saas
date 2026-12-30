@@ -23,10 +23,12 @@ import {
 } from "@/schemas/waiter";
 import { useOfflineShell } from "@/lib/offline/use-offline-shell";
 import { classifyFailure } from "@/lib/action-failure";
+import { useReadyAlerts } from "@/lib/ready-alerts/use-ready-alerts";
 import { useLiveRefresh } from "@/lib/realtime/use-live-refresh";
 import { KitchenMessagesTab } from "./KitchenMessagesTab";
 import { KitchenReadyBanner } from "./KitchenReadyBanner";
 import { OpenTableSheet } from "./OpenTableSheet";
+import { ReadyAlertsCard } from "./ReadyAlerts";
 import { TableOrderWorkspace } from "./TableOrderWorkspace";
 import { TablesRadar } from "./TablesRadar";
 import { ConnectionNotice, WaiterTabBar, type WaiterTab } from "./WaiterChrome";
@@ -55,11 +57,16 @@ export interface WaiterWorkspaceClientProps {
   initialBootstrap: WaiterBootstrapDto;
   initialTableId?: string;
   canOpenMenu: boolean;
+  initialTab: WaiterTab;
+  /** Null when the restaurant does not ring phones. */
+  alertPublicKey: string | null;
 }
 
 export function WaiterWorkspaceClient({
   initialBootstrap,
   canOpenMenu,
+  initialTab,
+  alertPublicKey,
 }: WaiterWorkspaceClientProps) {
   const isOnline = useSyncExternalStore(
     subscribeOnlineStatus,
@@ -80,7 +87,7 @@ export function WaiterWorkspaceClient({
   const [activeOrder, setActiveOrder] = useState<PosOrderDetailDto | null>(
     initialBootstrap.activeOrder,
   );
-  const [activeTab, setActiveTab] = useState<WaiterTab>("tables");
+  const [activeTab, setActiveTab] = useState<WaiterTab>(initialTab);
   const [openingTable, setOpeningTable] = useState<WaiterTableDto | null>(null);
   const [loadingTableId, setLoadingTableId] = useState<string | null>(null);
   const [pinModalOpen, setPinModalOpen] = useState(false);
@@ -178,6 +185,14 @@ export function WaiterWorkspaceClient({
 
   useOfflineShell("/meseros");
   useLiveRefresh("orders", refreshSnapshot);
+
+  const openReady = useCallback(() => setActiveTab("ready"), []);
+  const alerts = useReadyAlerts({
+    publicKey: snapshot.permissions.canTakeOrders ? alertPublicKey : null,
+    personKey: snapshot.operator?.employeeId ?? snapshot.userName,
+    readyOrderIds: snapshot.readyOrders.map((order) => order.id),
+    onOpenReady: openReady,
+  });
 
   async function handleSelectTable(table: WaiterTableDto) {
     if (table.status === "FREE" || !table.activeOrderId) {
@@ -301,7 +316,8 @@ export function WaiterWorkspaceClient({
           onSubmitRound={handleSubmitRound}
         />
       ) : (
-        <main>
+        <main className="flex flex-col gap-4">
+          {activeTab === "tables" ? <ReadyAlertsCard alerts={alerts} /> : null}
           {activeTab === "tables" ? (
             <TablesRadar
               floors={snapshot.floors}
@@ -311,7 +327,7 @@ export function WaiterWorkspaceClient({
               openingTableId={loadingTableId}
               personName={personName}
               onSelectTable={handleSelectTable}
-              onJumpToReady={() => setActiveTab("ready")}
+              onJumpToReady={openReady}
             />
           ) : null}
 
@@ -338,6 +354,7 @@ export function WaiterWorkspaceClient({
               personRole={snapshot.operator ? POS_ROLE_LABELS[snapshot.operator.posRole] : null}
               locationName={initialBootstrap.locationName}
               canOpenMenu={canOpenMenu}
+              alerts={alerts}
               onChangePerson={() => setPinModalOpen(true)}
             />
           ) : null}

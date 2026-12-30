@@ -1,0 +1,34 @@
+/// Whose phone rings when the kitchen finishes an order.
+enum ReadyAlertAudience {
+  /// Who opened the table. Everybody when that person has no phone connected.
+  TABLE_WAITER
+  ALL_WAITERS
+  OFF
+}
+
+/// A phone that rings when an order is ready, even with the screen locked. The browser that made
+/// the address keeps the only key that opens the message.
+model ReadyAlertDevice {
+  id             String       @id @default(cuid(2))
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  locationId     String
+  location       Location     @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  /// Who is signed in on the phone. Null when it is an account without a PIN.
+  employeeId     String?
+  employee       Employee?    @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  userId         String?
+  user           User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint       String
+  p256dh         String
+  auth           String
+  /// Last time Dolphin was open on it. A phone nobody has opened today does not ring at home.
+  lastSeenAt     DateTime     @default(now())
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([organizationId, endpoint])
+  @@index([locationId, lastSeenAt])
+  @@index([employeeId])
+  @@index([userId])
+}
